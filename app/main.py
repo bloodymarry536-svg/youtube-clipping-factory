@@ -2,6 +2,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 import secrets
+import hashlib
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
@@ -9,7 +10,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
 
 from .config import settings
-from .db import add_activity_markers, create_job, create_live_session, get_job, init_db, list_jobs, list_live_sessions, retry_job
+from .db import add_activity_markers, authenticate_live_publisher, create_job, create_live_session, get_job, init_db, list_jobs, list_live_sessions, retry_job, set_live_session_stream_key
 
 security = HTTPBasic(auto_error=False)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
@@ -46,6 +47,7 @@ def dashboard(request: Request, _=Depends(auth)):
         "queued": sum(j["status"] == "queued" for j in jobs),
         "processing": sum(j["status"] == "processing" for j in jobs),
         "live_sessions": list_live_sessions(),
+        "public_rtmp_url": settings.public_rtmp_url,
     })
 
 def validate_source_url(url: str) -> str:
@@ -102,6 +104,46 @@ def register_live_session(
     )
     return RedirectResponse(url=f"/?live_session={session['id']}", status_code=303)
 
+
+
+@app.post("/live-sessions/{session_id}/obs-credentials", response_class=HTMLResponse)
+def issue_obs_credentials(request: Request, session_id: int, _=Depends(auth)):
+    session = next((s for s in list_live_sessions() if s["id"] == session_id), None)
+    if not session:
+        raise HTTPException(404, "Livestream session not found.")
+    if session["ingest_mode"] != "obs_parallel":
+        raise HTTPException(409, "OBS credentials are available only for OBS parallel-feed sessions.")
+    if session.get("stream_key_hash"):
+        raise HTTPException(409, "OBS credentials were already issued. Revoke and rotate them before issuing another key.")
+    stream_key = secrets.token_urlsafe(32)
+    ingest_path = f"live/{session_id}"
+    if not set_live_session_stream_key(session_id, ingest_path, hashlib.sha256(stream_key.encode()).hexdigest()):
+        raise HTTPException(409, "Could not issue OBS credentials.")
+    return templates.TemplateResponse(request=request, name="obs_credentials.html", context={
+        "app_name": settings.app_name,
+        "session_id": session_id,
+        "ingest_path": ingest_path,
+        "stream_key": stream_key,
+        "public_rtmp_url": settings.public_rtmp_url,
+    })
+
+
+@app.post("/internal/mediamtx-auth")
+async def mediamtx_auth(request: Request):
+    try:
+        payload = await request.json()
+    except Exception:
+        raise HTTPException(400, "Invalid MediaMTX auth payload.")
+    if payload.get("action") != "publish" or payload.get("protocol") != "rtmp":
+        raise HTTPException(403, "Only authenticated RTMP publishing is enabled.")
+    ingest_path = str(payload.get("path", ""))
+    password = str(payload.get("password", ""))
+    if not ingest_path.startswith("live/") or not password:
+        raise HTTPException(403, "Publishing credentials are required.")
+    key_hash = hashlib.sha256(password.encode()).hexdigest()
+    if not authenticate_live_publisher(ingest_path, key_hash):
+        raise HTTPException(403, "Invalid or revoked stream key.")
+    return {"status": "ok"}
 
 @app.get("/api/live-sessions")
 def api_live_sessions(_=Depends(auth)):

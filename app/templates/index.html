@@ -45,8 +45,8 @@ a{color:#9db5ff}.notice{margin:16px 0;padding:12px;border-left:3px solid var(--a
 </div>
 <button type="submit">Register livestream</button>
 </form>
-{% if live_sessions %}<h3>Registered livestreams</h3><table><thead><tr><th>ID</th><th>Creator</th><th>Feed mode</th><th>Status</th><th>Video ID</th></tr></thead><tbody>
-{% for session in live_sessions %}<tr><td>#{{ session.id }}</td><td>{{ session.creator_name }}</td><td>{{ session.ingest_mode }}</td><td><span class="pill">{{ session.status }}</span></td><td>{{ session.youtube_video_id }}</td></tr>{% endfor %}
+{% if live_sessions %}<h3>Registered livestreams</h3><table><thead><tr><th>ID</th><th>Creator</th><th>Feed mode</th><th>Status</th><th>Video ID</th><th>OBS setup</th></tr></thead><tbody>
+{% for session in live_sessions %}<tr><td>#{{ session.id }}</td><td>{{ session.creator_name }}</td><td>{{ session.ingest_mode }}</td><td><span class="pill">{{ session.status }}</span></td><td>{{ session.youtube_video_id }}</td><td>{% if session.ingest_mode == "obs_parallel" and not session.stream_key_hash %}<form method="post" action="/live-sessions/{{ session.id }}/obs-credentials"><button type="submit">Generate OBS key</button></form>{% elif session.stream_key_hash %}<span class="pill">Key issued</span>{% else %}—{% endif %}</td></tr>{% endfor %}
 </tbody></table>{% endif %}
 </section>
 \n<section class="panel"><h2>➕ Add an authorised video</h2>
