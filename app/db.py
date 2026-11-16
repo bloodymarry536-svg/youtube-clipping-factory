@@ -86,6 +86,23 @@ def init_db() -> None:
         if "stream_key_hash" not in live_columns:
             db.execute("ALTER TABLE live_sessions ADD COLUMN stream_key_hash TEXT")
         db.execute("""
+        CREATE TABLE IF NOT EXISTS resource_ledger (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            customer_ref TEXT NOT NULL,
+            entry_type TEXT NOT NULL CHECK(entry_type IN ('grant','debit')),
+            amount INTEGER NOT NULL CHECK(amount > 0),
+            reason TEXT NOT NULL,
+            reference TEXT NOT NULL DEFAULT '',
+            idempotency_key TEXT NOT NULL UNIQUE,
+            created_at TEXT NOT NULL
+        )
+        """)
+        db.execute("""
+        CREATE INDEX IF NOT EXISTS idx_resource_ledger_customer
+        ON resource_ledger(customer_ref, id)
+        """)
+
+        db.execute("""
         CREATE TABLE IF NOT EXISTS rights_clearance (
             job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
             creator_name TEXT NOT NULL,
