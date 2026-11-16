@@ -62,6 +62,10 @@ Create a JSON file containing timestamps in seconds, for example:
 
 In this initial version the pipeline accepts marker timestamps from its internal API. For each marker, it starts approximately 10 seconds earlier, then chooses a bounded clip window. The detector does not automatically scrape YouTube comments.
 
+## Deployment
+
+See [Deployment notes](docs/DEPLOYMENT.md) before choosing a host. Do not deploy publicly until you configure dashboard credentials and persistent storage.
+
 ## Current limitations / roadmap
 
 1. Dashboard + durable queue + worker (current MVP).
