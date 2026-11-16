@@ -33,6 +33,7 @@ def test_dashboard_and_submission(monkeypatch, tmp_path):
     use_temp_db(monkeypatch, tmp_path)
     monkeypatch.setattr(settings, "app_username", "")
     monkeypatch.setattr(settings, "app_password", "")
+    monkeypatch.setattr(settings, "allow_insecure_local", True)
     with TestClient(app) as client:
         page = client.get("/")
         assert page.status_code == 200
