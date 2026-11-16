@@ -4,10 +4,11 @@ A lightweight, self-hostable dashboard and job queue for creating vertical clips
 
 ## Default Shorts editing profile
 
-The project defaults are now set to the user's chosen preferences:
+The project defaults are set to the user's chosen preferences:
 
 - **Editing style:** Automatic — choose the treatment that best fits each moment (meme/viral, cinematic, or streamer/commentary).
-- **Duration:** 30–45 seconds.
+- **Target duration:** Usually 30–45 seconds, but this is a preference, not a hard target.
+- **Flexible duration:** The editor may go longer when the story, joke, action or reaction needs more time. Current configured maximum is 180 seconds for a Short; clips needing more than that should be treated as a separate long-form format.
 - **Captions:** Animated, word-by-word style.
 - **Branding:** Subtle logo/watermark, with no forced long intro or outro.
 - **Output target:** Vertical 9:16 YouTube Shorts.
@@ -27,7 +28,7 @@ These are saved as configuration defaults. The full editing engine and dashboard
 ## Planned clip features
 
 1. **Smart vertical framing:** 9:16 output with subject-aware crop; preserve gameplay and facecam when present.
-2. **Moment selection:** rank exciting moments using speech, scene/action changes, reactions and supplied timestamped activity markers. Ordinary comments are not treated as playback timestamps.
+2. **Adaptive moment selection:** rank exciting moments using speech, scene/action changes, reactions and supplied timestamped activity markers. Aim for 30–45 seconds, but preserve the complete payoff when a moment needs longer, up to the configured 180-second Shorts ceiling. Avoid padding a clip just to reach a target.
 3. **Captions:** transcription with animated word highlighting, readable safe margins and configurable language/style.
 4. **Polish:** controlled cuts, occasional punch-in zooms, audio leveling and optional subtle sound effects. Avoid adding unlicensed music.
 5. **Metadata:** generate a title, description and relevant hashtags for each clip.
@@ -69,7 +70,9 @@ The dashboard can accept jobs while the worker is processing another video.
 
 Copy `.env.example` to `.env`. Keep secrets out of Git. `DATABASE_PATH` and `OUTPUT_DIR` should point to persistent storage on your host.
 
-- `MIN_CLIP_SECONDS` / `MAX_CLIP_SECONDS`: preferred duration range (defaults 30 and 45).
+- `MIN_CLIP_SECONDS`: preferred lower end (default 30).
+- `PREFERRED_MAX_CLIP_SECONDS`: usual target upper end (default 45); not a hard cutoff.
+- `MAX_CLIP_SECONDS`: absolute Shorts ceiling in this project configuration (default 180).
 - `DEFAULT_EDITING_STYLE`: automatic style selection by default.
 - `DEFAULT_CAPTION_STYLE`: animated captions by default.
 - `DEFAULT_BRANDING`: subtle branding by default.
@@ -97,7 +100,7 @@ See [Deployment notes](docs/DEPLOYMENT.md) before choosing a host. Do not deploy
 1. Dashboard + durable queue + worker foundation.
 2. Rights-clearance record and authorized source-media ingestion.
 3. Transcription, moment scoring and duplicate-moment prevention.
-4. 9:16 smart framing, 30–45 second clip rendering and animated captions.
+4. Adaptive 9:16 clip rendering: usually 30–45 seconds, longer when needed, animated captions.
 5. Audio polish, subtle branding and generated metadata.
 6. Preview/review controls and YouTube OAuth upload with Private visibility only.
 
