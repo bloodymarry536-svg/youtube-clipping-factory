@@ -95,6 +95,12 @@ def complete_job(job_id: int, result: dict[str, Any]) -> None:
         db.execute("UPDATE jobs SET status='completed', result_json=?, updated_at=?, finished_at=?, error=NULL WHERE id=?",
                    (json.dumps(result), now, now, job_id))
 
+def wait_for_source(job_id: int, result: dict[str, Any]) -> None:
+    now = utc_now()
+    with connect() as db:
+        db.execute("UPDATE jobs SET status='awaiting_source', result_json=?, updated_at=?, error=NULL WHERE id=?",
+                   (json.dumps(result), now, job_id))
+
 def fail_job(job_id: int, error: str) -> None:
     now = utc_now()
     with connect() as db:
