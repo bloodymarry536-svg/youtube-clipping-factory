@@ -169,12 +169,26 @@ def prepare_source_transcript(media_path: str | Path, transcript_path: str | Pat
     if not media.is_file():
         raise FileNotFoundError(f"Media file not found: {media}")
     source_stat = media.stat()
+    detected = detect_caption_source(media, preferred_language)
+    caption_fingerprint: dict[str, Any] = {"source": detected["source"]}
+    if detected["source"] == "sidecar":
+        caption_path = Path(detected["path"])
+        caption_stat = caption_path.stat()
+        caption_fingerprint.update({
+            "path": str(caption_path.resolve()),
+            "size": caption_stat.st_size,
+            "mtime_ns": caption_stat.st_mtime_ns,
+        })
+    elif detected["source"] == "embedded":
+        caption_fingerprint["stream_index"] = detected["stream_index"]
+        caption_fingerprint["language"] = detected.get("language")
     cache_metadata = transcript.with_suffix(transcript.suffix + ".source.json")
     expected_source = {
         "version": 1,
         "media_size": source_stat.st_size,
         "media_mtime_ns": source_stat.st_mtime_ns,
         "preferred_language": preferred_language,
+        "captions": caption_fingerprint,
     }
     try:
         cached_source = json.loads(cache_metadata.read_text(encoding="utf-8"))
@@ -183,7 +197,6 @@ def prepare_source_transcript(media_path: str | Path, transcript_path: str | Pat
     if transcript.is_file() and cached_source == expected_source:
         return transcript
 
-    detected = detect_caption_source(media, preferred_language)
     if detected["source"] == "sidecar":
         result = import_subtitle_file(detected["path"], transcript, detected.get("language"))
     elif detected["source"] == "embedded":
