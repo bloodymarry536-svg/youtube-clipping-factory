@@ -6,7 +6,8 @@ class Settings(BaseSettings):
     output_dir: str = "output"
     worker_poll_seconds: int = 5
     min_clip_seconds: int = 30
-    max_clip_seconds: int = 45
+    preferred_max_clip_seconds: int = 45
+    max_clip_seconds: int = 180
     default_clips_per_source: int = 8
     default_editing_style: str = "automatic"
     default_caption_style: str = "animated"
