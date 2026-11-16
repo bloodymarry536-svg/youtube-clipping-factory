@@ -1,0 +1,105 @@
+name: Kaggle authorised media intake
+
+on:
+  workflow_dispatch:
+    inputs:
+      dataset_slug:
+        description: "Private Kaggle Dataset slug (owner/dataset-name)"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  inspect-authorised-media:
+    name: Validate rights manifest and media metadata
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI dependencies
+        run: python -m pip install --disable-pip-version-check "six>=1.16" "kaggle>=1.8,<2"
+
+      - name: Configure private Kaggle dataset input
+        env:
+          DATASET_SLUG: ${{ inputs.dataset_slug }}
+        run: |
+          set -euo pipefail
+          if ! [[ "$DATASET_SLUG" =~ ^[A-Za-z0-9_-]+/[A-Za-z0-9_-]+$ ]]; then
+            echo "::error::Enter a Kaggle dataset slug in owner/dataset-name format."
+            exit 1
+          fi
+          cp kaggle/worker-smoke/kernel-metadata-intake.json kaggle/worker-smoke/kernel-metadata.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path("kaggle/worker-smoke/kernel-metadata.json")
+          data = json.loads(path.read_text())
+          data["dataset_sources"] = [os.environ["DATASET_SLUG"]]
+          data["enable_gpu"] = "false"
+          data["enable_internet"] = "false"
+          data["is_private"] = "true"
+          path.write_text(json.dumps(data, indent=2) + "\n")
+          PY
+
+      - name: Submit private CPU media-intake notebook
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_API_TOKEN:-}" ]; then
+            echo "::error::KAGGLE_API_TOKEN repository secret is missing or empty."
+            exit 1
+          fi
+          cp kaggle/worker-smoke/kernel-metadata.json kaggle/worker-smoke/kernel-metadata.json.bak
+          cp kaggle/worker-smoke/media_intake.ipynb kaggle/worker-smoke/media_intake.ipynb
+          kaggle kernels push -p kaggle/worker-smoke --timeout 900
+
+      - name: Wait for Kaggle and collect intake result
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KERNEL="bloodymarry007/youtube-clipping-worker-smoke"
+          mkdir -p kaggle-output
+          for attempt in $(seq 1 25); do
+            STATUS="$(kaggle kernels status "$KERNEL" 2>&1)" || { echo "$STATUS"; exit 1; }
+            echo "$STATUS"
+            if echo "$STATUS" | grep -Eiq 'COMPLETE|SUCCEEDED'; then
+              kaggle kernels output "$KERNEL" -p kaggle-output
+              test -s kaggle-output/media_intake_result.json
+              python - <<'PY'
+          import json
+          from pathlib import Path
+          result=json.loads(Path("kaggle-output/media_intake_result.json").read_text())
+          print(json.dumps(result, indent=2))
+          assert result.get("status") in {"media_validated", "awaiting_media", "needs_tooling", "media_check_failed", "rejected"}, result
+          PY
+              exit 0
+            fi
+            if echo "$STATUS" | grep -Eiq 'ERROR|FAILED|CANCEL'; then
+              echo "::error::Kaggle media-intake notebook failed."
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "::error::Kaggle notebook did not finish within the polling window."
+          exit 1
+
+      - name: Upload media intake report
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: authorised-media-intake-report
+          path: kaggle-output/media_intake_result.json
+          if-no-files-found: error
+          retention-days: 7
