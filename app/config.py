@@ -15,6 +15,7 @@ class Settings(BaseSettings):
     app_username: str = ""
     app_password: str = ""
     allow_insecure_local: bool = False
+    obs_ingest_server_url: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
