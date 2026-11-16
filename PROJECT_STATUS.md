@@ -95,7 +95,7 @@ Constraints:
 - PR #12 — Windows 7 local dashboard setup: open draft. GitHub Actions run 43910633472 passed, but no actual Windows 7 laptop test.
 - PR #13 — reusable development team framework: open draft; not merged.
 - PR #14 — adds this project status record: open draft; not merged.
-- PR #15 — automatic subtitles: open draft; source-caption reuse-first logic and guard checks implemented. Added a safe-stop guard and regression test: if no sidecar exists and ffprobe is unavailable, do not assume embedded captions are absent or launch Whisper. Latest head: 7af59a9302cc2bfae5db7f8b1dd722b871696334; CI result for this exact head still to be confirmed. No worker integration or real-media validation yet.
+- PR #15 — automatic subtitles: open draft; source-caption reuse-first logic and guard checks implemented. Added a safe-stop guard and regression test: if no sidecar exists and ffprobe is unavailable, do not assume embedded captions are absent or launch Whisper. Latest head: 7af59a9302cc2bfae5db7f8b1dd722b871696334; GitHub Actions CI passed for this exact head (run 43935420019). No worker integration or real-media validation yet.
 
 ## Active task queue
 1. **Verify Cloudflare connection and account safeguards** using the existing connection. Check current billing controls and available read-only account/API access. Do not expose secrets or create billable resources.
@@ -159,4 +159,4 @@ Before proposing, coding, or creating a task for a requested feature:
 - Deployed: running in target environment and independently checked.
 
 When a plan changes, remove it from active tasks; retain only a short decision in Change Log if needed to explain why.
-- 2026-11-17: PR #15 review found that missing ffprobe was treated as no embedded captions, risking unnecessary Whisper transcription. Changed detection to stop safely, added a regression test that forbids Whisper fallback in this condition, and updated caption documentation. Changes are committed to the existing PR; CI for the newest head remains to be confirmed.
+- 2026-11-17: PR #15 review found that missing ffprobe was treated as no embedded captions, risking unnecessary Whisper transcription. Changed detection to stop safely, added a regression test that forbids Whisper fallback in this condition, and updated caption documentation. GitHub Actions CI passed on latest PR head 7af59a9302cc2bfae5db7f8b1dd722b871696334 (run 43935420019).
