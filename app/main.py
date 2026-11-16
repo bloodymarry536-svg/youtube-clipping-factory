@@ -33,6 +33,7 @@ async def lifespan(app: FastAPI):
     yield
 
 app = FastAPI(title=settings.app_name, lifespan=lifespan)
+
 @app.get("/health")
 def health():
     return {"status": "ok"}
@@ -55,9 +56,30 @@ def validate_source_url(url: str) -> str:
     return url.strip()
 
 @app.post("/jobs")
-def submit_job(source_url: str = Form(...), _=Depends(auth)):
+def submit_job(
+    source_url: str = Form(...),
+    creator_name: str = Form(...),
+    evidence_reference: str = Form(...),
+    permission_download: bool = Form(False),
+    permission_edit: bool = Form(False),
+    permission_reupload: bool = Form(False),
+    permission_monetize: bool = Form(False),
+    _=Depends(auth),
+):
     url = validate_source_url(source_url)
-    job, created = create_job(url)
+    if not creator_name.strip() or not evidence_reference.strip():
+        raise HTTPException(400, "Enter the creator name and a reference to the written permission.")
+    if not all((permission_download, permission_edit, permission_reupload, permission_monetize)):
+        raise HTTPException(400, "All four permission scopes must be confirmed before adding this source.")
+    clearance = {
+        "creator_name": creator_name,
+        "evidence_reference": evidence_reference,
+        "permission_download": permission_download,
+        "permission_edit": permission_edit,
+        "permission_reupload": permission_reupload,
+        "permission_monetize": permission_monetize,
+    }
+    job, created = create_job(url, clearance)
     return RedirectResponse(url=f"/?submitted={job['id']}&new={str(created).lower()}", status_code=303)
 
 @app.post("/jobs/{job_id}/retry")
