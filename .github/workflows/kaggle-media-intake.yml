@@ -37,6 +37,7 @@ jobs:
             echo "::error::Enter a Kaggle dataset slug in owner/dataset-name format."
             exit 1
           fi
+          cp kaggle/worker-smoke/kernel-metadata-intake.json kaggle/worker-smoke/kernel-metadata.json
           python - <<'PY'
           import json, os
           from pathlib import Path
