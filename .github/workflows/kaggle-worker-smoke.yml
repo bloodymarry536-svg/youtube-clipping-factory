@@ -1,0 +1,80 @@
+name: Kaggle CPU worker smoke test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  submit-and-collect:
+    name: Run private Kaggle CPU smoke job
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Kaggle CLI dependencies
+        run: python -m pip install --disable-pip-version-check "six>=1.16" "kaggle>=1.8,<2"
+
+      - name: Submit private CPU-only Kaggle notebook
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${KAGGLE_API_TOKEN:-}" ]; then
+            echo "::error::KAGGLE_API_TOKEN repository secret is missing or empty."
+            exit 1
+          fi
+          kaggle kernels push -p kaggle/worker-smoke --timeout 600
+
+      - name: Wait for Kaggle job and collect output
+        env:
+          KAGGLE_API_TOKEN: ${{ secrets.KAGGLE_API_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          KERNEL="bloodymarry007/youtube-clipping-worker-smoke"
+          mkdir -p kaggle-output
+          for attempt in $(seq 1 20); do
+            STATUS="$(kaggle kernels status "$KERNEL" 2>&1)" || {
+              echo "$STATUS"
+              exit 1
+            }
+            echo "$STATUS"
+            if echo "$STATUS" | grep -Eiq 'COMPLETE|SUCCEEDED'; then
+              kaggle kernels output "$KERNEL" -p kaggle-output
+              test -s kaggle-output/worker_result.json
+              python - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("kaggle-output/worker_result.json").read_text())
+          assert result.get("status") == "success", result
+          assert result.get("gpu_requested") is False, result
+          print("Validated Kaggle result:", result)
+          PY
+              exit 0
+            fi
+            if echo "$STATUS" | grep -Eiq 'ERROR|FAILED|CANCEL'; then
+              echo "::error::Kaggle notebook reported a failed or cancelled run."
+              exit 1
+            fi
+            sleep 30
+          done
+          echo "::error::Kaggle notebook did not finish within the 10-minute polling window."
+          exit 1
+
+      - name: Upload smoke-test result artifact
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: kaggle-worker-smoke-result
+          path: kaggle-output/worker_result.json
+          if-no-files-found: error
+          retention-days: 7
