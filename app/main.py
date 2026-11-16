@@ -15,8 +15,10 @@ security = HTTPBasic(auto_error=False)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
 
 def auth(credentials: HTTPBasicCredentials | None = Depends(security)):
-    if not settings.app_username and not settings.app_password:
-        return True
+    if not settings.app_username or not settings.app_password:
+        if settings.allow_insecure_local:
+            return True
+        raise HTTPException(503, "Dashboard authentication is not configured. Set APP_USERNAME and APP_PASSWORD.")
     if not credentials:
         raise HTTPException(status_code=401, headers={"WWW-Authenticate": "Basic"})
     ok_user = secrets.compare_digest(credentials.username, settings.app_username)
