@@ -95,14 +95,16 @@ Constraints:
 - PR #12 — Windows 7 local dashboard setup: open draft. GitHub Actions run 43910633472 passed, but no actual Windows 7 laptop test.
 - PR #13 — reusable development team framework: open draft; not merged.
 - PR #14 — adds this project status record: open draft; not merged.
+- PR #15 — automatic subtitles: open draft; source-caption reuse-first logic and guard checks implemented in code, CI for the latest commit not yet reported; no worker integration or real-media validation yet.
 
 ## Active task queue
 1. **Verify Cloudflare connection and account safeguards** using the existing connection. Check current billing controls and available read-only account/API access. Do not expose secrets or create billable resources.
 2. **Map the Cloudflare free-tier architecture** against dashboard, API, database, queue, storage and worker requirements. Identify hard limits and whether each component can remain at ₹0.
 3. **Design a safe migration/adapter plan** for the existing FastAPI/SQLite application. Preserve existing code until the replacement is tested.
 4. **Select a genuinely free batch-processing approach** for authorised media. Do not represent notebooks as permanent workers.
-5. **Integrate automatic subtitles into every rendered clip**: connect source transcription cache, per-clip SRT generation and FFmpeg burn-in to the worker with retry-safe checkpoints; validate on a small authorised fixture.
-6. **Maintain this file** after every meaningful change and re-check current GitHub state before reporting progress.
+5. **Integrate automatic subtitles into every rendered clip**: connect source transcript preparation, per-clip SRT generation and FFmpeg burn-in to the worker with retry-safe checkpoints; validate on a small authorised fixture.
+6. **Apply the guard-clause standard across the codebase**: validate inputs, rights/permissions, prerequisites, cached results, free capacity and output state before expensive or external work. Apply incrementally during each touched module; do not add pointless conditionals to trivial pure helpers.
+7. **Maintain this file** after every meaningful change and re-check current GitHub state before reporting progress.
 
 ## Parked work (not active tasks)
 - PR #11 resource ledger, payments, packages and customer credits: postponed until user's own product works.
@@ -112,7 +114,9 @@ Constraints:
 
 ## Change Log
 - 2026-11-16: User selected hybrid cloud development. Reprioritised cloud dashboard/hosting investigation; moved local Windows 7 installation to secondary fallback. No Python installation requested.
-- 2026-11-16: User explicitly instructed that this file must be updated after each task/milestone, new tasks must be added, completed tasks marked complete, and changed/ditched plans removed from active lists. Main status is to remain concise and current.\n- 2026-11-16: User requested automatic subtitles for every clip. Duplicate check found this already planned under rendering/captions, with no existing implementation in main. Added PR #15 caption-engine foundation; remaining work is worker integration, animated word highlighting, and real-media/FFmpeg validation.
+- 2026-11-16: User explicitly instructed that this file must be updated after each task/milestone, new tasks must be added, completed tasks marked complete, and changed/ditched plans removed from active lists. Main status is to remain concise and current.\n- 2026-11-16: User requested automatic subtitles for every clip. Added PR #15 caption-engine foundation.
+- 2026-11-16: User clarified that existing captions should be reused. PR #15 now detects adjacent SRT/VTT sidecars, inspects selectable embedded text subtitle streams with ffprobe, extracts embedded text with FFmpeg, caches the source transcript, and uses Whisper only when no selectable text captions are found. Hardcoded/burned-in captions are not OCR-detected; this limitation is explicit. Latest commit: 6a1fbda22e93e1163f075bc9f9b81636eeda6883. CI result pending.
+- 2026-11-16: User requested an if-condition safety check before functions. Adopted guard clauses as a project-wide engineering standard: validate inputs, permissions, prerequisites, cached outputs and resource availability before work, especially expensive/external actions; apply incrementally without unnecessary conditionals.
 
 
 ## Feature request intake and duplicate prevention
@@ -137,7 +141,8 @@ Before proposing, coding, or creating a task for a requested feature:
 | Persistent job queue and deduplication | SQLite foundation implemented; production worker not verified | Preserve in migration/adapter plan |
 | Transcription | Not yet implemented end to end | Active media pipeline gap |
 | Clip selection and editing | Not yet implemented end to end | Active media pipeline gap |
-| Automatic subtitles | Caption engine foundation implemented in PR #15: optional faster-whisper CPU transcription, cached source transcript, clip-relative SRT and FFmpeg burn-in; not yet wired into worker or tested on real media | PR #15 open draft; integrate as a required per-clip stage and validate with authorised fixture |
+| Automatic subtitles | Source-caption reuse-first foundation implemented in PR #15: sidecar SRT/VTT import, selectable embedded text-track discovery/extraction, transcript cache, Whisper fallback, clip-relative SRT; worker wiring and real-media validation remain | PR #15 open draft; integrate into worker and validate with authorised fixture |
+| Guard-clause engineering standard | User-requested standard added to caption module: validate inputs and prerequisites before expensive/external work; apply incrementally across modules | Active code-quality rule; audit each touched module and avoid unnecessary conditionals |
 | Multi-platform adapters (Instagram, Facebook, TikTok, etc.) | Long-term requirement; integrated adapters not implemented/tested | Design modular adapter boundaries; no platform assumed authorised |
 | Reliable hosted worker | Not verified; no production deployment | Evaluate safe zero-cost batch/worker options |
 | Billing, packages and customer credits | Parked by decision | PR #11; do not reactivate without user direction |
