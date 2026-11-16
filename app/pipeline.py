@@ -101,7 +101,8 @@ def process_job(job: dict[str, Any]) -> dict[str, Any]:
         final_clip = output_root / f"clip_{index:02}.mp4"
         clip_srt = output_root / f"clip_{index:02}.srt"
         intermediate = output_root / f"clip_{index:02}.silent.mp4"
-        if final_clip.is_file() and final_clip.stat().st_size > 0:
+        if (final_clip.is_file() and final_clip.stat().st_size > 0
+                and clip_srt.is_file() and clip_srt.stat().st_size > 0):
             rendered.append({"video": str(final_clip), "subtitles": str(clip_srt),
                              "start": window["start"], "end": window["end"], "reused": True})
             continue
