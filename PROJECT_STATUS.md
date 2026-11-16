@@ -101,7 +101,7 @@ Constraints:
 2. **Map the Cloudflare free-tier architecture** against dashboard, API, database, queue, storage and worker requirements. Identify hard limits and whether each component can remain at ₹0.
 3. **Design a safe migration/adapter plan** for the existing FastAPI/SQLite application. Preserve existing code until the replacement is tested.
 4. **Select a genuinely free batch-processing approach** for authorised media. Do not represent notebooks as permanent workers.
-5. **Continue the authorised media pipeline** with small fixtures, persistent checkpoints, deduplication and safe retries.
+5. **Integrate automatic subtitles into every rendered clip**: connect source transcription cache, per-clip SRT generation and FFmpeg burn-in to the worker with retry-safe checkpoints; validate on a small authorised fixture.
 6. **Maintain this file** after every meaningful change and re-check current GitHub state before reporting progress.
 
 ## Parked work (not active tasks)
@@ -112,7 +112,7 @@ Constraints:
 
 ## Change Log
 - 2026-11-16: User selected hybrid cloud development. Reprioritised cloud dashboard/hosting investigation; moved local Windows 7 installation to secondary fallback. No Python installation requested.
-- 2026-11-16: User explicitly instructed that this file must be updated after each task/milestone, new tasks must be added, completed tasks marked complete, and changed/ditched plans removed from active lists. Main status is to remain concise and current.
+- 2026-11-16: User explicitly instructed that this file must be updated after each task/milestone, new tasks must be added, completed tasks marked complete, and changed/ditched plans removed from active lists. Main status is to remain concise and current.\n- 2026-11-16: User requested automatic subtitles for every clip. Duplicate check found this already planned under rendering/captions, with no existing implementation in main. Added PR #15 caption-engine foundation; remaining work is worker integration, animated word highlighting, and real-media/FFmpeg validation.
 
 
 ## Feature request intake and duplicate prevention
@@ -137,7 +137,7 @@ Before proposing, coding, or creating a task for a requested feature:
 | Persistent job queue and deduplication | SQLite foundation implemented; production worker not verified | Preserve in migration/adapter plan |
 | Transcription | Not yet implemented end to end | Active media pipeline gap |
 | Clip selection and editing | Not yet implemented end to end | Active media pipeline gap |
-| Rendering and captions | Not yet implemented end to end | Active media pipeline gap |
+| Automatic subtitles | Caption engine foundation implemented in PR #15: optional faster-whisper CPU transcription, cached source transcript, clip-relative SRT and FFmpeg burn-in; not yet wired into worker or tested on real media | PR #15 open draft; integrate as a required per-clip stage and validate with authorised fixture |
 | Multi-platform adapters (Instagram, Facebook, TikTok, etc.) | Long-term requirement; integrated adapters not implemented/tested | Design modular adapter boundaries; no platform assumed authorised |
 | Reliable hosted worker | Not verified; no production deployment | Evaluate safe zero-cost batch/worker options |
 | Billing, packages and customer credits | Parked by decision | PR #11; do not reactivate without user direction |
