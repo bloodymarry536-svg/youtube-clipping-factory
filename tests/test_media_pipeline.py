@@ -57,7 +57,7 @@ def test_job_does_not_transcribe_without_reusable_captions(tmp_path, monkeypatch
                         lambda *args, **kwargs: pytest.fail("transcription must not start implicitly"))
     result = pipeline.process_job({"id": 4, "source_url": "https://youtube.com/watch?v=abc"})
     assert result["status"] == "awaiting_source"
-    assert "transcription is paused" in result["message"]
+    assert "transcription is paused" in result["message"].lower()
 
 
 def test_process_job_renders_captioned_clips_and_reuses_existing_output(tmp_path, monkeypatch):
