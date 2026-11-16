@@ -1,0 +1,38 @@
+services:
+  factory:
+    build: .
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      DATABASE_PATH: /srv/factory/data/factory.sqlite3
+      PUBLIC_RTMP_URL: ${PUBLIC_RTMP_URL:-}
+    volumes:
+      - factory-data:/srv/factory/data
+    expose:
+      - "8000"
+    networks:
+      - ingest
+
+  mediamtx:
+    image: bluenviron/mediamtx:1.12.3
+    restart: unless-stopped
+    depends_on:
+      - factory
+    environment:
+      MTX_AUTHMETHOD: http
+      MTX_AUTHHTTPADDRESS: http://factory:8000/internal/mediamtx-auth
+    ports:
+      - "1935:1935"
+      - "8888:8888"
+    volumes:
+      - ./mediamtx.yml:/mediamtx.yml:ro
+    networks:
+      - ingest
+
+volumes:
+  factory-data:
+
+networks:
+  ingest:
+    driver: bridge
