@@ -1,0 +1,16 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+class Settings(BaseSettings):
+    app_name: str = "YouTube Clipping Factory"
+    database_path: str = "data/factory.sqlite3"
+    output_dir: str = "output"
+    worker_poll_seconds: int = 5
+    min_clip_seconds: int = 20
+    max_clip_seconds: int = 60
+    default_clips_per_source: int = 8
+    app_username: str = ""
+    app_password: str = ""
+
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+settings = Settings()
