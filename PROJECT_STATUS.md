@@ -103,7 +103,7 @@ Constraints:
 2. **Map the Cloudflare free-tier architecture** against dashboard, API, database, queue, storage and worker requirements. Identify hard limits and whether each component can remain at ₹0.
 3. **Design a safe migration/adapter plan** for the existing FastAPI/SQLite application. Preserve existing code until the replacement is tested.
 4. **Select a genuinely free batch-processing approach** for authorised media. Do not represent notebooks as permanent workers.
-5. **Complete PR #16 authorised local-media clipping**: FFmpeg installation is now configured in CI. Latest pytest failure was caused by literal escaped line breaks in the synthetic SRT fixture; corrected in commit 0374aae0503ce32947f3ac354dbf1b316009898e. Verify fresh CI, then validate with a small authorised fixture. Worker wiring, retry-safe checkpoints and FFmpeg path are implemented in the draft.
+5. **Complete PR #16 authorised local-media clipping**: synthetic-media end-to-end integration test now passes in GitHub Actions (run 43945138300 on commit 0374aae0503ce32947f3ac354dbf1b316009898e). Next: code review and then validate with a small authorised fixture. Worker wiring, retry-safe checkpoints and FFmpeg path are implemented in the draft.
 6. **Apply the guard-clause standard across the codebase**: validate inputs, rights/permissions, prerequisites, cached results, free capacity and output state before expensive or external work. Apply incrementally during each touched module; do not add pointless conditionals to trivial pure helpers.
 7. **Maintain this file** after every meaningful change and re-check current GitHub state before reporting progress.
 
@@ -173,3 +173,5 @@ When a plan changes, remove it from active tasks; retain only a short decision i
 - 2026-11-17: PR #16 CI run 43940575790 failed at the media-tools check because `ffmpeg` was not installed on the GitHub-hosted Ubuntu runner; pytest did not run. Added an explicit `apt-get` installation step for FFmpeg before the ffmpeg/ffprobe checks in commit b84618589b4fcea2797d2f325e6c14fcc3af6af8. Awaiting fresh CI confirmation; no merge or deployment.
 
 - 2026-11-17: Inspected PR #16 CI run 43940954303. FFmpeg/ffprobe checks passed; pytest then failed only in the synthetic integration test because its SRT fixture contained literal backslash-n sequences, not actual line breaks. Corrected the fixture in commit 0374aae0503ce32947f3ac354dbf1b316009898e. The parser was behaving correctly; this was a test-fixture defect. Awaiting fresh CI.
+
+- 2026-11-17: PR #16 CI run 43945138300 passed on commit 0374aae0503ce32947f3ac354dbf1b316009898e. Verified all steps succeeded: dependencies installed, FFmpeg installed, ffmpeg/ffprobe checks passed, and full pytest suite passed, including synthetic-media real FFmpeg rendering and subtitle burn-in. This validates the synthetic test path only; no authorised user footage has been processed, and PRs remain unmerged and undeployed.
