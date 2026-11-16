@@ -144,7 +144,7 @@ def test_real_ffmpeg_pipeline_with_synthetic_media(tmp_path, monkeypatch):
         str(media),
     ], check=True, capture_output=True, text=True)
     (source_dir / "4.srt").write_text(
-        "1\\n00:00:00,000 --> 00:00:06,000\\nSynthetic integration caption\\n",
+        "1\n00:00:00,000 --> 00:00:06,000\nSynthetic integration caption\n",
         encoding="utf-8",
     )
 
