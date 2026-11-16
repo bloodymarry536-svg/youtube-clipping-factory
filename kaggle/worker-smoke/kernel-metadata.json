@@ -1,6 +1,6 @@
 {
   "id": "bloodymarry007/youtube-clipping-worker-smoke",
-  "title": "YouTube Clipping Factory CPU Worker Smoke Test",
+  "title": "YouTube Clipping Worker Smoke",
   "code_file": "worker_smoke.ipynb",
   "language": "python",
   "kernel_type": "notebook",
