@@ -76,10 +76,31 @@ def test_transcript_cache_is_reused_before_caption_detection(tmp_path, monkeypat
     media.write_bytes(b"fixture")
     cached = save_transcript([{"start": 0, "end": 1, "text": "cached"}],
                              tmp_path / "transcript.json")
+    stat = media.stat()
+    metadata = cached.with_suffix(cached.suffix + ".source.json")
+    metadata.write_text(json.dumps({
+        "version": 1, "media_size": stat.st_size,
+        "media_mtime_ns": stat.st_mtime_ns, "preferred_language": None,
+    }), encoding="utf-8")
     def unexpected(*args, **kwargs):
-        raise AssertionError("caption detection should not run for cached transcript")
+        raise AssertionError("caption detection should not run for a matching source cache")
     monkeypatch.setattr("app.captions.detect_caption_source", unexpected)
     assert prepare_source_transcript(media, cached) == cached
+
+
+def test_transcript_cache_invalidates_when_source_changes(tmp_path, monkeypatch):
+    media = tmp_path / "video.mp4"
+    media.write_bytes(b"source one")
+    sidecar = tmp_path / "video.srt"
+    sidecar.write_text("1\\n00:00:01,000 --> 00:00:02,000\\nFirst caption\\n", encoding="utf-8")
+    transcript = tmp_path / "transcript.json"
+    first = prepare_source_transcript(media, transcript)
+    assert load_transcript(first)["segments"][0]["text"] == "First caption"
+
+    media.write_bytes(b"source two is different")
+    sidecar.write_text("1\\n00:00:01,000 --> 00:00:02,000\\nUpdated caption\\n", encoding="utf-8")
+    second = prepare_source_transcript(media, transcript)
+    assert load_transcript(second)["segments"][0]["text"] == "Updated caption"
 
 
 def test_missing_ffprobe_stops_before_whisper_fallback(tmp_path, monkeypatch):
