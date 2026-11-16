@@ -1,8 +1,12 @@
 import json
+import shutil
 
 import pytest
 
-from app.captions import load_transcript, save_transcript, write_clip_srt
+from app.captions import (
+    detect_caption_source, import_subtitle_file, load_transcript,
+    prepare_source_transcript, save_transcript, write_clip_srt,
+)
 
 
 def test_save_transcript_sorts_and_cleans_segments(tmp_path):
@@ -41,3 +45,38 @@ def test_clip_srt_rejects_invalid_window(tmp_path):
     transcript = save_transcript([], tmp_path / "transcript.json")
     with pytest.raises(ValueError):
         write_clip_srt(transcript, 5, 5, tmp_path / "clip.srt")
+
+
+def test_import_srt_and_vtt_to_transcript(tmp_path):
+    source = tmp_path / "captions.vtt"
+    source.write_text("WEBVTT\n\n00:00:01.000 --> 00:00:02.500\n<v Speaker>Hello there</v>\n",
+                      encoding="utf-8")
+    result = import_subtitle_file(source, tmp_path / "source.json", "en")
+    assert load_transcript(result)["segments"] == [
+        {"start": 1.0, "end": 2.5, "text": "Hello there"}
+    ]
+
+
+def test_sidecar_is_preferred_without_whisper(tmp_path, monkeypatch):
+    media = tmp_path / "video.mp4"
+    media.write_bytes(b"fixture")
+    (tmp_path / "video.srt").write_text(
+        "1\n00:00:01,000 --> 00:00:02,000\nExisting words\n", encoding="utf-8")
+    result = prepare_source_transcript(media, tmp_path / "transcript.json")
+    assert load_transcript(result)["segments"][0]["text"] == "Existing words"
+
+
+def test_missing_media_fails_before_external_work(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        detect_caption_source(tmp_path / "missing.mp4")
+
+
+def test_transcript_cache_is_reused_before_caption_detection(tmp_path, monkeypatch):
+    media = tmp_path / "video.mp4"
+    media.write_bytes(b"fixture")
+    cached = save_transcript([{"start": 0, "end": 1, "text": "cached"}],
+                             tmp_path / "transcript.json")
+    def unexpected(*args, **kwargs):
+        raise AssertionError("caption detection should not run for cached transcript")
+    monkeypatch.setattr("app.captions.detect_caption_source", unexpected)
+    assert prepare_source_transcript(media, cached) == cached

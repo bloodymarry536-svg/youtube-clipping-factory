@@ -2,37 +2,38 @@
 
 ## Current implementation stage
 
-The caption module provides:
-- Optional local transcription through faster-whisper (CPU/int8).
-- A reusable timestamped JSON transcript for each authorised source.
-- Clip-relative SRT generation that trims cues to the clip's start/end.
-- Optional FFmpeg subtitle burn-in.
+The caption module now follows a reuse-first order:
 
-This is a reusable caption engine foundation. It is **not yet wired into the end-to-end clipping worker**, because the current worker does not yet ingest an authorised media file or render clips. Do not mark every clip as captioned until the full pipeline integration and an actual media fixture test pass.
+1. Reuse an adjacent SRT/VTT sidecar (a requested language-specific sidecar is preferred).
+2. Otherwise inspect selectable embedded subtitle streams with ffprobe and extract a text stream with FFmpeg.
+3. If no reusable text captions are found, use optional faster-whisper transcription.
+4. Save one timestamped source transcript and derive clip-relative SRT files for each clip.
+
+The transcript cache is checked before any detection or transcription. This prevents repeating work for each clip.
+
+## Guard-clause engineering rule
+
+Functions should validate required inputs and prerequisites before doing work. Expensive or external actions must be gated behind checks: media exists, cached output is reusable, tools are installed, permissions are satisfied, and the required free compute is available. Fail safely with a clear reason; never fall back to a paid service.
+
+## Important limitations
+
+- This handles selectable text subtitle tracks and SRT/VTT sidecars. Bitmap subtitle tracks are skipped.
+- Text permanently burned into the picture is not reliably detected by this implementation. OCR is not included; the detector reports no selectable captions rather than claiming that the video has no visible text.
+- Embedded stream extraction requires FFmpeg and ffprobe. If ffprobe is unavailable, detection cannot inspect embedded tracks; the current flow will fall back to transcription if configured.
+- Language selection prefers an exact language-tag match, then a default stream, then the first available text stream.
+- This is not yet wired into the end-to-end clipping worker. Animated word-by-word highlighting is not implemented.
 
 ## Zero-cost and resource safeguards
 
 - No paid API is used.
-- faster-whisper is an optional dependency and is not installed automatically.
-- The model is downloaded only when `transcribe_media()` is explicitly called. The default model is `tiny`; model downloads consume bandwidth and disk, and CPU transcription takes time.
-- Run transcription on an approved batch worker with available free capacity; do not assume Kaggle or any free service is always-on.
-- If a worker has no capacity or the optional dependency/model is unavailable, pause the job safely. Never fall back to a paid API.
+- faster-whisper is optional and imported only when transcription is requested.
+- The model is downloaded only when transcription is explicitly invoked. Downloads consume bandwidth and disk.
+- Run transcription only on an approved batch worker with available free capacity. If unavailable, pause safely; never use a paid fallback.
 - The user's Windows 7 laptop is not the target for transcription.
-
-## Per-source / per-clip workflow
-
-1. Confirm the source has passed the existing rights-clearance gate.
-2. Transcribe the authorised source once to `transcript.json`.
-3. For every rendered clip, call `write_clip_srt(transcript.json, clip_start, clip_end, clip.srt)`.
-4. For burned-in captions, call `burn_in_subtitles(clip.mp4, clip.srt, captioned.mp4)`.
-5. Retain the SRT sidecar as well as the rendered clip for correction/accessibility.
-
-The source transcript is reused so clips do not each trigger a redundant full-source transcription.
 
 ## Validation still required
 
-- Run the caption unit tests in CI.
-- Test transcription with a small authorised media fixture on a suitable worker.
-- Test FFmpeg burn-in and verify output playback.
-- Integrate caption generation as a required stage for every clip in the worker, with retry-safe checkpoints and explicit waiting states when free compute is unavailable.
-- Add dashboard caption status and style/language controls later; current defaults remain animated word-by-word captions, but animated word highlighting is not implemented by this first module.
+- CI unit tests for sidecar parsing, reuse and guard clauses.
+- Test embedded subtitle extraction with an authorised fixture and FFmpeg.
+- Test transcription and burn-in/playback with a small authorised media fixture.
+- Integrate source transcript preparation and per-clip SRT generation into the worker with retry-safe checkpoints.
