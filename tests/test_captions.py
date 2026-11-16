@@ -92,13 +92,13 @@ def test_transcript_cache_invalidates_when_source_changes(tmp_path, monkeypatch)
     media = tmp_path / "video.mp4"
     media.write_bytes(b"source one")
     sidecar = tmp_path / "video.srt"
-    sidecar.write_text("1\\n00:00:01,000 --> 00:00:02,000\\nFirst caption\\n", encoding="utf-8")
+    sidecar.write_text("1\n00:00:01,000 --> 00:00:02,000\nFirst caption\n", encoding="utf-8")
     transcript = tmp_path / "transcript.json"
     first = prepare_source_transcript(media, transcript)
     assert load_transcript(first)["segments"][0]["text"] == "First caption"
 
     media.write_bytes(b"source two is different")
-    sidecar.write_text("1\\n00:00:01,000 --> 00:00:02,000\\nUpdated caption\\n", encoding="utf-8")
+    sidecar.write_text("1\n00:00:01,000 --> 00:00:02,000\nUpdated caption\n", encoding="utf-8")
     second = prepare_source_transcript(media, transcript)
     assert load_transcript(second)["segments"][0]["text"] == "Updated caption"
 
