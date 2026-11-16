@@ -106,8 +106,16 @@ def process_job(job: dict[str, Any]) -> dict[str, Any]:
             rendered.append({"video": str(final_clip), "subtitles": str(clip_srt),
                              "start": window["start"], "end": window["end"], "reused": True})
             continue
-        render_clip_segment(media, window["start"], window["end"], intermediate)
         write_clip_srt(transcript, window["start"], window["end"], clip_srt)
+        if not clip_srt.is_file() or clip_srt.stat().st_size == 0:
+            clip_srt.unlink(missing_ok=True)
+            return _awaiting(
+                f"No subtitle cues overlap clip window {index}.",
+                "Provide captions covering the selected clip markers or adjust the marker timestamps.",
+                media_name=media.name,
+                clip_window=window,
+            )
+        render_clip_segment(media, window["start"], window["end"], intermediate)
         burn_in_subtitles(intermediate, clip_srt, final_clip)
         intermediate.unlink(missing_ok=True)
         save_job_checkpoint(job_id, "render_segment_saved", {
