@@ -11,12 +11,13 @@ h1{font-size:clamp(25px,4vw,36px);margin:0}.sub{color:var(--muted);margin:7px 0 
 .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:22px 0}
 .card,.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
 .stat{font-size:26px;font-weight:700}.muted{color:var(--muted);font-size:13px}
-form.submit{display:flex;gap:10px;flex-wrap:wrap}input{min-width:0;flex:1;background:#0e1520;border:1px solid var(--line);border-radius:10px;padding:13px;color:white}
+input{min-width:0;width:100%;background:#0e1520;border:1px solid var(--line);border-radius:10px;padding:13px;color:white}
 button{background:var(--accent);color:#08101e;border:0;border-radius:10px;padding:12px 17px;font-weight:700;cursor:pointer}
 table{width:100%;border-collapse:collapse;margin-top:10px}th,td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--line);vertical-align:top}
 th{color:var(--muted);font-size:12px;text-transform:uppercase}.pill{display:inline-block;padding:4px 9px;border-radius:30px;background:#263247;font-size:12px}
 a{color:#9db5ff}.notice{margin:16px 0;padding:12px;border-left:3px solid var(--accent);background:#111a29;color:#c6d3e7}
-@media(max-width:650px){.stats{grid-template-columns:1fr}table{font-size:13px}th:nth-child(2),td:nth-child(2){display:none}}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:12px}.field{display:flex;flex-direction:column;gap:6px;margin:10px 0}.checks{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.checks label{display:flex;align-items:flex-start;gap:9px;color:#dbe5f5}.checks input{width:auto;margin-top:5px}
+@media(max-width:650px){.stats,.fields,.checks{grid-template-columns:1fr}table{font-size:13px}th:nth-child(2),td:nth-child(2){display:none}}
 </style></head>
 <body><main>
 <div class="top"><div><h1>🎬 {{ app_name }}</h1><div class="sub">Your clipping workspace · queue-first · review before publishing</div></div><span class="pill">MVP · private workspace</span></div>
@@ -25,16 +26,32 @@ a{color:#9db5ff}.notice{margin:16px 0;padding:12px;border-left:3px solid var(--a
 <div class="card"><div class="stat">{{ processing }}</div><div class="muted">Currently processing</div></div>
 <div class="card"><div class="stat">{{ jobs|length }}</div><div class="muted">Recent jobs</div></div>
 </div>
-<section class="panel"><h2>➕ Add a video</h2><p class="muted">Submit a YouTube URL for content you own or are licensed to reuse. New submissions join the queue; they do not replace existing jobs.</p>
-<form class="submit" method="post" action="/jobs"><input type="url" name="source_url" placeholder="Paste YouTube video URL…" required><button type="submit">Add to queue</button></form></section>
-<div class="notice">This build does not download or republish public videos automatically. It needs an authorized source-media adapter. Add viewer-reaction timestamps (seconds) to a job to seed clip windows; ordinary YouTube comments are not a playback-time activity feed.</div>
+<section class="panel"><h2>➕ Add an authorised video</h2>
+<p class="muted">Only submit a source after the creator has given written permission. Paste a reference to that permission (for example, a message URL or your own record ID); do not paste private access tokens or passwords.</p>
+<form method="post" action="/jobs">
+<div class="field"><label>YouTube video URL</label><input type="url" name="source_url" placeholder="Paste YouTube video URL…" required></div>
+<div class="fields">
+<div class="field"><label>Creator name / channel</label><input name="creator_name" placeholder="Creator or channel name" required></div>
+<div class="field"><label>Written permission reference</label><input name="evidence_reference" placeholder="Link or your permission-record reference" required></div>
+</div>
+<strong>Confirm the permission covers all four uses:</strong>
+<div class="checks">
+<label><input type="checkbox" name="permission_download" required> Downloading / receiving the source video</label>
+<label><input type="checkbox" name="permission_edit" required> Editing it into multiple Shorts</label>
+<label><input type="checkbox" name="permission_reupload" required> Re-uploading Shorts to my channel</label>
+<label><input type="checkbox" name="permission_monetize" required> Monetising the Shorts, including in future</label>
+</div>
+<p class="muted">By submitting, you confirm these permissions are genuinely granted by the creator. This record does not clear Rockstar/game publisher rights, licensed music, mods or third-party footage.</p>
+<button type="submit">Record permission & add to queue</button>
+</form></section>
+<div class="notice">The rights record is a first screening gate, not a legal guarantee. This build does not download or republish public videos automatically. An authorised source-media file or permitted delivery method is still required before editing can begin. Ordinary YouTube comments are not a playback-time activity feed.</div>
 <section class="panel" style="margin-top:18px"><h2>📋 Job queue</h2>
 {% if jobs %}<table><thead><tr><th>Job</th><th>Source</th><th>Status</th><th>Created</th><th>Action</th></tr></thead><tbody>
 {% for job in jobs %}<tr><td>#{{ job.id }}</td><td><a href="{{ job.source_url }}" target="_blank" rel="noopener">Open source ↗</a></td><td><span class="pill">{{ job.status }}</span>{% if job.error %}<div class="muted">{{ job.error }}</div>{% endif %}</td><td class="muted">{{ job.created_at[:16] }}</td><td>
 {% if job.status == "failed" %}<form method="post" action="/jobs/{{ job.id }}/retry"><button type="submit">Retry</button></form>{% else %}<span class="muted">—</span>{% endif %}
 </td></tr>
 <tr><td colspan="5"><details><summary class="muted">Import comment/chat activity timestamps for job #{{ job.id }}</summary><form method="post" action="/jobs/{{ job.id }}/markers" style="display:flex;gap:8px;margin-top:9px"><input name="timestamps" placeholder="e.g. 312, 788, 1205" required><button>Save markers</button></form></details></td></tr>
-{% endfor %}</tbody></table>{% else %}<p class="muted">No videos yet. Add your first authorized source above.</p>{% endif %}
+{% endfor %}</tbody></table>{% else %}<p class="muted">No videos yet. Add your first authorised source above.</p>{% endif %}
 </section>
 <p class="muted" style="margin-top:22px">Publishing is disabled in this MVP. Rendered clips should be reviewed for rights, quality, captions, and duplicates before upload.</p>
 </main></body></html>
