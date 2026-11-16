@@ -1,0 +1,86 @@
+from contextlib import asynccontextmanager
+from pathlib import Path
+from urllib.parse import urlparse
+import secrets
+
+from fastapi import Depends, FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.security import HTTPBasic, HTTPBasicCredentials
+from fastapi.templating import Jinja2Templates
+
+from .config import settings
+from .db import add_activity_markers, create_job, get_job, init_db, list_jobs, retry_job
+
+security = HTTPBasic(auto_error=False)
+templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+
+def auth(credentials: HTTPBasicCredentials | None = Depends(security)):
+    if not settings.app_username and not settings.app_password:
+        return True
+    if not credentials:
+        raise HTTPException(status_code=401, headers={"WWW-Authenticate": "Basic"})
+    ok_user = secrets.compare_digest(credentials.username, settings.app_username)
+    ok_pass = secrets.compare_digest(credentials.password, settings.app_password)
+    if not (ok_user and ok_pass):
+        raise HTTPException(status_code=401, headers={"WWW-Authenticate": "Basic"})
+    return True
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+app = FastAPI(title=settings.app_name, lifespan=lifespan)
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
+@app.get("/", response_class=HTMLResponse)
+def dashboard(request: Request, _=Depends(auth)):
+    return templates.TemplateResponse("index.html", {
+        "request": request, "app_name": settings.app_name, "jobs": list_jobs(),
+        "queued": sum(j["status"] == "queued" for j in list_jobs()),
+        "processing": sum(j["status"] == "processing" for j in list_jobs()),
+    })
+
+def validate_source_url(url: str) -> str:
+    parsed = urlparse(url.strip())
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        raise HTTPException(400, "Please enter a valid http or https video URL.")
+    if parsed.hostname not in {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}:
+        raise HTTPException(400, "This MVP currently accepts YouTube URLs only.")
+    return url.strip()
+
+@app.post("/jobs")
+def submit_job(source_url: str = Form(...), _=Depends(auth)):
+    url = validate_source_url(source_url)
+    job, created = create_job(url)
+    return RedirectResponse(url=f"/?submitted={job['id']}&new={str(created).lower()}", status_code=303)
+
+@app.post("/jobs/{job_id}/retry")
+def retry(job_id: int, _=Depends(auth)):
+    if not retry_job(job_id):
+        raise HTTPException(409, "Only failed jobs can be retried.")
+    return RedirectResponse("/", status_code=303)
+
+@app.post("/jobs/{job_id}/markers")
+def import_markers(job_id: int, timestamps: str = Form(...), _=Depends(auth)):
+    if not get_job(job_id):
+        raise HTTPException(404, "Job not found.")
+    try:
+        values = [float(x.strip()) for x in timestamps.split(",") if x.strip()]
+    except ValueError as exc:
+        raise HTTPException(400, "Use comma-separated timestamps in seconds.") from exc
+    count = add_activity_markers(job_id, values)
+    return RedirectResponse(f"/?markers={count}", status_code=303)
+
+@app.get("/api/jobs")
+def api_jobs(_=Depends(auth)):
+    return list_jobs()
+
+@app.get("/api/jobs/{job_id}")
+def api_job(job_id: int, _=Depends(auth)):
+    job = get_job(job_id)
+    if not job:
+        raise HTTPException(404, "Job not found.")
+    return job
