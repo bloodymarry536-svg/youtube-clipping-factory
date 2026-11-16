@@ -74,10 +74,17 @@ def init_db() -> None:
             evidence_reference TEXT NOT NULL,
             ingest_mode TEXT NOT NULL,
             status TEXT NOT NULL,
+            ingest_path TEXT,
+            stream_key_hash TEXT,
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL
         )
         """)
+        live_columns = {row["name"] for row in db.execute("PRAGMA table_info(live_sessions)").fetchall()}
+        if "ingest_path" not in live_columns:
+            db.execute("ALTER TABLE live_sessions ADD COLUMN ingest_path TEXT")
+        if "stream_key_hash" not in live_columns:
+            db.execute("ALTER TABLE live_sessions ADD COLUMN stream_key_hash TEXT")
         db.execute("""
         CREATE TABLE IF NOT EXISTS rights_clearance (
             job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
@@ -311,3 +318,24 @@ def list_live_sessions(limit: int = 100) -> list[dict[str, Any]]:
     with connect() as db:
         rows = db.execute("SELECT * FROM live_sessions ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
     return [dict(row) for row in rows]
+
+
+def set_live_session_stream_key(session_id: int, ingest_path: str, stream_key_hash: str) -> bool:
+    now = utc_now()
+    with connect() as db:
+        cur = db.execute(
+            """UPDATE live_sessions SET ingest_path=?, stream_key_hash=?,
+               status='obs_credentials_issued', updated_at=? WHERE id=? AND ingest_mode='obs_parallel'""",
+            (ingest_path, stream_key_hash, now, session_id),
+        )
+    return cur.rowcount == 1
+
+
+def authenticate_live_publisher(ingest_path: str, stream_key_hash: str) -> bool:
+    with connect() as db:
+        row = db.execute(
+            """SELECT id FROM live_sessions WHERE ingest_path=? AND stream_key_hash=?
+               AND ingest_mode='obs_parallel'""",
+            (ingest_path, stream_key_hash),
+        ).fetchone()
+    return row is not None
