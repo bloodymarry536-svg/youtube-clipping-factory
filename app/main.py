@@ -37,10 +37,11 @@ def health():
 
 @app.get("/", response_class=HTMLResponse)
 def dashboard(request: Request, _=Depends(auth)):
-    return templates.TemplateResponse("index.html", {
-        "request": request, "app_name": settings.app_name, "jobs": list_jobs(),
-        "queued": sum(j["status"] == "queued" for j in list_jobs()),
-        "processing": sum(j["status"] == "processing" for j in list_jobs()),
+    jobs = list_jobs()
+    return templates.TemplateResponse(request=request, name="index.html", context={
+        "app_name": settings.app_name, "jobs": jobs,
+        "queued": sum(j["status"] == "queued" for j in jobs),
+        "processing": sum(j["status"] == "processing" for j in jobs),
     })
 
 def validate_source_url(url: str) -> str:
