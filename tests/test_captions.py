@@ -80,3 +80,16 @@ def test_transcript_cache_is_reused_before_caption_detection(tmp_path, monkeypat
         raise AssertionError("caption detection should not run for cached transcript")
     monkeypatch.setattr("app.captions.detect_caption_source", unexpected)
     assert prepare_source_transcript(media, cached) == cached
+
+
+def test_missing_ffprobe_stops_before_whisper_fallback(tmp_path, monkeypatch):
+    media = tmp_path / "video.mp4"
+    media.write_bytes(b"fixture")
+    monkeypatch.setattr("app.captions.shutil.which", lambda name: None)
+
+    def unexpected(*args, **kwargs):
+        raise AssertionError("Whisper must not run when embedded captions cannot be inspected")
+
+    monkeypatch.setattr("app.captions.transcribe_media", unexpected)
+    with pytest.raises(RuntimeError, match="ffprobe is required"):
+        prepare_source_transcript(media, tmp_path / "transcript.json")
