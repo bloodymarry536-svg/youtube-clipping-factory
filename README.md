@@ -5,7 +5,7 @@ A lightweight, self-hostable dashboard and job queue for creating vertical clips
 ## What this first version does
 
 - Browser dashboard to submit a source video URL.
-- Persistent SQLite queue: new submissions do not replace or interrupt existing jobs.
+- Persistent SQLite queue: new submissions do not replace or interrupt existing jobs. Jobs move to `awaiting_source` rather than falsely showing as complete until authorized media is attached.
 - Job status, retry, and safe duplicate prevention.
 - Background worker that processes one queued job at a time.
 - Optional transcript-based clip suggestions and comment-activity marker import.
