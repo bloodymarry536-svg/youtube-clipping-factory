@@ -43,6 +43,28 @@ def init_db() -> None:
             created_at TEXT NOT NULL
         )
         """)
+
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS provider_status (
+            provider_name TEXT PRIMARY KEY,
+            capacity_state TEXT NOT NULL,
+            capabilities_json TEXT NOT NULL DEFAULT '[]',
+            free_only INTEGER NOT NULL DEFAULT 1,
+            automatic INTEGER NOT NULL DEFAULT 1,
+            checked_at TEXT NOT NULL,
+            detail TEXT NOT NULL DEFAULT ''
+        )
+        """)
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS job_checkpoints (
+            job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
+            stage TEXT NOT NULL,
+            payload_json TEXT NOT NULL DEFAULT '{}',
+            provider_name TEXT,
+            updated_at TEXT NOT NULL
+        )
+        """)
+
         db.execute("""
         CREATE TABLE IF NOT EXISTS rights_clearance (
             job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
@@ -161,3 +183,93 @@ def get_activity_markers(job_id: int) -> list[float]:
         rows = db.execute("SELECT timestamp_seconds FROM activity_markers WHERE job_id=? ORDER BY timestamp_seconds",
                           (job_id,)).fetchall()
     return [float(r[0]) for r in rows]
+
+
+def save_provider_status(
+    provider_name: str,
+    capacity_state: str,
+    capabilities: list[str],
+    *,
+    free_only: bool = True,
+    automatic: bool = True,
+    detail: str = "",
+    checked_at: str | None = None,
+) -> None:
+    """Persist an adapter's explicit capacity observation; never infer availability."""
+    now = checked_at or utc_now()
+    with connect() as db:
+        db.execute("""
+            INSERT INTO provider_status(
+                provider_name,capacity_state,capabilities_json,free_only,automatic,checked_at,detail
+            ) VALUES(?,?,?,?,?,?,?)
+            ON CONFLICT(provider_name) DO UPDATE SET
+                capacity_state=excluded.capacity_state,
+                capabilities_json=excluded.capabilities_json,
+                free_only=excluded.free_only,
+                automatic=excluded.automatic,
+                checked_at=excluded.checked_at,
+                detail=excluded.detail
+        """, (provider_name, capacity_state, json.dumps(sorted(set(capabilities))),
+              int(free_only), int(automatic), now, detail[:500]))
+
+
+def list_provider_statuses() -> list[dict[str, Any]]:
+    init_db()
+    with connect() as db:
+        rows = db.execute("SELECT * FROM provider_status ORDER BY provider_name").fetchall()
+    result = []
+    for row in rows:
+        item = dict(row)
+        item["capabilities"] = json.loads(item.pop("capabilities_json"))
+        item["free_only"] = bool(item["free_only"])
+        item["automatic"] = bool(item["automatic"])
+        result.append(item)
+    return result
+
+
+def set_job_waiting_for_capacity(job_id: int, reason: str) -> bool:
+    now = utc_now()
+    with connect() as db:
+        cur = db.execute("""
+            UPDATE jobs SET status='waiting_for_capacity', error=NULL,
+                result_json=?, updated_at=?
+            WHERE id=? AND status IN ('queued','processing','waiting_for_capacity')
+        """, (json.dumps({"reason": reason[:1000]}), now, job_id))
+    return cur.rowcount == 1
+
+
+def save_job_checkpoint(
+    job_id: int,
+    stage: str,
+    payload: dict[str, Any] | None = None,
+    provider_name: str | None = None,
+) -> None:
+    from .provider_controller import can_resume_from_checkpoint
+
+    if not can_resume_from_checkpoint(stage):
+        raise ValueError(f"Not a safe resumable checkpoint: {stage}")
+    now = utc_now()
+    with connect() as db:
+        exists = db.execute("SELECT id FROM jobs WHERE id=?", (job_id,)).fetchone()
+        if not exists:
+            raise ValueError(f"Unknown job id: {job_id}")
+        db.execute("""
+            INSERT INTO job_checkpoints(job_id,stage,payload_json,provider_name,updated_at)
+            VALUES(?,?,?,?,?)
+            ON CONFLICT(job_id) DO UPDATE SET
+                stage=excluded.stage,
+                payload_json=excluded.payload_json,
+                provider_name=excluded.provider_name,
+                updated_at=excluded.updated_at
+        """, (job_id, stage, json.dumps(payload or {}), provider_name, now))
+
+
+def get_job_checkpoint(job_id: int) -> dict[str, Any] | None:
+    with connect() as db:
+        row = db.execute("SELECT * FROM job_checkpoints WHERE job_id=?", (job_id,)).fetchone()
+    if not row:
+        return None
+    item = dict(row)
+    item["payload"] = json.loads(item.pop("payload_json"))
+    return item
+
