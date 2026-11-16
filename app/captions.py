@@ -113,7 +113,7 @@ def find_sidecar_subtitle(media_path: str | Path,
 def _probe_subtitle_streams(media: Path) -> list[dict[str, Any]]:
     ffprobe = shutil.which("ffprobe")
     if not ffprobe:
-        return []
+        raise RuntimeError("ffprobe is required to check embedded subtitles safely; refusing to assume none exist.")
     result = subprocess.run(
         [ffprobe, "-v", "error", "-select_streams", "s", "-show_streams",
          "-of", "json", str(media)], check=True, capture_output=True, text=True)
