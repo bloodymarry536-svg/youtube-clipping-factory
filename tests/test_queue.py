@@ -45,6 +45,16 @@ def test_dashboard_and_submission(monkeypatch, tmp_path):
 
 def test_rejects_non_youtube_source(monkeypatch, tmp_path):
     use_temp_db(monkeypatch, tmp_path)
+    monkeypatch.setattr(settings, "allow_insecure_local", True)
     with TestClient(app) as client:
         response = client.post("/jobs", data={"source_url": "https://example.com/video"})
         assert response.status_code == 400
+
+def test_dashboard_is_closed_when_auth_is_not_configured(monkeypatch, tmp_path):
+    use_temp_db(monkeypatch, tmp_path)
+    monkeypatch.setattr(settings, "app_username", "")
+    monkeypatch.setattr(settings, "app_password", "")
+    monkeypatch.setattr(settings, "allow_insecure_local", False)
+    with TestClient(app) as client:
+        response = client.get("/")
+        assert response.status_code == 503
