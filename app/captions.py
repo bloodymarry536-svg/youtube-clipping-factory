@@ -168,17 +168,49 @@ def prepare_source_transcript(media_path: str | Path, transcript_path: str | Pat
     media, transcript = Path(media_path), Path(transcript_path)
     if not media.is_file():
         raise FileNotFoundError(f"Media file not found: {media}")
-    if transcript.is_file():
-        return transcript
+    source_stat = media.stat()
     detected = detect_caption_source(media, preferred_language)
+    caption_fingerprint: dict[str, Any] = {"source": detected["source"]}
     if detected["source"] == "sidecar":
-        return import_subtitle_file(detected["path"], transcript, detected.get("language"))
-    if detected["source"] == "embedded":
+        caption_path = Path(detected["path"])
+        caption_stat = caption_path.stat()
+        caption_fingerprint.update({
+            "path": str(caption_path.resolve()),
+            "size": caption_stat.st_size,
+            "mtime_ns": caption_stat.st_mtime_ns,
+        })
+    elif detected["source"] == "embedded":
+        caption_fingerprint["stream_index"] = detected["stream_index"]
+        caption_fingerprint["language"] = detected.get("language")
+    cache_metadata = transcript.with_suffix(transcript.suffix + ".source.json")
+    expected_source = {
+        "version": 1,
+        "media_size": source_stat.st_size,
+        "media_mtime_ns": source_stat.st_mtime_ns,
+        "preferred_language": preferred_language,
+        "captions": caption_fingerprint,
+    }
+    try:
+        cached_source = json.loads(cache_metadata.read_text(encoding="utf-8"))
+    except (FileNotFoundError, json.JSONDecodeError, OSError):
+        cached_source = None
+    if transcript.is_file() and cached_source == expected_source:
+        return transcript
+
+    if detected["source"] == "sidecar":
+        result = import_subtitle_file(detected["path"], transcript, detected.get("language"))
+    elif detected["source"] == "embedded":
         extracted = transcript.with_suffix(".embedded.srt")
         extract_embedded_subtitle(media, detected["stream_index"], extracted)
-        return import_subtitle_file(extracted, transcript, detected.get("language"))
-    return transcribe_media(media, transcript, model_size=model_size,
-                            language=preferred_language)
+        result = import_subtitle_file(extracted, transcript, detected.get("language"))
+    else:
+        result = transcribe_media(media, transcript, model_size=model_size,
+                                  language=preferred_language)
+
+    metadata_tmp = cache_metadata.with_suffix(cache_metadata.suffix + ".tmp")
+    metadata_tmp.write_text(json.dumps(expected_source, sort_keys=True), encoding="utf-8")
+    metadata_tmp.replace(cache_metadata)
+    return result
 
 
 def _srt_timestamp(seconds: float) -> str:

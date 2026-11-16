@@ -92,7 +92,14 @@ def test_worker_records_waiting_for_authorized_source(monkeypatch, tmp_path):
     from app.pipeline import process_job
 
     use_temp_db(monkeypatch, tmp_path)
-    job, _ = create_job("https://youtu.be/source-needed")
+    job, _ = create_job("https://youtu.be/source-needed", {
+        "creator_name": "Test Creator",
+        "evidence_reference": "permission-record-001",
+        "permission_download": True,
+        "permission_edit": True,
+        "permission_reupload": True,
+        "permission_monetize": True,
+    })
     init_db()
     result = process_job(job)
     assert result["status"] == "awaiting_source"

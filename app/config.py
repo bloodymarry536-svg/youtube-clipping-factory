@@ -4,6 +4,7 @@ class Settings(BaseSettings):
     app_name: str = "YouTube Clipping Factory"
     database_path: str = "data/factory.sqlite3"
     output_dir: str = "output"
+    source_media_dir: str = "sources"
     worker_poll_seconds: int = 5
     min_clip_seconds: int = 30
     preferred_max_clip_seconds: int = 45
