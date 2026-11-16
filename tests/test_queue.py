@@ -58,3 +58,17 @@ def test_dashboard_is_closed_when_auth_is_not_configured(monkeypatch, tmp_path):
     with TestClient(app) as client:
         response = client.get("/")
         assert response.status_code == 503
+
+
+def test_worker_records_waiting_for_authorized_source(monkeypatch, tmp_path):
+    from app.db import init_db, wait_for_source
+    from app.pipeline import process_job
+
+    use_temp_db(monkeypatch, tmp_path)
+    job, _ = create_job("https://youtu.be/source-needed")
+    init_db()
+    result = process_job(job)
+    assert result["status"] == "awaiting_source"
+
+    wait_for_source(job["id"], result)
+    assert get_job(job["id"])["status"] == "awaiting_source"
