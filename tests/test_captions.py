@@ -77,7 +77,7 @@ def test_transcript_cache_is_reused_before_caption_detection(tmp_path, monkeypat
     cached = save_transcript([{"start": 0, "end": 1, "text": "cached"}],
                              tmp_path / "transcript.json")
     sidecar = tmp_path / "video.srt"
-    sidecar.write_text("1\\n00:00:01,000 --> 00:00:02,000\\ncaption\\n", encoding="utf-8")
+    sidecar.write_text("1\n00:00:01,000 --> 00:00:02,000\ncaption\n", encoding="utf-8")
     stat = media.stat()
     caption_stat = sidecar.stat()
     metadata = cached.with_suffix(cached.suffix + ".source.json")
@@ -105,6 +105,20 @@ def test_transcript_cache_invalidates_when_source_changes(tmp_path, monkeypatch)
     sidecar.write_text("1\n00:00:01,000 --> 00:00:02,000\nUpdated caption\n", encoding="utf-8")
     second = prepare_source_transcript(media, transcript)
     assert load_transcript(second)["segments"][0]["text"] == "Updated caption"
+
+
+def test_transcript_cache_invalidates_when_sidecar_changes(tmp_path):
+    media = tmp_path / "video.mp4"
+    media.write_bytes(b"unchanged source")
+    sidecar = tmp_path / "video.srt"
+    sidecar.write_text("1\n00:00:01,000 --> 00:00:02,000\nFirst caption\n", encoding="utf-8")
+    transcript = tmp_path / "transcript.json"
+    first = prepare_source_transcript(media, transcript)
+    assert load_transcript(first)["segments"][0]["text"] == "First caption"
+
+    sidecar.write_text("1\n00:00:01,000 --> 00:00:02,000\nRevised caption\n", encoding="utf-8")
+    second = prepare_source_transcript(media, transcript)
+    assert load_transcript(second)["segments"][0]["text"] == "Revised caption"
 
 
 def test_missing_ffprobe_stops_before_whisper_fallback(tmp_path, monkeypatch):
