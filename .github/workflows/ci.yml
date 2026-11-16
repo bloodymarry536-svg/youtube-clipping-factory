@@ -13,4 +13,8 @@ jobs:
         with:
           python-version: "3.11"
       - run: pip install -r requirements.txt
+      - name: Check media tools
+        run: |
+          ffmpeg -version
+          ffprobe -version
       - run: python -m pytest -q
