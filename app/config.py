@@ -5,9 +5,12 @@ class Settings(BaseSettings):
     database_path: str = "data/factory.sqlite3"
     output_dir: str = "output"
     worker_poll_seconds: int = 5
-    min_clip_seconds: int = 20
-    max_clip_seconds: int = 60
+    min_clip_seconds: int = 30
+    max_clip_seconds: int = 45
     default_clips_per_source: int = 8
+    default_editing_style: str = "automatic"
+    default_caption_style: str = "animated"
+    default_branding: str = "subtle"
     app_username: str = ""
     app_password: str = ""
     allow_insecure_local: bool = False
