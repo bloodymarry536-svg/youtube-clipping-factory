@@ -1,6 +1,5 @@
 import hashlib
 import json
-import os
 import sqlite3
 from datetime import datetime, timezone
 from pathlib import Path
@@ -44,12 +43,23 @@ def init_db() -> None:
             created_at TEXT NOT NULL
         )
         """)
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS rights_clearance (
+            job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
+            creator_name TEXT NOT NULL,
+            evidence_reference TEXT NOT NULL,
+            permission_download INTEGER NOT NULL,
+            permission_edit INTEGER NOT NULL,
+            permission_reupload INTEGER NOT NULL,
+            permission_monetize INTEGER NOT NULL,
+            confirmed_at TEXT NOT NULL
+        )
+        """)
 
 def canonical_source_key(url: str) -> str:
-    # Do not attempt to normalize arbitrary query parameters: retain the URL as entered.
     return hashlib.sha256(url.strip().encode("utf-8")).hexdigest()
 
-def create_job(url: str) -> tuple[dict[str, Any], bool]:
+def create_job(url: str, clearance: dict[str, Any] | None = None) -> tuple[dict[str, Any], bool]:
     init_db()
     key = canonical_source_key(url)
     now = utc_now()
@@ -61,8 +71,29 @@ def create_job(url: str) -> tuple[dict[str, Any], bool]:
             "INSERT INTO jobs(source_url,source_key,status,created_at,updated_at) VALUES(?,?,?,?,?)",
             (url.strip(), key, "queued", now, now),
         )
-        row = db.execute("SELECT * FROM jobs WHERE id=?", (cur.lastrowid,)).fetchone()
+        job_id = cur.lastrowid
+        if clearance:
+            db.execute("""
+                INSERT INTO rights_clearance(
+                    job_id,creator_name,evidence_reference,permission_download,
+                    permission_edit,permission_reupload,permission_monetize,confirmed_at
+                ) VALUES(?,?,?,?,?,?,?,?)
+            """, (
+                job_id, clearance["creator_name"].strip(),
+                clearance["evidence_reference"].strip(),
+                int(bool(clearance["permission_download"])),
+                int(bool(clearance["permission_edit"])),
+                int(bool(clearance["permission_reupload"])),
+                int(bool(clearance["permission_monetize"])), now
+            ))
+        row = db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
         return dict(row), True
+
+def get_rights_clearance(job_id: int) -> dict[str, Any] | None:
+    init_db()
+    with connect() as db:
+        row = db.execute("SELECT * FROM rights_clearance WHERE job_id=?", (job_id,)).fetchone()
+    return dict(row) if row else None
 
 def list_jobs(limit: int = 100) -> list[dict[str, Any]]:
     init_db()
