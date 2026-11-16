@@ -19,7 +19,7 @@ Functions should validate required inputs and prerequisites before doing work. E
 
 - This handles selectable text subtitle tracks and SRT/VTT sidecars. Bitmap subtitle tracks are skipped.
 - Text permanently burned into the picture is not reliably detected by this implementation. OCR is not included; the detector reports no selectable captions rather than claiming that the video has no visible text.
-- Embedded stream extraction requires FFmpeg and ffprobe. If ffprobe is unavailable, detection cannot inspect embedded tracks; the current flow will fall back to transcription if configured.
+- Embedded subtitle detection requires ffprobe. If it is unavailable, the flow stops with a clear error rather than assuming no embedded captions and launching Whisper. A sidecar SRT/VTT is still reusable without ffprobe. FFmpeg is required only to extract an embedded track.
 - Language selection prefers an exact language-tag match, then a default stream, then the first available text stream.
 - This is not yet wired into the end-to-end clipping worker. Animated word-by-word highlighting is not implemented.
 
