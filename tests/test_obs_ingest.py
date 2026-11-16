@@ -29,7 +29,9 @@ def test_obs_key_is_generated_once_and_only_hash_is_persisted(monkeypatch, tmp_p
         response = client.post(f"/live-sessions/{session['id']}/obs-credentials")
         assert response.status_code == 200
         assert "Stream key" in response.text
-        key = response.text.split("<code>", 2)[2].split("</code>", 1)[0]
+        import re
+        code_values = re.findall(r"<code>(.*?)</code>", response.text, flags=re.DOTALL)
+        key = code_values[1].strip()
         assert key
         assert authenticate_live_publisher(f"live/{session['id']}", __import__("hashlib").sha256(key.encode()).hexdigest())
         again = client.post(f"/live-sessions/{session['id']}/obs-credentials")
