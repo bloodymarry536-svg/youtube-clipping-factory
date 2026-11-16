@@ -26,7 +26,30 @@ a{color:#9db5ff}.notice{margin:16px 0;padding:12px;border-left:3px solid var(--a
 <div class="card"><div class="stat">{{ processing }}</div><div class="muted">Currently processing</div></div>
 <div class="card"><div class="stat">{{ jobs|length }}</div><div class="muted">Recent jobs</div></div>
 </div>
-<section class="panel"><h2>➕ Add an authorised video</h2>
+
+<section class="panel" style="margin-top:18px"><h2>🔴 Register a livestream</h2>
+<p class="muted">The YouTube URL identifies the broadcast/replay only; it does not provide the live video feed. Choose OBS parallel feed if the creator can send a separate authorised output. This dashboard currently records the request but does not yet receive or process live media.</p>
+<form method="post" action="/live-sessions">
+<div class="field"><label>YouTube livestream URL (for identification)</label><input type="url" name="youtube_url" placeholder="https://www.youtube.com/live/..." required></div>
+<div class="fields">
+<div class="field"><label>Creator name / channel</label><input name="creator_name" required></div>
+<div class="field"><label>Written permission reference</label><input name="evidence_reference" placeholder="Permission record ID or link" required></div>
+</div>
+<div class="field"><label>Feed method</label><select name="ingest_mode" style="background:#0e1520;color:white;padding:12px;border:1px solid var(--line);border-radius:10px"><option value="youtube_url_only">YouTube URL identification only</option><option value="obs_parallel">OBS parallel feed (creator sends separate feed)</option></select></div>
+<strong>Confirm written permission includes:</strong>
+<div class="checks">
+<label><input type="checkbox" name="permission_capture" required> Capture / receive live video and audio</label>
+<label><input type="checkbox" name="permission_edit" required> Edit into clips</label>
+<label><input type="checkbox" name="permission_reupload" required> Re-upload clips</label>
+<label><input type="checkbox" name="permission_monetize" required> Monetise clips</label>
+</div>
+<button type="submit">Register livestream</button>
+</form>
+{% if live_sessions %}<h3>Registered livestreams</h3><table><thead><tr><th>ID</th><th>Creator</th><th>Feed mode</th><th>Status</th><th>Video ID</th></tr></thead><tbody>
+{% for session in live_sessions %}<tr><td>#{{ session.id }}</td><td>{{ session.creator_name }}</td><td>{{ session.ingest_mode }}</td><td><span class="pill">{{ session.status }}</span></td><td>{{ session.youtube_video_id }}</td></tr>{% endfor %}
+</tbody></table>{% endif %}
+</section>
+\n<section class="panel"><h2>➕ Add an authorised video</h2>
 <p class="muted">Only submit a source after the creator has given written permission. Paste a reference to that permission (for example, a message URL or your own record ID); do not paste private access tokens or passwords.</p>
 <form method="post" action="/jobs">
 <div class="field"><label>YouTube video URL</label><input type="url" name="source_url" placeholder="Paste YouTube video URL…" required></div>

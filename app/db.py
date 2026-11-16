@@ -66,6 +66,19 @@ def init_db() -> None:
         """)
 
         db.execute("""
+        CREATE TABLE IF NOT EXISTS live_sessions (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            youtube_url TEXT NOT NULL,
+            youtube_video_id TEXT NOT NULL,
+            creator_name TEXT NOT NULL,
+            evidence_reference TEXT NOT NULL,
+            ingest_mode TEXT NOT NULL,
+            status TEXT NOT NULL,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL
+        )
+        """)
+        db.execute("""
         CREATE TABLE IF NOT EXISTS rights_clearance (
             job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
             creator_name TEXT NOT NULL,
@@ -273,3 +286,28 @@ def get_job_checkpoint(job_id: int) -> dict[str, Any] | None:
     item["payload"] = json.loads(item.pop("payload_json"))
     return item
 
+
+
+def create_live_session(youtube_url: str, youtube_video_id: str, creator_name: str,
+                        evidence_reference: str, ingest_mode: str) -> dict[str, Any]:
+    init_db()
+    now = utc_now()
+    status = "link_recorded_only" if ingest_mode == "youtube_url_only" else "awaiting_obs_ingest_service"
+    with connect() as db:
+        cur = db.execute(
+            """INSERT INTO live_sessions(
+                youtube_url,youtube_video_id,creator_name,evidence_reference,
+                ingest_mode,status,created_at,updated_at
+            ) VALUES(?,?,?,?,?,?,?,?)""",
+            (youtube_url, youtube_video_id, creator_name.strip(), evidence_reference.strip(),
+             ingest_mode, status, now, now),
+        )
+        row = db.execute("SELECT * FROM live_sessions WHERE id=?", (cur.lastrowid,)).fetchone()
+    return dict(row)
+
+
+def list_live_sessions(limit: int = 100) -> list[dict[str, Any]]:
+    init_db()
+    with connect() as db:
+        rows = db.execute("SELECT * FROM live_sessions ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
+    return [dict(row) for row in rows]

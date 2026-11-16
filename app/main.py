@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 from pathlib import Path
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 import secrets
 
 from fastapi import Depends, FastAPI, Form, HTTPException, Request
@@ -9,7 +9,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
 
 from .config import settings
-from .db import add_activity_markers, create_job, get_job, init_db, list_jobs, retry_job
+from .db import add_activity_markers, create_job, create_live_session, get_job, init_db, list_jobs, list_live_sessions, retry_job
 
 security = HTTPBasic(auto_error=False)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
@@ -45,6 +45,7 @@ def dashboard(request: Request, _=Depends(auth)):
         "app_name": settings.app_name, "jobs": jobs,
         "queued": sum(j["status"] == "queued" for j in jobs),
         "processing": sum(j["status"] == "processing" for j in jobs),
+        "live_sessions": list_live_sessions(),
     })
 
 def validate_source_url(url: str) -> str:
@@ -54,6 +55,57 @@ def validate_source_url(url: str) -> str:
     if parsed.hostname not in {"youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be"}:
         raise HTTPException(400, "This MVP currently accepts YouTube URLs only.")
     return url.strip()
+
+
+def identify_youtube_video_id(url: str) -> str:
+    parsed = urlparse(url.strip())
+    host = (parsed.hostname or "").lower()
+    if parsed.scheme not in {"http", "https"} or host not in {
+        "youtube.com", "www.youtube.com", "m.youtube.com", "youtu.be", "www.youtube-nocookie.com"
+    }:
+        raise HTTPException(400, "Please enter a valid YouTube livestream or replay URL.")
+    video_id = ""
+    if host == "youtu.be":
+        video_id = parsed.path.strip("/").split("/")[0]
+    elif parsed.path == "/watch":
+        video_id = parse_qs(parsed.query).get("v", [""])[0]
+    else:
+        parts = [part for part in parsed.path.split("/") if part]
+        if len(parts) >= 2 and parts[0] in {"live", "embed", "shorts"}:
+            video_id = parts[1]
+    if not video_id or len(video_id) > 20 or not all(ch.isalnum() or ch in "_-" for ch in video_id):
+        raise HTTPException(400, "Could not identify a YouTube video ID in that URL.")
+    return video_id
+
+
+@app.post("/live-sessions")
+def register_live_session(
+    youtube_url: str = Form(...),
+    creator_name: str = Form(...),
+    evidence_reference: str = Form(...),
+    ingest_mode: str = Form("youtube_url_only"),
+    permission_capture: bool = Form(False),
+    permission_edit: bool = Form(False),
+    permission_reupload: bool = Form(False),
+    permission_monetize: bool = Form(False),
+    _=Depends(auth),
+):
+    video_id = identify_youtube_video_id(youtube_url)
+    if ingest_mode not in {"youtube_url_only", "obs_parallel"}:
+        raise HTTPException(400, "Choose YouTube URL identification or OBS parallel feed.")
+    if not creator_name.strip() or not evidence_reference.strip():
+        raise HTTPException(400, "Enter the creator name and written permission reference.")
+    if not all((permission_capture, permission_edit, permission_reupload, permission_monetize)):
+        raise HTTPException(400, "Confirm capture/receiving, editing, re-upload and monetisation permissions.")
+    session = create_live_session(
+        youtube_url.strip(), video_id, creator_name, evidence_reference, ingest_mode
+    )
+    return RedirectResponse(url=f"/?live_session={session['id']}", status_code=303)
+
+
+@app.get("/api/live-sessions")
+def api_live_sessions(_=Depends(auth)):
+    return list_live_sessions()
 
 @app.post("/jobs")
 def submit_job(
