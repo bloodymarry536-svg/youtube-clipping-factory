@@ -95,14 +95,15 @@ Constraints:
 - PR #12 — Windows 7 local dashboard setup: open draft. GitHub Actions run 43910633472 passed, but no actual Windows 7 laptop test.
 - PR #13 — reusable development team framework: open draft; not merged.
 - PR #14 — adds this project status record: open draft; not merged.
-- PR #15 — automatic subtitles: open draft; source-caption reuse-first logic and guard checks implemented. Added a safe-stop guard and regression test: if no sidecar exists and ffprobe is unavailable, do not assume embedded captions are absent or launch Whisper. Latest head: 7af59a9302cc2bfae5db7f8b1dd722b871696334; GitHub Actions CI passed for this exact head (run 43935420019). No worker integration or real-media validation yet.
+- PR #15 — automatic subtitles: open draft; source-caption reuse-first logic and guard checks implemented. Added a safe-stop guard and regression test: if no sidecar exists and ffprobe is unavailable, do not assume embedded captions are absent or launch Whisper. Latest head: 7af59a9302cc2bfae5db7f8b1dd722b871696334; GitHub Actions CI passed (run 43935420019). PR #16 is stacked on this branch for worker integration; no merge or real-media validation yet.
+- PR #16 — authorised local-media clipping: open draft, based on PR #15's subtitle branch. Adds operator-staged media discovery, all-four-rights gate, duration probing, marker-based clip planning, FFmpeg rendering, caption burn-in, retry reuse and checkpoints. CI and real-media validation pending; not deployed.
 
 ## Active task queue
 1. **Verify Cloudflare connection and account safeguards** using the existing connection. Check current billing controls and available read-only account/API access. Do not expose secrets or create billable resources.
 2. **Map the Cloudflare free-tier architecture** against dashboard, API, database, queue, storage and worker requirements. Identify hard limits and whether each component can remain at ₹0.
 3. **Design a safe migration/adapter plan** for the existing FastAPI/SQLite application. Preserve existing code until the replacement is tested.
 4. **Select a genuinely free batch-processing approach** for authorised media. Do not represent notebooks as permanent workers.
-5. **Integrate automatic subtitles into every rendered clip**: connect source transcript preparation, per-clip SRT generation and FFmpeg burn-in to the worker with retry-safe checkpoints; validate on a small authorised fixture.
+5. **Complete PR #16 authorised local-media clipping**: connect source transcript preparation, per-clip SRT generation and FFmpeg burn-in to the worker with retry-safe checkpoints; pass CI and validate on a small authorised fixture.
 6. **Apply the guard-clause standard across the codebase**: validate inputs, rights/permissions, prerequisites, cached results, free capacity and output state before expensive or external work. Apply incrementally during each touched module; do not add pointless conditionals to trivial pure helpers.
 7. **Maintain this file** after every meaningful change and re-check current GitHub state before reporting progress.
 
@@ -141,7 +142,7 @@ Before proposing, coding, or creating a task for a requested feature:
 | Persistent job queue and deduplication | SQLite foundation implemented; production worker not verified | Preserve in migration/adapter plan |
 | Transcription | Not yet implemented end to end | Active media pipeline gap |
 | Clip selection and editing | Not yet implemented end to end | Active media pipeline gap |
-| Automatic subtitles | Source-caption reuse-first foundation implemented in PR #15: sidecar SRT/VTT import, selectable embedded text-track discovery/extraction, transcript cache, guarded Whisper fallback, clip-relative SRT; missing ffprobe now stops safely rather than triggering blind transcription. Worker wiring and real-media validation remain | PR #15 open draft; integrate into worker and validate with authorised fixture |
+| Automatic subtitles | Source-caption reuse-first foundation implemented in PR #15: sidecar SRT/VTT import, selectable embedded text-track discovery/extraction, transcript cache, guarded Whisper fallback, clip-relative SRT; missing ffprobe stops safely. Worker wiring is now proposed in PR #16; real-media validation remains | PR #15 + stacked PR #16; CI and authorised fixture validation pending |
 | Guard-clause engineering standard | User-requested standard added to caption module: validate inputs and prerequisites before expensive/external work; apply incrementally across modules | Active code-quality rule; audit each touched module and avoid unnecessary conditionals |
 | Multi-platform adapters (Instagram, Facebook, TikTok, etc.) | Long-term requirement; integrated adapters not implemented/tested | Design modular adapter boundaries; no platform assumed authorised |
 | Reliable hosted worker | Not verified; no production deployment | Evaluate safe zero-cost batch/worker options |
@@ -160,3 +161,5 @@ Before proposing, coding, or creating a task for a requested feature:
 
 When a plan changes, remove it from active tasks; retain only a short decision in Change Log if needed to explain why.
 - 2026-11-17: PR #15 review found that missing ffprobe was treated as no embedded captions, risking unnecessary Whisper transcription. Changed detection to stop safely, added a regression test that forbids Whisper fallback in this condition, and updated caption documentation. GitHub Actions CI passed on latest PR head 7af59a9302cc2bfae5db7f8b1dd722b871696334 (run 43935420019).
+
+- 2026-11-17: Began the next active pipeline task in stacked PR #16, based on PR #15 to avoid duplicating its unmerged subtitle foundation. Added an operator-staged local media adapter, rights gate, duration probe, marker-based windows, FFmpeg clip rendering, caption burn-in, output reuse and safe checkpoints. Jobs wait rather than auto-download a Whisper model when reusable captions are unavailable. No media was downloaded or processed; CI and real-media tests are pending.
