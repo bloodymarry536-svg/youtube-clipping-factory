@@ -123,6 +123,16 @@ def test_process_job_renders_captioned_clips_and_reuses_existing_output(tmp_path
     retry_result = pipeline.process_job({"id": 4, "source_url": "https://youtube.com/watch?v=abc"})
     assert retry_result["clips"][0]["reused"] is True
 
+    # Replacing the source must invalidate the cached render, even when paths match.
+    media.write_bytes(b"changed source media")
+    monkeypatch.setattr(pipeline, "render_clip_segment",
+                        lambda source, start, end, target: (Path(target).write_bytes(b"rerendered") and Path(target)))
+    monkeypatch.setattr(pipeline, "burn_in_subtitles",
+                        lambda source, srt, target: (Path(target).write_bytes(b"updated captioned") and Path(target)))
+    changed_result = pipeline.process_job({"id": 4, "source_url": "https://youtube.com/watch?v=abc"})
+    assert changed_result["clips"][0]["reused"] is False
+    assert Path(changed_result["clips"][0]["video"]).read_bytes() == b"updated captioned"
+
 
 def test_real_ffmpeg_pipeline_with_synthetic_media(tmp_path, monkeypatch):
     """Exercise real ffprobe/FFmpeg using generated test media, never user footage."""
