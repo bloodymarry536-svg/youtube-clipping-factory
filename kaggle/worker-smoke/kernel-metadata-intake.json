@@ -1,0 +1,14 @@
+{
+  "id": "bloodymarry007/youtube-clipping-worker-smoke",
+  "title": "YouTube Clipping Worker Smoke",
+  "code_file": "media_intake.ipynb",
+  "language": "python",
+  "kernel_type": "notebook",
+  "is_private": "true",
+  "enable_gpu": "false",
+  "enable_internet": "false",
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [],
+  "model_sources": []
+}
