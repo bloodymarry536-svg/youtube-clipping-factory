@@ -37,13 +37,15 @@ def process_job(job: dict[str, Any]) -> dict[str, Any]:
     Path(settings.output_dir).mkdir(parents=True, exist_ok=True)
     if not markers:
         return {
-            "message": "Job accepted. No source adapter or activity markers are configured yet.",
+            "status": "awaiting_source",
+            "message": "Queued successfully. No authorized source media or activity markers are configured yet.",
             "source_url": job["source_url"],
             "candidate_windows": [],
             "next_step": "Import timestamped activity markers and configure an authorized media source.",
         }
     return {
-        "message": "Activity markers loaded. Candidate windows proposed; rendering awaits an authorized local media asset.",
+        "status": "awaiting_source",
+        "message": "Activity markers loaded. Rendering awaits an authorized local media asset.",
         "source_url": job["source_url"],
         "candidate_windows": [],
         "markers_seconds": markers,
