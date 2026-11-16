@@ -114,6 +114,37 @@ Constraints:
 - 2026-11-16: User selected hybrid cloud development. Reprioritised cloud dashboard/hosting investigation; moved local Windows 7 installation to secondary fallback. No Python installation requested.
 - 2026-11-16: User explicitly instructed that this file must be updated after each task/milestone, new tasks must be added, completed tasks marked complete, and changed/ditched plans removed from active lists. Main status is to remain concise and current.
 
+
+## Feature request intake and duplicate prevention
+This process is mandatory for every new feature request, across every project in this repository.
+
+Before proposing, coding, or creating a task for a requested feature:
+1. Read this status file and inspect the current active task queue, parked work, and change log.
+2. Search all open and closed GitHub issues, all open PRs (including draft PRs), relevant PR descriptions/diffs, and the repository code/docs for the capability and its synonyms.
+3. Compare by user outcome and capability, not just matching words. Identify whether it is already implemented, in progress, planned, partially covered, deliberately parked, or genuinely new.
+4. Report the match to the user in plain language. If it already exists, link the existing issue/PR/task and do not create duplicate work. If partially covered, describe the gap and update the existing task. If new, add it to the feature register before implementation.
+5. Keep one canonical tracking item per feature. Link related PRs/commits to it. Never create a second task just because the user describes the same capability differently.
+6. After implementation, update the same item through the states: Requested → Planned → In progress → Implemented → Tested → Deployed. Use only states supported by evidence; a PR being open is not proof of deployment.
+7. When a feature is rejected, superseded, or postponed, remove it from active work and record the reason briefly in the change log. Re-check the register whenever scope changes.
+
+### Feature register — known current capabilities and gaps
+| Capability / outcome | Current status | Existing tracking / next action |
+|---|---|---|
+| Private admin dashboard | Foundation exists in FastAPI; cloud deployment not verified | Include in Cloudflare architecture evaluation |
+| Authorised media intake | Kaggle intake foundation exists; full operational intake not verified | Active pipeline work; PR #7 merged |
+| YouTube live URL identification | Implemented foundation; URL registration is not media capture | PR #9 merged |
+| OBS RTMP receiving | Receiver foundation implemented; not deployed or end-to-end verified | PR #10 merged; deployment remains unverified |
+| Persistent job queue and deduplication | SQLite foundation implemented; production worker not verified | Preserve in migration/adapter plan |
+| Transcription | Not yet implemented end to end | Active media pipeline gap |
+| Clip selection and editing | Not yet implemented end to end | Active media pipeline gap |
+| Rendering and captions | Not yet implemented end to end | Active media pipeline gap |
+| Multi-platform adapters (Instagram, Facebook, TikTok, etc.) | Long-term requirement; integrated adapters not implemented/tested | Design modular adapter boundaries; no platform assumed authorised |
+| Reliable hosted worker | Not verified; no production deployment | Evaluate safe zero-cost batch/worker options |
+| Billing, packages and customer credits | Parked by decision | PR #11; do not reactivate without user direction |
+| Windows 7 local dashboard | Secondary fallback, not tested on user's laptop | PR #12; only revisit if cloud approach fails or user requests |
+| Reusable technical-team instruction library | Documentation draft exists, not merged | PR #13 |
+
+
 ## Status vocabulary
 - User-reported: user says setup is complete; not independently checked.
 - Configured: configuration or secret names exist.
