@@ -2,7 +2,7 @@ import logging
 import time
 
 from .config import settings
-from .db import claim_next_job, complete_job, fail_job, init_db
+from .db import claim_next_job, complete_job, fail_job, init_db, wait_for_source
 from .pipeline import process_job
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
@@ -19,8 +19,12 @@ def run_forever() -> None:
         log.info("Processing job %s", job["id"])
         try:
             result = process_job(job)
-            complete_job(job["id"], result)
-            log.info("Job %s completed", job["id"])
+            if result.get("status") == "awaiting_source":
+                wait_for_source(job["id"], result)
+                log.info("Job %s is waiting for an authorized source-media file", job["id"])
+            else:
+                complete_job(job["id"], result)
+                log.info("Job %s completed", job["id"])
         except Exception as exc:
             log.exception("Job %s failed", job["id"])
             fail_job(job["id"], str(exc))
