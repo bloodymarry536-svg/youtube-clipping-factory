@@ -49,7 +49,8 @@ Copy `.env.example` to `.env`. Keep secrets out of Git. `DATABASE_PATH` and `OUT
 - `MIN_CLIP_SECONDS`: minimum suggested clip duration (default 20).
 - `WORKER_POLL_SECONDS`: queue polling interval.
 - `MAX_SOURCE_BYTES`: optional upper bound if your authorized source provider supplies a known file size.
-- `APP_USERNAME` / `APP_PASSWORD`: optional basic dashboard gate. Set both on an internet-facing deployment.
+- `APP_USERNAME` / `APP_PASSWORD`: required for an internet-facing deployment.
+- `ALLOW_INSECURE_LOCAL=true`: local-only convenience; never enable this on an internet-facing deployment. The app refuses requests when authentication is missing unless this local override is enabled.
 
 ## Comment activity markers
 
