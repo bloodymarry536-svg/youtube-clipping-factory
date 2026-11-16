@@ -1,12 +1,23 @@
 from fastapi.testclient import TestClient
 
 from app.config import settings
-from app.db import claim_next_job, create_job, get_job, list_jobs
+from app.db import claim_next_job, create_job, get_job, get_rights_clearance, list_jobs
 from app.main import app
 
 def use_temp_db(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "database_path", str(tmp_path / "test.sqlite3"))
     monkeypatch.setattr(settings, "output_dir", str(tmp_path / "output"))
+
+def permission_form(url="https://youtu.be/abc123"):
+    return {
+        "source_url": url,
+        "creator_name": "Test Creator",
+        "evidence_reference": "permission-record-001",
+        "permission_download": "on",
+        "permission_edit": "on",
+        "permission_reupload": "on",
+        "permission_monetize": "on",
+    }
 
 def test_queue_keeps_jobs_and_deduplicates_identical_urls(monkeypatch, tmp_path):
     use_temp_db(monkeypatch, tmp_path)
@@ -29,7 +40,7 @@ def test_worker_claims_one_job_without_removing_other_queued_jobs(monkeypatch, t
     assert get_job(two["id"])["status"] == "queued"
     assert claim_next_job()["id"] == two["id"]
 
-def test_dashboard_and_submission(monkeypatch, tmp_path):
+def test_dashboard_and_submission_records_permission(monkeypatch, tmp_path):
     use_temp_db(monkeypatch, tmp_path)
     monkeypatch.setattr(settings, "app_username", "")
     monkeypatch.setattr(settings, "app_password", "")
@@ -37,17 +48,34 @@ def test_dashboard_and_submission(monkeypatch, tmp_path):
     with TestClient(app) as client:
         page = client.get("/")
         assert page.status_code == 200
-        assert "Add a video" in page.text
+        assert "Written permission reference" in page.text
 
-        response = client.post("/jobs", data={"source_url": "https://youtu.be/abc123"}, follow_redirects=False)
+        response = client.post("/jobs", data=permission_form(), follow_redirects=False)
         assert response.status_code == 303
         assert response.headers["location"].startswith("/?submitted=")
+        job = list_jobs()[0]
+        clearance = get_rights_clearance(job["id"])
+        assert clearance["creator_name"] == "Test Creator"
+        assert clearance["permission_download"] == 1
+        assert clearance["permission_edit"] == 1
+        assert clearance["permission_reupload"] == 1
+        assert clearance["permission_monetize"] == 1
+
+def test_submission_requires_all_permission_scopes(monkeypatch, tmp_path):
+    use_temp_db(monkeypatch, tmp_path)
+    monkeypatch.setattr(settings, "allow_insecure_local", True)
+    data = permission_form()
+    data.pop("permission_reupload")
+    with TestClient(app) as client:
+        response = client.post("/jobs", data=data)
+        assert response.status_code == 400
 
 def test_rejects_non_youtube_source(monkeypatch, tmp_path):
     use_temp_db(monkeypatch, tmp_path)
     monkeypatch.setattr(settings, "allow_insecure_local", True)
+    data = permission_form("https://example.com/video")
     with TestClient(app) as client:
-        response = client.post("/jobs", data={"source_url": "https://example.com/video"})
+        response = client.post("/jobs", data=data)
         assert response.status_code == 400
 
 def test_dashboard_is_closed_when_auth_is_not_configured(monkeypatch, tmp_path):
@@ -58,7 +86,6 @@ def test_dashboard_is_closed_when_auth_is_not_configured(monkeypatch, tmp_path):
     with TestClient(app) as client:
         response = client.get("/")
         assert response.status_code == 503
-
 
 def test_worker_records_waiting_for_authorized_source(monkeypatch, tmp_path):
     from app.db import init_db, wait_for_source
