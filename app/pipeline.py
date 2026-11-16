@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 """Safe, pluggable processing boundary.
 
 This MVP deliberately does not download arbitrary YouTube URLs. The source adapter
