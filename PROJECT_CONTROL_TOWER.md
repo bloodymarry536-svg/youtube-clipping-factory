@@ -387,3 +387,38 @@ Observed directly in user's screenshot:
 ## 27. Change log addition
 
 - **2026-11-17:** Branding screenshot reviewed. Existing app name is VKBot; app is in Testing according to verification status notice. Support email is present. No changes made. Configuration completeness and whether this app is for GTA NEXT remain unverified. Next inspect Audience.
+
+
+## 28. Historical VK YouTube bot context and VKBot reuse assessment — 2026-11-17
+
+Additional prior-conversation evidence retrieved:
+- User previously worked on a project called `vk-youtube-bot` / `main.py`, an automated Hindi kids-video pipeline (Chotu/Gudiya rhymes).
+- That historical code used a Google OAuth token JSON via environment variable `YT_TOKEN_JSON`, containing `refresh_token`, `token_uri`, `client_id`, and `client_secret`.
+- Code reportedly constructed `google.oauth2.credentials.Credentials`, called `creds.refresh(Request())`, built a YouTube API client with scope `https://www.googleapis.com/auth/youtube.upload`, and attempted upload of `vk_video/output.mp4`.
+- This is evidence that a YouTube OAuth token/client was used or at least attempted in the prior bot workflow. It does **not** establish that OAuth consent app name `VKBot` in the currently selected Google Cloud project is that same app/client, nor prove a successful upload.
+- User also mentioned prior Instagram bot attempts, but no retrieved evidence ties the visible `VKBot` Google OAuth app to Instagram API use.
+- GitHub account inspection showed only one accessible repository, `youtube-clipping-factory`; its searchable code did not establish a historical VKBot/Instagram bot project or link its OAuth client to this Cloud project.
+- Current Branding screenshot verifies app name `VKBot`, support email present, and Testing status. It does not show client IDs, redirect URIs, creation dates, scopes, project linkage history, or last-used evidence.
+- Current OAuth Overview screenshot showed no metrics. This does not prove that the client was never used; historical usage may not be represented in that metrics view.
+
+**Reuse decision: NOT YET VERIFIED. Do not rename, delete, rotate, or reuse the VKBot app/client yet.**
+Potentially reusable if all of the following are verified:
+1. The OAuth client is in the currently selected project `focus-union-492316-g9`.
+2. Client type is appropriate for our future cloud-hosted web application, or we consciously choose a supported migration path.
+3. Redirect URIs and authorised origins can be configured for the final stable HTTPS cloud host.
+4. Existing OAuth grants/scopes and token ownership are understood.
+5. The channel/account authorised by any existing refresh token is explicitly confirmed as GTA NEXT 6 before use.
+6. Reuse will not break or compromise the older VKBot/Instagram/YT automation.
+
+**Next verification sequence:**
+- Inspect Google Auth Platform → Clients. Record client display names, client types, creation/status details, and redirect URI domains only. Never expose or copy client secret values.
+- Inspect Audience and Data access for user type, publishing status, test users, and granted scopes.
+- If an existing client is a Desktop app, do not assume it is suitable for the cloud web callback. Decide based on its type and intended workflow.
+- The user may need to identify the Google account/channel authorised by the old token, but must never share the token itself.
+- Until the exact client/project/channel relationship is proven, the safe status is **historical YouTube OAuth used; visible VKBot app linkage unproven; reuse suitability pending**.
+
+
+
+## 29. Change log addition
+
+- **2026-11-17:** Retrieved prior-chat evidence of the user's `vk-youtube-bot` using a YouTube OAuth refresh-token JSON and `youtube.upload` scope. This makes VKBot reuse plausible but does not prove the current Google Cloud VKBot app is the same client or that it is suitable for GTA NEXT. Recorded strict verification requirements; next inspect Clients.
