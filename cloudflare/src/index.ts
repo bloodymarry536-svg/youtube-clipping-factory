@@ -134,7 +134,10 @@ async function handle(request: Request, env: Env): Promise<Response> {
   if (!env.DB) return json({ error: "database_not_configured" }, 503, origin);
 
   if (url.pathname === "/api/jobs" && request.method === "GET") {
-    const limit = Math.min(Math.max(Number(url.searchParams.get("limit") || 25), 1), 100);
+    const requestedLimit = Number(url.searchParams.get("limit") || 25);
+    const limit = Number.isFinite(requestedLimit)
+      ? Math.min(Math.max(Math.trunc(requestedLimit), 1), 100)
+      : 25;
     const result = await env.DB.prepare(
       "SELECT * FROM jobs ORDER BY created_at DESC LIMIT ?"
     ).bind(limit).all<JobRow>();
