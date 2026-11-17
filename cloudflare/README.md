@@ -25,6 +25,22 @@ All API routes except health require `Authorization: Bearer <ADMIN_TOKEN>`.
 
 Never put the admin token in browser JavaScript, HTML, a URL, Git, a screenshot, or a chat message. The earlier token-entry dashboard was removed because it handled a bearer token in browser-side JavaScript. A dashboard is deferred until a safer session design is implemented and reviewed. For local API tests, use a private terminal environment and never paste the secret into chat or commit it.
 
+## Local test suite
+
+A local Workers-runtime test suite is provided under `test/`, using the official `@cloudflare/vitest-plugin` and a simulated D1 database. It does not need a Cloudflare account, remote database, deployment, GitHub Actions, or paid service.
+
+On a supported development machine with a current Node.js LTS and npm:
+
+```sh
+cd cloudflare
+npm install
+npm test
+```
+
+The tests cover public health, missing/incorrect authentication, malformed and oversized bodies, HTTPS/URL credential validation, all four rights attestations, required evidence, metadata-only job creation and lookup, duplicate source URLs, bounded list limits, unknown routes, and exact-origin CORS behavior.
+
+These tests are authored but have **not yet been executed**. Dependency installation and test execution must happen locally on a supported machine; do not run a remote deployment or GitHub Actions just to test this draft.
+
 ## Safe local validation before any Cloudflare resource exists
 
 1. Install a current Node.js LTS and Wrangler on a supported development machine (not the user's legacy Windows 7 32-bit laptop).
