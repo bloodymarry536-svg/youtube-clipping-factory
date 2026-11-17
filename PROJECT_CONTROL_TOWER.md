@@ -635,3 +635,12 @@ Latest user screenshot of Google Auth Platform → Data access for project `gta-
 - The **Save** button is still visible at the bottom.
 
 **Status:** Scope has been added to the Data access page, but the screenshot does not prove it has been saved. Next: user must click **Save**, wait for completion, then refresh/reopen Data access and confirm the row remains. Only then mark the scope configuration saved. Do not create the OAuth client until the save is confirmed and redirect URI/hosting choice is settled.
+
+
+## 50. YouTube upload OAuth scope — save action reported complete — 2026-11-17
+
+User confirmed they already clicked **Save** on Google Auth Platform → Data access after the screenshot showed the `youtube.upload` scope under **Your sensitive scopes**, with description **Manage your YouTube videos**.
+
+**Status:** Save action completed per user. The preceding screenshot verified the scope row was present before Save. A post-save refresh/reopen screenshot has not been provided, so persistence after reload is user-reported but not independently screenshot-verified.
+
+**Next step:** Continue with OAuth client setup only after confirming the intended application type and exact redirect/callback URI from the automation host. Do not invent a redirect URI. Keep the scope minimal; do not add broader YouTube scopes unless a required feature needs them.
