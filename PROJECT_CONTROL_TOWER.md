@@ -334,3 +334,20 @@ Important architecture note:
 ## 21. Change log addition
 
 - **2026-11-17:** User screenshot verified YouTube Data API v3 is enabled in the existing Google Cloud project. No billing action taken. OAuth configuration remains pending; next step is inspect the Credentials page, while deferring client creation until a stable cloud callback URL is known.
+
+
+## 22. Google Cloud API details page inspected — 2026-11-17
+
+User screenshot confirms:
+- YouTube Data API v3 is enabled (API details page shows **Disable API** and status **Enabled**).
+- Left navigation exposes **Credentials** and **OAuth consent screen**.
+- The API details page has a Credentials tab and a credentials filter/dropdown displaying a truncated item beginning "VKDesktop, Unspecifie...". This does not establish what credential exists or whether it belongs to this project/channel; inspect before reusing.
+- No OAuth consent configuration or usable web OAuth client has been verified.
+- No secret values were shared.
+
+**Next user action:** click **OAuth consent screen** in the left navigation and show the page. Do not create or download credentials yet. Inspect whether the app is already configured, what audience (Internal/External) is selected, and whether the app is in Testing or Production. Avoid adding scopes or publishing the app until we inspect the existing setup.
+
+
+## 23. Change log addition
+
+- **2026-11-17:** Inspected YouTube Data API details page. API remains enabled. Credentials and OAuth consent screen navigation are visible; a truncated existing credential label is present but unverified. Next step is inspect OAuth consent configuration before creating/reusing any client.
