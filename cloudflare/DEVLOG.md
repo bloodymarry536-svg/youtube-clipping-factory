@@ -79,3 +79,13 @@ Added:
 - `cloudflare/test/worker.test.ts` covering health, authentication, malformed/oversized payloads, URL validation, rights checks, metadata creation/lookup, duplicate sources, bounded list results, 404 handling, and exact-origin CORS.
 
 Test suite is **authored but not executed**. No npm install, package download, GitHub Actions run, Cloudflare resource creation, deployment, or paid service was used. Run `npm install` and `npm test` only on a supported development machine with current Node.js/npm. The user's legacy Windows 7 32-bit machine is not the target test environment.
+
+
+## 2026-11-17 — Type checking and CORS coverage expanded
+
+- Added a strict TypeScript configuration and a `typecheck` npm script.
+- Added the Cloudflare Workers runtime type package and corrected it to the currently published v5 version.
+- Expanded tests for CORS preflight allow/deny behavior, malformed source URLs, and unsupported methods.
+- Updated local instructions to run `npm run typecheck` before `npm test`.
+
+Still not executed: package installation, TypeScript check, Vitest suite, or Workers runtime. Current Cloudflare guidance recommends the Workers Vitest plugin, which runs tests locally in the Workers runtime using Miniflare; see https://developers.cloudflare.com/workers/testing/vitest-integration/ and https://developers.cloudflare.com/workers/testing/vitest-integration/write-your-first-test/.
