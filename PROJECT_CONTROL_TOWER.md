@@ -422,3 +422,25 @@ Potentially reusable if all of the following are verified:
 ## 29. Change log addition
 
 - **2026-11-17:** Retrieved prior-chat evidence of the user's `vk-youtube-bot` using a YouTube OAuth refresh-token JSON and `youtube.upload` scope. This makes VKBot reuse plausible but does not prove the current Google Cloud VKBot app is the same client or that it is suitable for GTA NEXT. Recorded strict verification requirements; next inspect Clients.
+
+
+## 30. OAuth Clients page verified from screenshot — 2026-11-17
+
+Observed directly:
+- Google Auth Platform → Clients page for project `focus-union-492316-g9`.
+- Exactly one OAuth 2.0 client row is visible: name `VKDesktop`.
+- Creation date displayed: **4 Apr 2026**.
+- Client type displayed: **Desktop**.
+- Client ID is partially visible; do not copy it into project notes or public messages.
+- The page shows Create client, Delete, Restore deleted OAuth clients controls.
+- No client secret is visible in the screenshot.
+- This is not named VKBot; the Branding app name is VKBot, while the OAuth client is named VKDesktop. This mismatch is a plausible historical connection but not proof of purpose or actual use.
+- Desktop client may support a one-time user authorization flow and refresh-token use in a cloud worker, but suitability depends on actual authorization state, account/channel, scopes, audience/publishing status, and Google's current OAuth token rules. Do not create a duplicate client before inspecting the existing VKDesktop client details.
+- No evidence yet of successful YouTube upload or actual token use from this screenshot alone.
+
+**Next step:** click the existing `VKDesktop` client name and inspect its detail page. Do not reveal/copy client secret. Capture client type and any redirect/URI or configuration fields (if displayed), but redact secrets and full client ID. Then inspect Audience and Data access. No create/delete/edit action yet.
+
+
+## 31. Change log addition
+
+- **2026-11-17:** Clients screenshot confirms exactly one OAuth client, `VKDesktop`, created 4 Apr 2026, type Desktop. Existing app branding is `VKBot`. Relationship remains plausible but unproven. Next inspect VKDesktop details before creating anything.
