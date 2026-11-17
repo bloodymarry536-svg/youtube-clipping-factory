@@ -304,3 +304,33 @@ Next action:
 ## 19. Change log addition
 
 - **2026-11-17:** Google Cloud project verified as existing (My First Project; project ID `focus-union-492316-g9`). Official YouTube API/OAuth/quota and Cloud Billing documentation reviewed. Next browser task is to inspect YouTube Data API v3 enablement; no prepayment, billing activation, or upgrade is authorised.
+
+
+## 20. YouTube Data API enabled — 2026-11-17
+
+**Status: API enablement verified by user screenshot.**
+- Google Cloud project: `focus-union-492316-g9`.
+- Product page: YouTube Data API v3.
+- Screenshot shows green check and **API Enabled**, plus a **Manage** button.
+- The console still displays the free-trial prepayment banner. The user did not make a payment; do not click payment/billing prompts.
+- This verifies only that the API is enabled. OAuth consent, OAuth client credentials, channel authorization, token storage, upload access, and actual upload remain unconfigured/unverified.
+
+**Next browser action:**
+- Click **Manage** on the YouTube Data API v3 page.
+- In the API details page, open **Credentials** (or use the left navigation APIs & Services → Credentials).
+- Do not create an API key for video uploads: uploads require OAuth 2.0 user authorization, not a simple API key.
+- Do not create/download credentials until the OAuth consent/app configuration and deployment callback strategy are chosen. The intended system is cloud-hosted, not a local desktop script.
+- Send a screenshot of the Credentials page. Do not share any secret values or downloaded JSON file in chat.
+
+Official setup reference:
+- https://developers.google.com/youtube/v3/guides/auth/server-side-web-apps
+- https://developers.google.com/youtube/v3/guides/auth/installed-apps
+
+Important architecture note:
+- Prefer OAuth client type **Web application** once a stable HTTPS callback URL exists on the selected cloud host. Do not create a Web client with a guessed localhost or temporary callback URL.
+- Since hosting has not been selected/deployed, OAuth client creation is intentionally deferred until we know the real callback URL. Next inspect Credentials and consent configuration only; no secrets yet.
+
+
+## 21. Change log addition
+
+- **2026-11-17:** User screenshot verified YouTube Data API v3 is enabled in the existing Google Cloud project. No billing action taken. OAuth configuration remains pending; next step is inspect the Credentials page, while deferring client creation until a stable cloud callback URL is known.
