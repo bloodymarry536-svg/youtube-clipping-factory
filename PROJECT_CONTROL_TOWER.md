@@ -351,3 +351,19 @@ User screenshot confirms:
 ## 23. Change log addition
 
 - **2026-11-17:** Inspected YouTube Data API details page. API remains enabled. Credentials and OAuth consent screen navigation are visible; a truncated existing credential label is present but unverified. Next step is inspect OAuth consent configuration before creating/reusing any client.
+
+
+## 24. Google Auth Platform overview inspected — 2026-11-17
+
+User screenshot confirms:
+- Google Auth Platform overview is accessible for project `focus-union-492316-g9`.
+- New Auth Platform navigation is visible: Overview, Branding, Audience, Clients, Data access, Verification centre, Settings.
+- Overview metrics state "No data is available for this project." This means no OAuth traffic/metrics are shown; it does **not** by itself prove that no OAuth client or branding configuration exists.
+- No credentials, OAuth client secrets, or tokens were shared.
+
+**Next step:** inspect **Branding** first (read-only). Ask user to click Branding and screenshot. Do not save changes. Then inspect Audience and Clients in sequence. We need to understand existing configuration before creating a client. Client creation is deferred until cloud hosting is chosen and a stable HTTPS redirect URI is available.
+
+
+## 25. Change log addition
+
+- **2026-11-17:** Google Auth Platform overview screenshot reviewed. Overview is accessible; no OAuth metrics shown. This does not prove whether clients exist. Next inspect Branding without making changes.
