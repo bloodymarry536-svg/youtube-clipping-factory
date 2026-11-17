@@ -1,6 +1,6 @@
 # Cloudflare Worker API (metadata-only prototype)
 
-This is an implementation draft, not a deployed service. It includes a small browser control desk and metadata API. It does not download, store, transcribe, edit, render, or publish media.
+This is an API-only implementation draft, not a deployed service. It does not include a browser dashboard and does not download, store, transcribe, edit, render, or publish media.
 
 ## Files
 
@@ -23,7 +23,7 @@ All API routes except health require `Authorization: Bearer <ADMIN_TOKEN>`.
 - Worker secret `ADMIN_TOKEN`: long random secret, set with Wrangler secret management only after deployment is approved.
 - Optional `ALLOWED_ORIGIN`: exact HTTPS dashboard origin. Do not use wildcard CORS.
 
-Never put the admin token in browser JavaScript, HTML, a URL, Git, a screenshot, or a chat message. A production dashboard needs a safer authenticated session design before being exposed to a browser.
+Never put the admin token in browser JavaScript, HTML, a URL, Git, a screenshot, or a chat message. The earlier token-entry dashboard was removed because it handled a bearer token in browser-side JavaScript. A dashboard is deferred until a safer session design is implemented and reviewed. For local API tests, use a private terminal environment and never paste the secret into chat or commit it.
 
 ## Safe local validation before any Cloudflare resource exists
 
@@ -38,7 +38,7 @@ Do not run remote D1 migrations, create a D1 database, deploy a Worker, create a
 ## Known prototype limitations
 
 - Job status is initialized as `awaiting_source`; this API intentionally does not let clients change status yet.
-- The dashboard is a prototype, not a full login/session system. It has no rate limiting, audit log, account recovery, or worker-to-local-machine secure bridge yet. The bearer token is entered manually and held in page memory only; do not share the device or browser session while connected.
+- There is currently no dashboard or browser login. Rate limiting, audit logging, account recovery, and a secure worker-to-local-machine bridge are not implemented.
 - Rights flags are operator attestations, not proof that copyright or game-publisher rights have been cleared.
 - This prototype must not be made public until security review and authentication hardening are complete.
 - The API stores source URLs as metadata only. It never fetches them.
