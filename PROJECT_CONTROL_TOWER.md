@@ -444,3 +444,24 @@ Observed directly:
 ## 31. Change log addition
 
 - **2026-11-17:** Clients screenshot confirms exactly one OAuth client, `VKDesktop`, created 4 Apr 2026, type Desktop. Existing app branding is `VKBot`. Relationship remains plausible but unproven. Next inspect VKDesktop details before creating anything.
+
+
+## 32. OAuth Audience page verified from screenshot — 2026-11-17
+
+Observed directly:
+- Publishing status: **Testing**.
+- User type: **External**.
+- UI says while status is Testing, only test users can access the app.
+- UI states the allowed user cap prior to app verification is 100, counted over the entire lifetime of the app.
+- Screenshot bottom indicates **1 user (1 test, 0 other) / 100 user cap**.
+- Buttons visible: **Publish app** and **Make internal**. Do not click either without assessing consequences.
+- App is External, so "Make internal" is not appropriate for a consumer YouTube channel unless the app is strictly restricted to a Google Workspace organization (not established).
+- This Testing state is a blocker for dependable unattended operation if the app requests YouTube scopes: Google OAuth testing refresh tokens for external apps generally expire after 7 days. This must be verified against current official documentation and addressed before production use.
+- The app may have been used for prior bot testing, but this page alone does not establish that the VKDesktop client or its tokens successfully uploaded to a channel.
+
+**Next step:** inspect **Data access** to see the exact OAuth scopes configured. Do not add/remove scopes or publish the app yet. Then determine whether the app requires verification and what production review/audit process applies to YouTube upload scopes. Existing VKDesktop client remains untouched.
+
+
+## 33. Change log addition
+
+- **2026-11-17:** Audience screenshot verified External + Testing; user cap 100 lifetime, UI indicates one test user. Recorded that Testing status is not suitable for dependable long-lived unattended YouTube-scope refresh tokens. Next inspect Data access scopes; no publishing-status or audience changes made.
