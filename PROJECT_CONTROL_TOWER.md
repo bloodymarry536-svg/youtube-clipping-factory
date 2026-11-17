@@ -644,3 +644,24 @@ User confirmed they already clicked **Save** on Google Auth Platform → Data ac
 **Status:** Save action completed per user. The preceding screenshot verified the scope row was present before Save. A post-save refresh/reopen screenshot has not been provided, so persistence after reload is user-reported but not independently screenshot-verified.
 
 **Next step:** Continue with OAuth client setup only after confirming the intended application type and exact redirect/callback URI from the automation host. Do not invent a redirect URI. Keep the scope minimal; do not add broader YouTube scopes unless a required feature needs them.
+
+
+## 51. OAuth client dependency review and current hosting research — 2026-11-17
+
+User asked to proceed with OAuth client creation. Repository review confirms the app is not deployed and no stable public HTTPS callback URL exists. Creating a **Web application** OAuth client now would require guessing the authorized redirect URI, which is not acceptable. Therefore OAuth client creation remains correctly blocked until a host is selected and a stable callback URL is available.
+
+Repository deployment note reviewed:
+- Oracle Cloud Always Free VM is the current best candidate for a persistent cloud dashboard/worker.
+- Render Free is not suitable for the persistent queue/worker because it sleeps and has no persistent disk.
+- GitHub Actions is for CI/short jobs, not a permanent worker.
+
+Official Oracle documentation checked on 2026-11-17:
+- Always Free compute in home region includes up to 1,500 OCPU-hours and 9,000 GB-hours monthly for Ampere A1, equivalent to 2 OCPUs and 12 GB RAM; subject to capacity. https://docs.oracle.com/en-us/iaas/Content/FreeTier/freetier_topic-Always_Free_Resources.htm
+- Oracle may reclaim an Always Free compute instance if CPU (95th percentile), network, and for A1 memory utilization are each below 20% during a 7-day period. This makes uninterrupted availability not guaranteed. Same official source.
+- Oracle Free Tier signup usually requires a valid credit/debit card for identity verification; Oracle says it may place a temporary authorization hold and will not charge the card unless the user upgrades. India FAQ: https://www.oracle.com/in/cloud/free/faq/
+- Oracle allows one free account per person; do not create duplicate accounts. Accounts inactive for 30 days may be suspended/terminated. Same FAQ.
+- Oracle signup/payment verification instructions: https://docs.oracle.com/en-us/iaas/Content/GSG/Tasks/signingup_topic-Sign_Up_for_Free_Oracle_Cloud_Promotion.htm
+
+**Decision pending user consent:** Ask whether the user is willing to use Oracle Free Tier with card verification only (possible temporary authorization hold), while strictly refusing any account upgrade, paid resource, or payment. If not, research no-card alternatives but clearly explain they may not provide a persistent always-on worker. Do not begin Oracle signup or ask for card details in chat.
+
+**Next step:** Obtain user's answer on card-verification acceptability. If yes, proceed to Oracle account/region availability checks; if no, compare no-card options. Only after a host is provisioned and its stable HTTPS callback route is known should we create the Google OAuth Web application client.
