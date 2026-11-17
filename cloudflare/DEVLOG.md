@@ -69,3 +69,13 @@ Corrective action:
 - This is a source-code change only; no deployment, Cloudflare resource, or paid service was used.
 
 Current validation remains incomplete: no TypeScript compile, Workers runtime test, local D1 test, or security penetration test has been run.
+
+
+## 2026-11-17 — Local test suite authored
+
+Added:
+- `cloudflare/package.json` with local-only Vitest scripts and the official Cloudflare Workers Vitest plugin.
+- `cloudflare/vitest.config.ts` using a simulated local D1 binding and test-only admin token.
+- `cloudflare/test/worker.test.ts` covering health, authentication, malformed/oversized payloads, URL validation, rights checks, metadata creation/lookup, duplicate sources, bounded list results, 404 handling, and exact-origin CORS.
+
+Test suite is **authored but not executed**. No npm install, package download, GitHub Actions run, Cloudflare resource creation, deployment, or paid service was used. Run `npm install` and `npm test` only on a supported development machine with current Node.js/npm. The user's legacy Windows 7 32-bit machine is not the target test environment.
