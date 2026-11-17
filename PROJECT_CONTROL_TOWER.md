@@ -624,3 +624,14 @@ User supplied a full screenshot of the lower portion of Google Auth Platform →
 7. Re-open/refresh Data access and confirm the row remains visible.
 
 Do not click Save while all three tables remain empty. Do not create OAuth client yet.
+
+
+## 49. OAuth scope now visible in Data access — 2026-11-17
+
+Latest user screenshot of Google Auth Platform → Data access for project `gta-next-6` now visibly shows one row under **Your sensitive scopes**:
+- Scope: `.../auth/youtube.upload`
+- User-facing description: **Manage your YouTube videos**
+- Non-sensitive and restricted tables show no rows.
+- The **Save** button is still visible at the bottom.
+
+**Status:** Scope has been added to the Data access page, but the screenshot does not prove it has been saved. Next: user must click **Save**, wait for completion, then refresh/reopen Data access and confirm the row remains. Only then mark the scope configuration saved. Do not create the OAuth client until the save is confirmed and redirect URI/hosting choice is settled.
