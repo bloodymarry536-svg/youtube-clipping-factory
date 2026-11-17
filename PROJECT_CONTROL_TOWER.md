@@ -253,3 +253,25 @@ Never move a task to "completed" merely because a file was added or a diagram wa
 ## 16. Change log addition
 
 - **2026-11-17:** Expanded the Control Tower into a detailed session handoff and operating manual: exact resume behaviour, user interaction contract, verified repository inventory, architecture dependency rules, and strict status/change-control definitions. This remains the single authoritative project memory.
+
+## 17. Google Cloud access checkpoint — 2026-11-17
+
+**Status: access verified; project exists; no billing action authorised.**
+
+User screenshot confirms:
+- Google Cloud Console opens successfully in the user's browser.
+- Selected project display name: **My First Project**.
+- Project ID shown: `focus-union-492316-g9`.
+- Project number shown in screenshot; do not repeat it unless needed.
+- Console banner states: **"Your free trial requires a prepayment"** and offers "Make a payment".
+- No evidence that a payment was made, billing was enabled, or any paid resource was created.
+
+**Hard instruction:** Do not click "Make a payment", add/confirm payment, enable billing, or create paid resources. This project must remain zero-budget-first. The banner is a warning/offer; it does not establish that the project is unusable for all APIs. Verify the YouTube Data API's current requirements before asking the user to take any billing-related action.
+
+**Updated next task (assistant-side first):**
+1. Research the current official Google documentation for enabling YouTube Data API v3, OAuth consent setup, quota and whether billing is required for this specific use.
+2. Identify the minimum browser-only steps the user must perform, avoiding billing.
+3. If API enablement is possible without billing, guide the user through enabling only YouTube Data API v3 in this existing project.
+4. If Google requires billing for a necessary step, stop and present a zero-cost alternative; do not ask the user to pay.
+
+This replaces the previous "check whether a project exists" task, which is now complete.
