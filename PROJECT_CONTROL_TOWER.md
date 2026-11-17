@@ -367,3 +367,23 @@ User screenshot confirms:
 ## 25. Change log addition
 
 - **2026-11-17:** Google Auth Platform overview screenshot reviewed. Overview is accessible; no OAuth metrics shown. This does not prove whether clients exist. Next inspect Branding without making changes.
+
+
+## 26. OAuth Branding page verified from screenshot — 2026-11-17
+
+Observed directly in user's screenshot:
+- Google Auth Platform → Branding page is open for project `focus-union-492316-g9`.
+- App name field currently displays **VKBot**.
+- User support email field displays an address (do not repeat it in project notes or responses unless necessary).
+- Verification status panel explicitly says verification is not required because the app is in **testing status**; publishing status can be changed on the Audience page.
+- App logo upload control is visible; no logo upload is evidenced.
+- Screenshot shows only the upper part of the page. Developer contact email, domain configuration, saved state, and any other lower-page fields are not verified.
+- Do not infer that this branding is complete, saved, or intended for GTA NEXT. It may be an existing app configuration called VKBot.
+- Do not edit app name, support email, logo, domains, or save anything until existing Audience and Clients settings have been inspected and the user confirms intended changes.
+
+**Next inspection step:** open Audience and capture the page. Read the current user type/audience and publishing status exactly as displayed. Do not change anything. Then inspect Clients. Only after those checks decide whether VKBot config/client can be reused or whether a separate OAuth app/client is required.
+
+
+## 27. Change log addition
+
+- **2026-11-17:** Branding screenshot reviewed. Existing app name is VKBot; app is in Testing according to verification status notice. Support email is present. No changes made. Configuration completeness and whether this app is for GTA NEXT remain unverified. Next inspect Audience.
