@@ -1,6 +1,6 @@
 # Cloudflare Worker API (metadata-only prototype)
 
-This is an implementation draft, not a deployed service. It does not download, store, transcribe, edit, render, or publish media.
+This is an implementation draft, not a deployed service. It includes a small browser control desk and metadata API. It does not download, store, transcribe, edit, render, or publish media.
 
 ## Files
 
@@ -38,7 +38,7 @@ Do not run remote D1 migrations, create a D1 database, deploy a Worker, create a
 ## Known prototype limitations
 
 - Job status is initialized as `awaiting_source`; this API intentionally does not let clients change status yet.
-- There is no browser dashboard, login/session UI, rate limiting, audit log, CSRF/session flow, or worker-to-local-machine secure bridge yet.
+- The dashboard is a prototype, not a full login/session system. It has no rate limiting, audit log, account recovery, or worker-to-local-machine secure bridge yet. The bearer token is entered manually and held in page memory only; do not share the device or browser session while connected.
 - Rights flags are operator attestations, not proof that copyright or game-publisher rights have been cleared.
 - This prototype must not be made public until security review and authentication hardening are complete.
 - The API stores source URLs as metadata only. It never fetches them.
