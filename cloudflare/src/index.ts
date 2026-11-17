@@ -89,16 +89,19 @@ async function handle(request: Request, env: Env): Promise<Response> {
   }
 
   if (url.pathname === "/api/jobs" && request.method === "POST") {
-    const length = Number(request.headers.get("content-length") || 0);
-    if (length > 8192) return json({ error: "payload_too_large" }, 413, origin);
+    let rawBody: string;
+    try { rawBody = await request.text(); } catch { return json({ error: "invalid_body" }, 400, origin); }
+    if (new TextEncoder().encode(rawBody).byteLength > 8192)
+      return json({ error: "payload_too_large" }, 413, origin);
     let body: any;
-    try { body = await request.json(); } catch { return json({ error: "invalid_json" }, 400, origin); }
+    try { body = JSON.parse(rawBody); } catch { return json({ error: "invalid_json" }, 400, origin); }
     const sourceUrl = typeof body?.source_url === "string" ? body.source_url.trim() : "";
     const creator = typeof body?.creator_name === "string" ? body.creator_name.trim() : "";
     const evidence = typeof body?.rights_evidence === "string" ? body.rights_evidence.trim() : "";
     let parsed: URL;
     try { parsed = new URL(sourceUrl); } catch { return json({ error: "invalid_source_url" }, 400, origin); }
-    if (parsed.protocol !== "https:") return json({ error: "https_required" }, 400, origin);
+    if (parsed.protocol !== "https:" || parsed.username || parsed.password)
+      return json({ error: "safe_https_url_required" }, 400, origin);
     if (!creator || creator.length > 160 || !evidence || evidence.length > 1000)
       return json({ error: "creator_and_rights_evidence_required" }, 400, origin);
     const p = body?.permissions;
