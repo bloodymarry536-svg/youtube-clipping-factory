@@ -465,3 +465,27 @@ Observed directly:
 ## 33. Change log addition
 
 - **2026-11-17:** Audience screenshot verified External + Testing; user cap 100 lifetime, UI indicates one test user. Recorded that Testing status is not suitable for dependable long-lived unattended YouTube-scope refresh tokens. Next inspect Data access scopes; no publishing-status or audience changes made.
+
+
+## 34. User decision: isolate GTA NEXT from VKBot — 2026-11-17
+
+User explicitly clarified that VKBot was for another YouTube channel and instructed: **create new everything for GTA NEXT**.
+
+Decision:
+- Do not reuse, rename, edit, delete, or depend on VKBot branding, VKDesktop OAuth client, existing test-user list, scopes, or tokens.
+- Keep the old VKBot setup untouched for the user's other channel.
+- Create a dedicated GTA NEXT 6 Google Cloud project and a fresh OAuth app/client, separate from VKBot. This is the cleanest interpretation of "new everything" and avoids accidental impact on the other channel.
+- The existing project `focus-union-492316-g9` has YouTube Data API v3 enabled, but it is the project currently containing VKBot/VKDesktop and should not be used for GTA NEXT credentials.
+- The next browser task is to create a new Google Cloud project dedicated to GTA NEXT 6. Project creation itself should not require adding billing; if Google prompts for payment/billing, stop and report the screen. Do not create paid resources.
+- After project creation, enable YouTube Data API v3 in the new project, configure new OAuth Branding/Audience/Data access, then create a new OAuth client only after the cloud host and HTTPS redirect URL are selected.
+- Audience will likely be External because the YouTube channel is a consumer Google account; verify rather than assume. Keep Testing during development, then assess the official verification/production path for durable unattended access.
+- Do not ask user to inspect old VKBot Data access further; it is out of scope.
+
+Next step link:
+`https://console.cloud.google.com/projectcreate`
+Ask user to create project named **GTA NEXT 6** (or **GTA-NEXT-6** if naming rules require) and share the resulting project ID. No billing activation or payment.
+
+
+## 35. Change log addition
+
+- **2026-11-17:** User confirmed VKBot belongs to another channel and directed us to create a completely separate setup for GTA NEXT. Plan changed to a dedicated Google Cloud project + new YouTube API enablement + new OAuth app/client. VKBot remains untouched. Next action: create dedicated project without billing.
