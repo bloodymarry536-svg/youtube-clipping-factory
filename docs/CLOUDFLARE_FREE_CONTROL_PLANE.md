@@ -26,7 +26,7 @@ Autopilot does not override the publishing gate, rights checks, cost limits, or 
 ### Phase 0 — Foundations and proof (current)
 
 - Keep the Cloudflare design and prototype in a reviewable branch; no remote resources or deployments yet.
-- Complete code review, TypeScript/runtime validation, local D1 tests, authentication tests, rights-gate tests, and state-transition tests. The earlier browser dashboard was removed because it handled a bearer token in browser-side JavaScript; do not restore it until safer session authentication is ready.
+- Add and run local Workers-runtime tests with a simulated D1 database for authentication, payload limits, URL validation, rights gates, metadata CRUD, duplicates, list limits, and CORS. The suite is now authored but not yet executed. Then complete TypeScript/runtime validation and additional state-transition tests. The earlier browser dashboard was removed because it handled a bearer token in browser-side JavaScript; do not restore it until safer session authentication is ready.
 - Confirm a compatible no-cost local processing environment. The current Windows 7 32-bit / 4 GB laptop is a major compatibility risk; do not assume it can run the production pipeline.
 - Test only with an authorised fixture that meets the pipeline's minimum duration, caption, marker, and rights requirements.
 - Exit gate: repeatable end-to-end test with documented evidence, no paid services, and no unresolved critical security issue.
