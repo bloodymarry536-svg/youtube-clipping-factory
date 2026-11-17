@@ -192,4 +192,41 @@ describe("GTA NEXT control-plane API", () => {
     });
     expect(response.headers.get("access-control-allow-origin")).toBe("https://dashboard.example.test");
   });
+
+  it("allows preflight only for the configured dashboard origin", async () => {
+    const allowed = await request("/api/jobs", {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://dashboard.example.test",
+        "Access-Control-Request-Method": "POST",
+      },
+    });
+    expect(allowed.status).toBe(204);
+    expect(allowed.headers.get("access-control-allow-origin")).toBe("https://dashboard.example.test");
+    expect(allowed.headers.get("access-control-allow-methods")).toContain("POST");
+
+    const denied = await request("/api/jobs", {
+      method: "OPTIONS",
+      headers: {
+        Origin: "https://attacker.example",
+        "Access-Control-Request-Method": "POST",
+      },
+    });
+    expect(denied.status).toBe(204);
+    expect(denied.headers.get("access-control-allow-origin")).toBeNull();
+  });
+
+  it("rejects malformed source URLs", async () => {
+    const response = await postJob({ source_url: "not-a-url" });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: "invalid_source_url" });
+  });
+
+  it("rejects unsupported HTTP methods", async () => {
+    const response = await request("/api/jobs", {
+      method: "DELETE",
+      headers: { Authorization: ADMIN },
+    });
+    expect(response.status).toBe(404);
+  });
 });
