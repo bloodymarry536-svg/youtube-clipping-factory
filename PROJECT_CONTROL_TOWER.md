@@ -602,3 +602,25 @@ Official references:
 - `https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification`
 
 **Next action:** scroll down on Data access and inspect the Sensitive scopes table. Confirm the YouTube Data API v3 row and `youtube.upload` scope. If present, mark saved. If absent, reopen the scope picker and repeat the Update action; do not add wider scopes. OAuth client creation remains deferred until hosting and callback URL are chosen.
+
+
+## 48. Definitive OAuth Data access check — 2026-11-17
+
+User supplied a full screenshot of the lower portion of Google Auth Platform → Data access in project `gta-next-6`. It visibly shows:
+- Non-sensitive scopes: "No rows to display".
+- Sensitive scopes: "No rows to display".
+- Restricted scopes: "No rows to display".
+- A **Save** control and **Discard changes** control at the bottom.
+
+**Conclusion:** The `youtube.upload` scope is NOT currently visible in any configured scope table. Its persistence is not verified; operationally, treat it as not added yet. Do not mark the OAuth scope milestone complete. The earlier scope-picker screenshot showed the matching API/scope result checked, but after the user clicked Update, no scope row appeared on the main page. The exact reason is not established.
+
+**Next action (guided recovery):**
+1. Click **Add or remove scopes** again.
+2. Search the exact string `https://www.googleapis.com/auth/youtube.upload`.
+3. Inspect the row carefully and ensure its actual selection checkbox is checked (do not mistake an API status/check icon for the selection control).
+4. Click **Update**.
+5. On the main Data access page, verify that a row containing YouTube Data API v3 and `youtube.upload` appears in the appropriate scope table.
+6. Only after the row is visible, click **Save** at the bottom.
+7. Re-open/refresh Data access and confirm the row remains visible.
+
+Do not click Save while all three tables remain empty. Do not create OAuth client yet.
