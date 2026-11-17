@@ -665,3 +665,21 @@ Official Oracle documentation checked on 2026-11-17:
 **Decision pending user consent:** Ask whether the user is willing to use Oracle Free Tier with card verification only (possible temporary authorization hold), while strictly refusing any account upgrade, paid resource, or payment. If not, research no-card alternatives but clearly explain they may not provide a persistent always-on worker. Do not begin Oracle signup or ask for card details in chat.
 
 **Next step:** Obtain user's answer on card-verification acceptability. If yes, proceed to Oracle account/region availability checks; if no, compare no-card options. Only after a host is provisioned and its stable HTTPS callback route is known should we create the Google OAuth Web application client.
+
+
+## 52. Alternative hosting review — 2026-11-17
+
+User asked for an easier alternative to Oracle Free Tier.
+
+Verified official findings:
+- This GitHub repository is private. GitHub Free currently includes 2,000 Actions minutes/month for private repositories; Actions minutes are free/unlimited for public repositories. https://github.com/pricing
+- GitHub Actions supports scheduled workflows, but each hosted job runs in a fresh runner VM. https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax
+- GitHub Actions may suit short scheduled tasks, CI and orchestration, but is not a persistent server; the private-repo allowance is unlikely to support reliable daily heavy video rendering. Do not expose private code merely to obtain public-repo minutes.
+- Cloudflare Workers Free has Cron Triggers, but official limits include 10 ms CPU per Cron invocation, max 15-minute wall time, and 128 MB memory. https://developers.cloudflare.com/workers/platform/limits/
+- Cloudflare Workers may handle lightweight scheduling/webhooks/API orchestration, not FFmpeg rendering or the existing FastAPI + SQLite persistent worker as-is.
+- Google Cloud Run is not a no-card/no-billing alternative under the existing Google Cloud constraint; do not use unless billing is explicitly approved.
+- The current architecture expects persistent database/state and remote media processing; a short-lived free scheduler alone is insufficient.
+
+**Recommendation:** No verified simpler, no-card, zero-budget host currently satisfies the complete requirements (private dashboard, persistent queue/storage, unattended worker, video processing, and 5 Shorts/day). GitHub Actions is a possible lightweight orchestration experiment only, paired with separately verified compute/storage; not a complete deployment. Cloudflare Workers is scheduler/webhook only. Oracle Always Free remains the strongest single-VM candidate but has card-verification, capacity and reclamation caveats.
+
+**Next step:** Do not ask the user to create another account yet. Inspect the existing deployment docs and worker/pipeline implementation to estimate whether processing can be split into short tasks and determine a realistic compute/storage architecture. Keep OAuth client creation blocked until a real HTTPS callback endpoint is deployed.
