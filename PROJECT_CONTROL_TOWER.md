@@ -553,3 +553,22 @@ Select only that scope if it is offered, then review the selected-scope list bef
 ## 43. Change log addition
 
 - **2026-11-17:** Data access screenshot confirms no OAuth scopes configured in GTA NEXT 6. Next step is add only the exact `youtube.upload` scope, after verifying it is offered in Google's scope picker.
+
+
+## 44. YouTube upload scope picker — selected, then Update reportedly clicked — 2026-11-17
+
+Observed in the user's screenshot immediately before the latest confirmation:
+- Google Auth Platform → Data access in project `gta-next-6`.
+- The "Update selected scopes" side panel showed the exact filter `https://www.googleapis.com/auth/youtube.upload`.
+- The checked result was YouTube Data API v3, scope suffix `.../auth/youtube.upload`, description "Manage your YouTube videos".
+- The side panel's **Update** action was visible.
+- User has now reported **"done"**, understood as having clicked Update.
+- No post-click screenshot has yet been supplied. Therefore the scope's appearance on the main Data access page is **not yet independently verified**; do not claim it is saved until that page confirms it.
+
+**Next user action:** send a screenshot of the main Data access page after the side panel closed. Verify that the exact `youtube.upload` scope appears in the configured scopes list. If it does, mark the scope milestone complete. If not, inspect the page for a further Save/Update action and guide only from what is visible.
+
+Do not create an OAuth client yet. Cloud hosting and a stable HTTPS OAuth callback still need to be selected first.
+
+## 45. Change log addition
+
+- **2026-11-17:** User reports clicking Update after selecting only `youtube.upload` in the Google scope picker. Commit is awaiting post-click visual verification on the main Data access page. Next action: screenshot the resulting Data access page; OAuth client creation remains deferred.
