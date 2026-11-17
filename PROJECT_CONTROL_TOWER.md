@@ -489,3 +489,23 @@ Ask user to create project named **GTA NEXT 6** (or **GTA-NEXT-6** if naming rul
 ## 35. Change log addition
 
 - **2026-11-17:** User confirmed VKBot belongs to another channel and directed us to create a completely separate setup for GTA NEXT. Plan changed to a dedicated Google Cloud project + new YouTube API enablement + new OAuth app/client. VKBot remains untouched. Next action: create dedicated project without billing.
+
+
+## 36. Dedicated GTA NEXT 6 Google Cloud project created — 2026-11-17
+
+User screenshot verifies:
+- Google Cloud Console project selector displays **GTA NEXT 6**.
+- URL query contains `project=gta-next-6`, which is the visible project ID.
+- User is in Cloud Logging → Logs Explorer for the new project.
+- Logs table shows recent `EnableService` / `GetOperation` activity around 2026-11-17 18:54 local time. These appear to be project/service setup events; they do not prove YouTube Data API v3 is enabled.
+- The screenshot does not show billing activation, payment, or a running compute resource.
+- New dedicated project separation is now achieved; old VKBot project remains untouched.
+
+**Next action:** enable YouTube Data API v3 in the new project only:
+`https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=gta-next-6`
+Verify the page's project selector says GTA NEXT 6 before clicking Enable. If it shows Enable, click it. If it asks for billing/prepayment, stop and send screenshot. Afterward verify green **API Enabled** status.
+
+
+## 37. Change log addition
+
+- **2026-11-17:** User screenshot verifies dedicated Google Cloud project GTA NEXT 6 (project ID shown in URL as `gta-next-6`). This completes project isolation from VKBot. Next enable YouTube Data API v3 in this new project, with no billing/payment actions.
