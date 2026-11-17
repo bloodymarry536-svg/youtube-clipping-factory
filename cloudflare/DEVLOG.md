@@ -32,3 +32,27 @@ Next:
 4. Revisit the legacy Windows 7 32-bit compatibility constraint.
 5. Open a draft PR only after local validation and checking CI billing allowance.
 6. Ask for explicit approval before any remote Cloudflare resource creation or deployment.
+
+## 2026-11-17 — Dashboard prototype
+
+Added a same-origin static control desk at `GET /` in the Worker:
+- Admin token is entered manually and kept in JavaScript memory only; logout clears it.
+- Authenticated job list and metadata registration form.
+- Four explicit rights attestations required before registering a source.
+- No browser storage, external scripts, video upload, or public publishing.
+- UI escapes server-provided text before inserting it into the page.
+
+Additional hardening:
+- Enforces an 8 KiB request-body cap even when Content-Length is absent.
+- Rejects non-HTTPS and credential-bearing source URLs.
+- Clamps invalid/non-finite list limits safely.
+
+Current commit: `4c68442466d6b0435ce73fc231a6b64717643957`.
+
+Still unverified:
+- TypeScript compilation and Cloudflare Workers type-check.
+- Local D1 migration and API tests.
+- Browser security review and session hardening.
+- Full deployment and integration with the local renderer.
+
+Do not deploy or create remote resources yet. No GitHub Actions run was triggered.
