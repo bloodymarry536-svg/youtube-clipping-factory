@@ -143,3 +143,113 @@ At the start of each GTA NEXT work session:
 - **2026-11-17:** Created this Control Tower after the user requested one persistent project note to stop repeated questions and preserve the mission, decisions, completed work, pending work, additions and exclusions.
 - **2026-11-17:** Recorded the hard constraint that the user's PC is low-powered and must not run Python, FFmpeg, Docker, or video processing. Cloud-only execution is mandatory.
 - **2026-11-17:** Recorded Metricool connection/calendar evidence, 20-post monthly allowance shown in screenshot, existing GitHub repository and current code/documentation boundaries.
+
+
+## 11. Exact resume handoff — read this first when returning
+
+**Current checkpoint date:** 2026-11-17  
+**Current project phase:** planning / repository foundation audit; cloud deployment has NOT started.  
+**Current next action:** user opens Google Cloud Console in their browser and shows whether they can access it and whether a project already exists. No local installation is needed.
+
+When the user says **"READ CONTROL TOWER"**, **"resume GTA NEXT"**, or otherwise returns to this project:
+- Retrieve this exact file from the main repository before answering.
+- Also inspect the repository root and relevant code/docs if the next step depends on implementation details.
+- Do not ask the user to repeat the mission, five-Shorts target, USA priority, free-first budget, hybrid strategy, or low-powered-PC constraint.
+- Do not start with a generic "what are we building?" question.
+- State the current phase and the one next dependency in plain language.
+- If the repository state contradicts this document, inspect the code/commit history and reconcile the document before proceeding.
+- If GitHub cannot be accessed, say so plainly and ask the user to provide the Control Tower file; do not pretend memory is current.
+
+## 12. User interaction contract
+
+The user wants to act as CEO and prefers a guided build:
+- Give **one actionable browser task at a time**, with exact page/link and what to look for.
+- Assume the user can use a browser but cannot run local developer commands or install tools.
+- Avoid asking for screenshots when the information can be checked directly through connected GitHub tools.
+- When a screenshot is genuinely needed, say exactly which page/section to capture.
+- Never ask the user to inspect code, edit YAML, run terminal commands, or install dependencies locally unless there is no viable browser/cloud alternative; explain why and seek agreement first.
+- Do the repository inspection, documentation, code changes, and cloud/API research directly where connected tools permit.
+- Keep explanations concise and practical. The user is frustrated by repeated questions and repeated explanations.
+- Do not over-celebrate or claim "done" until a real commit, deployment, or test confirms it.
+
+## 13. Verified repository inventory at checkpoint
+
+Main repository: `bloodymarry536-svg/youtube-clipping-factory`, default branch observed as `main`.
+
+Root files observed:
+- `.env.example`
+- `.gitignore`
+- `Dockerfile`
+- `README.md`
+- `docker-compose.yml`
+- `mediamtx.yml`
+- `requirements.txt`
+- `app/`
+- `docs/`
+- `kaggle/`
+- `kaggle-worker/`
+- `tests/`
+- `.github/`
+
+Application files observed:
+- `app/config.py`
+- `app/db.py`
+- `app/main.py`
+- `app/pipeline.py`
+- `app/provider_controller.py`
+- `app/worker.py`
+- `app/templates/`
+
+Documentation files observed:
+- `docs/AUTHORISED_MEDIA_INTAKE.md`
+- `docs/DEPLOYMENT.md`
+- `docs/FREE_PROVIDER_CONTROLLER.md`
+- `docs/LIVESTREAM_SUPPORT.md`
+- `docs/OBS_RECEIVER.md`
+
+Important implementation distinction:
+- The repository contains a dashboard, queue/worker foundation and provider-selection policy.
+- The provider controller is policy logic, **not** a live integration proving Kaggle/Cloudflare/Hugging Face capacity.
+- The README explicitly says source downloading, full transcription/rendering and YouTube upload are not implemented in the current MVP.
+- Never infer that a folder or configuration file means a production feature is working. Inspect implementation and tests.
+
+## 14. Architecture principles and dependency rules
+
+Preferred high-level flow:
+1. Rights-first source research and creator permission record.
+2. Authorised source media delivered through a permitted transfer route.
+3. Persistent cloud object storage and job database.
+4. Cloud scheduler/orchestrator creates jobs.
+5. Remote worker processes media with resumable checkpoints.
+6. Rendered Short enters review queue.
+7. Human approval triggers YouTube Private upload.
+8. Verify upload, metadata, visibility and processing status.
+9. Only after reliable review-gated operation is proven, consider user-authorised public scheduling.
+10. Monitoring, alerts, backups, retry policy and cleanup operate continuously.
+
+Keep components replaceable. Do not tightly couple the project to one free provider. A provider is only a candidate until its current free limits, automation rules, persistent storage, session duration and real end-to-end performance are verified.
+
+**Critical distinction:** Cloud execution independent of the user's PC is achievable. Operation during a total internet outage at the cloud/provider/YouTube end is not. The requirement means the user's home PC and home internet must not be dependencies; the cloud system itself still needs internet access.
+
+## 15. Change-control policy
+
+For every meaningful change, update this file with:
+- Date and what changed.
+- Evidence: commit, test output, deployment status, or user-confirmed screenshot.
+- Status: planned / in progress / implemented / tested / deployed / blocked.
+- Any new dependency or cost implication.
+- The next action.
+
+Use these status words precisely:
+- **Planned:** designed but not implemented.
+- **Implemented:** code exists; not necessarily tested.
+- **Tested:** a relevant test ran and passed.
+- **Deployed:** running on the target host.
+- **Verified operational:** a real end-to-end test succeeded under expected conditions.
+
+Never move a task to "completed" merely because a file was added or a diagram was written.
+
+
+## 16. Change log addition
+
+- **2026-11-17:** Expanded the Control Tower into a detailed session handoff and operating manual: exact resume behaviour, user interaction contract, verified repository inventory, architecture dependency rules, and strict status/change-control definitions. This remains the single authoritative project memory.
