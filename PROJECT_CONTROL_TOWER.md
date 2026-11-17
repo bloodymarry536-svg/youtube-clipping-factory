@@ -572,3 +572,16 @@ Do not create an OAuth client yet. Cloud hosting and a stable HTTPS OAuth callba
 ## 45. Change log addition
 
 - **2026-11-17:** User reports clicking Update after selecting only `youtube.upload` in the Google scope picker. Commit is awaiting post-click visual verification on the main Data access page. Next action: screenshot the resulting Data access page; OAuth client creation remains deferred.
+
+
+## 46. Post-Update Data access screenshot — 2026-11-17
+
+User supplied a screenshot after reporting they clicked Update in the OAuth scope picker.
+Visible evidence:
+- Project: GTA NEXT 6 (`gta-next-6`).
+- Data access page is back on the main page; scope-picker panel is closed.
+- "Your non-sensitive scopes" displays "No rows to display".
+- "Your sensitive scopes" heading and table headers begin at the bottom of the screenshot, but the rows beneath are below the visible viewport.
+- Therefore the screenshot does **not** yet prove whether `youtube.upload` was saved: it may be listed under sensitive scopes below the fold. Do not say the scope is missing or saved based on this partial view.
+
+**Next user action:** scroll down to show the full "Your sensitive scopes" table (and "Your restricted scopes" if present). Verify whether the row for YouTube Data API v3 / `youtube.upload` appears. If it is present, mark saved. If no row appears, reopen Add or remove scopes and inspect whether the picker still has the scope selected, then use the visible Update action and recheck. No OAuth client creation yet.
