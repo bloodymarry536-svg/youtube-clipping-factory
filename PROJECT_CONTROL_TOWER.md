@@ -533,3 +533,23 @@ Inspect the fresh app configuration. If the page offers Get started / Configure 
 ## 39. Change log addition
 
 - **2026-11-17:** User screenshot confirms YouTube Data API v3 is Enabled in the dedicated GTA NEXT 6 project (project ID `gta-next-6`). Next configure fresh OAuth Branding; OAuth client creation deferred until stable cloud callback URL is selected.
+
+
+## 42. GTA NEXT OAuth Data access inspected — 2026-11-17
+
+User screenshot confirms:
+- Project is GTA NEXT 6 (`gta-next-6`).
+- Google Auth Platform → Data access page is open.
+- No configured non-sensitive scopes are listed ("No rows to display").
+- Add or remove scopes button is visible.
+- Screenshot shows start of Sensitive scopes section; its contents are below the visible viewport and not yet inspected.
+- No scope has been added or saved yet.
+
+**Next action:** user clicks Add or remove scopes and searches for the exact YouTube upload scope:
+`https://www.googleapis.com/auth/youtube.upload`
+Select only that scope if it is offered, then review the selected-scope list before saving. Do not add broad `youtube`, YouTube Analytics, or unrelated scopes. If the exact scope is not listed, stop and send a screenshot rather than selecting a substitute.
+
+
+## 43. Change log addition
+
+- **2026-11-17:** Data access screenshot confirms no OAuth scopes configured in GTA NEXT 6. Next step is add only the exact `youtube.upload` scope, after verifying it is offered in Google's scope picker.
