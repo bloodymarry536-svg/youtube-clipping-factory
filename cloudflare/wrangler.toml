@@ -1,0 +1,13 @@
+name = "gta-next-control-plane"
+main = "src/index.ts"
+compatibility_date = "2026-11-17"
+
+# Create the D1 database only after explicit owner approval.
+# Then replace the database_name and database_id placeholders.
+[[d1_databases]]
+binding = "DB"
+database_name = "gta-next-jobs"
+database_id = "REPLACE_AFTER_APPROVED_D1_CREATION"
+
+[vars]
+APP_ENV = "production"
