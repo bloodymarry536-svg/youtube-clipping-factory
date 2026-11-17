@@ -34,6 +34,7 @@ On a supported development machine with a current Node.js LTS and npm:
 ```sh
 cd cloudflare
 npm install
+npm run typecheck
 npm test
 ```
 
