@@ -56,3 +56,16 @@ Still unverified:
 - Full deployment and integration with the local renderer.
 
 Do not deploy or create remote resources yet. No GitHub Actions run was triggered.
+
+
+## 2026-11-17 — Security correction before continuing
+
+A code review found that the prototype dashboard accepted an admin bearer token in a browser input and used it from browser-side JavaScript. Although it was held only in memory and not persisted, this did not meet the intended production security standard and contradicted the rule against exposing the admin token to browser JavaScript.
+
+Corrective action:
+- Removed the dashboard HTML and the unauthenticated `GET /` route.
+- Retained only the public liveness endpoint and bearer-authenticated metadata API.
+- Dashboard work is paused until a safer session/authentication design is implemented and reviewed.
+- This is a source-code change only; no deployment, Cloudflare resource, or paid service was used.
+
+Current validation remains incomplete: no TypeScript compile, Workers runtime test, local D1 test, or security penetration test has been run.
