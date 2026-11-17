@@ -585,3 +585,20 @@ Visible evidence:
 - Therefore the screenshot does **not** yet prove whether `youtube.upload` was saved: it may be listed under sensitive scopes below the fold. Do not say the scope is missing or saved based on this partial view.
 
 **Next user action:** scroll down to show the full "Your sensitive scopes" table (and "Your restricted scopes" if present). Verify whether the row for YouTube Data API v3 / `youtube.upload` appears. If it is present, mark saved. If no row appears, reopen Add or remove scopes and inspect whether the picker still has the scope selected, then use the visible Update action and recheck. No OAuth client creation yet.
+
+
+## 47. Independent cross-check of YouTube upload OAuth scope — 2026-11-17
+
+Official Google documentation checked:
+- YouTube Data API v3 lists `https://www.googleapis.com/auth/youtube.upload` with description **"Manage your YouTube videos"**. Source: Google Developers, YouTube Data API OAuth scope guide and OAuth 2.0 scopes reference.
+- This is a valid YouTube Data API v3 OAuth scope and matches the intended upload/manage-video capability.
+- Google OAuth verification guidance says scopes are automatically grouped by the Cloud Console as non-sensitive, sensitive, or restricted; sensitive/restricted production use may require verification, subject to exceptions. The category must be read from the actual Cloud Console row; do not infer category solely from the scope name.
+- The latest screenshot only shows "Your non-sensitive scopes — No rows to display" and the beginning of "Your sensitive scopes"; the actual sensitive-scope rows are cut off. It does not confirm whether the scope is present in the saved list.
+- Therefore independent documentation cross-check passes for scope validity and description, but Cloud Console persistence remains **unverified**.
+
+Official references:
+- `https://developers.google.com/youtube/v3/guides/auth/client-side-web-apps`
+- `https://developers.google.com/identity/protocols/oauth2/scopes`
+- `https://developers.google.com/identity/protocols/oauth2/production-readiness/sensitive-scope-verification`
+
+**Next action:** scroll down on Data access and inspect the Sensitive scopes table. Confirm the YouTube Data API v3 row and `youtube.upload` scope. If present, mark saved. If absent, reopen the scope picker and repeat the Update action; do not add wider scopes. OAuth client creation remains deferred until hosting and callback URL are chosen.
