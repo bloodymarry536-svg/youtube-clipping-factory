@@ -26,14 +26,14 @@ Autopilot does not override the publishing gate, rights checks, cost limits, or 
 ### Phase 0 — Foundations and proof (current)
 
 - Keep the Cloudflare design and prototype in a reviewable branch; no remote resources or deployments yet.
-- Complete code review, TypeScript/runtime validation, local D1 tests, authentication tests, rights-gate tests, and state-transition tests.
+- Complete code review, TypeScript/runtime validation, local D1 tests, authentication tests, rights-gate tests, and state-transition tests. The earlier browser dashboard was removed because it handled a bearer token in browser-side JavaScript; do not restore it until safer session authentication is ready.
 - Confirm a compatible no-cost local processing environment. The current Windows 7 32-bit / 4 GB laptop is a major compatibility risk; do not assume it can run the production pipeline.
 - Test only with an authorised fixture that meets the pipeline's minimum duration, caption, marker, and rights requirements.
 - Exit gate: repeatable end-to-end test with documented evidence, no paid services, and no unresolved critical security issue.
 
 ### Phase 1 — Reliable job control
 
-- Lightweight dashboard for job creation, status, errors, review queue, and cost/quota visibility.
+- API-only job control first; defer the browser dashboard until a safer session/authentication design is implemented and reviewed. Then provide job creation, status, errors, review queue, and cost/quota visibility.
 - Store metadata only; show clear states such as awaiting source, queued, processing, quality review, ready for private upload, private, and blocked.
 - Make retry safe and idempotent; preserve logs sufficient to explain failures without storing media or transcripts in D1.
 - Autopilot starts only after the user creates a job and the source passes rights checks.
