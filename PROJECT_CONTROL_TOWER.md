@@ -509,3 +509,27 @@ Verify the page's project selector says GTA NEXT 6 before clicking Enable. If it
 ## 37. Change log addition
 
 - **2026-11-17:** User screenshot verifies dedicated Google Cloud project GTA NEXT 6 (project ID shown in URL as `gta-next-6`). This completes project isolation from VKBot. Next enable YouTube Data API v3 in this new project, with no billing/payment actions.
+
+
+## 38. YouTube Data API v3 enabled in dedicated GTA NEXT 6 project — 2026-11-17
+
+User screenshot directly verifies:
+- Project selector: **GTA NEXT 6**.
+- URL project parameter: `gta-next-6`.
+- API page: **YouTube Data API v3**.
+- Status: **Enabled**.
+- Button shown: **Disable API**, confirming enabled state.
+- No payment/billing prompt is visible in this screenshot; this does not prove billing status generally, but no payment action was taken by the user.
+
+**Completed milestone:** YouTube Data API v3 is enabled in the dedicated GTA NEXT 6 Google Cloud project. VKBot remains separate and untouched.
+
+**Remaining:** configure fresh OAuth app in this project (Branding, Audience, Data access), then select cloud hosting and stable HTTPS callback before creating the OAuth client. Do not create API keys for uploads; use OAuth 2.0. Do not create a client with guessed redirect URI. Do not enable billing or pay.
+
+**Next user action:** open Google Auth Platform → Branding in the GTA NEXT 6 project:
+`https://console.cloud.google.com/auth/branding?project=gta-next-6`
+Inspect the fresh app configuration. If the page offers Get started / Configure consent screen, proceed with the minimum app details we can safely fill; use app name **GTA NEXT 6**, support/developer contact email controlled by the user, and avoid adding a logo or domains unless needed. Do not publish app yet. If an existing app configuration appears, inspect before editing.
+
+
+## 39. Change log addition
+
+- **2026-11-17:** User screenshot confirms YouTube Data API v3 is Enabled in the dedicated GTA NEXT 6 project (project ID `gta-next-6`). Next configure fresh OAuth Branding; OAuth client creation deferred until stable cloud callback URL is selected.
