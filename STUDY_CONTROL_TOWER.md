@@ -209,3 +209,94 @@ When new information arrives:
 ## 12. Change log
 
 - **2026-11-18:** Created the dedicated `study-control-tower` branch from `main` and added this separate study/career record. No changes were made to the YouTube `main` branch or its Control Tower.
+
+
+## 13. Quant subject and question-type tracker — detailed working record
+
+**Tracker rule:** Do not mark an entire topic mastered merely because the user has solved one example or performed well in one mock. Track topic foundation, individual question types, accuracy, speed and independent repeatability separately. Use three practical statuses:
+- **Learned / demonstrated:** user has solved representative questions correctly; still verify under timed conditions.
+- **Needs practice / speed:** concept appears understood, but speed, selection or repeatability needs work.
+- **Not yet learned / weak evidence:** user has explicitly struggled, skipped, or has not demonstrated the type. Do not assume mastery.
+- **Unverified:** named in a checklist or discussed, but no detailed type-level evidence is preserved here.
+
+### A. Quant performance evidence
+
+| Date / source | Performance | What it suggests |
+|---|---|---|
+| SBI mock (Sep 2026) | 19/35 attempted, 18 correct, 1 wrong (historical mock record) | Strong accuracy on attempted questions; attempt volume/speed may need work. |
+| SBI Clerk Pre backlog (16 Sep 2026) | 23/35 attempted; accuracy not recorded here | Attempt count alone cannot establish accuracy. |
+| RRB Assistant mock (Sep 2026) | 26/40 Quant, all correct (historical report) | Strong demonstrated accuracy in that mock; do not assume every topic is equally strong. |
+| IBPS RRB Clerk Pre PY, 17 Aug 2024 Shift 3 (reported 8 Nov 2026) | 30.75/40; 31 correct, 1 incorrect, 8 skipped; 96.875% accuracy | Strong accuracy; 8 questions skipped. |
+| RRB PO Pre mock (14 Nov 2026) | 15 attempted, 13 correct, 2 wrong, 25 skipped; 86.67% accuracy | Main observed bottleneck was reaching/attempting questions under time, rather than low accuracy on attempts. |
+| SBI Clerk Mains first diagnostic mock | 13 attempted; 8 correct, 5 wrong; 6.75/50 | Mains-level attempt volume and accuracy both need diagnosis; don't equate Prelims performance with Mains readiness. |
+
+### B. Topic and type inventory
+
+| Topic / question family | Current evidence and status |
+|---|---|
+| Simplification / approximation | Previously included in the user's learned-topic checklist. **Unverified at detailed type level**; assess speed and accuracy with a timed set. |
+| Percentage | Basic percentage and ratio-to-percentage conversion were explicitly in the progress tracker. **Foundation demonstrated / type-level tracker incomplete.** |
+| Profit & Loss / Marked Price / Discount | User solved: CP ₹500, marked 40% above CP, discount ₹80; method: marked price = CP × 14/10, then subtract ₹80; profit = ₹120. **This exact pattern demonstrated.** Continue checking discount-on-MP vs discount amount wording and successive discount types. |
+| Ratio | Ratio-to-percentage conversion was explicitly tracked. **Partially demonstrated; subtypes need verification.** |
+| Simple Interest / Compound Interest | Included in learned-topic checklist; no reliable subtype-level evidence in this record. **Unverified.** |
+| Time & Work | Included in learned-topic checklist; detailed type mastery not established. **Unverified.** |
+| Speed, Time & Distance | General topic appeared in the learned checklist, but on 14 Nov 2026 user explicitly said they skipped a variable-based TSD question immediately and could not solve it afterward. **Variable-based TSD: weak / not yet learned.** Other standard TSD subtypes remain unverified. |
+| Partnership | Included in learned-topic checklist. **Unverified at type level.** |
+| Mixture & Alligation | Included in learned-topic checklist. **Unverified at type level.** |
+| Number Series | Included in learned-topic checklist. **Unverified at type level.** |
+| Quadratic Equations | Included in learned-topic checklist; no specific mastery evidence in this record. **Unverified.** |
+| Probability | Included in learned-topic checklist. **Unverified at type level.** |
+| Permutation & Combination | Included in learned-topic checklist. **Unverified at type level.** |
+| Data Interpretation | Included in learned-topic checklist. User's broader bottlenecks include DI interpretation and calculation speed. **Needs targeted type-wise diagnosis.** |
+| Data Sufficiency | Included in learned-topic checklist. **Unverified at type level.** |
+| Arithmetic word problems / equation formation | Recurring difficulty translating English wording into mathematical operations. Example: interpreted “reduced price” as old price minus new price instead of the final/reduced price. **Needs focused language-to-equation practice.** |
+
+**Important:** The earlier checklist was a broad list of topics the user had covered or considered learned; it is not proof that every listed topic is exam-ready. The statuses above deliberately distinguish that checklist from directly demonstrated question types.
+
+### C. Specific Quant question types / observed examples
+
+1. **Variable-based Time-Speed-Distance:** on 14 Nov 2026 user said they skipped the question immediately and could not solve it even after the mock. Mark as a priority learning gap; identify the exact sub-type when the original question is available.
+2. **Profit, marked price and discount:** user correctly set marked price to (500 	imes 14/10 = 700), then subtracted the ₹80 discount to obtain SP ₹620 and profit ₹120. Demonstrated this pattern; practise variants where the discount is a percentage, a rupee amount, or successive discounts.
+3. **Percentage / ratio-to-percentage:** explicitly appeared as tracked foundations; retain, but test individual types before marking fully mastered.
+4. **Expression simplification with a variable and bracketed arithmetic:** user worked through forms such as
+   [
+   \frac{x(981-563+726)}{143}=192+211\times4
+   ]
+   and
+   [
+   \frac{x(864-357+493)}{125}=144+126\times3.
+   ]
+   User can identify useful simplifications such as (1144/143=8) and (1000/125=8), but observed slips included missing a multiplier, misreading a three-digit subtraction term, and writing an intermediate quotient where the RHS value belonged. Treat this as a calculation/attention diagnostic, not as proof of a separate arithmetic topic weakness.
+5. **Compensation / mental addition-subtraction:** user often makes numbers round by adjusting both terms consistently, e.g. (793+198-286 = 793+200-288 = 705). They also correctly solved (638+297=935), (746+198=944), (684+198-276=606), and (684+297-398=583). Method is valid and should be preserved.
+6. **Omitted compensation / operation tracking:** one reported result for (725+198-347) was 578, while the correct result is 576; user identified that they missed the (-2) correction after converting (198) to (200). Another example involved changing subtraction to addition while watching the timer. Continue monitoring operation-sign tracking.
+7. **Transcription vs calculation:** user reported calculating 712 but writing 718. Record separately from a genuine calculation error.
+
+### D. Quant bottleneck profile — current hypotheses, not fixed labels
+
+- **Accuracy on attempted Prelims Quant questions:** often strong in the reported samples (e.g. 96.875% on one RRB Clerk PY paper; 86.67% on one RRB PO mock; 26/40 all correct in one RRB Assistant mock).
+- **Attempt volume / speed:** recurring issue. The RRB PO mock had 15 attempts and 25 skips; SBI Mains diagnostic had 13 attempts. Diagnose question selection, time spent per question, and whether the user reaches easier questions.
+- **Calculation execution:** mental arithmetic can be accurate and efficient, but occasional missed corrections, sign changes and digit transcription are observed.
+- **Word-problem interpretation:** phrase parsing can change the equation (e.g. “reduced price” means the final lower price, not necessarily the amount of reduction).
+- **DI interpretation and calculation speed:** previously identified as improvement targets; exact DI subtype weaknesses still need question-level evidence.
+- **Variable-based TSD:** a specific confirmed gap from the 14 Nov 2026 report.
+
+### E. How to extend this tracker
+
+For each topic, add rows for actual subtypes (not just chapter names), such as:
+- Percentages: increase/decrease, successive change, comparison, expenditure/consumption, population, election, income-expenditure, percentage-to-fraction.
+- Profit & Loss: MP/discount, successive discount, false weight, profit/loss on SP or CP, marked-price chains.
+- Ratio: division, age, partnership, ratio change, compound ratio, ratio-to-percentage.
+- Time & Work: efficiency, alternate days, wages, pipes/cisterns, work equivalence, variable-based workers.
+- TSD: trains, boats/streams, races, average speed, relative speed, meeting/catching, variable-based conditions.
+- DI: table, bar, line, pie, caselet, missing DI, arithmetic-heavy DI, mixed graphs.
+These are a **future classification framework**, not claims that the user has already studied or mastered every listed subtype.
+
+For every attempted subtype, capture:
+- First-attempt accuracy and time.
+- Whether solved independently or after a hint.
+- Error cause using the taxonomy in Section 4.
+- Repeat-test result after a gap.
+- Status: learned / needs practice / not yet learned / unverified.
+
+Next time Quant work resumes, first ask for the latest tracker or question batch only if it is not already present; otherwise continue from the confirmed weak types and avoid restarting the whole syllabus.
+
