@@ -275,3 +275,32 @@ User screenshot confirms:
 4. If Google requires billing for a necessary step, stop and present a zero-cost alternative; do not ask the user to pay.
 
 This replaces the previous "check whether a project exists" task, which is now complete.
+
+
+## 18. YouTube API / Google billing research checkpoint — 2026-11-17
+
+Official documentation checked:
+- YouTube Data API getting started: https://developers.google.com/youtube/data/getting-started
+- YouTube API authorization: https://developers.google.com/youtube/data/guides/authentication
+- YouTube quota: https://developers.google.com/youtube/data/determine_quota_cost
+- Google Cloud Billing overview: https://docs.cloud.google.com/billing/docs
+- Google Cloud free trial FAQ: https://cloud.google.com/signup-faqs
+
+Findings:
+- YouTube Data API setup requires a Google Cloud project, enabling YouTube Data API v3, and OAuth 2.0 for uploads/private channel actions.
+- Current official YouTube quota docs state the default `videos.insert` upload quota is 100 calls/day, at 1 quota unit per upload call. This is a quota allowance, not an unlimited guarantee.
+- Google Cloud's general billing documentation says a valid Cloud Billing account must be linked to use Google Cloud services, even when using Free Tier resources. The user's console screenshot specifically shows a free-trial prepayment notice.
+- Do **not** assume YouTube API enablement or OAuth will work without a valid billing account; also do not assume that creating/using an API key or enabling an API necessarily incurs a charge. Verify the actual console flow and stop if it asks for payment or billing activation.
+- Google documents a Starter Tier for eligible accounts/projects without a payment method or Cloud Billing account, but eligibility and supported services are limited. Investigate whether this can cover any required part of our pipeline; do not assume it supports YouTube Data API uploads.
+
+Next action:
+- User should open the YouTube Data API v3 page for the already-selected project using this direct browser URL:
+  https://console.cloud.google.com/apis/library/youtube.googleapis.com?project=focus-union-492316-g9
+- If the page shows an **Enable** button without requiring payment/billing, user may click Enable.
+- If Google asks to activate billing, make a prepayment, add a payment method, or upgrade, **stop and send a screenshot**. Do not proceed.
+- After API enablement (if permitted), assistant will guide OAuth setup and verify any restrictions. No credentials should be pasted into chat or committed to Git.
+
+
+## 19. Change log addition
+
+- **2026-11-17:** Google Cloud project verified as existing (My First Project; project ID `focus-union-492316-g9`). Official YouTube API/OAuth/quota and Cloud Billing documentation reviewed. Next browser task is to inspect YouTube Data API v3 enablement; no prepayment, billing activation, or upgrade is authorised.
