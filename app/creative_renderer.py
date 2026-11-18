@@ -67,8 +67,19 @@ def render_script(script_path, output_path, *, ffmpeg="ffmpeg", timeout=900):
         # Use robust drawbox/drawtext overlays plus fades for a deterministic MP4.
         base_size=max(24,width//12)
         filters.append(
+            # Static HUD geometry only: robust drawbox primitives, no temporal
+            # expressions or filter chains that destabilised hosted FFmpeg.
             f"[{i}:v]drawbox=x=0:y=ih*0.075:w=iw:h=3:color=0x{s['accent']}@0.95:t=fill,"
             f"drawbox=x=0:y=ih*0.90:w=iw:h=3:color=0x{s['accent']}@0.65:t=fill,"
+            f"drawbox=x=iw*0.055:y=ih*0.18:w=2:h=ih*0.64:color=0x{s['accent']}@0.55:t=fill,"
+            f"drawbox=x=iw*0.94:y=ih*0.18:w=2:h=ih*0.64:color=0x{s['accent']}@0.55:t=fill,"
+            f"drawbox=x=iw*0.055:y=ih*0.18:w=iw*0.12:h=2:color=0x{s['accent']}@0.85:t=fill,"
+            f"drawbox=x=iw*0.82:y=ih*0.18:w=iw*0.12:h=2:color=0x{s['accent']}@0.85:t=fill,"
+            f"drawbox=x=iw*0.055:y=ih*0.82:w=iw*0.12:h=2:color=0x{s['accent']}@0.85:t=fill,"
+            f"drawbox=x=iw*0.82:y=ih*0.82:w=iw*0.12:h=2:color=0x{s['accent']}@0.85:t=fill,"
+            f"drawtext={fontopt}text='TRANSMISSION // {i+1:02d}':fontcolor=0x{s['accent']}:"
+            f"fontsize={max(12,width//42)}:x=iw*0.075:y=ih*0.115:"
+            f"shadowcolor=black@0.8:shadowx=1:shadowy=1,"
             f"drawtext={fontopt}text='{_escape(s['text'])}':fontcolor=white:"
             f"fontsize={base_size}:x=(w-text_w)/2:y=(h-text_h)/2:"
             f"shadowcolor=0x{s['accent']}@0.95:shadowx=2:shadowy=2:"
