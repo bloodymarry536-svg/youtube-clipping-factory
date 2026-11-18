@@ -316,3 +316,14 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - YouTube Data API `videos.insert` currently has a separate 100-calls/day bucket; five/day is quota-plausible, pending actual project quota readback.
 - Hard blockers remain: zero rights-cleared GTA footage sources; no secure verified direct-API OAuth/upload; no full remote render/publish worker; no cross-run idempotency; no unattended schedule test.
 - No post was scheduled or uploaded during this audit. No secrets, OAuth, billing, or cloud resources were touched.
+
+
+## Standalone creative renderer — 2026-11-18
+
+- Copilot reported it could not edit/run code in its environment; no Copilot renderer changes were made.
+- ChatGPT created isolated branch `feature/gta-next-creative-renderer` from main and added a standalone JSON-scene-to-MP4 renderer.
+- Files: `app/creative_renderer.py`, `tests/test_creative_renderer.py`, `docs/CREATIVE_RENDERER.md`, `scenes/sample_gta_next.json`.
+- Renderer uses FFmpeg-generated color backgrounds, text overlays, accent bars, scene fades and optional operator-supplied audio only when `audio_authorized=true`. No external media, game footage, logos, music, paid API or extra Python dependency.
+- Output defaults to 1080x1920 / 30 fps; scene duration is validated and total runtime capped at 60 seconds. Test fixture is reduced to 180x320 for speed.
+- Renderer is standalone: it does not modify the authorised-media pipeline, uploader, OAuth, secrets, scheduler, or rights attestations. It does not approve quality or publish.
+- Validation is pending GitHub Actions on the new Draft PR. Do not claim MP4 generation passed until CI result is inspected.
