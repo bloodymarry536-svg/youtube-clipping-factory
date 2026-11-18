@@ -71,7 +71,7 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
     from app.db import init_db
 
     monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
-    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_default_visibility", "public")
     monkeypatch.setattr(settings, "youtube_upload_enabled", True)
     monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
     monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
