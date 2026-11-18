@@ -109,6 +109,10 @@ def test_authorised_pipeline_burns_captions_and_preserves_review_gate(tmp_path, 
     assert saved_manifest["captioning"]["burned_in_clips"] == 1
     assert saved_manifest["clips"][0]["sha256"] == clip["sha256"]
     assert saved_manifest["rights"]["permissions"] == record["manifest"]["permissions"]
+    assert saved_manifest["captioning"]["transcript_source_sha256"] == record["sha256"]
+    assert Path(saved_manifest["captioning"]["transcript_path"]).name == (
+        f"source_transcript-{record['sha256']}.json"
+    )
 
 
 def test_caption_failure_does_not_return_review_or_complete_job(tmp_path, monkeypatch):
@@ -140,11 +144,10 @@ def test_caption_failure_does_not_return_review_or_complete_job(tmp_path, monkey
         pipeline.process_job({"id": 41})
 
 
-
 def test_unbound_sidecar_is_rejected_before_render(tmp_path, monkeypatch):
     source, _ = _authorised_fixture(tmp_path, monkeypatch)
     source.with_suffix(".srt").write_text(
-        "1\\n00:00:01,000 --> 00:00:02,000\\nUnverified sidecar\\n",
+        "1\n00:00:01,000 --> 00:00:02,000\nUnverified sidecar\n",
         encoding="utf-8",
     )
 
