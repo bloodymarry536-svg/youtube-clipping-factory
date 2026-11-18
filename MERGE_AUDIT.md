@@ -94,3 +94,13 @@ Re-queried GitHub's closed and open pull-request collections and the recent `mai
 - **Not proven:** real authorised-media processing, cloud video rendering, channel OAuth authorization/token refresh, public publishing, unattended schedule/recovery, or five-Shorts/day throughput.
 - **No rebuild instruction:** treat the merged #1–#10 inventory as existing repository assets. First inspect/reuse the actual code and tests; create new work only for a documented gap or failing test.
 - **Next audit trigger:** repeat this reconciliation after every PR merge/closure, material PR update, workflow run, deployment, credential/provider change, or real upload. Otherwise check before each substantial work session and update only when state/evidence changed.
+
+
+## 8. Live checkpoint — 2026-11-18
+
+- Confirmed connected GTA NEXT channel via Metricool and vidIQ: `UCfCOU-kxYelUEfgMalbON_Q` / `@gta69next`.
+- Metricool scheduled-post lookup for 2026-11-18 (Asia/Calcutta) returned zero posts. This is limited to Metricool; YouTube Studio's native schedule was not checked.
+- Started a dedicated Google Cloud Console sign-in handoff in a separate GTA NEXT browser context. No project/client/token was created and no VKBot settings were accessed or changed.
+- Reviewed PR #15/#16 metadata and diffs. PR #15 is 37 commits behind current main from its common base and currently reports non-mergeable; PR #16 is stacked on #15 and reports mergeable, but its implementation is local/operator-staged and marker-driven, not cloud/unattended automation. Neither PR was merged or modified.
+- No tests rerun, no deployment, no billing, no media download, and no upload occurred during this checkpoint.
+- Next: complete fresh Google sign-in, verify no-billing project creation/API enablement, choose stable zero-cost HTTPS callback, and prepare a safe integration branch only after full code review.
