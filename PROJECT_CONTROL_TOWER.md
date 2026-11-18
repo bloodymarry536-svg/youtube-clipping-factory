@@ -767,3 +767,26 @@ User supplied a GitHub Actions screenshot for the Kaggle connection test workflo
 Next: open run #4 and wait for completion; inspect the job steps/logs if it fails. If #4 passes, proceed to the existing Kaggle CPU worker smoke test workflow. That smoke test checks notebook dispatch/execution and output retrieval only; it does not prove video rendering or production-scale capacity.
 
 Change log: 2026-11-18 — recorded screenshot evidence for Kaggle connection workflow runs #1–#4; run #4 queued, run #3 successful, #1–#2 failed.
+
+## 55. Test duplication check — 2026-11-18
+
+User correctly questioned whether most tests have already been run. Reconcile the existing evidence before requesting any new runs:
+
+### Already completed / verified from Control Tower and screenshots
+- Dedicated GTA NEXT 6 Google Cloud project created and isolated from the old VKBot project.
+- YouTube Data API v3 enabled in GTA NEXT 6.
+- OAuth branding/consent configuration entered for GTA NEXT 6; OAuth overview showed no OAuth clients.
+- Exact `youtube.upload` scope appeared under Sensitive scopes; user confirmed Save. Post-refresh persistence was not independently verified.
+- Kaggle connection test workflow exists. Run #3 is green/successful (32m 2s); runs #1 and #2 failed; run #4 was queued in the latest screenshot. Do not rerun the connection test just to repeat it; first inspect run #4's final state.
+- Existing workflows visible in Actions include Kaggle authorised media intake and Kaggle CPU worker smoke test. Workflow existence is not proof of a successful run.
+
+### Still not proven by those tests
+- Kaggle CPU worker smoke-test success/result (unless an existing Actions run can be found and inspected).
+- Video download/ingest from a rights-cleared source, transcription, clip selection, editing, captions, FFmpeg render, output validation.
+- OAuth client creation, channel authorization/token refresh, actual YouTube upload, public visibility, scheduled publishing.
+- End-to-end unattended daily operation, retries/alerts/recovery, and five Shorts/day capacity.
+
+### Corrected next action
+Do not blindly launch another test. First inspect the existing GitHub Actions history for **Kaggle CPU worker smoke test** and **Kaggle authorised media intake**. Reuse any successful run and inspect its job steps/artifacts. Only rerun a specific test if no relevant successful evidence exists or the implementation/configuration has changed. For connection test #4, inspect its current completion status before deciding whether a rerun is needed.
+
+Change log: 2026-11-18 — added test-duplication checkpoint after user queried whether tests had already been run; future work must inspect existing runs before spending time/compute on repeats.
