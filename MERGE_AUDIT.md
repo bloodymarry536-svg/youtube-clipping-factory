@@ -19,6 +19,7 @@ This is the durable record of what earlier merged pull requests actually added. 
 | [#8](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/8) | Media-intake submission bug fix | Removes redundant self-copy commands that could fail before Kaggle submission. | No new feature; workflow still needs a real dataset run. |
 | [#9](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/9) | Livestream URL identification and OBS feed registration | Dashboard registration, YouTube video-ID parsing, creator/evidence/permission attestations, SQLite session records and authenticated read-only API. | URL registration is not a video feed; no live receiver, recording, AI detection or clipping. |
 | [#10](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/10) | Secure OBS RTMP ingest foundation | Optional MediaMTX RTMP/HLS Docker service; one-time OBS key display; SHA-256 key-hash storage; RTMP publish-only auth callback; setup docs/tests. | Not hosted or deployed. Needs reachable machine, uptime, bandwidth, HTTPS/dashboard protection/firewall and private stream test. No recording, AI analysis, rendering, failover or YouTube upload. |
+| [#17](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/17) | Rights-gated local intake, basic FFmpeg renderer, gated YouTube Data API publisher, and Cloudflare D1 metadata Worker foundation | Added allowlisted operator-supplied media intake with six rights attestations, SHA-256/ffprobe validation, local SQLite records, basic 9:16 H.264/AAC rendering, review manifests, YouTube OAuth/publisher modules with channel/visibility readback and local duplicate/daily ledger, plus a metadata-only Cloudflare Worker/D1 API and tests. 29 files changed; merged to main. | Does not independently verify legal rights; no automatic YouTube source downloading, AI highlight selection, animated captions, cloud media storage/worker bridge, persistent scheduler, distributed quota ledger, live OAuth/channel authorization, deployment, or real YouTube upload. Public remains doubly gated and disabled by default. |
 
 ## 2. Verified real-world / workflow achievements
 
@@ -45,7 +46,7 @@ These are separately evidenced from the merged code:
 - Main pipeline still waits for authorised source media; no complete production transcription → story/highlight selection → render → metadata → upload chain is proven.
 - Kaggle CPU smoke test is not a video renderer. The rights-gated intake workflow has not been proven with a real private authorised-media dataset.
 - PR #15 and #16 are open, Draft, unmerged; tests on their branches are not main-branch production capability.
-- PR #17 Cloudflare control-plane draft and PR #18 creative-intelligence design are not deployed/operating systems.
+- PR #17 is merged and contains both local media/publisher code and a Cloudflare metadata Worker prototype; none of these components is deployed as an operating cloud service. PR #18 remains a draft creative-intelligence design, not an operating discovery/selection engine.
 - No verified persistent free cloud host/storage/scheduler, channel OAuth client/authorization/token refresh, unattended retries/recovery, USA schedule, or sustainable five-Shorts/day throughput.
 - OBS/RTMP is code only until deployed and privately tested.
 - Public autopublishing remains blocked until rights, OAuth, duplicate, quota, quality and recovery controls pass.
@@ -142,3 +143,35 @@ Owner direction: use the already-authorized Metricool service before creating a 
 - Public mode remains gated by documented reuse rights, channel identity, content validation, and a proven authorized publisher. Preference does not authorize unlicensed media or bypass policy checks.
 - Metricool Free's up-to-10-per-24h YouTube publishing ceiling is separate from its 20-post/month Free plan allowance. The latter prevents five/day (~150/month) on Free. Metricool API requires Advanced/Custom; no paid upgrade allowed.
 - No new code, PR merge, test, deployment, or upload was performed in this reconciliation. The pipeline remains incomplete; no claim of unattended five/day publishing is permitted.
+
+
+## 11. Independent re-audit — 2026-11-18 (after PR #17 merge)
+
+### Merge register and repository state
+- Re-queried GitHub's live pull-request collections and main history. The currently merged PR set is **#1–#10 plus #17 (11 merged PRs total)**. PR #17 merge commit: `75631e433114306d33266a36b0bc1794064c7113`, merged 2026-11-18 11:29:47 UTC. Its head was `ac916e8d48134b1b6037dd6ccf0cf3836eea8cfd`; base was `992b16da20f22933844dea395a84030769b93e3f`.
+- PR #17 changed 29 files. The earlier register's #1–#10 entries remain valid; this entry corrects the previously missing PR #17 row.
+- Current open PRs: #11 (resource-credit ledger, non-draft), #12 (Windows 7 experiment, draft/excluded), #13 (reusable team framework, draft/docs), #14 (project status agreement, draft/docs), #15 (subtitle foundation, draft), #16 (guarded local rendering/captions, draft and stacked on #15), and #18 (creative-intelligence design, draft).
+- Current GitHub Actions workflow inventory remains only `ci.yml`, `kaggle-connection-test.yml`, `kaggle-media-intake.yml`, and `kaggle-worker-smoke.yml`. There is no YouTube OAuth, publisher, or scheduled autopublish workflow.
+- A separate `work/free-cloud-worker-integration` branch exists but has no PR. GitHub compare against main reports 5 commits ahead, 84 behind, and one changed file; do not treat it as merged or integrate it without a fresh diff review.
+
+### PR #17 code and test evidence
+- Verified from the merged file list and main-branch source: `app/media_intake.py`, `app/rendering.py`, `app/youtube_auth.py`, `app/youtube_publisher.py`, SQLite updates, documentation, and Cloudflare Worker/D1 metadata API code are present on main.
+- Media intake accepts only an operator-provided allowlisted folder and manifest. It requires creator download/edit/reupload/monetize attestations plus separate commercial game-publisher and third-party-asset attestations; checks safe paths, file types/size, clip windows, ffprobe duration and SHA-256. These are operator attestations, not independent legal verification.
+- The renderer creates basic center-cropped 9:16 H.264/AAC MP4 clips from operator-selected timestamps. It is not an AI highlight detector, smart subject tracker, animated-caption system, or cinematic editor.
+- The direct YouTube publisher is code, not a connected live service. It checks manifest rights attestations, quality approval, source/clip hashes, expected channel ID, upload enablement, public global gate and per-clip public approval; it performs channel lookup and upload readback. Its duplicate/daily cap is a **local SQLite ledger**, not a shared/distributed lock.
+- `app/youtube_auth.py` uses an InstalledAppFlow localhost callback and prints the refresh token to stdout. Do **not** run this in GitHub Actions or any log-capturing environment; first redesign token handoff/storage for the user's browser-only, cloud-hosted workflow. No actual refresh token/channel readback has been verified.
+- The Python test directory contains 37 test functions across eight files. GitHub confirms the PR #17 CI pytest step passed on run [44295040827](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44295040827), and post-merge main CI passed on [44295207875](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44295207875). This proves the repository test suite passed, not live OAuth, deployment, or publishing.
+- The separate Cloudflare Worker validation (TypeScript check and 19 local Worker tests) is recorded in the Quick Control Tower. It is not a deployment or a GitHub Actions YouTube workflow. The control tower also records six high-severity transitive development/test dependency findings; keep deployment blocked until resolved/reassessed.
+
+### Google Cloud and secrets reconciliation
+- The latest Quick Control Tower records a dedicated project `gta-next-6`, YouTube Data API v3 enabled, OAuth branding/consent configured, and the `youtube.upload` scope visible. These are **owner-recorded account milestones**; GitHub access cannot independently inspect Google Cloud Console.
+- The detailed Project Control Tower still contains earlier statements that no fresh GTA NEXT project/API setup was verified. This is now a documentation conflict: the Quick Tower is newer, but no Google Cloud readback evidence is available here. Treat project creation/API enablement as owner-reported pending a safe console readback; do not touch VKBot project `focus-union-492316-g9`.
+- Owner also reported adding YouTube-related GitHub secrets. Secret names and values are not readable through this connection. The four current repository workflows do not consume YouTube secrets, and the publisher reads runtime environment variables. Repository secrets alone therefore do not activate the publisher.
+- Never expose secret values. Confirm only secret **names** in GitHub Settings if needed; do not paste tokens into chat. Do not run the current auth helper in Actions because it prints the refresh token.
+
+### Current verified boundary and next work
+- **Merged code:** PR #17 is on main.
+- **Passed test:** PR #17 CI and post-merge main CI passed; 37 Python test functions exist in the main suite.
+- **Local prototype:** rights-gated local intake/basic render/YouTube dry-run and metadata-only Cloudflare Worker exist.
+- **Not proven:** real authorized GTA source intake, live OAuth refresh, channel identity readback, a real upload, public autopublish, deployed Cloudflare service, durable media storage, cloud worker bridge, scheduler, distributed recovery/ledger, or five Shorts/day.
+- Do not repeat the successful PR #17 pytest suite or the 19-test Cloudflare local suite unless code/dependencies change or a failure requires diagnosis. Review and safely integrate #15/#16 only after resolving their stacked/stale branches; PR #16's mergeable status is relative to its #15 base, not approval to merge directly to main.
