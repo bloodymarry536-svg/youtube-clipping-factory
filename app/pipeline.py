@@ -58,6 +58,13 @@ def _render_original_motion_graphics(job: dict[str, Any]) -> dict[str, Any]:
     script_path = unresolved_script.resolve(strict=True)
     if scenes_root not in script_path.parents:
         raise MediaIntakeError("Creative scene script is outside the configured scenes directory.")
+    digest = hashlib.sha256()
+    with script_path.open("rb") as scene_file:
+        for chunk in iter(lambda: scene_file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    expected_digest = job.get("creative_script_sha256")
+    if not expected_digest or digest.hexdigest() != expected_digest:
+        raise MediaIntakeError("Creative scene script changed after it was queued; submit it again.")
 
     scene_data = json.loads(script_path.read_text(encoding="utf-8"))
     if not isinstance(scene_data, dict):
@@ -93,7 +100,7 @@ def _render_original_motion_graphics(job: dict[str, Any]) -> dict[str, Any]:
     }
     manifest_path = render_dir / "render_manifest.json"
     temporary_manifest = render_dir / "render_manifest.partial.json"
-    temporary_manifest.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+    temporary_manifest.write_text(json.dumps(manifest, indent=2) + chr(10), encoding="utf-8")
     os.replace(temporary_manifest, manifest_path)
     return {
         "status": "review",
