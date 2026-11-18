@@ -376,3 +376,9 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - **Rights gate unchanged:** Rockstar's general fan-content policy is non-commercial; today's release does not grant blanket monetisation rights for gameplay. No GTA gameplay may enter the monetised pipeline without documented commercial clearance for the underlying game content, creator/recording rights and third-party audio/assets.
 - Official sources: https://www.rockstargames.com/VI ; https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026
 - This is a content-planning pivot only. No footage downloaded, media rendered, video uploaded, OAuth used, scheduler enabled, or spend incurred.
+
+## Shared-ledger integration dependency — 2026-11-19
+
+- PR #22 (`feature/durable-upload-ledger`) now contains the D1-backed publisher integration and fails closed when shared D1 credentials are absent; its latest publisher CI passed 46 tests. This implementation is branch-only, D1 is not provisioned, and live uploads remain disabled.
+- This branch does **not** yet contain PR #22's publisher/ledger integration. Do not merge or activate this branch as a live publisher by itself; integrate/rebase the verified PR #22 ledger work first, then rerun the combined suite.
+- No D1 resources, tokens, OAuth, uploads, deployments, schedules or billing changes occurred.
