@@ -1,0 +1,144 @@
+# GTA NEXT 6 — Merge & Achievement Audit
+
+_Last verified: 2026-11-18 (Asia/Kolkata)_  
+_Repository: `bloodymarry536-svg/youtube-clipping-factory` · audited branch: `main`_
+
+This is the durable record of what earlier merged pull requests actually added. A merged PR proves code entered `main`; it does **not** by itself prove a feature was deployed, exercised with real media, or operating unattended.
+
+## 1. Merged pull-request register
+
+| PR | Merged change | What is now in the repository | What it does NOT prove |
+|---|---|---|---|
+| [#1](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/1) | Conservative free-provider controller | Provider/task policy; rendering and transcription restricted to Kaggle candidate; metadata roles for Cloudflare/HF; fresh explicit free-capacity requirement; safe checkpoint allowlist; pause rather than paid/unverified fallback. | No live provider adapter, quota probe, automatic dispatch or rendering. |
+| [#2](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/2) | Persistent provider status and job checkpoints | SQLite tables/functions for provider observations, `waiting_for_capacity`, safe checkpoint persistence/retrieval and validation tests. | No live provider observation or worker resumption in production. |
+| [#3](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/3) | Kaggle API connection smoke test | Manual GitHub Actions workflow authenticating with existing `KAGGLE_API_TOKEN`; lists own kernels; worker scaffold README. | No notebook execution, GPU, media processing or upload. |
+| [#4](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/4) | Kaggle CLI dependency fix | Adds missing `six` dependency so Kaggle CLI import/authentication works. | No additional worker capability; still API/auth test. |
+| [#5](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/5) | Private Kaggle CPU worker smoke test | Private CPU / internet-disabled notebook; writes `worker_result.json`; manual Actions workflow submits, polls, retrieves and validates output artifact. | No GTA media, GPU, transcription, editing, rendering, YouTube upload or schedule. |
+| [#6](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/6) | Kaggle notebook title/slug correction | Aligns notebook title with configured Kaggle kernel slug. | No new runtime feature. |
+| [#7](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/7) | Rights-gated Kaggle media intake | Private CPU notebook validates `rights_manifest.json` and media metadata; manual Actions workflow attaches a private Kaggle Dataset, submits notebook and retrieves a 7-day report artifact. Requires explicit download/edit/re-upload/monetise permissions. | No transcription, clip selection, edit, render, upload or proven real-dataset execution. Green workflow alone is not rights clearance; inspect report and require `media_validated`. |
+| [#8](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/8) | Media-intake submission bug fix | Removes redundant self-copy commands that could fail before Kaggle submission. | No new feature; workflow still needs a real dataset run. |
+| [#9](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/9) | Livestream URL identification and OBS feed registration | Dashboard registration, YouTube video-ID parsing, creator/evidence/permission attestations, SQLite session records and authenticated read-only API. | URL registration is not a video feed; no live receiver, recording, AI detection or clipping. |
+| [#10](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/10) | Secure OBS RTMP ingest foundation | Optional MediaMTX RTMP/HLS Docker service; one-time OBS key display; SHA-256 key-hash storage; RTMP publish-only auth callback; setup docs/tests. | Not hosted or deployed. Needs reachable machine, uptime, bandwidth, HTTPS/dashboard protection/firewall and private stream test. No recording, AI analysis, rendering, failover or YouTube upload. |
+
+## 2. Verified real-world / workflow achievements
+
+These are separately evidenced from the merged code:
+- Kaggle API authentication workflow #4 passed: [run 44244118444](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44244118444).
+- Kaggle CPU notebook dispatch/result-collection smoke test #1 passed: [run 43870407235](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/43870407235).
+- Main CI #126 passed: [run 44244750351](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44244750351).
+- PR #15 subtitle CI passed on its branch: [run 43935420019](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/43935420019); PR remains unmerged.
+- PR #16 authorised local-render/caption CI passed on its branch: [run 43951457635](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/43951457635); PR remains unmerged and stacked on #15.
+- One automatic YouTube Short upload was reported by the user, reported Private at the time. It is not an independently verified current Studio/API readback and does not prove public or recurring uploads.
+
+## 3. Important main-branch foundations already built — extend, do not rebuild
+
+- FastAPI dashboard and SQLite job queue.
+- Job deduplication / retry / activity-marker foundations.
+- Rights-clearance records and permission attestations.
+- Provider-selection policy and persisted capacity/checkpoint primitives.
+- Kaggle API auth workflow and notebook dispatch/result retrieval smoke path.
+- Rights-gated Kaggle media-intake workflow.
+- Livestream URL/OBS session registration and secure RTMP ingest code foundation.
+
+## 4. Known gaps / do not overclaim
+
+- Main pipeline still waits for authorised source media; no complete production transcription → story/highlight selection → render → metadata → upload chain is proven.
+- Kaggle CPU smoke test is not a video renderer. The rights-gated intake workflow has not been proven with a real private authorised-media dataset.
+- PR #15 and #16 are open, Draft, unmerged; tests on their branches are not main-branch production capability.
+- PR #17 Cloudflare control-plane draft and PR #18 creative-intelligence design are not deployed/operating systems.
+- No verified persistent free cloud host/storage/scheduler, channel OAuth client/authorization/token refresh, unattended retries/recovery, USA schedule, or sustainable five-Shorts/day throughput.
+- OBS/RTMP is code only until deployed and privately tested.
+- Public autopublishing remains blocked until rights, OAuth, duplicate, quota, quality and recovery controls pass.
+- No billing, paid fallback, card-backed overflow or local Windows 7/Python installation.
+
+## 5. Audit maintenance protocol
+
+Update this audit and the Quick Control Tower **whenever** any of these happens:
+1. A PR is opened, materially changed, merged, closed or abandoned.
+2. A workflow/test is run; record run ID, branch/commit, result and what the test actually proves.
+3. A feature is deployed or a real media/upload cycle is completed; record independent evidence and limits.
+4. Credentials, scopes, provider limits, hosting, storage, scheduler, publishing visibility or budget assumptions change.
+5. A failure, regression, conflict or security/rights issue is found.
+
+For every entry record: date/time (Asia/Kolkata), PR/commit/run/deployment link, branch, status, evidence, limitations, next action and whether an earlier test can be skipped. Keep claims separated into **merged code**, **passed test**, **deployed**, **real production result**, and **user-reported**.
+
+Before starting work, read this audit and the Quick Control Tower. Do not repeat a passed test unless relevant code/configuration changed or the failure requires diagnosis. Do not mark a feature complete from a green CI run alone.
+
+## 6. Change log
+- 2026-11-18: First consolidated review of merged PRs #1–#10, including each PR's actual scope and explicit non-achievements.
+- 2026-11-18: Added verified Actions evidence and a trigger-based maintenance protocol to prevent duplicate work and inflated completion claims.
+
+
+## 7. Fresh repository audit checkpoint — 2026-11-18 11:53 Asia/Kolkata
+
+Re-queried GitHub's closed and open pull-request collections and the recent `main` commit history.
+
+### Merge register reconciliation
+- Confirmed the complete closed/merged PR set currently visible is **#1–#10**.
+- Confirmed their merge order and merge commits against GitHub metadata: #1 `288ad24b81f6082628fc5cfcbf59dbe497c8b3c1`, #2 `7cdb6a748a58284f401fd6b308c36d5a8cf67f54`, #3 `7738e27ead7dfbe4b03b8621582314e544f5da25`, #4 `a0f61e9f90a9308db19f35ff280b731dfb02be4f`, #5 `2771592e49822f9daa74a1e0d67f20d6b4ec9134`, #6 `64087eb1e05cb2047f91ee345936e556f1b443c2`, #7 `260500f11f56409b645bea72b673e856d00ed00f`, #8 `8365378c6a3cdc5c8f54cb0500d44c841ca2eefc`, #9 `73704d770238c4ea88c215d142e9159d084cec2b`, #10 `f4d8743ca0e1a6b508887622540b7bc8f7513202`.
+- No additional merged PR appeared in the current closed-PR result or recent main history. The existing PR-by-PR capability/limitation register above remains the baseline; do not recreate these ten workstreams.
+
+### Current open-PR inventory (not merged)
+- #11 resource-credit ledger foundation — open, non-draft; internal accounting only.
+- #12 Windows 7 local dashboard experiment — open, draft; explicitly excluded from our cloud-only path.
+- #13 reusable development-team framework — open, draft; documentation only.
+- #14 durable project status / operating agreement — open, draft; documentation only.
+- #15 automatic subtitle foundation — open, draft; branch CI passed previously; not on main.
+- #16 authorised local-media rendering/captions — open, draft; stacked on #15; not on main and not cloud-worker production.
+- #17 Cloudflare zero-cost control-plane test foundation — open, draft; not deployed.
+- #18 GTA NEXT creative-intelligence engine design — open, draft; design only, not an operating discovery/selection engine.
+
+### Audit conclusion
+- **Merged into main:** PRs #1–#10 only.
+- **Proven execution:** retain the separately listed Kaggle auth, Kaggle CPU dispatch/result-collection and main CI run evidence; each proves only its stated scope.
+- **Not proven:** real authorised-media processing, cloud video rendering, channel OAuth authorization/token refresh, public publishing, unattended schedule/recovery, or five-Shorts/day throughput.
+- **No rebuild instruction:** treat the merged #1–#10 inventory as existing repository assets. First inspect/reuse the actual code and tests; create new work only for a documented gap or failing test.
+- **Next audit trigger:** repeat this reconciliation after every PR merge/closure, material PR update, workflow run, deployment, credential/provider change, or real upload. Otherwise check before each substantial work session and update only when state/evidence changed.
+
+
+## 8. Live checkpoint — 2026-11-18
+
+- Confirmed connected GTA NEXT channel via Metricool and vidIQ: `UCfCOU-kxYelUEfgMalbON_Q` / `@gta69next`.
+- Metricool scheduled-post lookup for 2026-11-18 (Asia/Calcutta) returned zero posts. This is limited to Metricool; YouTube Studio's native schedule was not checked.
+- Started a dedicated Google Cloud Console sign-in handoff in a separate GTA NEXT browser context. No project/client/token was created and no VKBot settings were accessed or changed.
+- Reviewed PR #15/#16 metadata and diffs. PR #15 is 37 commits behind current main from its common base and currently reports non-mergeable; PR #16 is stacked on #15 and reports mergeable, but its implementation is local/operator-staged and marker-driven, not cloud/unattended automation. Neither PR was merged or modified.
+- No tests rerun, no deployment, no billing, no media download, and no upload occurred during this checkpoint.
+- Next: complete fresh Google sign-in, verify no-billing project creation/API enablement, choose stable zero-cost HTTPS callback, and prepare a safe integration branch only after full code review.
+
+
+## 9. Publishing-provider decision — 2026-11-18
+
+Owner direction: use the already-authorized Metricool service before creating a fresh GTA NEXT Google Cloud/OAuth project.
+
+### Verified
+- Metricool brand ID `8154582` is connected to GTA NEXT channel ID `UCfCOU-kxYelUEfgMalbON_Q` / `@gta69next`; timezone `Asia/Calcutta`.
+- Scheduled-post query for 2026-11-18 through 2026-11-25 returned an empty list.
+- Metricool MCP is available on any plan, including Free, and supports scheduling from a connected AI client.
+- Metricool's official plan documentation lists Free at up to 20 posts/month. Its YouTube help page separately lists up to 10 posts per 24 hours on Free. The monthly cap is the binding constraint for five Shorts/day (about 150/month).
+- Metricool API access for external scripts/workers is restricted to Advanced and Custom plans. The owner's ₹0 rule prohibits upgrading for this project.
+
+### Not verified / limitations
+- No evidence yet that the repository's independent worker can invoke the ChatGPT Metricool MCP connection. Do not conflate ChatGPT's connected MCP with a programmatic worker API token.
+- No Metricool API token was retrieved or stored; no paid API access was requested.
+- No post was created or published during this decision.
+- No autonomous five-per-day publishing, monthly quota sufficiency, or real YouTube publication has been proven.
+
+### Decision
+- Pause/defer the fresh GTA NEXT Google Cloud/OAuth setup as the immediate publishing route. Keep VKBot project and credentials untouched.
+- Retain Metricool MCP for owner-directed ChatGPT-side scheduling within the actual plan quota.
+- Treat worker-to-publisher integration as blocked until a genuinely free, authorized, supported route is verified. Do not bypass plan limits, scrape credentials, reuse VKBot, or silently introduce paid tools.
+- Keep the pipeline modular and continue source discovery, rights checks, clip production, validation, and test work independently of the publisher adapter.
+
+### Official evidence
+- https://help.metricool.com/plans-add-ons-and-api-access-explained-xux1u
+- https://help.metricool.com/basic-guide-for-api-integration-r97af
+- https://help.metricool.com/schedule-and-publish-on-youtube-gof0k
+- https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg
+
+
+## 10. Latest owner preference reconciliation — 2026-11-18
+
+- Latest owner direction is **PUBLIC** publishing, with a target of **five Shorts/day** and USA/Tier-1 audience priority. This supersedes older private-first language in draft PR #17/#18; those drafts remain unmerged and are not the current product setting.
+- Public mode remains gated by documented reuse rights, channel identity, content validation, and a proven authorized publisher. Preference does not authorize unlicensed media or bypass policy checks.
+- Metricool Free's up-to-10-per-24h YouTube publishing ceiling is separate from its 20-post/month Free plan allowance. The latter prevents five/day (~150/month) on Free. Metricool API requires Advanced/Custom; no paid upgrade allowed.
+- No new code, PR merge, test, deployment, or upload was performed in this reconciliation. The pipeline remains incomplete; no claim of unattended five/day publishing is permitted.
