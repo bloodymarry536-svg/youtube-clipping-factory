@@ -192,7 +192,7 @@ def publish_manifest_clip(
         settings.youtube_daily_upload_limit,
         datetime.now(timezone.utc).isoformat(),
     ):
-        raise ValueError("Clip is already reserved/uploaded or the local daily upload limit is reached.")
+        raise ValueError("Clip is already reserved/uploaded or the shared daily upload limit is reached.")
 
     if media_upload_factory is None:
         from googleapiclient.http import MediaFileUpload
@@ -233,7 +233,7 @@ def publish_manifest_clip(
         video_id,
         datetime.now(timezone.utc).isoformat(),
     ):
-        raise RuntimeError("Upload succeeded but local quota ledger could not be completed.")
+        raise RuntimeError("Upload succeeded but the shared quota ledger could not be completed.")
     return {
         "status": "uploaded",
         "video_id": video_id,
