@@ -353,3 +353,12 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - **Rights gate unchanged:** Rockstar's general fan-content policy is non-commercial; today's release does not grant blanket monetisation rights for gameplay. No GTA gameplay may enter the monetised pipeline without documented commercial clearance for the underlying game content, creator/recording rights and third-party audio/assets.
 - Official sources: https://www.rockstargames.com/VI ; https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026
 - This is a content-planning pivot only. No footage downloaded, media rendered, video uploaded, OAuth used, scheduler enabled, or spend incurred.
+
+## Shared-ledger publisher integration — 2026-11-19
+
+- Found and closed a critical integration gap: the D1 adapter existed and had tests, but the live publisher still reserved quota in worker-local SQLite. That did not provide cross-run protection.
+- Wired `app/youtube_publisher.py` to use `D1UploadLedger` for every live upload. Reservation is channel-scoped and includes source+clip SHA key, quota day, five/day limit and attempt timestamp; completion occurs only after YouTube channel/visibility/processing read-back.
+- **Fail-closed behavior:** if `CLOUDFLARE_D1_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID` or `CLOUDFLARE_D1_API_TOKEN` is absent, live publishing stops before OAuth/network activity. There is no silent SQLite fallback. Dry-run remains available. Added regression coverage proving missing D1 credentials block before contacting YouTube.
+- Added corresponding Pydantic settings, `.env.example` entries and recovery documentation. No D1 database/token was created, no secret read, no OAuth, no upload, no deployment, no scheduler activation and no billing change. `YOUTUBE_UPLOAD_ENABLED` remains false.
+- **Verified:** CI [run #44376968395](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44376968395) on publisher/test commit `50b08e98eaaba9ee050e73abc37c507110044f08`; **46 passed, 1 existing warning**. Earlier intermediate runs failed because the duplicate-upload test accidentally instantiated the real D1 adapter; the test was corrected to use the shared fake ledger, and this final run passed.
+- PR #22 remains open/unmerged. D1 provisioning and account-level free-tier/billing verification remain explicit blockers before live publishing. This is not an activated autopublisher.
