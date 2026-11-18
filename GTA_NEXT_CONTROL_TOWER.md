@@ -276,3 +276,14 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - Current candidate to investigate: Cloudflare Workers Free as lightweight Cron/control plane (not media processing) plus a Kaggle batch worker. Cloudflare currently documents up to five Cron Triggers/account and 10 ms CPU per Free invocation; private GitHub Actions overage is billable beyond included usage; Kaggle free notebook capacity is not an always-on SLA. References: [Cloudflare limits](https://developers.cloudflare.com/workers/platform/limits/), [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage), [Kaggle notebooks](https://www.kaggle.com/docs/notebooks).
 - **No schedule enabled, no GitHub Actions workflow dispatched, no OAuth secret read, no Cloudflare resource created/deployed, no billing change, and no public autopublish gate changed.**
 - Next engineering proof: identify the first upload's actual service/path; implement and locally test a secure Kaggle dispatch/result adapter and Cloudflare Cron control plane; add a durable shared lease/idempotency/five-per-day ledger; verify account-specific free limits and rights-cleared media before activation.
+
+
+### Connected publishing-service cross-check — Metricool
+
+- Read-only check confirms the connected Metricool brand points to the GTA NEXT 6 channel ID `UCfCOU-kxYelUEfgMalbON_Q`.
+- Metricool's published-video analytics includes the first Short: ID `cDme_9z3GC8`, title “2 DAYS LEFT… VICE CITY IS CALLING 🌴 | GTA NEXT”, timestamp `2026-11-17 12:05:41` as returned by Metricool.
+- Metricool returned **zero scheduled posts** for 2026-11-18 through 2026-11-26. No posts were created, updated or scheduled during this check.
+- This supports Metricool as the already-connected publishing/analytics route, consistent with the earlier MP4 transfer/Short queue workflow. It does not conclusively identify the exact API action that published the first Short; keep that distinction explicit.
+- Metricool Free allows 20 published posts per calendar month. Five Shorts/day is approximately 150/month, so Free cannot meet the full target. Metricool API access is Advanced/Custom only; the connected Metricool MCP works on Free but remains subject to the same plan limits.
+- Official plan evidence: [Free plan limits](https://help.metricool.com/main-differences-between-free-and-paid-plans-bl0v9), [API access](https://help.metricool.com/plans-add-ons-and-api-access-explained-xux1u), [MCP plan limits](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg).
+- Operational decision: preserve Metricool as the connected authorized publishing route for any permitted Free-plan scheduling/analytics, but do not promise 5/day or bypass its limits. A separate zero-cost route is still required for the remaining capacity.
