@@ -327,3 +327,11 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - Expanded `docs/UPLOAD_LEDGER_RECOVERY.md` with the D1 adapter boundary, secret handling, and official Free-plan limits (10 databases/account, 500 MB/database, 5 GB/account, 5 million rows read/day, 100,000 rows written/day; daily over-limit requests fail until reset).
 - **Important limitation:** D1 is not provisioned or connected; the adapter is not wired into the publisher. Account plan/billing must be verified and the user must approve creating the database/token. SQLite remains session-local unless its file is truly persistent and shared. No remote resource, token, OAuth, scheduler, or deployment has been created.
 - **Full repository CI passed** on the latest code-bearing commit `b5f47d8c326696258398f57cd271e1a2eefe166e`: [GitHub Actions run #192](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44353033654). This includes the D1 adapter mock tests and SQLite ledger tests. No upload or billing action occurred.
+
+## Upload-ledger quota review — 2026-11-19
+
+- Reviewed PR #22's Cloudflare D1 reservation adapter and found a numeric-type defect in its five-per-day predicate: `daily_limit` was JSON-encoded as a string, while the SQL comparison requires an integer binding. SQLite comparison semantics confirm a text-bound limit can make the `< ?` predicate true regardless of the intended numeric cap.
+- Fixed `app/d1_upload_ledger.py` to retain a numeric parameter and broadened the internal parameter annotation to accept JSON-compatible values. Added a regression assertion that the ninth D1 parameter is integer `5`, not text.
+- Commits on `feature/durable-upload-ledger`: `d3ac0b67dea5f607ee05b831ccbcd031dbd9314b` (fix) and `eefe2fb4101d85799be4a2cc2acab0e506e2b201` (regression test). PR #22 remains open; no merge, D1 provisioning, token creation, or deployment.
+- The previous green PR #22 CI run `44353220493` tested the earlier head `7fed6147d9ead735d3a5c22aaaf464f5f5374f64`, not this fix. No CI run for the new head was visible at this checkpoint; do not claim the new code passes until a fresh run completes.
+- The D1 adapter remains an unconnected prototype. Do not rely on it for production quota enforcement until fresh CI and account-level zero-cost constraints are verified.
