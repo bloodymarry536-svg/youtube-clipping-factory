@@ -79,7 +79,7 @@ def test_authorised_pipeline_burns_captions_and_preserves_review_gate(tmp_path, 
 
     def fake_srt(transcript_path, start, end, destination):
         destination.write_text(
-            "1\\n00:00:00,000 --> 00:00:02,000\\nHello caption\\n",
+            "1\n00:00:00,000 --> 00:00:02,000\nHello caption\n",
             encoding="utf-8",
         )
         return destination
