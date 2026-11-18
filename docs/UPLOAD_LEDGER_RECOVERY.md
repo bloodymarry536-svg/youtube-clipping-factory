@@ -36,3 +36,22 @@ Cloudflare D1 is a candidate to investigate because the project already has a Cl
 Kaggle is currently proven only for notebook dispatch and artifact collection. Its smoke notebook writes a result JSON; it does not render or publish media. A notebook's local SQLite file must be treated as session-local unless a persistent, single-writer storage path is independently proven. Kaggle output artifacts are useful for immutable job results and audit manifests, not as an assumed multi-worker transactional lock.
 
 The future worker should receive a job ID and central-ledger reference, render into a per-job temporary directory, validate the output and rights manifest, then ask the central ledger to reserve the upload key. It may upload only after all existing publisher gates pass. It must save the returned video ID and verified read-back before marking success. This document does not enable OAuth, scheduling, public uploads or remote execution.
+
+## Cloudflare D1 adapter prototype (not connected)
+
+An opt-in adapter now exists at `app/d1_upload_ledger.py`, with schema in `migrations/d1_upload_ledger.sql`. It uses Python's standard library only and calls the documented D1 REST query endpoint. Reservation is one parameterized `INSERT .. SELECT .. RETURNING` statement, so duplicate-key and daily-limit checks happen inside one database statement rather than separate read/write calls. The channel ID is part of the unique key. The adapter is not wired into `app/youtube_publisher.py` and does not create or configure Cloudflare resources.
+
+The adapter requires a narrowly scoped Cloudflare API token with D1 Read and D1 Write permissions, plus account and database IDs. It does not print credentials; API failures are redacted. Store the token only in the eventual worker's secret manager (for example Kaggle Secrets), never in Git, notebook output, or logs.
+
+### Verified current Cloudflare Free-plan constraints
+
+Cloudflare's official D1 documentation currently lists, for Workers Free:
+
+- 10 D1 databases per account.
+- 500 MB maximum per database and 5 GB maximum storage per account.
+- 5 million rows read per day and 100,000 rows written per day.
+- Free-plan daily row limits are enforced: when exceeded, D1 queries fail until midnight UTC; stored data is not affected.
+
+Sources: [D1 limits](https://developers.cloudflare.com/d1/platform/limits/), [D1 pricing](https://developers.cloudflare.com/d1/platform/pricing/), [D1 REST query API](https://developers.cloudflare.com/api/resources/d1/subresources/database/methods/query/), [D1 transaction/batch behavior](https://developers.cloudflare.com/d1/worker-api/d1-database/).
+
+This is a plausible ₹0 ledger for five daily uploads if the account is confirmed on Workers Free and usage stays within the limits. It is **not** a guarantee about the user's account or billing settings. Do not create the database/token or connect the adapter until the account plan and billing state are checked and the user explicitly approves provisioning. Do not upgrade; if limits are reached, stop safely and wait for reset rather than invoking any paid fallback.
