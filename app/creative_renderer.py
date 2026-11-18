@@ -78,6 +78,8 @@ def render_script(script_path, output_path, *, ffmpeg="ffmpeg", timeout=900):
             f"drawbox=x=iw*0.82:y=ih*0.18:w=iw*0.12:h=2:color=0x{s['accent']}@0.85:t=fill,"
             f"drawbox=x=iw*0.055:y=ih*0.82:w=iw*0.12:h=2:color=0x{s['accent']}@0.85:t=fill,"
             f"drawbox=x=iw*0.82:y=ih*0.82:w=iw*0.12:h=2:color=0x{s['accent']}@0.85:t=fill,"
+            # A short accent sweep adds a controlled motion beat without unstable temporal filters.
+            f"drawbox=x=iw*(0.05+t*1.7):y=ih*0.22:w=iw*0.15:h=3:color=0x{s['accent']}@0.9:t=fill:enable='lt(t,0.5)',"
             f"drawtext={fontopt}text='TRANSMISSION // {i+1:02d}':fontcolor=0x{s['accent']}:"
             f"fontsize={max(12,width//42)}:x=w*0.075:y=h*0.115:"
             f"shadowcolor=black@0.8:shadowx=1:shadowy=1,"
