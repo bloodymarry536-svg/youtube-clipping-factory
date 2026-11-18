@@ -1033,3 +1033,35 @@ The existing Google Auth Platform branding labelled **VKBot** belongs to a separ
 2. Select and verify the zero-cost hosting callback URL before creating the OAuth web client. Cloudflare Workers Free is a candidate, not yet selected/deployed; confirm account free-plan state and project limits before any remote resource creation.
 3. Do not merge PR #15/#16 until a safe integration branch based on current main has been prepared, reviewed, and tested; preserve their local-render limitations explicitly.
 4. Check YouTube Studio's native scheduled queue separately before making a definitive statement about all of today's scheduled Shorts.
+
+
+## Section 61 — 2026-11-18 publishing-provider decision: Metricool first
+
+### Owner direction
+- Owner directed the project to use an already-authorized publishing service used previously rather than creating a fresh Google Cloud/OAuth project as the immediate next step.
+- Existing Metricool brand is connected to GTA NEXT / @gta69next, channel ID `UCfCOU-kxYelUEfgMalbON_Q`, brand ID `8154582`, timezone `Asia/Calcutta`.
+- Keep VKBot project `focus-union-492316-g9` and all its credentials/configuration untouched.
+- Fresh GTA NEXT Google OAuth setup is **paused/deferred**, not deleted or completed. It is not currently required for scheduling manually through the connected Metricool MCP.
+
+### Important integration boundary (do not overclaim)
+- Metricool MCP is available on Free plans and can schedule posts through the connected AI client. This ChatGPT connector is not automatically callable by the repository's independent GitHub/Cloudflare worker; no worker-to-Metricool credential path has been established.
+- Metricool's official plan guidance says the Metricool API is available only on Advanced and Custom plans. Do not upgrade or incur any cost under the owner's strict ₹0 rule.
+- Metricool's current Free plan guidance lists up to 20 posts per month. YouTube's per-24-hour publishing ceiling (up to 10 on Free) is a separate limit; it does not override the 20-post monthly plan allowance. Five Shorts/day would require roughly 150 posts/month and therefore cannot be met through the Free plan alone.
+- The existing ChatGPT-to-Metricool connector can be used for controlled/manual batch scheduling within the actual account quota, but it does not by itself prove unattended daily scheduling from our worker.
+- No new Metricool post was created by this decision. The latest scheduled-post check for 2026-11-18 through 2026-11-25 returned zero posts.
+
+### Architecture decision and next gates
+1. Use Metricool as the preferred already-authorized publishing interface where its plan limits permit; do not request new Google OAuth solely to duplicate that manual scheduling path.
+2. Before promising unattended five-per-day publishing, verify the actual Metricool account plan and quota in the account UI without upgrading, and establish whether a genuinely free, supported worker-to-publisher integration exists.
+3. If no free worker integration and sufficient monthly quota exist, present the owner with the exact constraint. Do not silently fall back to paid Metricool API, paid automation tools, VKBot credentials, or another account's OAuth.
+4. Keep the production pipeline modular: discovery/rights validation → clip selection/edit/render → output validation → publisher adapter → schedule verification. Metricool MCP is currently a ChatGPT-side adapter, not a proven worker adapter.
+5. Continue engineering the source/creative/rendering pipeline and maintain the five-per-day target as the goal, but label unattended publishing as **blocked pending a free authorized publisher route** until proven end-to-end.
+
+### Evidence references
+- Metricool official plan/API guidance: https://help.metricool.com/plans-add-ons-and-api-access-explained-xux1u
+- Metricool official API integration guide: https://help.metricool.com/basic-guide-for-api-integration-r97af
+- Metricool official YouTube scheduling limits: https://help.metricool.com/schedule-and-publish-on-youtube-gof0k
+- Metricool official MCP plan limits: https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg
+
+### Change log
+- 2026-11-18: Owner selected the already-authorized Metricool connection as the preferred immediate publishing route. Corrected prior overstatement: Metricool Free monthly quota is 20 posts/month; its API is Advanced/Custom only; MCP is AI-client-side and not proven callable from our worker. Fresh OAuth setup paused pending a genuinely free route decision.
