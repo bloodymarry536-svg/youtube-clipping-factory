@@ -93,9 +93,9 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
 
 def _visibility_for(clip: dict[str, Any]) -> str:
     visibility = settings.youtube_default_visibility
-    if visibility not in {"private", "public"}:
-        raise ValueError("YOUTUBE_DEFAULT_VISIBILITY must be private or public.")
-    return visibility
+    if visibility != "public":
+        raise ValueError("GTA NEXT policy requires YOUTUBE_DEFAULT_VISIBILITY=public.")
+    return "public"
 
 
 def _new_youtube_service():
