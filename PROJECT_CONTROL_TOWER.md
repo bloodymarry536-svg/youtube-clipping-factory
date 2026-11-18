@@ -974,3 +974,36 @@ PR links:
 The dedicated [MERGE_AUDIT.md](MERGE_AUDIT.md) now records merged PRs #1–#10 individually, their exact repository contribution, explicit non-achievements, separately verified Actions runs, and a trigger-based maintenance protocol. Read that file before proposing rebuilds. The key distinction is maintained throughout: merged code is not the same as a passed workflow, deployment, or production result.
 
 Audit maintenance rule: update the merge audit and Quick Control Tower after every material PR/commit/test/deployment/credential/provider/budget/publishing change. Record date, branch, evidence link, result, limits and next action. Do not rerun successful tests without a relevant change or failure.
+
+
+
+## Section 59 — GTA NEXT OAuth isolation decision (2026-11-18)
+
+**Owner decision: GTA NEXT must use a completely fresh, dedicated Google OAuth application and credentials.**
+
+The existing Google Auth Platform branding labelled **VKBot** belongs to a separate/older program context and is NOT to be reused for GTA NEXT. This isolation is intentional to prevent configuration changes, token revocation/rotation, scope changes, redirect URI edits, account grants, or troubleshooting for GTA NEXT from disrupting another program.
+
+### Mandatory separation rules
+- Create a new Google Cloud project for GTA NEXT if needed for clean separation; do not modify the existing project `focus-union-492316-g9` or its VKBot OAuth configuration for GTA NEXT.
+- Create fresh GTA NEXT OAuth consent/branding configuration and a fresh OAuth client appropriate to the final cloud-hosted architecture.
+- Use a dedicated GTA NEXT OAuth authorization grant and refresh token, explicitly authorized against the intended YouTube channel **GTA NEXT / @GTA69NEXT**.
+- Store GTA NEXT credentials only in its own deployment secrets/environment. Never commit client secrets, access tokens, refresh tokens, or credential JSON to Git.
+- Do not import, copy, share, rotate, revoke, rename, edit, or otherwise depend on VKBot credentials, OAuth clients, tokens, scopes, consent configuration, or redirect URIs.
+- Do not alter the existing VKBot app or any other program's Google Cloud/OAuth settings during GTA NEXT setup.
+- Keep the user's zero-spend rule: do not activate billing, prepay, add a payment method, or create paid resources. If fresh-project setup requires a billing action, stop and present a genuinely free alternative; never proceed without explicit owner approval.
+- OAuth client creation remains deferred until the GTA NEXT hosting target and stable HTTPS callback URL are selected. Do not invent a temporary redirect URI.
+
+### Current verified boundary
+- Existing project `focus-union-492316-g9` has YouTube Data API v3 enabled and existing Auth Platform branding shows `VKBot`.
+- This is historical/other-program configuration and is explicitly excluded from GTA NEXT.
+- No fresh GTA NEXT OAuth project, consent screen, client, token, or channel authorization has yet been verified.
+- No successful GTA NEXT YouTube API upload has been verified.
+
+### Next steps
+1. Leave the VKBot Google Cloud project and OAuth configuration untouched.
+2. Decide whether a brand-new Google Cloud project can be created and YouTube Data API enabled without billing/prepayment; verify before asking the owner to act.
+3. Select the zero-cost cloud hosting design and its stable HTTPS callback URL before creating the fresh web OAuth client.
+4. Configure the new consent screen/client and authorize only GTA NEXT / @GTA69NEXT.
+5. Verify channel identity and perform a controlled, owner-approved test upload before enabling any unattended publishing workflow.
+
+**Change-control:** This decision overrides any earlier suggestion to inspect, reuse, rename, or adapt VKBot for GTA NEXT. Future project work must preserve this separation.
