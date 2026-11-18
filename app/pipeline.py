@@ -9,7 +9,7 @@ import os
 from pathlib import Path
 from typing import Any
 
-from .captions import burn_in_subtitles, prepare_source_transcript, write_clip_srt
+from .captions import burn_in_subtitles, find_sidecar_subtitle, prepare_source_transcript, write_clip_srt
 from .config import settings
 from .db import get_activity_markers, get_authorized_media
 from .media_intake import MediaIntakeError
@@ -54,6 +54,15 @@ def process_job(job: dict[str, Any]) -> dict[str, Any]:
                 digest.update(chunk)
         if digest.hexdigest() != authorized_media["sha256"]:
             raise MediaIntakeError("Authorized source file changed after rights-gated intake.")
+        # Adjacent subtitle files are separate assets and are not included in
+        # the current intake SHA-256 record. Refuse them until intake can bind
+        # their own rights evidence and hash; embedded tracks remain in the
+        # already hash-verified media file.
+        if find_sidecar_subtitle(media_path, preferred_language="en") is not None:
+            raise MediaIntakeError(
+                "Adjacent sidecar subtitles need separate rights-bound intake; "
+                "use embedded captions or an authorised transcript."
+            )
         render_dir = Path(settings.output_dir) / f"job-{job['id']}"
         clips = render_clips(
             media_path,
