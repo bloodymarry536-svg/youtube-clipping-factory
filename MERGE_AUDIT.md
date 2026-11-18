@@ -134,3 +134,11 @@ Owner direction: use the already-authorized Metricool service before creating a 
 - https://help.metricool.com/basic-guide-for-api-integration-r97af
 - https://help.metricool.com/schedule-and-publish-on-youtube-gof0k
 - https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg
+
+
+## 10. Latest owner preference reconciliation — 2026-11-18
+
+- Latest owner direction is **PUBLIC** publishing, with a target of **five Shorts/day** and USA/Tier-1 audience priority. This supersedes older private-first language in draft PR #17/#18; those drafts remain unmerged and are not the current product setting.
+- Public mode remains gated by documented reuse rights, channel identity, content validation, and a proven authorized publisher. Preference does not authorize unlicensed media or bypass policy checks.
+- Metricool Free's up-to-10-per-24h YouTube publishing ceiling is separate from its 20-post/month Free plan allowance. The latter prevents five/day (~150/month) on Free. Metricool API requires Advanced/Custom; no paid upgrade allowed.
+- No new code, PR merge, test, deployment, or upload was performed in this reconciliation. The pipeline remains incomplete; no claim of unattended five/day publishing is permitted.
