@@ -1,0 +1,32 @@
+{
+  "title": "GTA NEXT — Original teaser",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "scenes": [
+    {
+      "text": "THE CITY NEVER SLEEPS",
+      "duration": 4,
+      "background": "080b18",
+      "accent": "00e5ff"
+    },
+    {
+      "text": "EVERY STREET HAS A STORY",
+      "duration": 4,
+      "background": "14091c",
+      "accent": "ff2bd6"
+    },
+    {
+      "text": "YOUR NEXT CHAPTER STARTS NOW",
+      "duration": 5,
+      "background": "080b18",
+      "accent": "00e5ff"
+    },
+    {
+      "text": "GTA NEXT",
+      "duration": 3,
+      "background": "16091e",
+      "accent": "ff2bd6"
+    }
+  ]
+}
