@@ -14,13 +14,22 @@ from app.pipeline import process_job
 def create_sample_clip(path: Path):
     if not shutil.which("ffmpeg"):
         pytest.skip("FFmpeg is required for the end-to-end media test.")
+    # Embed a synthetic text subtitle stream so the integration test exercises
+    # caption reuse without downloading Whisper models or using paid services.
+    subtitle = path.parent / "captions-fixture.srt"
+    subtitle.write_text(
+        "1\n00:00:00,000 --> 00:00:35,000\nSynthetic integration caption\n",
+        encoding="utf-8",
+    )
     subprocess.run(
         [
             "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
             "-f", "lavfi", "-i", "testsrc=size=320x180:rate=10",
             "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=44100",
-            "-t", "35", "-c:v", "libx264", "-preset", "ultrafast",
-            "-pix_fmt", "yuv420p", "-c:a", "aac", str(path),
+            "-i", str(subtitle),
+            "-t", "35", "-map", "0:v:0", "-map", "1:a:0", "-map", "2:0",
+            "-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p",
+            "-c:a", "aac", "-c:s", "mov_text", str(path),
         ],
         check=True,
         capture_output=True,
