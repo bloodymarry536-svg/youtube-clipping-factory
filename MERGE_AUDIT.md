@@ -175,3 +175,27 @@ Owner direction: use the already-authorized Metricool service before creating a 
 - **Local prototype:** rights-gated local intake/basic render/YouTube dry-run and metadata-only Cloudflare Worker exist.
 - **Not proven:** real authorized GTA source intake, live OAuth refresh, channel identity readback, a real upload, public autopublish, deployed Cloudflare service, durable media storage, cloud worker bridge, scheduler, distributed recovery/ledger, or five Shorts/day.
 - Do not repeat the successful PR #17 pytest suite or the 19-test Cloudflare local suite unless code/dependencies change or a failure requires diagnosis. Review and safely integrate #15/#16 only after resolving their stacked/stale branches; PR #16's mergeable status is relative to its #15 base, not approval to merge directly to main.
+
+
+## 9. Repository cleanup — 2026-11-18
+
+The following proposals were reviewed and closed without merging because they do not belong in the current GTA NEXT implementation:
+
+| PR | Proposal | Cleanup decision | Reason |
+|---|---|---|---|
+| #11 | Customer resource-credit ledger / hybrid business model | Closed, not merged | GTA NEXT is the user's own channel automation; customer billing, packages and credits are postponed. |
+| #12 | Windows 7 / Python 3.8 local dashboard | Closed, not merged | Conflicts with cloud-only/browser-only operation and depends on end-of-life OS/runtime. |
+| #13 | Generic reusable development-team instruction library | Closed, not merged | Not product code for this repository; cross-project working instructions are maintained outside the GTA product. |
+| #14 | Duplicate `PROJECT_STATUS.md` source-of-truth document | Closed, not merged | Duplicates the active GTA NEXT Control Tower and includes stale/conflicting assumptions. |
+
+No files were deleted from `main` as part of this retirement because these proposals were never merged. Their branches remain as historical recovery points and are not production dependencies.
+
+### Retained work — do not prune yet
+- PR #15/#16: relevant subtitle/rendering capabilities; retain pending safe integration on current main.
+- PR #18: creative-intelligence design is relevant future work, but its branch contains stale Cloudflare files and must be reconciled before any merge.
+- Kaggle workflow/notebook foundations: retain; no replacement remote batch worker has been proven.
+- Cloudflare metadata API: retain as an un-deployed prototype; no operational control-plane replacement exists.
+- OBS/RTMP intake: retain as optional authorised live-source capability until a replacement or explicit retirement decision exists.
+- Docker/Compose packaging: retain as developer/deployment artifacts for existing app components, not as a requirement for the user's laptop.
+
+**Branch cleanup is separate:** do not delete branches simply because their PRs are closed. Check whether any open PR is stacked on them, preserve recovery points, and verify exact branch heads before pruning.
