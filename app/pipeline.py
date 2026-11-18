@@ -78,11 +78,13 @@ def process_job(job: dict[str, Any]) -> dict[str, Any]:
             },
         )
 
-        # Prepare one reusable transcript per source, then create clip-relative
-        # SRTs. Any caption/render error fails the job; review approval remains
-        # a separate human action and nothing is uploaded here.
+        # Bind the reusable transcript cache to the exact, verified source
+        # bytes. A changed authorised asset for the same job must never reuse
+        # captions extracted/transcribed from the previous source.
         transcript_path = prepare_source_transcript(
-            media_path, render_dir / "source_transcript.json", preferred_language="en"
+            media_path,
+            render_dir / f"source_transcript-{authorized_media['sha256']}.json",
+            preferred_language="en",
         )
         burned_count = 0
         for index, clip in enumerate(clips, start=1):
@@ -121,6 +123,7 @@ def process_job(job: dict[str, Any]) -> dict[str, Any]:
             "status": "burned_in" if burned_count else "no_matching_cues",
             "burned_in_clips": burned_count,
             "transcript_path": str(transcript_path),
+            "transcript_source_sha256": authorized_media["sha256"],
         }
         temporary_manifest = render_dir / "render_manifest.captioned.partial.json"
         temporary_manifest.write_text(
