@@ -1165,3 +1165,13 @@ The existing Google Auth Platform branding labelled **VKBot** belongs to a separ
 - Kaggle's published notebook resource details include 12-hour CPU/GPU sessions and 20 GB saved output; free capacity is not guaranteed and account-specific scheduling limits must be checked. Do not claim an SLA or unlimited compute.
 - Cloudflare Workers Free Cron remains a lightweight fallback if Kaggle scheduling proves insufficient; GitHub Actions remains suitable for initial CI/code push only, not a daily runner unless the account's free allowance and hard-stop budget are verified.
 - No Kaggle schedule was created/enabled and no secret was read or changed in this audit.
+
+
+## Section 69 — 2026-11-18 YouTube Data API upload quota clarification
+
+- Google's current YouTube Data API documentation reflects the granular quota model: `videos.insert` has a separate default 100-calls/day bucket and costs 1 unit per upload; other endpoints use a separate 10,000-unit/day allocation.
+- Five Shorts/day is within the default upload-call bucket, provided the actual Google Cloud project's Quotas page still shows the default allocation. Do not use the older 1,600-units-per-upload assumption.
+- This makes the existing direct YouTube API adapter quota-plausible for the target volume and is a possible complement to Metricool Free (20 published posts/month). It does not prove the adapter works in production.
+- Remaining blockers for direct API: secure refresh-token setup in the worker, real expected-channel readback, persistent available media worker, durable cross-run duplicate/day-cap handling, eligible rights-cleared media, and end-to-end live tests.
+- Official sources: https://developers.google.com/youtube/data/reference/rest/v3/videos/insert ; https://developers.google.com/youtube/data/getting-started ; https://developers.google.com/youtube/data/revision_history
+- No quota setting or OAuth credential was changed/read during this audit.
