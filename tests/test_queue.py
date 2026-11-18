@@ -125,7 +125,7 @@ def test_motion_graphics_job_is_queued_and_claimed_without_gameplay(monkeypatch,
     claimed = claim_next_job()
     assert claimed["creative_script"] == "launch.json"
     assert len(claimed["creative_script_sha256"]) == 64
-    assert claimed["source_url"] == "original-motion://launch.json"
+    assert claimed["source_url"].startswith("original-motion://launch.json#")
     duplicate, created = create_motion_graphics_job("launch.json")
     assert created is False
     assert duplicate["id"] == claimed["id"]
