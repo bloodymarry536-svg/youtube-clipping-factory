@@ -10,6 +10,7 @@ from pathlib import Path
 from typing import Any
 
 from .captions import burn_in_subtitles, find_sidecar_subtitle, prepare_source_transcript, write_clip_srt
+from .creative_renderer import render_script
 from .config import settings
 from .db import get_activity_markers, get_authorized_media
 from .media_intake import MediaIntakeError
@@ -38,8 +39,67 @@ def propose_windows(markers: list[float], duration: float,
         windows.append({"start": start, "end": end, "marker": marker})
     return windows[:settings.default_clips_per_source]
 
+
+def _render_original_motion_graphics(job: dict[str, Any]) -> dict[str, Any]:
+    """Render an operator-authored scene script without using gameplay or auto-publishing."""
+    script_name = job.get("creative_script")
+    if (
+        not isinstance(script_name, str)
+        or not script_name
+        or Path(script_name).name != script_name
+        or not script_name.lower().endswith(".json")
+    ):
+        raise MediaIntakeError("Creative scene script must be a JSON filename inside the configured scenes directory.")
+
+    scenes_root = Path(settings.creative_scenes_dir).expanduser().resolve()
+    unresolved_script = scenes_root / script_name
+    if unresolved_script.is_symlink():
+        raise MediaIntakeError("Creative scene scripts cannot be symbolic links.")
+    script_path = unresolved_script.resolve(strict=True)
+    if scenes_root not in script_path.parents:
+        raise MediaIntakeError("Creative scene script is outside the configured scenes directory.")
+
+    render_dir = Path(settings.output_dir) / f"job-{job['id']}"
+    render_dir.mkdir(parents=True, exist_ok=True)
+    output_path = render_dir / "original-motion.mp4"
+    render_script(script_path, output_path)
+
+    digest = hashlib.sha256()
+    with output_path.open("rb") as rendered_file:
+        for chunk in iter(lambda: rendered_file.read(1024 * 1024), b""):
+            digest.update(chunk)
+    clip = {
+        "path": str(output_path),
+        "sha256": digest.hexdigest(),
+        "title": script_path.stem.replace("_", " ").replace("-", " "),
+        "description": "Original motion graphics. No gameplay footage embedded.",
+        "tags": [],
+        "quality_approved": False,
+        "captions_status": "not_applicable",
+    }
+    manifest = {
+        "status": "ready_for_review",
+        "source_type": "original_motion_graphics",
+        "scene_script": script_name,
+        "clips": [clip],
+    }
+    manifest_path = render_dir / "render_manifest.json"
+    temporary_manifest = render_dir / "render_manifest.partial.json"
+    temporary_manifest.write_text(json.dumps(manifest, indent=2) + "\\n", encoding="utf-8")
+    os.replace(temporary_manifest, manifest_path)
+    return {
+        "status": "review",
+        "message": "Original motion graphics rendered for review; nothing was uploaded.",
+        "clips": [clip],
+        "next_step": "Review the MP4 and rights of any separately supplied audio before any publishing decision.",
+    }
+
 def process_job(job: dict[str, Any]) -> dict[str, Any]:
     authorized_media = get_authorized_media(int(job["id"]))
+    if job.get("creative_script"):
+        if authorized_media:
+            raise MediaIntakeError("A job cannot mix a creative scene script with rights-gated gameplay media.")
+        return _render_original_motion_graphics(job)
     if authorized_media:
         intake_root = Path(settings.media_intake_dir).expanduser().resolve()
         unresolved_path = intake_root / authorized_media["relative_path"]
