@@ -54,3 +54,7 @@ A publicly viewable YouTube URL or a “no copyright” label is not permission.
 The repository includes Python/FFmpeg and Docker packaging for engineering and controlled deployment work. These are not user setup instructions and must not be used to shift production processing onto the owner's laptop. Do not deploy, create remote resources, enable billing, run live OAuth or publish until the Control Tower's gates are met.
 
 No feature should be described as deployed, running, legally cleared, or production-ready unless there is current evidence for that exact claim.
+
+## Current durable-ledger branch delta
+
+On `feature/durable-upload-ledger`, the Cloudflare D1 adapter is now wired into the live YouTube publisher. Live publishing fails closed before OAuth/network activity unless the shared D1 account ID, database ID and API token are configured; it never falls back to worker-local SQLite. Dry-run validation remains available without D1. The D1 database/token have **not** been provisioned, and live uploads remain disabled. This is a branch-only change until reviewed and merged.
