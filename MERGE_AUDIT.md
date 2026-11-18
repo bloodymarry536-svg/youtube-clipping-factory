@@ -199,3 +199,22 @@ No files were deleted from `main` as part of this retirement because these propo
 - Docker/Compose packaging: retain as developer/deployment artifacts for existing app components, not as a requirement for the user's laptop.
 
 **Branch cleanup is separate:** do not delete branches simply because their PRs are closed. Check whether any open PR is stacked on them, preserve recovery points, and verify exact branch heads before pruning.
+
+
+## 10. Control Tower evidence refresh — PR #20 (2026-11-18)
+
+| PR | Scope | Merge decision | Result |
+|---|---|---|---|
+| #20 | Documentation-only update to `GTA_NEXT_CONTROL_TOWER.md` and `PROJECT_CONTROL_TOWER.md` | Squash-merged after full two-file patch review; no runtime code changes | Merged commit `a6013d66fd85cc00e68b543f019e3f8b649bc102` |
+
+Evidence recorded:
+- Corrected first public Short status and kept channel-level publication evidence distinct from proof of which backend uploaded it.
+- Recorded read-only Metricool connection/analytics check and empty scheduled-post window; documented Free-plan 20-post/month limit.
+- Added Kaggle native daily notebook scheduling as the leading no-extra-infrastructure scheduler candidate, with Kaggle Secrets and one-time UI configuration.
+- Corrected YouTube Data API quota notes using current official documentation: `videos.insert` has a separate 100-calls/day bucket, making five/day quota-plausible pending actual project quota readback.
+- Reaffirmed zero qualifying GTA footage sources, no real direct API OAuth/upload proof, no live Kaggle renderer/uploader, no daily schedule and no public autopublish activation.
+
+Validation:
+- Compare showed the documentation branch was 7 commits ahead and 0 behind main.
+- Reviewed the full two-file patch; documentation-only, so no code test rerun was required.
+- No workflow dispatch, secret read, OAuth flow, cloud resource, billing change, scheduled post, media upload or publishing setting change occurred.
