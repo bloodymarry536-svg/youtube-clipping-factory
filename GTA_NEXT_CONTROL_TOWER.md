@@ -377,3 +377,13 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - **Rights gate unchanged:** Rockstar's general fan-content policy is non-commercial; today's release does not grant blanket monetisation rights for gameplay. No GTA gameplay may enter the monetised pipeline without documented commercial clearance for the underlying game content, creator/recording rights and third-party audio/assets.
 - Official sources: https://www.rockstargames.com/VI ; https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026
 - This is a content-planning pivot only. No footage downloaded, media rendered, video uploaded, OAuth used, scheduler enabled, or spend incurred.
+
+## Integrated original motion-graphics queue — 2026-11-19
+
+- Created a separate integration branch `feature/integrated-original-motion-pipeline` from the latest green caption-pipeline branch. This keeps existing PRs unmerged and isolated.
+- Brought in the standalone cinematic FFmpeg renderer, its sample JSON and renderer tests; connected it to the existing authenticated FastAPI job queue through `POST /motion-graphics`.
+- Added a `creative_script` job field plus additive SQLite migration. Scene jobs are deduplicated by filename + content SHA-256, and the worker verifies the exact script bytes have not changed since queueing.
+- The queued path rejects traversal, symbolic links, invalid JSON filenames, scene mutation and any audio request. It creates a SHA-256 manifest and always returns `review` with `quality_approved=false`; it never calls the publisher or uploads.
+- Added queue, API and pipeline tests for submission, deduplication, path safety, script integrity, silent-only policy and review gating. Added `docs/ORIGINAL_MOTION_GRAPHICS_PIPELINE.md`.
+- **Verification pending:** branch has no PR CI run yet. Open a Draft PR to `main` to trigger hosted CI, then inspect every job and the real FFmpeg render test. Do not call this integrated path verified until CI passes.
+- This is original motion graphics, not GTA gameplay and not an operational daily publishing system. No OAuth, secrets, cloud resources, deployment, scheduler or billing changes. All uploads remain Public-only by policy, but live upload remains disabled.
