@@ -790,3 +790,77 @@ User correctly questioned whether most tests have already been run. Reconcile th
 Do not blindly launch another test. First inspect the existing GitHub Actions history for **Kaggle CPU worker smoke test** and **Kaggle authorised media intake**. Reuse any successful run and inspect its job steps/artifacts. Only rerun a specific test if no relevant successful evidence exists or the implementation/configuration has changed. For connection test #4, inspect its current completion status before deciding whether a rerun is needed.
 
 Change log: 2026-11-18 — added test-duplication checkpoint after user queried whether tests had already been run; future work must inspect existing runs before spending time/compute on repeats.
+
+
+## 56. Cross-verified day-3 status — 2026-11-18
+
+This section supersedes the pending-test statements in sections 54–55 wherever newer GitHub evidence below is available.
+
+### Tests checked directly in GitHub Actions
+
+| Test | Latest evidence | Correct status | What it proves |
+|---|---|---|---|
+| Kaggle connection test | Run #4, run ID 44244118444, completed successfully on main | **Passed — do not rerun** | GitHub Actions installed the Kaggle CLI and the step "Verify Kaggle authentication" passed |
+| Kaggle CPU worker smoke test | Run #1, run ID 43870407235, completed successfully on main | **Passed — do not rerun** | Private CPU-only Kaggle notebook submission, wait/poll, output collection and artifact upload all passed |
+| Kaggle authorised-media intake | Workflow file exists; no run for this workflow appears in the latest 100 Actions runs inspected | **Not run / not proven** | Do not describe authorised media intake as operational |
+| CI | Latest run #125, run ID 44244388236, completed successfully | **Passed** | Repository CI passed; this is not an end-to-end video test |
+
+Evidence links:
+- Kaggle connection test #4: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44244118444
+- Kaggle CPU worker smoke test #1: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/43870407235
+- Latest CI #125: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44244388236
+- Actions workflow list: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions
+
+### User-reported upload milestone
+
+- User reports that one Short has already been uploaded automatically and successfully.
+- In the same project history, the user reported that the upload appeared as Private and wanted Public instead. Treat this as a successful single-upload test only; do not count it as proof of Public publishing, recurring automation, or five-per-day capacity.
+- The precise upload run/log and current video visibility have not been independently checked through YouTube Studio/API in this audit.
+- The latest desired state remains Public autopublishing, 5 Shorts/day, USA/Tier-1 audience, zero budget, cloud execution, no daily user intervention, with rights, duplicate and quality safeguards.
+
+### Google / YouTube setup cross-check
+
+- Dedicated Google Cloud project GTA NEXT 6 (gta-next-6) is created and separate from the older VKBot project.
+- YouTube Data API v3 is enabled.
+- OAuth branding/consent setup was completed by the user.
+- The https://www.googleapis.com/auth/youtube.upload scope is now visible in the Data access page under Sensitive scopes after the user's Save action; this is stronger evidence than the earlier "save confirmation pending" note.
+- OAuth overview still showed no OAuth clients configured. Client creation remains deferred until a real hosting callback/redirect URL exists; do not invent one.
+- No evidence of an OAuth authorization grant, refresh-token storage, or unattended token refresh yet.
+
+### What is genuinely complete vs still pending
+
+**Verified complete**
+1. Separate GTA NEXT 6 Google Cloud project exists.
+2. YouTube Data API v3 is enabled.
+3. OAuth consent/branding configuration is completed.
+4. YouTube upload scope is saved and visible in Data access.
+5. Kaggle API authentication passes in GitHub Actions run #4.
+6. Kaggle CPU notebook dispatch and output-collection smoke test passes in run #1.
+7. Repository CI run #125 passes.
+8. One automated Short upload is reported successful by the user; its visibility was reported as Private.
+
+**Still genuinely pending / not yet demonstrated**
+1. A free, persistent cloud host with storage and an unattended scheduler/worker suitable for daily operation.
+2. OAuth client creation against the actual deployed callback URL, channel authorization, secure token storage and refresh.
+3. Rights-cleared GTA source acquisition and the authorised-media intake workflow run.
+4. Actual video pipeline: transcription, moment detection, vertical reframing, captions, cinematic editing, audio treatment, rendering and output validation.
+5. Automated title/description/hashtag generation and duplicate prevention integrated into production.
+6. Public upload and scheduling verified on GTA NEXT 6.
+7. Unattended daily execution, retries, alerts, restart recovery, storage cleanup and failure handling.
+8. Sustainable free capacity for five Shorts/day.
+9. End-to-end rights and platform-policy safeguards before Public publishing.
+
+### Correct next action — no more duplicate Kaggle tests
+
+Do not rerun Kaggle connection test #4 or CPU worker smoke test #1 unless code/configuration changes or a failure requires diagnosis. Those checks have passed.
+
+The next engineering priority is to turn the tested Kaggle notebook execution into a real, resumable authorised-media processing job and to establish the zero-cost persistent orchestration/storage layer. Before asking the user for another browser action, inspect and compare the existing free-host/provider work already in this repository. OAuth client creation must wait until the callback URL is real.
+
+### Change log
+- 2026-11-18: Cross-checked Actions API: Kaggle connection test #4 passed, including the Kaggle authentication step.
+- 2026-11-18: Cross-checked existing Kaggle CPU worker smoke test #1 passed, including private notebook submission, completion wait, output collection and artifact upload.
+- 2026-11-18: Confirmed no authorised-media-intake workflow run appears in the latest 100 Actions runs inspected; workflow existence is not a successful test.
+- 2026-11-18: Confirmed latest CI #125 passed.
+- 2026-11-18: Recorded user's report of one successful automated Short upload, while preserving the reported Private visibility as distinct from the desired Public autopublishing goal.
+- 2026-11-18: Updated OAuth scope status from pending to visible/saved based on the refreshed Data access screenshot; OAuth client remains uncreated.
+- 2026-11-18: Replaced the previous pending Kaggle connection/CPU smoke-test actions with the next genuine engineering dependency. No duplicate Kaggle test should be requested.
