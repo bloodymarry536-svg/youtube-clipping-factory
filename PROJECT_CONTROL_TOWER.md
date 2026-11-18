@@ -1,8 +1,10 @@
-# GTA NEXT 6 — Project Control Tower
+# GTA NEXT 6 — Project Control Tower (Historical Detail & Evidence)
 
-_Last updated: 2026-11-17 (Asia/Kolkata)_
+_Last consolidated: 2026-11-18 (Asia/Kolkata)_
 
-This is the single source of truth for the GTA NEXT 6 build. Read this file before proposing the next task. Update it whenever a milestone, decision, blocker, or scope change occurs. Do not make the user repeat constraints already recorded here.
+**Current operating source of truth:** read [GTA_NEXT_CONTROL_TOWER.md](GTA_NEXT_CONTROL_TOWER.md) first. This long file preserves detailed historical decisions, evidence and prior checkpoints; older sections are append-only history and may contain superseded plans/statuses. Do not follow an old next-step instruction or stale account/PR state without checking the Quick Control Tower and live GitHub state. Record new current decisions in the Quick Control Tower and append supporting evidence here only when useful.
+
+This file exists to preserve audit history, not to keep every old plan active. Do not revive superseded local-machine, Windows 7, customer-credit, or duplicate status-document proposals.
 
 ## 1. Mission and success definition
 
@@ -1110,3 +1112,11 @@ The existing Google Auth Platform branding labelled **VKBot** belongs to a separ
 - Google Cloud reconciliation: the Quick Control Tower records `gta-next-6`, YouTube Data API v3, OAuth branding/consent and `youtube.upload` scope as completed. The detailed tower contains older statements that the fresh project was not yet verified. GitHub cannot inspect Google Cloud; classify the newer account milestones as owner-recorded until a safe console readback is available. Keep VKBot project untouched.
 - No tests were rerun, no secrets were read, no OAuth was attempted, no cloud resource/deployment was created, and no media was downloaded or uploaded during this audit.
 - Next: reconcile Google Cloud status in the two towers; redesign OAuth for browser/cloud operation without printing tokens; resolve stale PR #15/#16 dependency; then test one properly authorized sample through intake/render/dry-run before any live upload.
+
+
+## Section 66 — 2026-11-18 repository cleanup and source-of-truth consolidation
+
+- Reclassified this 100 KB document as historical detail/evidence, not the live operational source. The concise `GTA_NEXT_CONTROL_TOWER.md` is the first-read current source; historical sections below/above may contain superseded decisions and must not be followed without live reconciliation.
+- Closed, without merging, obsolete PR #11 (customer credit ledger), #12 (Windows 7 local setup), #13 (generic reusable team framework in this product repo), and #14 (duplicate `PROJECT_STATUS.md`). Their branches remain as recovery/history references; no branch deletion was performed.
+- Updated the root README to remove local setup as user guidance and clearly distinguish merged foundations from unbuilt cloud/autopublishing capability.
+- Retained PR #15/#16 for corrected subtitle/rendering integration, PR #18 as future design only, Kaggle as the existing batch-worker candidate, Cloudflare as metadata-only prototype, and OBS/RTMP as optional undeployed live-source intake. None has a verified stronger replacement yet.
