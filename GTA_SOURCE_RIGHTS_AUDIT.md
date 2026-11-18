@@ -69,3 +69,11 @@ Only promote a video into the approval shortlist when all of the following are e
 ## 7. Audit maintenance
 
 Update this file and the Quick Control Tower whenever a candidate is found, a creator replies, a license changes, a rights issue is discovered, or an authorization is granted/withdrawn. Record the exact video URL, creator, publication date, permission matrix, third-party elements, evidence URLs, timestamps and final decision. Recheck this audit before each source-discovery pass; do not recycle rejected candidates as approved sources.
+
+## Commercial-use clarification — 2026-11-19
+
+- Rechecked Rockstar's official **Policy on posting copyrighted Rockstar Games material** (last updated 2025-01-10). Its general non-objection is expressly for non-commercial fan use; it defines non-commercial as not making money through the footage. It reserves takedown rights and directs licensing requests to `copyright@take2games.com` for case-by-case review. This is not a blanket commercial gameplay licence.
+- YouTube's official video-game monetisation guidance separately says monetisation depends on commercial-use rights granted by the game publisher; simple gameplay without the appropriate licence is not generally monetisable.
+- Therefore a creator's CC BY label or permission to reuse their recording alone cannot clear the underlying Rockstar game IP. For monetised GTA footage, require written Rockstar/Take-Two commercial clearance (or another documented rights basis that clearly covers the underlying game material), plus creator and third-party asset/audio permissions. Treat all current footage leads as **not cleared** until that evidence exists.
+- Official sources: https://support.rockstargames.com/articles/7bNaeoMFTV0iUDGhStTXvz/policy-on-posting-copyrighted-rockstar-games-material ; https://support.google.com/youtube/answer/138161?hl=en
+- No footage was downloaded, processed, or uploaded during this policy check. Qualified footage count remains **0**. This is an operational rights-screening conclusion, not legal advice.
