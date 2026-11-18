@@ -361,3 +361,11 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - PR #21 description now records the hash-bound transcript cache and latest validation evidence. GitHub reports the PR remains Draft/open, mergeable, and unmerged; current PR head is the Control Tower documentation commit 1823db1eb8580bf683ac71ffdd3194dc28318cb3.
 - Branch comparison: 19 commits ahead, 0 behind main. The passing code commit is included in the current PR head; the later Control Tower-only commit does not change runtime code.
 - Next: full patch review and a separate owner decision on whether to mark ready/merge. Do not merge automatically.
+
+## Cross-branch policy alignment and verification — 2026-11-19
+
+- Updated this caption-pipeline branch to match the user's fixed **Public-only** rule: default visibility is `public`; the publisher rejects any non-Public visibility; removed `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED` and the per-clip `public_publish_approved` field/gate. Live upload enablement, quality approval, rights attestations, channel identity, duplicate/quota and recovery safeguards remain separate gates.
+- Aligned `app/config.py`, `.env.example`, `app/youtube_publisher.py`, `app/rendering.py`, publisher/pipeline tests, README and authorised-media documentation. The branch no longer creates a per-clip Public-approval field.
+- **Verified:** CI [run #44372101578](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44372101578) on code/test head `1937302e36503b566607a8636155bbdf3fda8cfb`; **51 passed, 1 existing Starlette/httpx deprecation warning**. Later documentation-only updates do not change tested runtime code.
+- Rockstar's general fan-content policy is non-commercial; YouTube says gameplay monetisation depends on publisher commercial-use rights. Qualified GTA footage remains 0 pending documented commercial clearance. No footage, upload, OAuth, secret, schedule, deployment or billing action occurred.
+- PR #21 remains Draft/open/unmerged. No branch merge or production activation.
