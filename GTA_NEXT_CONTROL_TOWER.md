@@ -99,3 +99,14 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 
 **Detailed source of truth and historical evidence:** [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md).  
 **Change log:** 2026-11-18 — created this concise four-part dashboard from the detailed Control Tower and the latest recorded repository/Actions audit.
+
+## Latest review checkpoint — 2026-11-18
+
+- PR #15 (automatic subtitles) and PR #16 (authorised local rendering/captions) were reopened for review.
+- Both are still marked Draft and GitHub currently reports `mergeable: false`; neither was merged or changed during this review.
+- PR #16 explicitly depends on / is stacked on PR #15. Its implementation includes more than caption helpers: it changes the local media pipeline to require recorded download/edit/re-upload/monetisation permissions, stage one operator-provided media file, use activity markers for clip windows, reuse sidecar/embedded captions, render with FFmpeg, burn captions, and checkpoint/reuse outputs. It explicitly does not download URLs or upload/publish videos.
+- PR #15 is a subtitle foundation only. It does not itself wire captions into the clipping worker. Bitmap and burned-in/OCR captions are not handled; Whisper is optional and not auto-downloaded.
+- PR #16's own docs say it is a local/operator-staged adapter, not cloud/Kaggle-connected production processing; markers are not AI-selected highlights; real authorised media validation is still required.
+- Existing CI passes are branch-level unit/synthetic-media evidence, not proof of a deployed worker or real GTA media processing.
+- Decision: **do not merge either PR yet**. First resolve the branch/mergeability condition, review their full combined diff and tests, and confirm the target integration remains compatible with the cloud-only/no-local-Python requirement. PR #12 Windows 7/local setup stays excluded.
+- Next: obtain a clean mergeable PR #15 onto main; after it is merged, rebase/retarget PR #16 onto the updated main and resolve any conflicts; rerun CI only for the changed integration commits. Then adapt the tested local renderer for remote Kaggle worker execution rather than claiming the local adapter is already cloud-ready.
