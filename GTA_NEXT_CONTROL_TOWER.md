@@ -53,10 +53,11 @@ Work in this order. Do not skip dependencies.
 | Subtitle implementation | Tests passed on open PR #15; **not merged to main** |
 | Guarded clip rendering + caption implementation | Tests passed on open PR #16; **not merged to main**; stacked on #15 |
 
-### User-reported milestone (not independently read back)
+### First channel upload — independently visible on YouTube
 
-- One Short was uploaded automatically and successfully.
-- The user reported that upload as **Private**. This proves one upload milestone only; it does not prove Public publishing, recurring automation or five Shorts/day.
+- One public Short is visible on GTA NEXT 6: **“2 DAYS LEFT… VICE CITY IS CALLING 🌴 | GTA NEXT”** — [watch Short](https://www.youtube.com/shorts/cDme_9z3GC8) (video ID `cDme_9z3GC8`).
+- This confirms the channel has a published public Short. It does **not** yet identify which backend/service performed the upload, prove that the repository's `app/youtube_publisher.py` was used, or prove a recurring scheduler / five uploads per day.
+- The actual successful upload path must be identified and reused rather than replacing it with the unverified direct API adapter.
 
 ### Tests that must NOT be repeated without a reason
 
@@ -262,3 +263,16 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 1. Reconcile stale README and legacy deployment/OBS/local-run instructions with the cloud-only current mission; label local tooling as developer-only, not user setup.
 2. Audit open PR #18 for duplicate/stale Cloudflare files before any future merge.
 3. Review inactive feature branches for safe deletion only after checking PR dependencies and preserving audit history.
+
+
+## Automation readiness audit — 2026-11-18 (Issue #19)
+
+- Created [Issue #19 — implement unattended daily publishing trigger](https://github.com/bloodymarry536-svg/youtube-clipping-factory/issues/19) as the single task/handoff point for Copilot or engineering work. The issue now contains an independent repository audit and zero-cost architecture evidence.
+- Rechecked current `main`: `app/youtube_publisher.py` is a gated direct YouTube Data API adapter with six rights attestations, source/clip hashes, quality approval, expected channel check, upload readback, and a **local SQLite** five/day ledger. It has no verified live OAuth or production upload.
+- Current GitHub Actions files are CI plus three manually dispatched Kaggle workflows. No scheduled YouTube publisher workflow exists, and none of the current workflows consumes YouTube OAuth credentials.
+- `kaggle-worker/README.md` remains a scaffold; the existing smoke notebook does not render or upload. Cloudflare Worker/D1 remains an undeployed metadata-only prototype with no Cron trigger, media storage or Kaggle bridge.
+- The first public Short is channel-level evidence only; the producing backend is not yet identified. Do not assume the direct API adapter made it.
+- Source-rights audit remains at **zero qualifying GTA footage sources**. No unapproved gameplay/trailer may be used to satisfy the five/day target.
+- Current candidate to investigate: Cloudflare Workers Free as lightweight Cron/control plane (not media processing) plus a Kaggle batch worker. Cloudflare currently documents up to five Cron Triggers/account and 10 ms CPU per Free invocation; private GitHub Actions overage is billable beyond included usage; Kaggle free notebook capacity is not an always-on SLA. References: [Cloudflare limits](https://developers.cloudflare.com/workers/platform/limits/), [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage), [Kaggle notebooks](https://www.kaggle.com/docs/notebooks).
+- **No schedule enabled, no GitHub Actions workflow dispatched, no OAuth secret read, no Cloudflare resource created/deployed, no billing change, and no public autopublish gate changed.**
+- Next engineering proof: identify the first upload's actual service/path; implement and locally test a secure Kaggle dispatch/result adapter and Cloudflare Cron control plane; add a durable shared lease/idempotency/five-per-day ledger; verify account-specific free limits and rights-cleared media before activation.
