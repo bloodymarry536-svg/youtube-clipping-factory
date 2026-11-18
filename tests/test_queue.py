@@ -99,3 +99,12 @@ def test_worker_records_waiting_for_authorized_source(monkeypatch, tmp_path):
 
     wait_for_source(job["id"], result)
     assert get_job(job["id"])["status"] == "awaiting_source"
+
+def test_worker_records_rendered_job_for_human_review(monkeypatch, tmp_path):
+    from app.db import set_job_for_review
+
+    use_temp_db(monkeypatch, tmp_path)
+    job, _ = create_job("https://youtu.be/review-needed")
+    set_job_for_review(job["id"], {"status": "review", "clips": []})
+
+    assert get_job(job["id"])["status"] == "review"

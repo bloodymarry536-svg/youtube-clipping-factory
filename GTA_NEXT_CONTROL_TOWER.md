@@ -91,11 +91,48 @@ Evidence links:
 
 ### Current honest status
 
-**Foundation and several component tests are complete. The automated production system is not yet operational.** The biggest real gaps are persistent cloud orchestration/storage, tested authorised-media intake, integrated remote video processing, channel OAuth, verified Public upload, unattended scheduling/recovery and proven five-Shorts-per-day capacity.
+**Foundation and several component tests are complete. The automated production system is not yet operational.** PR #17 now contains a local allowlist → render → YouTube dry-run path and a gated direct API adapter. The biggest real gaps are persistent cloud orchestration/storage, OAuth/channel authorization, a live end-to-end upload, unattended scheduling/recovery and proven five-Shorts-per-day capacity.
 
-### Next action
+### Latest implementation checkpoint — local pipeline on PR #17
 
-Inspect and review open PRs **#15 and #16 together** (they are stacked), then decide the safe integration path. In parallel, inspect the existing Cloudflare PR #17 and provider notes before selecting the zero-cost persistent control plane. Do not ask the user to rerun Kaggle connection or CPU smoke tests.
+- Added an explicit `intake/allowlist.json` source allowlist and manifest validation for creator reuse, separate commercial game-publisher rights, and third-party asset clearance. Intake rejects unsafe paths/symlinks, unsupported/oversized media, invalid clip windows, and changed source bytes. This records operator attestations; it does not independently verify legal rights.
+- Added local/mounted-folder ingestion, SQLite rights/media records, FFmpeg 9:16 H.264/AAC rendering, a review manifest, and an end-to-end generated-sample test. Jobs stop in `review`; rendering does not upload.
+- Added an opt-in direct YouTube Data API v3 adapter to replace Metricool for API publishing. It requires `youtube.upload` and `youtube.readonly` OAuth scopes, a configured expected channel ID, a per-clip quality approval, and explicit upload enablement. Public requires both a global environment gate and per-clip approval. The uploader checks channel identity and reads back visibility/processing; it has not been run with real credentials.
+- Added a local upload ledger that caps at five/day and prevents duplicate retries. It is not shared across ephemeral runners. Interrupted attempts stay pending and require manual reconciliation.
+- Added `.env.example` values with no credentials, FFmpeg CI installation, intake/publisher documentation, and README status corrections.
+- Validation: `python -m pytest -q` — **37 passed** (including a synthetic 35-second source rendered to a 30-second 9:16 clip and passed through publisher dry-run). One existing Starlette/httpx deprecation warning remains. No real YouTube upload, OAuth, deployment, remote media transfer, or scheduled run was performed.
+
+### Zero-cost architecture decision and blockers
+
+- **Local processing/rendering:** works with the user's own machine and local/mounted folder, but is not cloud-independent and is not a reliable 24/7 scheduler.
+- **Best-effort cloud candidate:** scheduled GitHub Actions + persistent object storage such as Cloudflare R2 + direct YouTube Data API v3. This is *not guaranteed zero-cost*: private-repository Actions minutes can be billed after included usage, and storage can charge beyond free allowances. No schedule, bucket, cloud credential, or distributed ledger has been created. Therefore the project cannot honestly meet the strict “never incurs spending” goal on this architecture without verified account-level limits and explicit acceptance of residual overage risk.
+- **YouTube API:** the direct API is a plausible replacement for Metricool for five inserts/day, but quota alone does not provide authorization, rights, reliable scheduling, storage, retries, or five/day throughput. OAuth verification/channel authorization and account quota remain untested. No API credentials have been added.
+- **Required exact environment values for later OAuth setup:** `YOUTUBE_OAUTH_CLIENT_ID`, `YOUTUBE_OAUTH_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `YOUTUBE_EXPECTED_CHANNEL_ID`. The first three are sensitive credentials; the channel ID is configuration. Do not add them until the intended GTA NEXT channel and OAuth client are confirmed.
+- **Safety flags/configuration:** keep `YOUTUBE_UPLOAD_ENABLED=false`, `YOUTUBE_DEFAULT_VISIBILITY=private`, `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED=false`, and `YOUTUBE_DAILY_UPLOAD_LIMIT=5`. Public is a preference, not an enabled behavior.
+- No R2, Actions scheduler, or deployment secrets are defined because the cloud storage/scheduler design is not implemented. Do not invent/add `R2_*` or scheduler secrets yet.
+
+### What to skip now
+
+- Do not repeat the prior Kaggle connection/smoke tests, main CI, or Cloudflare Worker 19-test suite absent relevant code changes/failures.
+- Do not run real OAuth or publish from the synthetic fixture; it is only a local dry-run proof.
+- Do not treat the local SQLite quota ledger as safe across machines/runners, or the mounted-folder option as a cloud storage adapter.
+- Do not enable a scheduled GitHub workflow or create R2/Cloudflare resources while a strict zero-spend guarantee is required and account overage controls are unknown.
+- Do not add AI highlight selection, captions, transcripts, or Public auto-publishing under this implementation; clip windows are operator-selected and quality remains a human approval.
+- Do not re-run Kaggle or the prior rendering/subtitle PR tests unless code changes warrant it; retain their documented limitations.
+
+### Next priorities
+
+1. Review and merge/integrate PR #15 and #16 in their correct dependency order; this PR's renderer remains a small local adapter and does not replace those broader features.
+2. Decide whether to relax the strict zero-spend constraint to allow a quota-bounded/best-effort cloud architecture. If not, retain local/mounted processing and accept that unattended cloud operation is blocked.
+3. If cloud overage risk is explicitly accepted, verify current GitHub Actions/R2 account quotas and spending controls, then implement persistent source/output object storage, a scheduled worker, distributed leases/idempotency/quota ledger, recovery, and alerts as a separate reviewable step.
+4. Create/authorize the Desktop OAuth client for the intended channel; verify token refresh and channel read-back, then do a controlled Private upload with real cleared content.
+5. Test recovery, duplicate handling, and processing completion before considering Public or five/day unattended operation.
+
+**Current honest status:** local authorized-folder intake, rendering, and API dry-run are implemented and tested on PR #17. The technical blockers for persistent cloud storage and scheduling are **not implemented** because no architecture can be guaranteed 100% free without account/budget confirmation. Live publishing and five/day operation remain unproven.
+
+**Detailed intake, OAuth variables and limits:** [docs/AUTHORISED_MEDIA_INTAKE.md](docs/AUTHORISED_MEDIA_INTAKE.md).
+
+**Change log:** local media intake/rendering, gated YouTube adapter, dry-run tests, and zero-cost architecture limitations recorded for PR #17.
 
 ---
 

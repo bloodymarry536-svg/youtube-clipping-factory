@@ -97,6 +97,26 @@ def init_db() -> None:
             confirmed_at TEXT NOT NULL
         )
         """)
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS authorized_media (
+            job_id INTEGER PRIMARY KEY REFERENCES jobs(id) ON DELETE CASCADE,
+            relative_path TEXT NOT NULL,
+            sha256 TEXT NOT NULL,
+            duration_seconds REAL NOT NULL,
+            manifest_json TEXT NOT NULL,
+            imported_at TEXT NOT NULL
+        )
+        """)
+        db.execute("""
+        CREATE TABLE IF NOT EXISTS youtube_uploads (
+            clip_key TEXT PRIMARY KEY,
+            quota_day TEXT NOT NULL,
+            status TEXT NOT NULL CHECK (status IN ('pending', 'succeeded')),
+            video_id TEXT,
+            attempted_at TEXT NOT NULL,
+            completed_at TEXT
+        )
+        """)
 
 def canonical_source_key(url: str) -> str:
     return hashlib.sha256(url.strip().encode("utf-8")).hexdigest()
@@ -137,6 +157,71 @@ def get_rights_clearance(job_id: int) -> dict[str, Any] | None:
         row = db.execute("SELECT * FROM rights_clearance WHERE job_id=?", (job_id,)).fetchone()
     return dict(row) if row else None
 
+def save_authorized_media(
+    job_id: int,
+    relative_path: str,
+    sha256: str,
+    duration_seconds: float,
+    manifest: dict[str, Any],
+) -> None:
+    with connect() as db:
+        db.execute("""
+            INSERT INTO authorized_media(
+                job_id,relative_path,sha256,duration_seconds,manifest_json,imported_at
+            ) VALUES(?,?,?,?,?,?)
+            ON CONFLICT(job_id) DO UPDATE SET
+                relative_path=excluded.relative_path,
+                sha256=excluded.sha256,
+                duration_seconds=excluded.duration_seconds,
+                manifest_json=excluded.manifest_json,
+                imported_at=excluded.imported_at
+        """, (
+            job_id, relative_path, sha256, duration_seconds,
+            json.dumps(manifest, sort_keys=True), utc_now(),
+        ))
+
+def get_authorized_media(job_id: int) -> dict[str, Any] | None:
+    init_db()
+    with connect() as db:
+        row = db.execute("SELECT * FROM authorized_media WHERE job_id=?", (job_id,)).fetchone()
+    if not row:
+        return None
+    result = dict(row)
+    result["manifest"] = json.loads(result.pop("manifest_json"))
+    return result
+
+def reserve_youtube_upload(clip_key: str, quota_day: str, daily_limit: int) -> bool:
+    """Reserve one upload slot; a pending upload is never retried automatically."""
+    init_db()
+    now = utc_now()
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        if db.execute(
+            "SELECT 1 FROM youtube_uploads WHERE clip_key=?", (clip_key,)
+        ).fetchone():
+            return False
+        used = db.execute(
+            "SELECT COUNT(*) FROM youtube_uploads WHERE quota_day=?",
+            (quota_day,),
+        ).fetchone()[0]
+        if used >= daily_limit:
+            return False
+        db.execute(
+            "INSERT INTO youtube_uploads(clip_key,quota_day,status,attempted_at) "
+            "VALUES(?,?, 'pending', ?)",
+            (clip_key, quota_day, now),
+        )
+        return True
+
+def complete_youtube_upload(clip_key: str, video_id: str) -> bool:
+    with connect() as db:
+        cursor = db.execute(
+            "UPDATE youtube_uploads SET status='succeeded',video_id=?,completed_at=? "
+            "WHERE clip_key=? AND status='pending'",
+            (video_id, utc_now(), clip_key),
+        )
+    return cursor.rowcount == 1
+
 def list_jobs(limit: int = 100) -> list[dict[str, Any]]:
     init_db()
     with connect() as db:
@@ -173,6 +258,14 @@ def wait_for_source(job_id: int, result: dict[str, Any]) -> None:
     with connect() as db:
         db.execute("UPDATE jobs SET status='awaiting_source', result_json=?, updated_at=?, error=NULL WHERE id=?",
                    (json.dumps(result), now, job_id))
+
+def set_job_for_review(job_id: int, result: dict[str, Any]) -> None:
+    now = utc_now()
+    with connect() as db:
+        db.execute(
+            "UPDATE jobs SET status='review', result_json=?, updated_at=?, error=NULL WHERE id=?",
+            (json.dumps(result), now, job_id),
+        )
 
 def fail_job(job_id: int, error: str) -> None:
     now = utc_now()

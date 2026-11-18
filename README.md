@@ -12,7 +12,7 @@ The project defaults are set to the user's chosen preferences:
 - **Captions:** Animated, word-by-word style.
 - **Branding:** Subtle logo/watermark, with no forced long intro or outro.
 - **Output target:** Vertical 9:16 YouTube Shorts.
-- **Publishing safety:** Private upload only after review; never automatically publish Public.
+- **Publishing safety:** Direct YouTube upload is disabled by default. Public is the owner's preference, but Public automation remains gated on separate rights, quality, duplicate, quota, recovery, and channel checks.
 
 These are saved as configuration defaults. The full editing engine and dashboard controls still need implementation; saving a preference does not mean that feature is already active in rendered videos.
 
@@ -23,7 +23,10 @@ These are saved as configuration defaults. The full editing engine and dashboard
 - Job status, retry, and safe duplicate prevention.
 - Background worker that processes one queued job at a time.
 - Optional transcript-based clip suggestions and comment-activity marker import.
-- Publishing is deliberately **manual in this MVP**. You review each rendered clip before uploading.
+- Allowlisted local or mounted-folder intake for gameplay with required creator, game-publisher, and third-party rights attestations.
+- FFmpeg rendering of operator-selected clip windows into review-only vertical MP4s.
+- An opt-in YouTube Data API v3 publisher that checks the configured channel and reads back visibility/processing; it does not depend on Metricool.
+- A local end-to-end render/publishing dry run. No upload occurs in dry-run mode.
 
 ## Planned clip features
 
@@ -33,7 +36,19 @@ These are saved as configuration defaults. The full editing engine and dashboard
 4. **Polish:** controlled cuts, occasional punch-in zooms, audio leveling and optional subtle sound effects. Avoid adding unlicensed music.
 5. **Metadata:** generate a title, description and relevant hashtags for each clip.
 6. **Review queue:** preview, approve, reject and edit before upload.
-7. **Private YouTube upload:** owner-authorized OAuth, with visibility fixed to Private by default and no Public publishing automation.
+7. **YouTube API upload:** owner-authorized OAuth; upload disabled by default. Public remains blocked unless the global configuration and per-clip approvals are both present.
+
+## Rights-gated folder intake and dry run
+
+See [Authorised media intake](docs/AUTHORISED_MEDIA_INTAKE.md) for the exact `allowlist.json` and source `manifest.json` format. Put a source folder under `MEDIA_INTAKE_DIR` (default `intake/`), list its ID in `allowlist.json`, and run:
+
+```bash
+python -m app.intake_cli --dry-run
+```
+
+The command validates the rights manifest and media, records a content hash, and renders review-only 9:16 clips under `OUTPUT_DIR`. It does not publish. Media under `intake/`, generated files under `output/`, the database, and `.env` are ignored by Git.
+
+The renderer uses manually supplied clip times and does not yet generate captions or detect highlights. The publisher requires a human to set `quality_approved: true` in the generated render manifest. Public also requires `public_publish_approved: true` for that clip and the environment gate; both are false by default.
 
 ## Important boundaries
 
@@ -77,9 +92,15 @@ Copy `.env.example` to `.env`. Keep secrets out of Git. `DATABASE_PATH` and `OUT
 - `DEFAULT_CAPTION_STYLE`: animated captions by default.
 - `DEFAULT_BRANDING`: subtle branding by default.
 - `WORKER_POLL_SECONDS`: queue polling interval.
-- `MAX_SOURCE_BYTES`: optional upper bound if your authorized source provider supplies a known file size.
+- `MEDIA_INTAKE_DIR`: local or mounted folder containing the explicit allowlist and approved source bundles.
+- `MAX_SOURCE_BYTES`: maximum allowed source file size (default 8 GiB).
+- `RENDER_WIDTH` / `RENDER_HEIGHT`: even 9:16 output size; default 1080x1920.
 - `APP_USERNAME` / `APP_PASSWORD`: required for an internet-facing deployment.
 - `ALLOW_INSECURE_LOCAL=true`: local-only convenience; never enable this on an internet-facing deployment. The app refuses requests when authentication is missing unless this local override is enabled.
+- `YOUTUBE_OAUTH_CLIENT_ID`, `YOUTUBE_OAUTH_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `YOUTUBE_EXPECTED_CHANNEL_ID`: credentials/identity for optional direct API publishing. Keep the values in a secret manager or untracked `.env`.
+- `YOUTUBE_UPLOAD_ENABLED`: explicit enable flag; default false.
+- `YOUTUBE_DEFAULT_VISIBILITY`: defaults to private. Public additionally requires `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED=true` and per-clip approval.
+- `YOUTUBE_DAILY_UPLOAD_LIMIT`: app-side cap from 1 to 5; persistent shared storage is required for a distributed limit.
 
 ## Comment activity markers
 
@@ -102,6 +123,6 @@ See [Deployment notes](docs/DEPLOYMENT.md) before choosing a host. Do not deploy
 3. Transcription, moment scoring and duplicate-moment prevention.
 4. Adaptive 9:16 clip rendering: usually 30–45 seconds, longer when needed, animated captions.
 5. Audio polish, subtle branding and generated metadata.
-6. Preview/review controls and YouTube OAuth upload with Private visibility only.
+6. Preview/review controls and gated YouTube OAuth upload.
 
-No automatic Public publishing is enabled or planned. This avoids accidentally publishing copyrighted, low-quality, duplicated, or unreviewed clips.
+This project does not guarantee that GitHub Actions, a cloud host, or a free storage tier will remain free or available. The private repository's Actions usage can be billed after included minutes, and cloud storage may charge after free allowances. No cloud scheduler/storage has been deployed; do not enable unattended jobs until account limits and spend controls are verified.
