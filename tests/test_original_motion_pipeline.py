@@ -74,3 +74,23 @@ def test_motion_graphics_queue_rejects_audio_without_rights_bound_intake(tmp_pat
             "creative_script": "audio.json",
             "creative_script_sha256": __import__("hashlib").sha256((scenes / "audio.json").read_bytes()).hexdigest(),
         })
+
+
+def test_motion_graphics_job_rejects_scene_changed_after_queue(tmp_path, monkeypatch):
+    import hashlib
+
+    scenes = tmp_path / "scenes"
+    scenes.mkdir()
+    script = scenes / "launch.json"
+    script.write_text('{"scenes": [{"text": "ORIGINAL", "duration": 1}]}', encoding="utf-8")
+    original_digest = hashlib.sha256(script.read_bytes()).hexdigest()
+    script.write_text('{"scenes": [{"text": "CHANGED", "duration": 1}]}', encoding="utf-8")
+    monkeypatch.setattr(settings, "creative_scenes_dir", str(scenes))
+    monkeypatch.setattr(settings, "output_dir", str(tmp_path / "output"))
+    monkeypatch.setattr(pipeline, "get_authorized_media", lambda job_id: None)
+    with pytest.raises(pipeline.MediaIntakeError, match="changed after it was queued"):
+        pipeline.process_job({
+            "id": 81,
+            "creative_script": "launch.json",
+            "creative_script_sha256": original_digest,
+        })
