@@ -68,7 +68,8 @@ def render_script(script_path, output_path, *, ffmpeg="ffmpeg", timeout=900):
         filters.append(
             f"[{i}:v]noise=alls=8:allf=t+u,"
             f"vignette=PI/5,"
-            f"zoompan=z='min(zoom+0.0007,1.06)':d=1:s={width}x{height}:fps={fps},"
+            # Avoid zoompan here: it crashes some hosted FFmpeg builds on lavfi inputs.
+            
             f"drawbox=x='mod(t*{width/1.8:.2f},{width})':y=0:w=3:h=ih:color=0x{s['accent']}@0.28:t=fill,"
             f"drawbox=x=0:y=ih*0.075:w=iw:h=3:color=0x{s['accent']}@0.85:t=fill,"
             f"drawtext={fontopt}text='{_escape(s['text'])}':fontcolor=white:"
