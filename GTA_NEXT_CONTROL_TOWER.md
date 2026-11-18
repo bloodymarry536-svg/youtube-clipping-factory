@@ -316,3 +316,15 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - YouTube Data API `videos.insert` currently has a separate 100-calls/day bucket; five/day is quota-plausible, pending actual project quota readback.
 - Hard blockers remain: zero rights-cleared GTA footage sources; no secure verified direct-API OAuth/upload; no full remote render/publish worker; no cross-run idempotency; no unattended schedule test.
 - No post was scheduled or uploaded during this audit. No secrets, OAuth, billing, or cloud resources were touched.
+
+
+## Issue #19 branch and caption integration checkpoint — 2026-11-18
+
+- Verified branch `feature/issue-19-caption-pipeline-tests` exists at `4d7909b25dcaa94d255913504dde5d3c47e564a2`, exactly the then-current `main` commit. At inspection it had **0 commits ahead, 0 behind, 0 changed files**. Copilot reported it had not changed files, run tests or opened a PR.
+- Copilot's current chat then reported it lacked repository editing/validation tools. No implementation is claimed; do not spend more prompts asking that same session to edit.
+- Fresh compare: PR #15 branch `feature/automatic-subtitles` is 7 commits ahead / 99 behind current main; PR #16 branch `feature/authorised-local-rendering-with-captions` is 29 ahead / 99 behind and remains stacked on PR #15. Both remain Draft/open. Do not merge either stale branch wholesale.
+- PR #15 contributes a useful caption helper and unit tests, but its own scope says it is not wired into the worker. PR #16 contains caption/render pipeline wiring, but it replaces the newer main pipeline with an older local-staging design. Its legacy pipeline checks only four permission flags and does not preserve main's six rights attestations, authorized-media record/source SHA-256 verification, existing review manifest, or `status: review` human-review handoff. It is not safe to port wholesale.
+- Safe integration direction: port/adapt only the reusable caption functions and relevant tests onto current main; wire them into the existing rights-gated, hash-verified review pipeline without replacing the current intake/renderer/worker or weakening the human-review state. Add focused tests for failed render/retry, caption output, changed source, missing rights, duplicate handling and review-state preservation.
+- No code, workflow, secret, OAuth, cloud, schedule, publishing or billing change was made in this checkpoint. No tests were run. No PR was opened.
+- Next: continue only in a repository-capable coding environment. Keep all implementation on this feature branch; inspect current main interfaces first, then run targeted tests/CI and open a Draft PR. No merge, deploy or public publishing.
+
