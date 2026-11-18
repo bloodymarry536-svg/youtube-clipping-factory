@@ -3,7 +3,7 @@
 _Last checked: 2026-11-18 (Asia/Kolkata)_  
 _Main project: `bloodymarry536-svg/youtube-clipping-factory` · branch: `main`_
 
-This is the short, day-to-day dashboard. The detailed evidence and historical audit remain in [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md). Update this dashboard whenever a status changes. Never repeat a test that is already recorded as passed unless code/configuration changes or a failure needs diagnosis.
+This is the short, day-to-day dashboard. The detailed evidence and historical audit remain in [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md) and the dedicated [MERGE_AUDIT.md](MERGE_AUDIT.md). Update these records whenever a PR, test, deployment, permission, provider, budget or publishing status changes. Never repeat a passed test without a relevant code/configuration change or failure.
 
 ## 1. Our goal
 
@@ -31,6 +31,8 @@ Work in this order. Do not skip dependencies.
 6. **Prove one complete production cycle:** authorised source → edit/render → metadata → YouTube upload → read back visibility and processing status.
 7. **Add unattended operations:** scheduler, five-per-day capacity test, retries, alerts, restart recovery, duplicate protection, storage cleanup and US time-zone scheduling.
 8. **Enable Public autopublishing** only after the safeguards and end-to-end tests above pass.
+
+**Historical merge audit:** [MERGE_AUDIT.md](MERGE_AUDIT.md) records what merged PRs #1–#10 actually delivered, the tests separately proven, and what remains unbuilt. Read it before proposing rebuilds.
 
 ## 3. Completed steps, tests and other achievements
 
@@ -74,7 +76,7 @@ Evidence links:
 ## 4. What to ignore, skip or not rebuild
 
 - **Do not repeat passed tests** listed above unless relevant code/configuration changes or a failure requires diagnosis.
-- Do not rebuild the existing dashboard, queue, worker foundation, retry/duplicate/checkpoint logic, provider policy, Kaggle notebook submission, OBS intake or livestream registration.
+- Do not rebuild the existing dashboard, queue, worker foundation, retry/duplicate/checkpoint logic, provider policy, Kaggle notebook submission, OBS intake or livestream registration. See [MERGE_AUDIT.md](MERGE_AUDIT.md) for the exact PR-by-PR inventory.
 - Do not call PR #15 or #16 production-ready: both are open and unmerged. Their green branch CI is already evidence; review/integrate rather than rerun blindly.
 - Do not mistake a workflow file or green CI for a real media-processing run, deployment or published Short.
 - Do not mistake the Kaggle CPU smoke test for video rendering; it only proves notebook dispatch and artifact collection.
