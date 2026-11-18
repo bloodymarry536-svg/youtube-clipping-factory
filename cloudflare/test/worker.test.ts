@@ -1,8 +1,10 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { env } from "cloudflare:workers";
 import worker from "../src/index";
+import type { Env as WorkerEnv } from "../src/index";
 
 const ADMIN = "Bearer test-only-secret";
+const testEnv = env as unknown as WorkerEnv;
 const RIGHTS = {
   download: true,
   edit: true,
@@ -13,7 +15,7 @@ const RIGHTS = {
 function request(path: string, init: RequestInit = {}) {
   return worker.fetch(
     new Request(`https://gta-next.test${path}`, init),
-    env as never,
+    testEnv,
   );
 }
 
@@ -35,8 +37,7 @@ function postJob(overrides: Record<string, unknown> = {}) {
 }
 
 beforeAll(async () => {
-  await env.DB.exec(`
-    CREATE TABLE IF NOT EXISTS jobs (
+  await testEnv.DB.prepare(`CREATE TABLE IF NOT EXISTS jobs (
       id TEXT PRIMARY KEY,
       source_url TEXT NOT NULL UNIQUE,
       creator_name TEXT NOT NULL,
@@ -48,14 +49,13 @@ beforeAll(async () => {
       status TEXT NOT NULL CHECK (status IN ('awaiting_source', 'queued', 'processing', 'review', 'approved', 'rejected', 'failed')),
       created_at TEXT NOT NULL,
       updated_at TEXT NOT NULL
-    );
-    CREATE INDEX IF NOT EXISTS idx_jobs_created_at ON jobs(created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status);
-  `);
+    )`).run();
+  await testEnv.DB.prepare("CREATE INDEX IF NOT EXISTS idx_jobs_created_at ON jobs(created_at DESC)").run();
+  await testEnv.DB.prepare("CREATE INDEX IF NOT EXISTS idx_jobs_status ON jobs(status)").run();
 });
 
 beforeEach(async () => {
-  await env.DB.prepare("DELETE FROM jobs").run();
+  await testEnv.DB.prepare("DELETE FROM jobs").run();
 });
 
 describe("GTA NEXT control-plane API", () => {
@@ -92,6 +92,16 @@ describe("GTA NEXT control-plane API", () => {
     });
     expect(response.status).toBe(400);
     await expect(response.json()).resolves.toMatchObject({ error: "invalid_json" });
+  });
+
+  it("rejects JSON values that are not objects", async () => {
+    const response = await request("/api/jobs", {
+      method: "POST",
+      headers: { Authorization: ADMIN, "Content-Type": "application/json" },
+      body: "null",
+    });
+    expect(response.status).toBe(400);
+    await expect(response.json()).resolves.toMatchObject({ error: "invalid_source_url" });
   });
 
   it("rejects oversized request bodies", async () => {
@@ -152,6 +162,19 @@ describe("GTA NEXT control-plane API", () => {
     expect((await postJob()).status).toBe(201);
     const duplicate = await postJob();
     expect(duplicate.status).toBe(409);
+    await expect(duplicate.json()).resolves.toMatchObject({ error: "job_already_exists" });
+  });
+
+  it("does not report a database failure as a duplicate", async () => {
+    await testEnv.DB.prepare(`CREATE TRIGGER reject_insert BEFORE INSERT ON jobs
+      BEGIN SELECT RAISE(FAIL, 'test database failure'); END`).run();
+    try {
+      const response = await postJob();
+      expect(response.status).toBe(500);
+      await expect(response.json()).resolves.toMatchObject({ error: "internal_error" });
+    } finally {
+      await testEnv.DB.prepare("DROP TRIGGER reject_insert").run();
+    }
   });
 
   it("clamps list limits and returns only metadata", async () => {

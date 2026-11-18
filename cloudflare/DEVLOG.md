@@ -89,3 +89,14 @@ Test suite is **authored but not executed**. No npm install, package download, G
 - Updated local instructions to run `npm run typecheck` before `npm test`.
 
 Still not executed: package installation, TypeScript check, Vitest suite, or Workers runtime. Current Cloudflare guidance recommends the Workers Vitest plugin, which runs tests locally in the Workers runtime using Miniflare; see https://developers.cloudflare.com/workers/testing/vitest-integration/ and https://developers.cloudflare.com/workers/testing/vitest-integration/write-your-first-test/.
+
+
+## 2026-11-18 — Local validation and API error handling
+
+- Fixed the test environment typing to use the Worker binding type instead of `never`, and changed test D1 setup to execute one prepared statement at a time.
+- Tightened JSON payload handling to use `unknown` with a record guard.
+- Made duplicate detection specific to the unique source URL so unrelated database failures remain server errors instead of being mislabeled as duplicates.
+- Local `npm run typecheck` passed; `npm test` passed all 19 tests, including malformed JSON values, database failures, and duplicate-source handling.
+- `npm audit` reported six high-severity issues through transitive test-only dependencies (the `picomatch` ReDoS finding); the plugin requires Vitest 4+, and the current registry exposes no compatible patched `picomatch` release. Treat this as a deployment blocker and recheck when upstream packages update.
+- No Cloudflare resources, deployment, GitHub Actions run, media transfer, billing, or paid service was used.
+- This remains metadata-only: no scheduler, durable media storage, or worker bridge exists yet. The control-plane priority is not complete.

@@ -7,7 +7,7 @@ Status: proposed; documentation and prototype only. No Cloudflare resources crea
 These are the owner's selected defaults for the completed product:
 
 - **Operating mode: Autopilot.** Once a job is configured and rights-cleared, the system should run the approved workflow end-to-end without requiring the owner to direct each processing step.
-- **Publishing: Private first.** Completed videos may be uploaded to YouTube as Private after automated checks. Public visibility, scheduling, or publishing requires a separate explicit owner approval. No automatic public publishing.
+- **Publishing preference: Public.** This is the owner's latest preference (2026-11-18), superseding the earlier Private-first default. Public autopublishing remains disabled until rights, channel identity, quality, duplicate, quota, and recovery safeguards are proven.
 - **Priority: Quality.** Prefer fewer strong, review-ready videos over a high volume of weak clips. Quality gates may reject or hold a clip rather than lower standards to meet a quota.
 
 Autopilot does not override the publishing gate, rights checks, cost limits, or safety checks. If any required check fails or cannot be verified, the system pauses the job and explains why.
@@ -16,7 +16,7 @@ Autopilot does not override the publishing gate, rights checks, cost limits, or 
 
 - Target operating cost: ₹0. No card additions, paid upgrades, top-ups, paid API calls, paid browser automation, or automatic reload.
 - Do not use the existing TinyFish wallet balance. TinyFish remains optional/secondary.
-- No automatic public YouTube publishing. Every clip remains private until the owner explicitly approves public release.
+- No Public autopublishing until rights, channel identity, quality, duplicate, quota, and recovery safeguards pass and the owner explicitly approves activation.
 - Do not download or process third-party media unless written permission covers receiving/capturing, editing, re-uploading, and monetization. Game publisher, music, mods, overlays, and third-party assets require separate rights checks.
 - Stop safely when any free quota is exhausted. Never upgrade automatically.
 - Never invent rights status, processing success, upload status, or performance metrics.
@@ -26,7 +26,7 @@ Autopilot does not override the publishing gate, rights checks, cost limits, or 
 ### Phase 0 — Foundations and proof (current)
 
 - Keep the Cloudflare design and prototype in a reviewable branch; no remote resources or deployments yet.
-- Add and run local Workers-runtime tests with a simulated D1 database for authentication, payload limits, URL validation, rights gates, metadata CRUD, duplicates, list limits, and CORS. The suite is now authored but not yet executed. Then complete TypeScript/runtime validation and additional state-transition tests. The earlier browser dashboard was removed because it handled a bearer token in browser-side JavaScript; do not restore it until safer session authentication is ready.
+- Local Workers-runtime validation with simulated D1 now passes TypeScript checking and all 19 tests. The tests cover authentication, payload limits, URL validation, rights gates, metadata CRUD, duplicates, database failures, list limits, and CORS. Six high-severity findings remain in transitive development/test dependencies; the required Vitest 4+ peer range currently has no compatible npm audit fix. Resolve those upstream before deployment. State-transition tests remain pending because the API does not yet support transitions. The earlier browser dashboard was removed because it handled a bearer token in browser-side JavaScript; do not restore it until safer session authentication is ready.
 - Confirm a compatible no-cost local processing environment. The current Windows 7 32-bit / 4 GB laptop is a major compatibility risk; do not assume it can run the production pipeline.
 - Test only with an authorised fixture that meets the pipeline's minimum duration, caption, marker, and rights requirements.
 - Exit gate: repeatable end-to-end test with documented evidence, no paid services, and no unresolved critical security issue.
@@ -34,7 +34,7 @@ Autopilot does not override the publishing gate, rights checks, cost limits, or 
 ### Phase 1 — Reliable job control
 
 - API-only job control first; defer the browser dashboard until a safer session/authentication design is implemented and reviewed. Then provide job creation, status, errors, review queue, and cost/quota visibility.
-- Store metadata only; show clear states such as awaiting source, queued, processing, quality review, ready for private upload, private, and blocked.
+- Store metadata only; show clear states such as awaiting source, queued, processing, quality review, ready to publish, published, and blocked.
 - Make retry safe and idempotent; preserve logs sufficient to explain failures without storing media or transcripts in D1.
 - Autopilot starts only after the user creates a job and the source passes rights checks.
 
@@ -71,13 +71,12 @@ A clip is eligible for the review queue only when it passes:
 
 Failed checks create a clear hold reason and a safe retry path. Quality thresholds are not relaxed automatically to meet daily output targets.
 
-### Phase 6 — Private YouTube delivery
+### Phase 6 — YouTube delivery (Public preference, gated)
 
 - Connect YouTube through the official supported authorisation flow, with the minimum permissions required.
 - Upload only after all quality and rights gates pass.
-- Set visibility to **Private** by default and verify the resulting video status.
-- Show the private video link and a checklist for final human review.
-- Public visibility, scheduling, or public release remains a separate owner action; never infer approval from autopilot mode.
+- The owner's current target is **Public** publishing, but do not enable unattended public delivery until all safeguards are proven and the owner explicitly approves activation.
+- Verify the resulting video visibility and processing status; never infer success from an accepted upload request.
 
 ### Phase 7 — Learning and controlled improvement
 
@@ -89,7 +88,7 @@ Failed checks create a clear hold reason and a safe retry path. Quality threshol
 ## Operating targets (not guarantees)
 
 - First milestone: one fully checked, review-ready Short from a rights-cleared test source.
-- Next milestone: repeatable small batches with consistent quality and a private-upload handoff.
+- Next milestone: repeatable small batches with consistent quality and a publishing handoff that respects the current Public preference and its safety gates.
 - Scale only after measured processing time, failure rate, quality review, free quota usage, and device stability support it.
 - Daily volume targets are intentionally deferred until the pipeline proves it can meet the quality bar reliably at ₹0.
 
@@ -144,6 +143,6 @@ If any answer is unclear, stop and keep the design at documentation stage.
 
 - No FFmpeg, Whisper, AI highlight detection, video hosting, or video uploads inside Workers.
 - No automatic source downloads.
-- No automatic public publishing.
+- No Public autopublishing before the rights, channel identity, quality, duplicate, quota, and recovery gates pass.
 - No paid or metered fallback.
 - No assumption that GitHub Actions can be used as a permanent worker; private-repository compute has plan-dependent allowances and may be billable beyond included usage.

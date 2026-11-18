@@ -120,3 +120,31 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 - Reconciled GitHub closed/open PR collections and recent `main` history: merged PRs remain #1–#10; open PRs are #11–#18.
 - The detailed [MERGE_AUDIT.md](MERGE_AUDIT.md) now records the merge-commit reconciliation, current open-PR inventory and repeatable audit triggers.
 - Before substantial work, read both this dashboard and `MERGE_AUDIT.md`; after PR/test/deployment/rights/OAuth/provider/publishing changes, update the evidence and limitations. Do not rebuild merged #1–#10 foundations or repeat passed tests without a code/config change or failure.
+
+## PR #17 control-plane validation checkpoint — 2026-11-18
+
+### Completed
+
+- Brought PR #17's branch up to date with current `main` without rewriting its history.
+- Reviewed the Cloudflare Worker/D1 draft and the existing free-provider constraints before choosing any hosting or storage. The Worker remains metadata-only and is not a deployed or complete persistent control plane.
+- Fixed the local Worker test binding types and D1 test setup; made request JSON handling type-safe and duplicate detection specific so unrelated database errors are not mislabeled as duplicates.
+- Local `npm run typecheck` passed and `npm test` passed all 19 tests, including malformed JSON, duplicates, and database failure behavior.
+- Updated the Cloudflare proposal to reflect Public as the current preference while preserving explicit safety gates. No Cloudflare resources, deployment, billing, media transfer, or GitHub Actions run occurred.
+- `npm audit` reported six high-severity transitive development/test dependency findings, including `picomatch` ReDoS. The current Cloudflare Vitest plugin requires Vitest 4+, and no compatible npm audit fix was available during this check. Treat this as a deployment blocker and recheck upstream packages.
+
+### What to skip
+
+- Do not repeat the Cloudflare typecheck or 19-test suite unless code/dependencies change or a failure needs diagnosis.
+- Do not repeat Kaggle connection test #4, Kaggle CPU worker smoke test #1, main CI #126, or the prior PR #15/#16 branch CI without a relevant change or failure.
+- Do not create a Cloudflare D1 database, Worker, route, domain, or other remote resource until the exact step is approved after cost/billing implications are verified.
+- Do not treat the Cloudflare draft as persistent orchestration, media storage, a scheduler, a Kaggle/local worker bridge, or a publishing service. Do not rebuild foundations already listed for merged PRs #1–#10.
+
+### Next priorities
+
+1. Resolve or obtain an upstream fix for the six high-severity test-tool dependency findings; keep deployment blocked until then.
+2. Compare the actual free-host, persistent-storage, and scheduler options against current account limits, and specify a secure control-plane-to-worker handoff. No billing/card action.
+3. Extend the metadata API only for defined orchestration needs (durable state transitions, idempotent retries, leases/recovery and auditability); do not add a browser token dashboard.
+4. Review PRs #15 and #16 together for a safe integration path, preserving their local/operator-staged limitations and avoiding redundant CI runs.
+5. Continue toward a private authorized-media intake/processing proof; leave Public autopublishing disabled until rights, OAuth/channel identity, quality, duplicate, quota and recovery safeguards pass.
+
+**Current status:** local Cloudflare validation is complete, but Priority #1 (a verified persistent zero-cost cloud control plane) is not complete. The Worker/D1 code is still a draft, and there is no deployed service or proof of persistent orchestration.

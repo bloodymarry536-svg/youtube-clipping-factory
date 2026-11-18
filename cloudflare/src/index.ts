@@ -1,4 +1,4 @@
-interface Env {
+export interface Env {
   DB: D1Database;
   ADMIN_TOKEN: string;
   ALLOWED_ORIGIN?: string;
@@ -16,6 +16,10 @@ interface JobRow {
   status: string;
   created_at: string;
   updated_at: string;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 const json = (data: unknown, status = 200, origin = "") =>
@@ -97,32 +101,32 @@ async function handle(request: Request, env: Env): Promise<Response> {
     try { rawBody = await request.text(); } catch { return json({ error: "invalid_body" }, 400, origin); }
     if (new TextEncoder().encode(rawBody).byteLength > 8192)
       return json({ error: "payload_too_large" }, 413, origin);
-    let body: any;
+    let body: unknown;
     try { body = JSON.parse(rawBody); } catch { return json({ error: "invalid_json" }, 400, origin); }
-    const sourceUrl = typeof body?.source_url === "string" ? body.source_url.trim() : "";
-    const creator = typeof body?.creator_name === "string" ? body.creator_name.trim() : "";
-    const evidence = typeof body?.rights_evidence === "string" ? body.rights_evidence.trim() : "";
+    const payload = isRecord(body) ? body : null;
+    const sourceUrl = typeof payload?.source_url === "string" ? payload.source_url.trim() : "";
+    const creator = typeof payload?.creator_name === "string" ? payload.creator_name.trim() : "";
+    const evidence = typeof payload?.rights_evidence === "string" ? payload.rights_evidence.trim() : "";
     let parsed: URL;
     try { parsed = new URL(sourceUrl); } catch { return json({ error: "invalid_source_url" }, 400, origin); }
     if (parsed.protocol !== "https:" || parsed.username || parsed.password)
       return json({ error: "safe_https_url_required" }, 400, origin);
     if (!creator || creator.length > 160 || !evidence || evidence.length > 1000)
       return json({ error: "creator_and_rights_evidence_required" }, 400, origin);
-    const p = body?.permissions;
-    if (!p || p.download !== true || p.edit !== true || p.reupload !== true || p.monetize !== true)
+    const permissions = payload?.permissions;
+    if (!isRecord(permissions) || permissions.download !== true || permissions.edit !== true
+      || permissions.reupload !== true || permissions.monetize !== true)
       return json({ error: "all_four_rights_permissions_must_be_confirmed" }, 403, origin);
 
     const now = new Date().toISOString();
     const id = crypto.randomUUID();
-    try {
-      await env.DB.prepare(`INSERT INTO jobs
-        (id, source_url, creator_name, rights_evidence, permission_download, permission_edit,
-         permission_reupload, permission_monetize, status, created_at, updated_at)
-        VALUES (?, ?, ?, ?, 1, 1, 1, 1, 'awaiting_source', ?, ?)`
-      ).bind(id, sourceUrl, creator, evidence, now, now).run();
-    } catch {
-      return json({ error: "job_already_exists_or_database_constraint_failed" }, 409, origin);
-    }
+    const inserted = await env.DB.prepare(`INSERT INTO jobs
+      (id, source_url, creator_name, rights_evidence, permission_download, permission_edit,
+       permission_reupload, permission_monetize, status, created_at, updated_at)
+      VALUES (?, ?, ?, ?, 1, 1, 1, 1, 'awaiting_source', ?, ?)
+      ON CONFLICT(source_url) DO NOTHING`
+    ).bind(id, sourceUrl, creator, evidence, now, now).run();
+    if (inserted.meta.changes === 0) return json({ error: "job_already_exists" }, 409, origin);
     return json({ id, status: "awaiting_source", message: "Metadata recorded. No media was downloaded or processed." }, 201, origin);
   }
 
