@@ -108,3 +108,36 @@ def test_worker_records_rendered_job_for_human_review(monkeypatch, tmp_path):
     set_job_for_review(job["id"], {"status": "review", "clips": []})
 
     assert get_job(job["id"])["status"] == "review"
+
+
+def test_motion_graphics_job_is_queued_and_claimed_without_gameplay(monkeypatch, tmp_path):
+    from app.db import create_motion_graphics_job
+
+    use_temp_db(monkeypatch, tmp_path)
+    scenes = tmp_path / "scenes"
+    scenes.mkdir()
+    (scenes / "launch.json").write_text('{"scenes": [{"text": "LAUNCH DAY", "duration": 1}]}', encoding="utf-8")
+    monkeypatch.setattr(settings, "creative_scenes_dir", str(scenes))
+    monkeypatch.setattr(settings, "allow_insecure_local", True)
+    with TestClient(app) as client:
+        response = client.post("/motion-graphics", data={"scene_script": "launch.json"}, follow_redirects=False)
+    assert response.status_code == 303
+    claimed = claim_next_job()
+    assert claimed["creative_script"] == "launch.json"
+    assert claimed["source_url"] == "original-motion://launch.json"
+    duplicate, created = create_motion_graphics_job("launch.json")
+    assert created is False
+    assert duplicate["id"] == claimed["id"]
+
+
+def test_motion_graphics_submission_rejects_missing_and_traversal_scripts(monkeypatch, tmp_path):
+    use_temp_db(monkeypatch, tmp_path)
+    scenes = tmp_path / "scenes"
+    scenes.mkdir()
+    monkeypatch.setattr(settings, "creative_scenes_dir", str(scenes))
+    monkeypatch.setattr(settings, "allow_insecure_local", True)
+    with TestClient(app) as client:
+        missing = client.post("/motion-graphics", data={"scene_script": "missing.json"})
+        traversal = client.post("/motion-graphics", data={"scene_script": "../outside.json"})
+    assert missing.status_code == 400
+    assert traversal.status_code == 400
