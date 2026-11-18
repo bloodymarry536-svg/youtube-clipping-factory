@@ -273,9 +273,9 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - `kaggle-worker/README.md` remains a scaffold; the existing smoke notebook does not render or upload. Cloudflare Worker/D1 remains an undeployed metadata-only prototype with no Cron trigger, media storage or Kaggle bridge.
 - The first public Short is channel-level evidence only; the producing backend is not yet identified. Do not assume the direct API adapter made it.
 - Source-rights audit remains at **zero qualifying GTA footage sources**. No unapproved gameplay/trailer may be used to satisfy the five/day target.
-- Current candidate to investigate: Cloudflare Workers Free as lightweight Cron/control plane (not media processing) plus a Kaggle batch worker. Cloudflare currently documents up to five Cron Triggers/account and 10 ms CPU per Free invocation; private GitHub Actions overage is billable beyond included usage; Kaggle free notebook capacity is not an always-on SLA. References: [Cloudflare limits](https://developers.cloudflare.com/workers/platform/limits/), [GitHub Actions billing](https://docs.github.com/en/actions/concepts/billing-and-usage), [Kaggle notebooks](https://www.kaggle.com/docs/notebooks).
+- **New leading scheduler candidate:** Kaggle's own Notebook Settings support time-based automatic scheduling daily/weekly/monthly. This may remove the need for recurring GitHub Actions or a Cloudflare Cron resource. Build and test a dedicated private Kaggle publishing notebook, attach Kaggle Secrets in the notebook UI, then configure its daily schedule only after rights, OAuth, idempotency, quota and authorized-media gates pass. Kaggle free compute is not an always-on SLA; verify account scheduling limits and actual run reliability. Official docs: [Kaggle notebooks and scheduling](https://www.kaggle.com/docs/notebooks), [Kaggle CLI secrets](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md). Cloudflare Cron remains a fallback control-plane candidate, not the first choice.
 - **No schedule enabled, no GitHub Actions workflow dispatched, no OAuth secret read, no Cloudflare resource created/deployed, no billing change, and no public autopublish gate changed.**
-- Next engineering proof: identify the first upload's actual service/path; implement and locally test a secure Kaggle dispatch/result adapter and Cloudflare Cron control plane; add a durable shared lease/idempotency/five-per-day ledger; verify account-specific free limits and rights-cleared media before activation.
+- Next engineering proof: identify the first upload's exact service/action; build a dedicated Kaggle notebook that uses the existing rights manifest, source SHA-256, quality gate and YouTube API uploader; add cross-run idempotency/five-per-day reconciliation; validate Kaggle Secrets and a manual test run; only then configure native daily scheduling. Verify account-specific free limits and rights-cleared media before activation.
 
 
 ### Connected publishing-service cross-check — Metricool
@@ -287,3 +287,13 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - Metricool Free allows 20 published posts per calendar month. Five Shorts/day is approximately 150/month, so Free cannot meet the full target. Metricool API access is Advanced/Custom only; the connected Metricool MCP works on Free but remains subject to the same plan limits.
 - Official plan evidence: [Free plan limits](https://help.metricool.com/main-differences-between-free-and-paid-plans-bl0v9), [API access](https://help.metricool.com/plans-add-ons-and-api-access-explained-xux1u), [MCP plan limits](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg).
 - Operational decision: preserve Metricool as the connected authorized publishing route for any permitted Free-plan scheduling/analytics, but do not promise 5/day or bypass its limits. A separate zero-cost route is still required for the remaining capacity.
+
+
+### Native Kaggle scheduling discovery — 2026-11-18
+
+- Kaggle's official Notebooks documentation now explicitly supports time-based schedules: daily, weekly and monthly, configured from Notebook Editor/Viewer Settings → Schedule a notebook to run.
+- Kaggle's official CLI documentation describes Kaggle Secrets: attach secrets in the Notebook UI (Add-ons → Secrets) and retrieve them at runtime through `UserSecretsClient`. The CLI metadata file does not carry secret values.
+- Revised preference: test Kaggle's native daily scheduler before adding Cloudflare Cron or recurring private GitHub Actions. A dedicated private Kaggle notebook can be the media-processing/publishing worker and scheduler in one service, subject to account schedule/compute limits and verified reliability.
+- The notebook must preserve the six rights attestations, SHA-256, quality approval, expected channel ID, upload readback, duplicate/retry handling and five/day cap. No schedule should be enabled while the source-rights audit has zero approved GTA footage.
+- No Kaggle schedule was created or enabled during this audit.
+- Sources: https://www.kaggle.com/docs/notebooks ; https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md
