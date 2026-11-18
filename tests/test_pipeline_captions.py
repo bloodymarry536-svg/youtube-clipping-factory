@@ -138,3 +138,19 @@ def test_caption_failure_does_not_return_review_or_complete_job(tmp_path, monkey
 
     with pytest.raises(RuntimeError, match="caption preparation unavailable"):
         pipeline.process_job({"id": 41})
+
+
+
+def test_unbound_sidecar_is_rejected_before_render(tmp_path, monkeypatch):
+    source, _ = _authorised_fixture(tmp_path, monkeypatch)
+    source.with_suffix(".srt").write_text(
+        "1\\n00:00:01,000 --> 00:00:02,000\\nUnverified sidecar\\n",
+        encoding="utf-8",
+    )
+
+    def unexpected_render(*args, **kwargs):
+        raise AssertionError("rendering must not start with an unbound sidecar asset")
+
+    monkeypatch.setattr(pipeline, "render_clips", unexpected_render)
+    with pytest.raises(pipeline.MediaIntakeError, match="separate rights-bound intake"):
+        pipeline.process_job({"id": 41})
