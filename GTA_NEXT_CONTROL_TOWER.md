@@ -297,3 +297,11 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - The notebook must preserve the six rights attestations, SHA-256, quality approval, expected channel ID, upload readback, duplicate/retry handling and five/day cap. No schedule should be enabled while the source-rights audit has zero approved GTA footage.
 - No Kaggle schedule was created or enabled during this audit.
 - Sources: https://www.kaggle.com/docs/notebooks ; https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md
+
+
+### YouTube Data API quota clarification — 2026-11-18
+
+- Google's current docs reflect granular quotas: `videos.insert` has a separate 100-calls/day bucket and costs 1 unit per upload; other endpoints use a separate 10,000-unit/day allocation. Five Shorts/day is within the default upload-call bucket, subject to confirming the actual project Quotas page.
+- This makes the existing direct YouTube API adapter quota-plausible for five/day, despite Metricool Free's 20/month cap. It does not prove OAuth, the adapter or the pipeline is production-ready.
+- Remaining direct-API blockers: secure refresh-token setup, real channel readback, persistent/available media worker, durable duplicate/day-cap logic, eligible rights-cleared media and real end-to-end tests.
+- Official sources: [videos.insert](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert), [API overview](https://developers.google.com/youtube/data/getting-started), [revision history](https://developers.google.com/youtube/data/revision_history).
