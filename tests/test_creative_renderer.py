@@ -34,3 +34,15 @@ def test_renders_playable_vertical_mp4(tmp_path):
     p=subprocess.run(["ffprobe","-v","error","-select_streams","v:0","-show_entries","stream=width,height","-of","json",str(out)],check=True,capture_output=True,text=True)
     stream=json.loads(p.stdout)["streams"][0]
     assert (stream["width"],stream["height"])==(180,320)
+
+
+def test_gta_vi_release_day_facts_scene_is_valid():
+    script = json.loads(
+        Path("scenes/gta_vi_release_day_facts.json").read_text(encoding="utf-8")
+    )
+    scenes, width, height, fps = validate_script(script)
+    assert (width, height, fps) == (1080, 1920, 30)
+    assert len(scenes) == 7
+    assert sum(scene["duration"] for scene in scenes) == 17.5
+    assert "PLAYSTATION 5" in [scene["text"] for scene in scenes]
+    assert "XBOX SERIES X|S" in [scene["text"] for scene in scenes]
