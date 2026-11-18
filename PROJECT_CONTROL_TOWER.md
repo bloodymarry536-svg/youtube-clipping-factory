@@ -1007,3 +1007,29 @@ The existing Google Auth Platform branding labelled **VKBot** belongs to a separ
 5. Verify channel identity and perform a controlled, owner-approved test upload before enabling any unattended publishing workflow.
 
 **Change-control:** This decision overrides any earlier suggestion to inspect, reuse, rename, or adapt VKBot for GTA NEXT. Future project work must preserve this separation.
+
+
+## Section 60 — 2026-11-18 live start checkpoint: OAuth handoff and publishing queue
+
+### Today's publishing verification
+- Connected channel verified through the Metricool brand record and vidIQ channel list: GTA NEXT 6 / @gta69next, channel ID `UCfCOU-kxYelUEfgMalbON_Q`.
+- Metricool brand ID `8154582`, timezone `Asia/Calcutta`; scheduled-post query for 2026-11-18 00:00–23:59 Asia/Calcutta returned an empty list.
+- Accurate status: **no Shorts scheduled in the connected Metricool planner for today**. This does not prove YouTube Studio's native scheduled queue is empty; that queue was not independently read. Do not claim today's five Shorts are aligned or scheduled.
+
+### Fresh Google setup started
+- A separate browser sign-in handoff was created for Google Cloud Console project creation, named for GTA NEXT. User must complete Google sign-in and save the session in the visible setup card before browser actions can continue.
+- This handoff does not create a Google Cloud project, OAuth consent configuration, OAuth client, token, or YouTube channel authorization.
+- VKBot project `focus-union-492316-g9` remains explicitly excluded and untouched.
+- No billing, payment method, paid resource, or Cloudflare deployment action was taken.
+
+### Engineering review checkpoint
+- Re-read PR #15 and #16 and compared both branches with current `main`. Both feature branches share the old merge base `f4d8743ca0e1a6b508887622540b7bc8f7513202`; current main is 37 commits ahead of that base. PR #15 reports `mergeable=false`; PR #16 reports `mergeable=true` but is stacked on PR #15. Do not merge either blindly.
+- PR #15 provides caption discovery/reuse, transcript caching, optional faster-whisper and clip-relative SRT helpers; it is not wired into the main worker.
+- PR #16 adds a guarded **operator-staged local** media renderer using manual activity markers and requires reusable captions. It does not supply automatic source discovery, AI highlight detection, cloud/Kaggle rendering, or autonomous publishing. This is not yet the unattended daily system the owner requested.
+- Existing PR branch CI remains the only validation evidence; no new tests were run in this review. Real authorised-media/FFmpeg playback validation remains outstanding.
+
+### Next actions
+1. Wait for the user to finish the Google sign-in handoff; then create a brand-new GTA NEXT Google Cloud project only if the flow does not require billing, card entry, or paid activation.
+2. Select and verify the zero-cost hosting callback URL before creating the OAuth web client. Cloudflare Workers Free is a candidate, not yet selected/deployed; confirm account free-plan state and project limits before any remote resource creation.
+3. Do not merge PR #15/#16 until a safe integration branch based on current main has been prepared, reviewed, and tested; preserve their local-render limitations explicitly.
+4. Check YouTube Studio's native scheduled queue separately before making a definitive statement about all of today's scheduled Shorts.
