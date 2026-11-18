@@ -1152,3 +1152,16 @@ The existing Google Auth Platform branding labelled **VKBot** belongs to a separ
 - Do not add a recurring GitHub Actions schedule while private-repository overage exposure is unverified.
 - Investigate Cloudflare Free Cron as a possible lightweight trigger and Kaggle as the batch worker, but keep it design/local-test only until the real dispatch/result adapter, secure token handoff, persistent shared five/day ledger, account-specific free-capacity evidence, and rights-cleared media are proven.
 - No workflow was dispatched, no secrets were read, no OAuth was attempted, no Cloudflare resource was created/deployed, no billing setting changed, no post was scheduled, and no Public autopublish flag was enabled.
+
+
+## Section 68 — 2026-11-18 native Kaggle scheduler discovery
+
+- Kaggle's official Notebooks documentation supports time-based automatic scheduling at daily, weekly or monthly frequency. The control is in the Notebook Editor/Viewer Settings → Schedule a notebook to run. Official source: https://www.kaggle.com/docs/notebooks
+- Kaggle's official CLI documentation supports Kaggle Secrets configured in the Notebook UI (Add-ons → Secrets) and read at runtime via `UserSecretsClient().get_secret("LABEL")`. Secret values are not included in `kernel-metadata.json`. Official source: https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md
+- **Architecture decision update:** test native Kaggle notebook scheduling before implementing a separate Cloudflare Cron or recurring GitHub Actions trigger. A private Kaggle notebook may combine daily scheduler + batch processing worker, removing the need for an external scheduler and recurring GitHub Actions runner.
+- Initial notebook code can be pushed through the already-tested Kaggle CLI workflow; after the first code push, attach required secrets in Kaggle UI and configure the schedule in Kaggle UI. Verify that the scheduled run retains attached secrets before any live publishing.
+- This does not make the pipeline production-ready: current Kaggle worker is still a smoke-test scaffold, no video render/upload notebook exists, no real YouTube OAuth token/channel readback has been tested, and no eligible GTA footage is approved.
+- The notebook must preserve six rights attestations, source SHA-256 verification, quality approval, expected channel ID verification, YouTube upload readback, durable duplicate/retry/day-cap logic and safe stop on no eligible media.
+- Kaggle's published notebook resource details include 12-hour CPU/GPU sessions and 20 GB saved output; free capacity is not guaranteed and account-specific scheduling limits must be checked. Do not claim an SLA or unlimited compute.
+- Cloudflare Workers Free Cron remains a lightweight fallback if Kaggle scheduling proves insufficient; GitHub Actions remains suitable for initial CI/code push only, not a daily runner unless the account's free allowance and hard-stop budget are verified.
+- No Kaggle schedule was created/enabled and no secret was read or changed in this audit.
