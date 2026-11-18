@@ -43,6 +43,9 @@ def test_reservation_uses_one_atomic_insert_and_binds_values():
     assert "INSERT INTO youtube_upload_ledger" in payload["sql"]
     assert "RETURNING clip_key" in payload["sql"]
     assert len(payload["params"]) == 9
+    # Keep SQL numeric comparison numeric; a string parameter can bypass the quota predicate.
+    assert payload["params"][8] == 5
+    assert isinstance(payload["params"][8], int)
     assert captured["timeout"] == 15.0
 
 
