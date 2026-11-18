@@ -58,4 +58,6 @@ No feature should be described as deployed, running, legally cleared, or product
 
 ### Original motion-graphics jobs
 
+See [Original Motion Graphics Pipeline](docs/ORIGINAL_MOTION_GRAPHICS_PIPELINE.md) for the authenticated queue endpoint, SHA-256 binding and safety behavior.
+
 The pipeline can render an operator-authored JSON scene script from the configured `creative_scenes_dir` (default `scenes`) by passing a `creative_script` filename in the job payload. The script is restricted to a filename inside that directory; path traversal and symbolic links are rejected. The result is written under `output/job-<id>/original-motion.mp4` and returned in `review` status with `quality_approved=false`. This route uses original typography/backgrounds only; it does not supply GTA gameplay, does not bypass commercial-rights requirements for separately supplied assets/audio, and never uploads automatically.
