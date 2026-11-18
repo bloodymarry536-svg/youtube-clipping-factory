@@ -50,3 +50,17 @@ def test_motion_graphics_job_rejects_symlink_script(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "get_authorized_media", lambda job_id: None)
     with pytest.raises(pipeline.MediaIntakeError, match="symbolic links"):
         pipeline.process_job({"id": 79, "creative_script": "linked.json"})
+
+
+def test_motion_graphics_queue_rejects_audio_without_rights_bound_intake(tmp_path, monkeypatch):
+    scenes = tmp_path / "scenes"
+    scenes.mkdir()
+    (scenes / "audio.json").write_text(
+        '{"scenes": [{"text": "TEST", "duration": 1}], "audio_path": "music.mp3", "audio_authorized": true}',
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(settings, "creative_scenes_dir", str(scenes))
+    monkeypatch.setattr(settings, "output_dir", str(tmp_path / "output"))
+    monkeypatch.setattr(pipeline, "get_authorized_media", lambda job_id: None)
+    with pytest.raises(pipeline.MediaIntakeError, match="silent-only"):
+        pipeline.process_job({"id": 80, "creative_script": "audio.json"})
