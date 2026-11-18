@@ -67,3 +67,30 @@ Before starting work, read this audit and the Quick Control Tower. Do not repeat
 ## 6. Change log
 - 2026-11-18: First consolidated review of merged PRs #1–#10, including each PR's actual scope and explicit non-achievements.
 - 2026-11-18: Added verified Actions evidence and a trigger-based maintenance protocol to prevent duplicate work and inflated completion claims.
+
+
+## 7. Fresh repository audit checkpoint — 2026-11-18 11:53 Asia/Kolkata
+
+Re-queried GitHub's closed and open pull-request collections and the recent `main` commit history.
+
+### Merge register reconciliation
+- Confirmed the complete closed/merged PR set currently visible is **#1–#10**.
+- Confirmed their merge order and merge commits against GitHub metadata: #1 `288ad24b81f6082628fc5cfcbf59dbe497c8b3c1`, #2 `7cdb6a748a58284f401fd6b308c36d5a8cf67f54`, #3 `7738e27ead7dfbe4b03b8621582314e544f5da25`, #4 `a0f61e9f90a9308db19f35ff280b731dfb02be4f`, #5 `2771592e49822f9daa74a1e0d67f20d6b4ec9134`, #6 `64087eb1e05cb2047f91ee345936e556f1b443c2`, #7 `260500f11f56409b645bea72b673e856d00ed00f`, #8 `8365378c6a3cdc5c8f54cb0500d44c841ca2eefc`, #9 `73704d770238c4ea88c215d142e9159d084cec2b`, #10 `f4d8743ca0e1a6b508887622540b7bc8f7513202`.
+- No additional merged PR appeared in the current closed-PR result or recent main history. The existing PR-by-PR capability/limitation register above remains the baseline; do not recreate these ten workstreams.
+
+### Current open-PR inventory (not merged)
+- #11 resource-credit ledger foundation — open, non-draft; internal accounting only.
+- #12 Windows 7 local dashboard experiment — open, draft; explicitly excluded from our cloud-only path.
+- #13 reusable development-team framework — open, draft; documentation only.
+- #14 durable project status / operating agreement — open, draft; documentation only.
+- #15 automatic subtitle foundation — open, draft; branch CI passed previously; not on main.
+- #16 authorised local-media rendering/captions — open, draft; stacked on #15; not on main and not cloud-worker production.
+- #17 Cloudflare zero-cost control-plane test foundation — open, draft; not deployed.
+- #18 GTA NEXT creative-intelligence engine design — open, draft; design only, not an operating discovery/selection engine.
+
+### Audit conclusion
+- **Merged into main:** PRs #1–#10 only.
+- **Proven execution:** retain the separately listed Kaggle auth, Kaggle CPU dispatch/result-collection and main CI run evidence; each proves only its stated scope.
+- **Not proven:** real authorised-media processing, cloud video rendering, channel OAuth authorization/token refresh, public publishing, unattended schedule/recovery, or five-Shorts/day throughput.
+- **No rebuild instruction:** treat the merged #1–#10 inventory as existing repository assets. First inspect/reuse the actual code and tests; create new work only for a documented gap or failing test.
+- **Next audit trigger:** repeat this reconciliation after every PR merge/closure, material PR update, workflow run, deployment, credential/provider change, or real upload. Otherwise check before each substantial work session and update only when state/evidence changed.
