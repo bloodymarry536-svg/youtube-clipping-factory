@@ -130,7 +130,7 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 - The Cloudflare Worker/D1 draft remains metadata-only: no deployment, scheduler, durable media storage, or Kaggle/local worker bridge.
 - TypeScript checking passed and all 19 local Worker tests passed after the code changes. No code/dependency changes were made in this latest documentation/merge update, so those checks do not need to be repeated.
 - `npm audit` reported six high-severity transitive development/test dependency findings, including `picomatch` ReDoS. The required Vitest 4+ range has no compatible npm audit fix; keep deployment blocked and recheck upstream.
-- Before syncing the latest `main`, GitHub marked PR #17 conflicting. After pushing the sync, GitHub reports the PR mergeable (`clean`); no checks are reported for the branch as of 2026-11-18 09:42 UTC. The PR remains open and in draft.
+- Before syncing the latest `main`, GitHub marked PR #17 conflicting. After pushing the sync, GitHub reports the PR mergeable (`clean`). CI passed on head `3010d62` in [run 44278538688](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44278538688) at 2026-11-18 09:43 UTC. The PR remains open and in draft.
 - No Cloudflare resources, deployment, billing, media transfer, or GitHub Actions run occurred.
 
 ### Rights/source status
