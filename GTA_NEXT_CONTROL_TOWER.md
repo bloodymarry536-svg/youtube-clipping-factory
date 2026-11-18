@@ -390,3 +390,10 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - Draft integration PR opened: [PR #24](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/24), stacked on PR #21's caption branch (base `feature/issue-19-caption-pipeline-tests`). Hosted CI [run #44375588933](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44375588933) has started; at the latest check, FFmpeg installation was still running and pytest had not started. No result claimed yet.
 - **Verified green on the current integration code:** hosted CI [run #44376025939](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44376025939) for commit `fb9a0664b4cbbbec126d0311cd2b7dc5b2c5bb09`; **71 passed, 1 warning**. FFmpeg install, dependency install and full pytest completed successfully, including the real vertical MP4 renderer test and the new queued motion-graphics route tests. The subsequent Control Tower-only update below is documentation-only.
 - PR #24 remains Draft/open and stacked on PR #21; no merge or deployment.
+
+## Original launch-day content asset — 2026-11-19
+
+- Added `scenes/gta_vi_release_day_facts.json`: a 17.5-second, 9:16, text-only scene with original generated backgrounds; no gameplay, trailer, official artwork, logo or soundtrack assets.
+- Script facts are limited to Rockstar's listed November 19, 2026 date, PS5 / Xbox Series X|S platforms, Vice City / Leonida setting and Jason + Lucia characters. Source notes are documented in `docs/GTA_VI_RELEASE_DAY_FACTS.md` and linked to Rockstar's official pages.
+- Added a renderer test that validates this scene's dimensions, duration and platform labels. Fresh CI required after this content/test update.
+- The scene has not been rendered into a channel upload or published. It remains a review-only candidate.
