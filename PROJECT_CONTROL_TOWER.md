@@ -864,3 +864,106 @@ The next engineering priority is to turn the tested Kaggle notebook execution in
 - 2026-11-18: Recorded user's report of one successful automated Short upload, while preserving the reported Private visibility as distinct from the desired Public autopublishing goal.
 - 2026-11-18: Updated OAuth scope status from pending to visible/saved based on the refreshed Data access screenshot; OAuth client remains uncreated.
 - 2026-11-18: Replaced the previous pending Kaggle connection/CPU smoke-test actions with the next genuine engineering dependency. No duplicate Kaggle test should be requested.
+
+
+## 57. Full repository and Actions audit — 2026-11-18 (supersedes earlier incomplete status summaries)
+
+This audit was performed against the current main branch, all 100 most recent GitHub Actions runs returned by the API, workflow YAML, open/merged pull requests, key application files, and CI job steps. The API returned 100 runs; this is not a claim that older history beyond that page was exhaustively inspected.
+
+### A. Verified working/tested items
+
+| Item | Evidence | Accurate status / boundary |
+|---|---|---|
+| Main-branch automated test suite | CI #126, run 44244750351, all steps green including `python -m pytest -q` | **Passed on main** |
+| Kaggle API authentication | Kaggle connection test #4, run 44244118444; explicit "Verify Kaggle authentication" step green | **Passed**; no GPU workload |
+| Kaggle private CPU notebook execution | Kaggle CPU worker smoke test #1, run 43870407235; submit, poll, collect `worker_result.json`, validate, artifact upload all green | **Passed as a smoke test**; not a video render |
+| Automatic subtitle foundation | CI run 43935420019 on branch `feature/automatic-subtitles`; pytest green | **Tests passed on PR branch**, PR #15 remains open and unmerged |
+| Guarded local-media clip/caption pipeline | CI run 43951457635 on branch `feature/authorised-local-rendering-with-captions`; FFmpeg install/version checks and pytest all green | **Tests passed on PR branch**, PR #16 remains open and unmerged; branch is stacked on PR #15 branch |
+| Livestream URL intake / OBS feed registration | PR #9 merged; CI run 43874972021 green | **Code merged and CI passed**; not proof of a live public receiver/deployed service |
+| Secure OBS RTMP ingest foundation | PR #10 merged; CI run 43876669303 green | **Code merged and CI passed**; not proof of production ingest deployment |
+| Rights-gated Kaggle media intake implementation | PR #7 merged; CI #43 and fix PR #8 merged, CI #45 green | **Workflow and notebook code merged; not operationally exercised with a real authorised dataset** |
+| Persistent job checkpoints / free-provider policy | PR #1 and PR #2 merged; CI #32 and #33 green | **Policy/checkpoint code merged and tested**, not live provider capacity integration |
+| Main CI after this audit | Run #126 is green | **Passed** |
+
+Useful run links:
+- Main CI #126: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44244750351
+- Kaggle auth #4: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44244118444
+- Kaggle CPU smoke #1: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/43870407235
+- Subtitle PR branch CI: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/43935420019
+- Local clip/caption PR branch CI: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/43951457635
+- OBS registration CI: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/43874972021
+- OBS ingest CI: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/43876669303
+- Kaggle authorised intake CI: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/43871206245
+
+### B. Existing implementation — distinguish merged main from open PR branches
+
+**Merged into main**
+- FastAPI browser dashboard and SQLite job queue/background worker foundation.
+- Queue status, retry/duplicate protections and waiting-for-authorised-source behavior.
+- Provider-selection policy and safe-checkpoint allowlist.
+- Kaggle notebook connection workflow and CPU worker smoke workflow.
+- Rights-gated media-intake workflow and private CPU notebook scaffold.
+- Livestream URL identification/OBS feed registration.
+- Secure OBS RTMP ingest foundation.
+- Resource-credit ledger foundation is NOT merged: see open PR #11.
+
+**Implemented on open, unmerged PR branches**
+- PR #15 `feature/automatic-subtitles`: subtitle sidecar/embedded-caption discovery, import, extraction, Whisper fallback, transcript persistence and clip SRT helpers. Its CI passed, but it is not in main.
+- PR #16 `feature/authorised-local-rendering-with-captions`: guarded operator-staged local media processing, rights clearance checks, ffprobe/FFmpeg clip segment rendering and subtitle burn-in/caption workflow. Its CI passed, but it is not in main. It is stacked on PR #15, not directly on main; both need deliberate integration/rebase/merge review before main uses them.
+- PR #17: Cloudflare D1/Worker control-plane draft, open and unmerged; a design/implementation draft, not deployed.
+- PR #18: GTA NEXT Creative Intelligence Engine design, open and unmerged; design only, not an operating AI story-finding engine.
+- PR #11: hybrid resource-credit ledger, open and unmerged; internal accounting foundation only, no payment or production billing.
+- PR #12: Windows 7 local dashboard experiment, open and unmerged; requires local Python 3.8 and is explicitly not suitable for the user's cloud-only/no-install constraint. Do not ask user to install it.
+- PR #13: reusable development-team instructions, open and unmerged; documentation, not autonomous agents.
+
+PR links:
+- https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/15
+- https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/16
+- https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/17
+- https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/18
+- https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/11
+- https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/12
+- https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/13
+
+### C. Important limitations confirmed by current main code and docs
+
+- `app/pipeline.py` on main still returns `awaiting_source`; it does not perform transcription, moment selection, clip rendering, captions, metadata, or upload.
+- `app/worker.py` is a polling background-worker foundation, not a deployed always-on service.
+- `app/provider_controller.py` is deterministic policy code. It does not call Kaggle/Cloudflare/Hugging Face or prove current free capacity.
+- `kaggle-worker/README.md` explicitly describes a scaffold; it does not yet stage Drive/media, render video or upload output.
+- The Kaggle CPU smoke notebook proves private notebook submission, wait/poll, result collection and artifact retrieval. It does not process GTA footage.
+- The Kaggle authorised-media intake workflow is present but no execution for that workflow was found in the latest 100 Actions runs inspected. It still needs a real private test dataset containing a permission manifest and sample media; its success result must be inspected for `media_validated`.
+- PR #16's local-media rendering code is not a Kaggle-connected production worker. The current main processing pipeline does not invoke it.
+- Subtitle and rendering tests ran successfully in open PR branches, but tests are not evidence of a deployed renderer or production Shorts output.
+- OBS/RTMP and livestream code merged with green CI, but no running endpoint, ingest session, capture, clip output or cloud deployment was verified.
+- No main-branch implementation of automated source discovery, story selection, US time-zone scheduler, five-per-day production orchestration, or unattended YouTube publishing was verified.
+- The user-reported one automatic Short upload remains a user-reported milestone. It was reported as Private; no YouTube API run or current Studio visibility readback was available in this repository audit.
+- The YouTube Data API v3 and saved `youtube.upload` OAuth scope are confirmed by user screenshots recorded in earlier tower sections. OAuth client creation, channel authorization, secure refresh-token storage and automated token refresh remain unverified.
+- README.md still documents manual/review-gated publishing and Private-only behavior. It conflicts with the user's newer 2026-11-18 preference for Public autopublishing. The new preference is recorded in section 3, but Public automation must remain disabled until rights gates, OAuth and end-to-end reliability checks exist.
+
+### D. Do not repeat / do not mistake these for unfinished work
+
+- Do not rerun Kaggle connection test #4 or Kaggle CPU worker smoke test #1 without a relevant code/config change or a failure.
+- Do not rebuild dashboard/SQLite queue, provider policy, checkpoint primitives, OBS intake or Kaggle notebook submission from scratch; inspect and extend existing code.
+- Do not call PR #15/#16 complete on main until reviewed and integrated. Their branch CI is already green; do not rerun just to "check again".
+- Do not treat the existence of the media-intake workflow as a successful media-intake execution.
+- Do not treat green CI as production deployment or as proof that an actual Short was rendered.
+- Do not use the Windows 7 local setup as the production route.
+
+### E. Correct next engineering sequence
+
+1. Inspect/review PR #15 and PR #16 together as a stacked implementation; reconcile their branch relationship and tests, then integrate the subtitle + authorised local-rendering capability onto main safely (without merging the experimental Windows 7 branch).
+2. Extend the rendering worker to run remotely using the existing Kaggle execution path, with secure staged authorised inputs and retrieved outputs; do not assume the smoke notebook already does this.
+3. Run the existing Kaggle authorised-media intake workflow against a real private, permission-cleared sample dataset and inspect the artifact status. This is a genuinely untested workflow and is not a duplicate of the CPU smoke test.
+4. Select/deploy a zero-cost persistent control-plane/storage solution only after reviewing the open Cloudflare draft and documented free-host constraints; no billing/card action.
+5. Finish YouTube OAuth client and channel authorization once the actual callback/deployment URL exists.
+6. Verify one end-to-end authorised GTA Short: source intake -> captions/transcription -> clip render -> output retrieval -> metadata -> YouTube upload. Confirm visibility in Studio/API.
+7. Add the user's latest Public-publishing preference only after explicit rights, quality, duplicate, quota, OAuth and recovery safeguards are demonstrated. Then test unattended scheduling and capacity before targeting five Shorts/day.
+
+### F. Audit change log
+- 2026-11-18: Expanded the audit beyond the previous two Kaggle checks to include PR history, branch state, CI job steps, source files and workflow definitions.
+- 2026-11-18: Corrected status: subtitle and local-media rendering/caption implementations exist on open PR #15/#16 branches and their CI passed; they are not merged to main.
+- 2026-11-18: Confirmed PR #9/#10 OBS/livestream foundations are merged with green CI, but no deployed live ingest was proven.
+- 2026-11-18: Confirmed PR #7 authorised-media intake code is merged, but its workflow has not been run against a real private authorised-media dataset in the latest 100 Actions runs.
+- 2026-11-18: Confirmed current main `app/pipeline.py` remains a placeholder awaiting authorised source; no production video pipeline is live.
+- 2026-11-18: Confirmed CI #126 completed successfully after the previous Control Tower update.
