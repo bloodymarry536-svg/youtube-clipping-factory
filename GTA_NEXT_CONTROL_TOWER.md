@@ -350,3 +350,11 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - **Verified green:** hosted CI [run #44370553097](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44370553097) on `c5061eea6154e0085f6bf9e142138cf3c4005486`; FFmpeg install, dependency install and full pytest suite all passed.
 - PR #23 remains Draft/open/unmerged. `YOUTUBE_UPLOAD_ENABLED` remains false; this is not live-publishing activation. No upload, OAuth, secret access, deployment, scheduler activation, billing change or merge occurred.
 - Next: continue renderer integration and assess the already-existing caption/pipeline work without waiting idle. Keep Public-only policy intact. No public upload until rights-cleared source and end-to-end safeguards are genuinely verified.
+
+## Upload-ledger quota review — 2026-11-19
+
+- Reviewed PR #22's Cloudflare D1 reservation adapter and found a numeric-type defect in its five-per-day predicate: `daily_limit` was JSON-encoded as a string, while the SQL comparison requires an integer binding. SQLite comparison semantics confirm a text-bound limit can make the `< ?` predicate true regardless of the intended numeric cap.
+- Fixed `app/d1_upload_ledger.py` to retain a numeric parameter and broadened the internal parameter annotation to accept JSON-compatible values. Added a regression assertion that the ninth D1 parameter is integer `5`, not text.
+- Commits on `feature/durable-upload-ledger`: `d3ac0b67dea5f607ee05b831ccbcd031dbd9314b` (fix) and `eefe2fb4101d85799be4a2cc2acab0e506e2b201` (regression test). PR #22 remains open; no merge, D1 provisioning, token creation, or deployment.
+- The previous green PR #22 CI run `44353220493` tested the earlier head `7fed6147d9ead735d3a5c22aaaf464f5f5374f64`, not this fix. No CI run for the new head was visible at this checkpoint; do not claim the new code passes until a fresh run completes.
+- The D1 adapter remains an unconnected prototype. Do not rely on it for production quota enforcement until fresh CI and account-level zero-cost constraints are verified.
