@@ -345,3 +345,11 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - `YOUTUBE_UPLOAD_ENABLED` remains false. This is a policy/configuration alignment only; no live upload, OAuth, secret access, D1 provisioning, deployment, scheduler activation, merge or billing action occurred.
 - The earlier D1 numeric-quota regression fix and its 45-test green run remain verified on code commit `eefe2fb4101d85799be4a2cc2acab0e506e2b201`; these later Public-policy changes need fresh CI on the current branch head before PR #22 is considered verified as a whole.
 - PR #22 remains open/unmerged. Do not merge until the latest combined branch tests pass and the branch is reviewed against the updated mainline policy.
+
+## GTA VI launch-day content pivot — 2026-11-19
+
+- Rockstar's official GTA VI site currently lists **November 19, 2026** as the release date and PS5 / Xbox Series X|S as the listed platforms. Associated official Newswire announcement confirms the date. This is launch day; retire stale pre-launch countdown copy such as “2 days left.”
+- Content direction should pivot to original launch-day explainers, platform/availability facts, spoiler-safe setting/character context, and clearly labelled commentary using original motion graphics and narration. Cite the official source in descriptions; do not download/re-upload the launch trailer or official artwork as a substitute for licensed assets.
+- **Rights gate unchanged:** Rockstar's general fan-content policy is non-commercial; today's release does not grant blanket monetisation rights for gameplay. No GTA gameplay may enter the monetised pipeline without documented commercial clearance for the underlying game content, creator/recording rights and third-party audio/assets.
+- Official sources: https://www.rockstargames.com/VI ; https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026
+- This is a content-planning pivot only. No footage downloaded, media rendered, video uploaded, OAuth used, scheduler enabled, or spend incurred.
