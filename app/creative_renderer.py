@@ -69,6 +69,7 @@ def render_script(script_path, output_path, *, ffmpeg="ffmpeg", timeout=900):
         filters.append(
             # Static HUD geometry only: robust drawbox primitives, no temporal
             # expressions or filter chains that destabilised hosted FFmpeg.
+            f"[{i}:v]drawbox=x=0:y=0:w=iw:h=ih:color=white@0.28:t=fill:enable='lt(t,0.08)',"
             f"[{i}:v]drawbox=x=0:y=ih*0.075:w=iw:h=3:color=0x{s['accent']}@0.95:t=fill,"
             f"drawbox=x=0:y=ih*0.90:w=iw:h=3:color=0x{s['accent']}@0.65:t=fill,"
             f"drawbox=x=iw*0.055:y=ih*0.18:w=2:h=ih*0.64:color=0x{s['accent']}@0.55:t=fill,"
