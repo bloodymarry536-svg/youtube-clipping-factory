@@ -140,7 +140,8 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
 
     with pytest.raises(ValueError, match="already reserved/uploaded"):
         publish_manifest_clip(
-            manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
+            manifest, 1, service_factory=Service, media_upload_factory=lambda path: path,
+            ledger_factory=lambda: fake_ledger,
         )
 
 
