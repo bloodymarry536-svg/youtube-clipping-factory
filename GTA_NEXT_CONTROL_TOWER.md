@@ -329,3 +329,13 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - Validation: GitHub Actions CI run [#198](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44364978659) completed successfully on commit `147cddac4051c845db5c017efdc892cb875a0e1d`. The FFmpeg install step and full `python -m pytest -q` step both passed, including the renderer test suite's MP4 render check. This is hosted CI evidence for the branch, not a merge, production deployment, or publishing proof.
 - The earlier FFmpeg segmentation fault was resolved by simplifying the render filter graph to stable drawbox/drawtext/fade operations. Cinematic motion/glitch/grain effects are intentionally deferred until they can be reintroduced and tested incrementally.
 - PR #23 remains Draft/open/unmerged. No upload, OAuth, secrets access, deployment, scheduler activation, or public autopublishing occurred.
+
+
+## Renderer HUD increment — 2026-11-18
+
+- Added static neon HUD framing to `app/creative_renderer.py`: side rails, corner markers and a per-scene `TRANSMISSION // NN` label. This is deliberately built only from simple `drawbox` and `drawtext` primitives; no temporal expressions, zoompan, noise or glitch filters were introduced.
+- First hosted run [#44366942861](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44366942861) failed in the real MP4 render test (47 passed, 1 failed). Diagnosis: the new drawtext label used `iw/ih`, which are not valid drawtext coordinate variables.
+- Corrected label coordinates to drawtext's `w/h` variables in commit `ab96c5ab75ba3dbf0b347eeb9cd0ab8b230ede17`. Independently rendered a 180x320 MP4 with the corrected filter chain and verified dimensions using ffprobe.
+- Corrected hosted CI [#44367251615](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44367251615) completed successfully on `ab96c5ab75ba3dbf0b347eeb9cd0ab8b230ede17`; FFmpeg install, dependency install and full pytest suite passed, including playable MP4 render and ffprobe dimension check.
+- This verifies the HUD increment only. It does not yet add animated motion/glitch/grain, connect the renderer to the caption/media pipeline, approve content quality, or enable upload/publishing.
+- PR #23 remains Draft/open/unmerged. No OAuth, secrets, deployment, scheduler, upload or public autopublishing action occurred.
