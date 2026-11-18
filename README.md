@@ -10,7 +10,7 @@ This repository contains the engineering foundation for the user's GTA NEXT 6 Yo
 - No local Python, FFmpeg, Docker, video editor, or other heavy setup is required from the owner.
 - No paid service, billing activation, card-backed fallback, automatic upgrade, or quota overage without explicit approval. If a genuinely free capacity limit is reached, pause.
 - Use only footage with documented creator permission, separate game-publisher commercial-use clearance, and third-party music/asset clearance.
-- Public publishing is the owner's target preference, but it remains disabled until rights, channel identity, quality, duplicate protection, quota, secure OAuth and recovery safeguards are proven.
+- **Every live upload must be Public.** Public is the fixed publishing policy; there is no per-upload public approval switch. Live uploads remain disabled until rights, channel identity, quality, duplicate protection, quota, secure OAuth and recovery safeguards are proven.
 - Never treat a green CI run, a connected account, or an uploaded secret as proof of deployment or publishing.
 
 ## What is already in main
@@ -32,7 +32,7 @@ See [GTA NEXT Control Tower](GTA_NEXT_CONTROL_TOWER.md) for current status and n
 - A qualifying rights-cleared GTA source and real media processing run.
 - Cloud transcription, highlight selection, cinematic editing, animated captions and final quality checks.
 - Secure YouTube OAuth/token refresh and verified GTA NEXT channel identity.
-- A real end-to-end upload, public autopublishing, restart recovery or sustained five-Shorts/day throughput.
+- A real end-to-end Public upload, restart recovery or sustained five-Shorts/day throughput.
 
 ## Repository map
 
