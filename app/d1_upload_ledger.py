@@ -34,7 +34,7 @@ class D1UploadLedger:
         self._opener = opener or urlopen
         self._timeout = timeout
 
-    def _query(self, sql: str, params: list[str] | None = None) -> list[dict[str, Any]]:
+    def _query(self, sql: str, params: list[Any] | None = None) -> list[dict[str, Any]]:
         url = (
             "https://api.cloudflare.com/client/v4/accounts/"
             f"{self._account_id}/d1/database/{self._database_id}/query"
@@ -99,7 +99,7 @@ class D1UploadLedger:
             [
                 channel_id.strip(), clip_key.strip(), quota_day.strip(), attempted_at.strip(),
                 channel_id.strip(), clip_key.strip(), channel_id.strip(), quota_day.strip(),
-                str(daily_limit),
+                daily_limit,
             ],
         )
         return bool(rows and rows[0].get("clip_key") == clip_key.strip())
