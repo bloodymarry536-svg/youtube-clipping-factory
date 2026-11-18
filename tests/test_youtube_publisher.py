@@ -7,7 +7,7 @@ from app.config import settings
 from app.youtube_publisher import publish_manifest_clip
 
 
-def write_review_bundle(tmp_path, *, quality_approved=True, public_approved=False):
+def write_review_bundle(tmp_path, *, quality_approved=True):
     clip_path = tmp_path / "clip-01.mp4"
     clip_path.write_bytes(b"synthetic rendered clip bytes")
     manifest_path = tmp_path / "render_manifest.json"
@@ -34,14 +34,13 @@ def write_review_bundle(tmp_path, *, quality_approved=True, public_approved=Fals
             "description": "Original edit from cleared footage.",
             "tags": ["gta", "shorts"],
             "quality_approved": quality_approved,
-            "public_publish_approved": public_approved,
         }],
     }), encoding="utf-8")
     return manifest_path
 
 
 def test_dry_run_checks_manifest_and_never_calls_youtube(monkeypatch, tmp_path):
-    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_default_visibility", "public")
     monkeypatch.setattr(settings, "youtube_upload_enabled", False)
     manifest = write_review_bundle(tmp_path)
     result = publish_manifest_clip(
@@ -49,25 +48,20 @@ def test_dry_run_checks_manifest_and_never_calls_youtube(monkeypatch, tmp_path):
         service_factory=lambda: pytest.fail("dry run must not contact YouTube"),
     )
     assert result["status"] == "dry_run"
-    assert result["request"]["visibility"] == "private"
+    assert result["request"]["visibility"] == "public"
     assert result["request"]["snippet"]["categoryId"] == "20"
 
 
-def test_public_upload_requires_both_global_and_clip_approval(monkeypatch, tmp_path):
+def test_public_is_default_and_does_not_require_separate_public_approval(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "youtube_default_visibility", "public")
-    monkeypatch.setattr(settings, "youtube_public_autopublish_enabled", False)
-    manifest = write_review_bundle(tmp_path, public_approved=True)
-    with pytest.raises(ValueError, match="YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED"):
-        publish_manifest_clip(manifest, 1, dry_run=True)
-
-    monkeypatch.setattr(settings, "youtube_public_autopublish_enabled", True)
-    manifest = write_review_bundle(tmp_path, public_approved=False)
-    with pytest.raises(ValueError, match="per-clip approval"):
-        publish_manifest_clip(manifest, 1, dry_run=True)
+    manifest = write_review_bundle(tmp_path)
+    result = publish_manifest_clip(manifest, 1, dry_run=True)
+    assert result["request"]["visibility"] == "public"
+    assert result["request"]["status"]["privacyStatus"] == "public"
 
 
 def test_upload_requires_quality_approval(monkeypatch, tmp_path):
-    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_default_visibility", "public")
     manifest = write_review_bundle(tmp_path, quality_approved=False)
     with pytest.raises(ValueError, match="quality approval"):
         publish_manifest_clip(manifest, 1, dry_run=True)
@@ -77,7 +71,7 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
     from app.db import init_db
 
     monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
-    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_default_visibility", "public")
     monkeypatch.setattr(settings, "youtube_upload_enabled", True)
     monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
     monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
@@ -101,14 +95,14 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
                 "execute": lambda _self: {
                     "items": [{
                         "snippet": {"channelId": "UC-GTA-NEXT"},
-                        "status": {"privacyStatus": "private", "uploadStatus": "processed"},
+                        "status": {"privacyStatus": "public", "uploadStatus": "processed"},
                         "processingDetails": {"processingStatus": "succeeded"},
                     }]
                 }
             })()
 
         def insert(self, **kwargs):
-            assert kwargs["body"]["status"]["privacyStatus"] == "private"
+            assert kwargs["body"]["status"]["privacyStatus"] == "public"
             return Request()
 
     class Service:
@@ -125,7 +119,7 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
         "status": "uploaded",
         "video_id": "yt-video-123",
         "channel_id": "UC-GTA-NEXT",
-        "visibility": "private",
+        "visibility": "public",
         "upload_status": "processed",
         "processing_status": "succeeded",
         "url": "https://www.youtube.com/shorts/yt-video-123",
