@@ -91,17 +91,54 @@ Evidence links:
 
 ### Current honest status
 
-**Foundation and several component tests are complete. The automated production system is not yet operational.** The biggest real gaps are persistent cloud orchestration/storage, tested authorised-media intake, integrated remote video processing, channel OAuth, verified Public upload, unattended scheduling/recovery and proven five-Shorts-per-day capacity.
+**Foundation and several component tests are complete. The automated production system is not yet operational.** PR #17 now contains a local allowlist → render → YouTube dry-run path and a gated direct API adapter. The biggest real gaps are persistent cloud orchestration/storage, OAuth/channel authorization, a live end-to-end upload, unattended scheduling/recovery and proven five-Shorts-per-day capacity.
 
-### Next action
+### Latest implementation checkpoint — local pipeline on PR #17
 
-Inspect and review open PRs **#15 and #16 together** (they are stacked), then decide the safe integration path. In parallel, inspect the existing Cloudflare PR #17 and provider notes before selecting the zero-cost persistent control plane. Do not ask the user to rerun Kaggle connection or CPU smoke tests.
+- Added an explicit `intake/allowlist.json` source allowlist and manifest validation for creator reuse, separate commercial game-publisher rights, and third-party asset clearance. Intake rejects unsafe paths/symlinks, unsupported/oversized media, invalid clip windows, and changed source bytes. This records operator attestations; it does not independently verify legal rights.
+- Added local/mounted-folder ingestion, SQLite rights/media records, FFmpeg 9:16 H.264/AAC rendering, a review manifest, and an end-to-end generated-sample test. Jobs stop in `review`; rendering does not upload.
+- Added an opt-in direct YouTube Data API v3 adapter to replace Metricool for API publishing. It requires `youtube.upload` and `youtube.readonly` OAuth scopes, a configured expected channel ID, a per-clip quality approval, and explicit upload enablement. Public requires both a global environment gate and per-clip approval. The uploader checks channel identity and reads back visibility/processing; it has not been run with real credentials.
+- Added a local upload ledger that caps at five/day and prevents duplicate retries. It is not shared across ephemeral runners. Interrupted attempts stay pending and require manual reconciliation.
+- Added `.env.example` values with no credentials, FFmpeg CI installation, intake/publisher documentation, and README status corrections.
+- Validation: `python -m pytest -q` — **37 passed** (including a synthetic 35-second source rendered to a 30-second 9:16 clip and passed through publisher dry-run). One existing Starlette/httpx deprecation warning remains. No real YouTube upload, OAuth, deployment, remote media transfer, or scheduled run was performed.
+
+### Zero-cost architecture decision and blockers
+
+- **Local processing/rendering:** works with the user's own machine and local/mounted folder, but is not cloud-independent and is not a reliable 24/7 scheduler.
+- **Best-effort cloud candidate:** scheduled GitHub Actions + persistent object storage such as Cloudflare R2 + direct YouTube Data API v3. This is *not guaranteed zero-cost*: private-repository Actions minutes can be billed after included usage, and storage can charge beyond free allowances. No schedule, bucket, cloud credential, or distributed ledger has been created. Therefore the project cannot honestly meet the strict “never incurs spending” goal on this architecture without verified account-level limits and explicit acceptance of residual overage risk.
+- **YouTube API:** the direct API is a plausible replacement for Metricool for five inserts/day, but quota alone does not provide authorization, rights, reliable scheduling, storage, retries, or five/day throughput. OAuth verification/channel authorization and account quota remain untested. No API credentials have been added.
+- **Required exact environment values for later OAuth setup:** `YOUTUBE_OAUTH_CLIENT_ID`, `YOUTUBE_OAUTH_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `YOUTUBE_EXPECTED_CHANNEL_ID`. The first three are sensitive credentials; the channel ID is configuration. Do not add them until the intended GTA NEXT channel and OAuth client are confirmed.
+- **Safety flags/configuration:** keep `YOUTUBE_UPLOAD_ENABLED=false`, `YOUTUBE_DEFAULT_VISIBILITY=private`, `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED=false`, and `YOUTUBE_DAILY_UPLOAD_LIMIT=5`. Public is a preference, not an enabled behavior.
+- No R2, Actions scheduler, or deployment secrets are defined because the cloud storage/scheduler design is not implemented. Do not invent/add `R2_*` or scheduler secrets yet.
+
+### What to skip now
+
+- Do not repeat the prior Kaggle connection/smoke tests, main CI, or Cloudflare Worker 19-test suite absent relevant code changes/failures.
+- Do not run real OAuth or publish from the synthetic fixture; it is only a local dry-run proof.
+- Do not treat the local SQLite quota ledger as safe across machines/runners, or the mounted-folder option as a cloud storage adapter.
+- Do not enable a scheduled GitHub workflow or create R2/Cloudflare resources while a strict zero-spend guarantee is required and account overage controls are unknown.
+- Do not add AI highlight selection, captions, transcripts, or Public auto-publishing under this implementation; clip windows are operator-selected and quality remains a human approval.
+- Do not re-run Kaggle or the prior rendering/subtitle PR tests unless code changes warrant it; retain their documented limitations.
+
+### Next priorities
+
+1. Review and merge/integrate PR #15 and #16 in their correct dependency order; this PR's renderer remains a small local adapter and does not replace those broader features.
+2. Decide whether to relax the strict zero-spend constraint to allow a quota-bounded/best-effort cloud architecture. If not, retain local/mounted processing and accept that unattended cloud operation is blocked.
+3. If cloud overage risk is explicitly accepted, verify current GitHub Actions/R2 account quotas and spending controls, then implement persistent source/output object storage, a scheduled worker, distributed leases/idempotency/quota ledger, recovery, and alerts as a separate reviewable step.
+4. Create/authorize the Desktop OAuth client for the intended channel; verify token refresh and channel read-back, then do a controlled Private upload with real cleared content.
+5. Test recovery, duplicate handling, and processing completion before considering Public or five/day unattended operation.
+
+**Current honest status:** local authorized-folder intake, rendering, and API dry-run are implemented and tested on PR #17. The technical blockers for persistent cloud storage and scheduling are **not implemented** because no architecture can be guaranteed 100% free without account/budget confirmation. Live publishing and five/day operation remain unproven.
+
+**Detailed intake, OAuth variables and limits:** [docs/AUTHORISED_MEDIA_INTAKE.md](docs/AUTHORISED_MEDIA_INTAKE.md).
+
+**Change log:** local media intake/rendering, gated YouTube adapter, dry-run tests, and zero-cost architecture limitations recorded for PR #17.
 
 ---
 
 **Detailed source of truth and historical evidence:** [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md).  
 **Merged-work register and anti-rebuild audit:** [MERGE_AUDIT.md](MERGE_AUDIT.md).  
-**Source discovery and rights audit:** [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md).  
+**Source discovery and rights audit:** [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md).
 **Change log:** 2026-11-18 — created this concise four-part dashboard from the detailed Control Tower and the latest recorded repository/Actions audit.
 
 ## Latest review checkpoint — 2026-11-18
@@ -122,10 +159,36 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 - The detailed [MERGE_AUDIT.md](MERGE_AUDIT.md) now records the merge-commit reconciliation, current open-PR inventory and repeatable audit triggers.
 - Before substantial work, read both this dashboard and `MERGE_AUDIT.md`; after PR/test/deployment/rights/OAuth/provider/publishing changes, update the evidence and limitations. Do not rebuild merged #1–#10 foundations or repeat passed tests without a code/config change or failure.
 
+## Latest progress checkpoint — 2026-11-18 15:10 Asia/Kolkata
 
-## Source discovery checkpoint — 2026-11-18 15:04 Asia/Kolkata
+### PR #17 control-plane status
 
-- GTA 5 / GTA Online rights-first scan completed. **Zero qualifying videos** met the creator-rights, Rockstar commercial-use and third-party-audio gates.
-- Dope Gameplays video `foZp6irOkUY` (published 2025-09-10) was screened out: creator description claims free-use/CC licensing but prohibits re-upload as “No Copyright Gameplay”; exact Shorts scope is not clear, and Rockstar commercial rights remain unresolved.
-- No downloading, processing, creator contact or upload. Public reaction/chat timestamps unavailable.
-- Full evidence and permission matrix: [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md). Do not reuse the near-miss as an approved source.
+- PR #17 was updated to include current `main` without rewriting its history. The latest `main` checkpoint is `992b16d`; its source-rights audit is incorporated below.
+- The Cloudflare Worker/D1 draft remains metadata-only: no deployment, scheduler, durable media storage, or Kaggle/local worker bridge.
+- TypeScript checking passed and all 19 local Worker tests passed after the code changes. No code/dependency changes were made in this latest documentation/merge update, so those checks do not need to be repeated.
+- `npm audit` reported six high-severity transitive development/test dependency findings, including `picomatch` ReDoS. The required Vitest 4+ range has no compatible npm audit fix; keep deployment blocked and recheck upstream.
+- Before syncing the latest `main`, GitHub marked PR #17 conflicting. After pushing the sync, GitHub reports the PR mergeable (`clean`). CI passed on head `3010d62` in [run 44278538688](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44278538688) at 2026-11-18 09:43 UTC. The PR remains open and in draft.
+- No Cloudflare resources, deployment, billing, media transfer, or GitHub Actions run occurred.
+
+### Rights/source status
+
+- The GTA 5 / GTA Online rights-first scan found **zero qualifying source videos**. Do not download, process, or publish any candidate until creator permission, Rockstar commercial-use rights, and third-party audio/asset clearance are established.
+- Do not reuse the screened-out Dope Gameplays video `foZp6irOkUY`; its re-upload scope is unclear and Rockstar commercial rights remain unresolved. See [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md) for the evidence and permission matrix.
+- The current publishing preference remains Public, but Public autopublishing stays disabled until rights, channel identity, quality, duplicate, quota, and recovery safeguards pass. Metricool Free's monthly allowance does not support five posts/day.
+
+### What to skip
+
+- Do not repeat the Cloudflare typecheck or 19-test suite unless code/dependencies change or a failure needs diagnosis.
+- Do not repeat Kaggle connection test #4, Kaggle CPU worker smoke test #1, main CI #126, or the prior PR #15/#16 branch CI without a relevant change or failure.
+- Do not create a Cloudflare D1 database, Worker, route, domain, or other remote resource until the exact step is approved after cost/billing implications are verified.
+- Do not treat the Cloudflare draft as persistent orchestration, media storage, a scheduler, a Kaggle/local worker bridge, or a publishing service. Do not rebuild foundations already listed for merged PRs #1–#10.
+
+### Next priorities
+
+1. Resolve or obtain an upstream fix for the six high-severity test-tool dependency findings; keep deployment blocked until then.
+2. Compare persistent zero-cost host, storage, and scheduler options against current account limits, and specify a secure control-plane-to-worker handoff. No billing/card or remote-resource action.
+3. Secure a qualifying source with documented creator permission, separate game-publisher commercial rights, and third-party asset clearance before running intake or processing.
+4. Review PRs #15 and #16 together for a safe integration path, preserving their local/operator-staged limitations and avoiding redundant CI runs.
+5. Only then extend the metadata API for defined orchestration needs (durable state transitions, idempotent retries, leases/recovery, and auditability); do not add a browser token dashboard.
+
+**Current status:** local Cloudflare validation is complete, but Priority #1 (a verified persistent zero-cost cloud control plane) is not complete. No qualifying GTA source is approved, and there is no deployed service or proof of persistent orchestration.

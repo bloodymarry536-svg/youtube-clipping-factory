@@ -1,7 +1,7 @@
 # GTA NEXT — Source & Rights Discovery Audit
 
-_Last checked: 2026-11-18 15:04 Asia/Kolkata_  
-_Channel target: GTA NEXT / @gta69next_  
+_Last checked: 2026-11-18 15:04 Asia/Kolkata_
+_Channel target: GTA NEXT / @gta69next_
 _Scope: GTA 5 and GTA Online first; other gaming/entertainment secondary._
 
 ## 1. Decision for this scan
