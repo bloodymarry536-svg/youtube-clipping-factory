@@ -62,11 +62,26 @@ def render_script(script_path, output_path, *, ffmpeg="ffmpeg", timeout=900):
         d=s["duration"]
         cmd += ["-f","lavfi","-i",f"color=c=0x{s['background']}:s={width}x{height}:r={fps}:d={d:.3f}"]
         fontopt=f"fontfile='{font}':" if font.is_file() else ""
+        # Layered motion: subtle film grain, a slow push-in, animated neon scanline,
+        # title pulse and fade. Every scene is independently timed then concatenated.
+        base_size=max(24,width//12)
         filters.append(
-            f"[{i}:v]drawbox=x=0:y=0:w=iw:h=ih*0.018:color=0x{s['accent']}:t=fill,"
-            f"drawtext={fontopt}text='{_escape(s['text'])}':fontcolor=white:fontsize={max(24,width//12)}:"
-            f"x=(w-text_w)/2:y=(h-text_h)/2:shadowcolor=black@0.8:shadowx=3:shadowy=3,"
-            f"fade=t=in:st=0:d=0.22,fade=t=out:st={max(.01,d-.22):.3f}:d=0.22,setpts=PTS-STARTPTS[v{i}]")
+            f"[{i}:v]noise=alls=8:allf=t+u,"
+            f"vignette=PI/5,"
+            f"zoompan=z='min(zoom+0.0007,1.06)':d=1:s={width}x{height}:fps={fps},"
+            f"drawbox=x='mod(t*{width/1.8:.2f},{width})':y=0:w=3:h=ih:color=0x{s['accent']}@0.28:t=fill,"
+            f"drawbox=x=0:y=ih*0.075:w=iw:h=3:color=0x{s['accent']}@0.85:t=fill,"
+            f"drawtext={fontopt}text='{_escape(s['text'])}':fontcolor=white:"
+            f"fontsize='{base_size}+3*sin(2*PI*t)':"
+            f"x=(w-text_w)/2:y='(h-text_h)/2+8*sin(2*PI*t)':"
+            f"shadowcolor=0x{s['accent']}@0.95:shadowx=0:shadowy=0:"
+            f"borderw=2:bordercolor=black@0.65,"
+            f"drawtext={fontopt}text='GTA NEXT':fontcolor=0x{s['accent']}:"
+            f"fontsize={max(16,width//28)}:x=(w-text_w)/2:y=h*0.82:"
+            f"alpha='0.72+0.2*sin(2*PI*t)':"
+            f"shadowcolor=0x{s['accent']}@0.8:shadowx=0:shadowy=0,"
+            f"fade=t=in:st=0:d=0.32,fade=t=out:st={max(.01,d-.32):.3f}:d=0.32,"
+            f"setpts=PTS-STARTPTS[v{i}]")
         labels.append(f"[v{i}]")
     filters.append("".join(labels)+f"concat=n={len(scenes)}:v=1:a=0,format=yuv420p[vout]")
     cmd += ["-filter_complex",";".join(filters),"-map","[vout]"]
