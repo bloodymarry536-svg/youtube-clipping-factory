@@ -13,6 +13,9 @@ class Settings(BaseSettings):
     youtube_oauth_client_secret: str = ""
     youtube_refresh_token: str = ""
     youtube_expected_channel_id: str = ""
+    cloudflare_d1_account_id: str = ""
+    cloudflare_d1_database_id: str = ""
+    cloudflare_d1_api_token: str = ""
     youtube_upload_enabled: bool = False
     youtube_daily_upload_limit: int = 5
     worker_poll_seconds: int = 5
