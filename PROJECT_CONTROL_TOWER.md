@@ -38,7 +38,7 @@ Success means a tested end-to-end system, not merely a repository, workflow diag
 | Publishing target | 5 Shorts/day, subject to YouTube rules, quota, and reliable capacity |
 | Source priority | GTA 5 / GTA Online first |
 | Rights policy | Exclude unclear-rights sources; public availability is not permission |
-| Approval policy | Human review before upload; default visibility Private |
+| Publishing policy | User's latest decision (2026-11-18): fully automated uploads should be Public without daily manual intervention, superseding the earlier Private/manual preference. Preserve rights-clearance, platform-policy, duplicate and quality safeguards; do not enable Public automation until end-to-end tests pass. |
 | Hosting | Free tier first; no paid resource without explicit approval |
 | Local machine | Browser only; no local Python/FFmpeg or heavy workload |
 | Metricool | Optional assistant/analytics/backup, not the core publishing dependency |
@@ -683,3 +683,74 @@ Verified official findings:
 **Recommendation:** No verified simpler, no-card, zero-budget host currently satisfies the complete requirements (private dashboard, persistent queue/storage, unattended worker, video processing, and 5 Shorts/day). GitHub Actions is a possible lightweight orchestration experiment only, paired with separately verified compute/storage; not a complete deployment. Cloudflare Workers is scheduler/webhook only. Oracle Always Free remains the strongest single-VM candidate but has card-verification, capacity and reclamation caveats.
 
 **Next step:** Do not ask the user to create another account yet. Inspect the existing deployment docs and worker/pipeline implementation to estimate whether processing can be split into short tasks and determine a realistic compute/storage architecture. Keep OAuth client creation blocked until a real HTTPS callback endpoint is deployed.
+
+
+## 53. Day 3 resume and repository cross-check — 2026-11-18
+
+The user returned on day 3 and asked to finish the GTA NEXT build while checking this Control Tower throughout the work.
+
+### Fresh user-side progress from screenshots / confirmations
+- The dedicated Google Cloud project remains GTA NEXT 6 (gta-next-6).
+- YouTube Data API v3 was previously screenshot-verified as Enabled.
+- The user completed the Google Auth Platform branding/configuration flow for the new GTA NEXT app (app name entered as GTA NEXT 6, support email selected); the OAuth overview subsequently showed no OAuth clients configured. This is consistent with consent/branding setup being created but no client yet.
+- The exact https://www.googleapis.com/auth/youtube.upload scope was visible under Your sensitive scopes in a screenshot, with description Manage your YouTube videos. The user then confirmed clicking Save. A post-refresh persistence check has not been supplied; record as user-confirmed save, not independently re-verified after reload.
+- Old VKBot remains separate and must not be reused or modified.
+- A YouTube Studio channel customisation screen was shown with banner art crop open. The user's accompanying note said an upload had been Private but needed to be Public; the exact item (banner vs video) is ambiguous from the screenshot. Do not infer that channel/video privacy was changed. Verify the actual video visibility separately when needed.
+
+### Latest publishing decision — supersedes earlier preference
+The user explicitly wants the GTA NEXT system to run daily without intervention and publish Public, not Private. Target remains 5 Shorts/day, USA/Tier-1 audience, quality-first, zero budget, cloud-first, and PC-independent.
+
+This supersedes the earlier preference for human review and Private upload. However:
+- Public visibility does not waive copyright/creator permission, publisher/music rights, YouTube policy, monetisation/reused-content safeguards, duplicate detection, or output-quality validation.
+- The system must not publish a source with unclear rights.
+- The user wants no routine daily manual approval; design a safe automated eligibility gate instead.
+- Public autopublishing is a target decision, not implemented or tested. Never claim it is active.
+
+### Fresh repository audit — 2026-11-18
+Files re-opened from main:
+- README.md
+- docs/DEPLOYMENT.md
+- app/pipeline.py
+- app/worker.py
+- app/config.py
+- docs/AUTHORISED_MEDIA_INTAKE.md
+- docs/FREE_PROVIDER_CONTROLLER.md
+- .github/workflows/kaggle-worker-smoke.yml
+- .github/workflows/kaggle-media-intake.yml
+- kaggle-worker/README.md
+
+Findings:
+- Existing app remains a dashboard + SQLite queue + worker foundation.
+- app/pipeline.py does not download, transcribe, edit or render. It waits for authorised media and activity markers.
+- app/worker.py is a polling loop, not a deployed cloud service.
+- README still states manual publishing and Private-only upload. These docs/settings conflict with the user's latest Public-autopilot decision and must be reconciled before implementation.
+- Kaggle workflow files exist for a manual CPU smoke test and authorised-media intake. The smoke test submits a private CPU notebook and retrieves a JSON result; it is not a video-rendering pipeline.
+- kaggle-worker/README.md explicitly describes the future worker as a scaffold. It does not yet render or upload videos.
+- Cloudflare Workers AI is not a video renderer. Provider-controller code is policy logic, not proof of live provider capacity.
+- No verified always-on, no-card, $0 compute/storage host has been established for the full five-Shorts/day workload.
+- OAuth client creation remains blocked until a real hosting/callback URL exists. Do not invent a redirect URI.
+
+### Current status
+- Dedicated Cloud project: verified created.
+- YouTube Data API v3: verified enabled.
+- OAuth branding/consent setup: user-confirmed completed.
+- YouTube upload scope: visible in screenshot; Save action user-confirmed; post-refresh check pending.
+- OAuth client: not created.
+- Kaggle connection/smoke workflow: exists in repository; latest successful run not verified in this audit.
+- Cloud hosting/deployment: not deployed.
+- Rights-cleared source ingestion: not implemented end-to-end.
+- Editing/rendering: not implemented.
+- Public YouTube upload/scheduling: not implemented.
+- Five Shorts/day throughput: not demonstrated.
+
+### Next action — one browser task
+Test the existing Kaggle connection without exposing any secret:
+https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/workflows/kaggle-connection-test.yml
+
+Use Run workflow on the default branch and share the run result/screenshot. This checks whether the already-configured GitHub secret can authenticate to Kaggle. Do not paste the Kaggle token into chat. If this passes, run the existing Kaggle CPU worker smoke test next. A successful smoke test proves only notebook dispatch/execution/output collection—not video rendering or production capacity.
+
+### Change log
+- 2026-11-18: Resumed day-3 build; re-read the Control Tower and audited the current README, deployment notes, pipeline, worker, provider policy, authorised-media intake, Kaggle workflows and worker scaffold.
+- 2026-11-18: Recorded user's latest explicit decision for unattended Public publishing, superseding earlier Private/manual preference while retaining rights and platform safeguards.
+- 2026-11-18: Recorded Google Cloud/OAuth progress from screenshots and user confirmations; OAuth client remains correctly deferred until a real callback URL is available.
+- 2026-11-18: Identified documentation mismatch: README and current roadmap still specify manual/Private publishing. Must reconcile before enabling automation.
