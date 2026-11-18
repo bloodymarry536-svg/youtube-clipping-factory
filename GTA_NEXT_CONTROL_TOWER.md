@@ -341,3 +341,15 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - Whisper remains optional and no package/model download or paid fallback was added. No source GTA footage was downloaded, no real media processed, no OAuth/secrets read, no schedule enabled, no upload, no deployment, no billing change.
 - Next: confirm CI on the latest PR head, fix any failures, then conduct a full patch review. Keep PR #21 Draft until the code and tests are clean. No merge without separate review/approval.
 
+
+
+## Review hardening checkpoint — 2026-11-18 22:06 Asia/Kolkata
+
+- Independently inspected the PR #21 caption helper, pipeline wiring, rendering interface and tests. Latest pre-hardening CI on branch head 8e82b7a passed (run #182; one test job successful). No PR reviews or inline review threads were present.
+- Found a cache-provenance edge case: the reusable transcript was stored at one fixed path per job, so if an authorised media record were legitimately replaced for the same job ID, an old transcript could be reused with the new source.
+- Fixed this on the existing feature branch by keying the transcript cache filename to the already-verified source SHA-256 and recording that source hash in the render manifest captioning metadata.
+- Added assertions to the pipeline test to verify both the hash-bound transcript filename and manifest provenance.
+- New code commits: 2c455bf (pipeline cache key) and 327b985 (test). Branch now compares as 18 commits ahead / 0 behind main.
+- Validation status for the two new commits: no CI run/status was returned yet for 327b985; do not claim the new change is tested. Previous 51-test green run remains valid only for the earlier code-bearing commit. No manual workflow dispatch was available through the connected GitHub actions.
+- PR #21 remains Draft/open and unmerged. No deployment, secrets/OAuth, cloud resource, schedule, media download, upload or billing action occurred.
+- Next: verify CI on the latest head, complete the full patch review, then keep integration/merge as a separate approval decision. Do not repeat older passed suites unnecessarily.
