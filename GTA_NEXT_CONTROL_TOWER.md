@@ -101,6 +101,7 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 
 **Detailed source of truth and historical evidence:** [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md).  
 **Merged-work register and anti-rebuild audit:** [MERGE_AUDIT.md](MERGE_AUDIT.md).  
+**Source discovery and rights audit:** [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md).  
 **Change log:** 2026-11-18 — created this concise four-part dashboard from the detailed Control Tower and the latest recorded repository/Actions audit.
 
 ## Latest review checkpoint — 2026-11-18
@@ -120,3 +121,11 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 - Reconciled GitHub closed/open PR collections and recent `main` history: merged PRs remain #1–#10; open PRs are #11–#18.
 - The detailed [MERGE_AUDIT.md](MERGE_AUDIT.md) now records the merge-commit reconciliation, current open-PR inventory and repeatable audit triggers.
 - Before substantial work, read both this dashboard and `MERGE_AUDIT.md`; after PR/test/deployment/rights/OAuth/provider/publishing changes, update the evidence and limitations. Do not rebuild merged #1–#10 foundations or repeat passed tests without a code/config change or failure.
+
+
+## Source discovery checkpoint — 2026-11-18 15:04 Asia/Kolkata
+
+- GTA 5 / GTA Online rights-first scan completed. **Zero qualifying videos** met the creator-rights, Rockstar commercial-use and third-party-audio gates.
+- Dope Gameplays video `foZp6irOkUY` (published 2025-09-10) was screened out: creator description claims free-use/CC licensing but prohibits re-upload as “No Copyright Gameplay”; exact Shorts scope is not clear, and Rockstar commercial rights remain unresolved.
+- No downloading, processing, creator contact or upload. Public reaction/chat timestamps unavailable.
+- Full evidence and permission matrix: [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md). Do not reuse the near-miss as an approved source.
