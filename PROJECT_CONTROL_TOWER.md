@@ -1065,3 +1065,12 @@ The existing Google Auth Platform branding labelled **VKBot** belongs to a separ
 
 ### Change log
 - 2026-11-18: Owner selected the already-authorized Metricool connection as the preferred immediate publishing route. Corrected prior overstatement: Metricool Free monthly quota is 20 posts/month; its API is Advanced/Custom only; MCP is AI-client-side and not proven callable from our worker. Fresh OAuth setup paused pending a genuinely free route decision.
+
+
+## Section 62 — 2026-11-18 latest operating preferences and correction
+
+- Latest owner publishing preference remains **PUBLIC** (not private-first) and the target remains **five Shorts per day**, aimed primarily at the USA/Tier-1 audience. This supersedes older draft language in PR #17/#18 that says private-first or prohibits public publishing. Do not treat those older draft defaults as the current owner preference.
+- Public preference does not waive rights clearance, quality checks, YouTube/Metricool policy compliance, or proof that the publishing route is authorized and working. Do not publish until source rights and destination/channel are verified.
+- Correction to the immediately preceding Metricool discussion: the Free-plan YouTube daily limit of up to 10 posts/24h is not the overall plan allowance. Metricool's official Free plan currently lists up to 20 posts/month. Five Shorts/day (~150/month) is therefore **not supported by the Free monthly quota**. Do not represent the five/day goal as currently achievable through Metricool Free.
+- The Metricool MCP connection remains usable from ChatGPT for posts within account limits; external worker automation remains unproven and Metricool's API requires Advanced/Custom, which is disallowed under ₹0.
+- No post, OAuth client, new Google project, deployment, or media-processing test was created by this preference correction. VKBot remains untouched.
