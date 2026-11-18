@@ -1,6 +1,6 @@
 # GTA NEXT Creative Renderer
 
-A standalone source-independent renderer that turns JSON scene scripts into original vertical MP4s using FFmpeg-generated backgrounds, bold typography, accent bars and smooth fades. It never downloads or embeds gameplay, trailers, logos, music or third-party assets.
+A standalone source-independent renderer that turns JSON scene scripts into original vertical MP4s using FFmpeg-generated backgrounds, bold typography, neon HUD framing, a brief scene-impact flash, a moving accent scan sweep and smooth fades. It never downloads or embeds gameplay, trailers, logos, music or third-party assets.
 
 ## Requirements
 - Python standard library only
@@ -17,5 +17,6 @@ Optional audio must be operator-supplied with audio_authorized=true and audio_pa
 
 ## Safety / limitations
 - Output is original typography/motion graphics, not gameplay.
-- No automatic publishing, quality approval or connection to the upload pipeline.
+- Motion is intentionally conservative: the sweep uses a simple time-based drawbox expression. Complex zoompan/noise/vignette filter chains are avoided because they destabilised earlier hosted FFmpeg runs.
+- No gameplay or licensed assets are embedded. No automatic publishing, quality approval or connection to the upload pipeline.
 - Review output manually before any publishing decision.
