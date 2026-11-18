@@ -54,3 +54,8 @@ A publicly viewable YouTube URL or a “no copyright” label is not permission.
 The repository includes Python/FFmpeg and Docker packaging for engineering and controlled deployment work. These are not user setup instructions and must not be used to shift production processing onto the owner's laptop. Do not deploy, create remote resources, enable billing, run live OAuth or publish until the Control Tower's gates are met.
 
 No feature should be described as deployed, running, legally cleared, or production-ready unless there is current evidence for that exact claim.
+
+
+### Original motion-graphics jobs
+
+The pipeline can render an operator-authored JSON scene script from the configured `creative_scenes_dir` (default `scenes`) by passing a `creative_script` filename in the job payload. The script is restricted to a filename inside that directory; path traversal and symbolic links are rejected. The result is written under `output/job-<id>/original-motion.mp4` and returned in `review` status with `quality_approved=false`. This route uses original typography/backgrounds only; it does not supply GTA gameplay, does not bypass commercial-rights requirements for separately supplied assets/audio, and never uploads automatically.
