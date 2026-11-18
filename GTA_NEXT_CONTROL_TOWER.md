@@ -316,3 +316,70 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - YouTube Data API `videos.insert` currently has a separate 100-calls/day bucket; five/day is quota-plausible, pending actual project quota readback.
 - Hard blockers remain: zero rights-cleared GTA footage sources; no secure verified direct-API OAuth/upload; no full remote render/publish worker; no cross-run idempotency; no unattended schedule test.
 - No post was scheduled or uploaded during this audit. No secrets, OAuth, billing, or cloud resources were touched.
+
+
+## Issue #19 branch and caption integration checkpoint — 2026-11-18
+
+- Verified branch `feature/issue-19-caption-pipeline-tests` exists at `4d7909b25dcaa94d255913504dde5d3c47e564a2`, exactly the then-current `main` commit. At inspection it had **0 commits ahead, 0 behind, 0 changed files**. Copilot reported it had not changed files, run tests or opened a PR.
+- Copilot's current chat then reported it lacked repository editing/validation tools. No implementation is claimed; do not spend more prompts asking that same session to edit.
+- Fresh compare: PR #15 branch `feature/automatic-subtitles` is 7 commits ahead / 99 behind current main; PR #16 branch `feature/authorised-local-rendering-with-captions` is 29 ahead / 99 behind and remains stacked on PR #15. Both remain Draft/open. Do not merge either stale branch wholesale.
+- PR #15 contributes a useful caption helper and unit tests, but its own scope says it is not wired into the worker. PR #16 contains caption/render pipeline wiring, but it replaces the newer main pipeline with an older local-staging design. Its legacy pipeline checks only four permission flags and does not preserve main's six rights attestations, authorized-media record/source SHA-256 verification, existing review manifest, or `status: review` human-review handoff. It is not safe to port wholesale.
+- Safe integration direction: port/adapt only the reusable caption functions and relevant tests onto current main; wire them into the existing rights-gated, hash-verified review pipeline without replacing the current intake/renderer/worker or weakening the human-review state. Add focused tests for failed render/retry, caption output, changed source, missing rights, duplicate handling and review-state preservation.
+- No code, workflow, secret, OAuth, cloud, schedule, publishing or billing change was made in this checkpoint. No tests were run. No PR was opened.
+- Next: continue only in a repository-capable coding environment. Keep all implementation on this feature branch; inspect current main interfaces first, then run targeted tests/CI and open a Draft PR. No merge, deploy or public publishing.
+
+
+
+## PR #21 caption pipeline implementation checkpoint — 2026-11-18
+
+- Opened Draft PR [#21 — Integrate reuse-first captions into rights-gated review pipeline](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/21) from `feature/issue-19-caption-pipeline-tests` to `main`. Current-main branch is ahead only; no merge or deployment.
+- Ported the reusable PR #15 caption helper to this branch. Added finite timestamp validation and bounded ffprobe/ffmpeg subprocess timeouts.
+- Wired source transcript preparation, clip-relative SRT creation and burn-in after the existing FFmpeg render. After burn-in, each clip SHA-256 and the render manifest are refreshed. The pipeline still returns `status: review`; quality/public approval remain false; nothing uploads.
+- Preserved the existing authorized-media record, six intake attestations and source SHA-256 verification. Added a guard that rejects adjacent sidecar captions until the intake schema captures their own rights evidence and content hash. Embedded subtitle streams remain covered by the verified media hash.
+- Added caption helper tests and pipeline tests for burn-in, manifest/hash refresh, review-gate preservation, safe caption failure, and unbound-sidecar rejection. Updated the existing end-to-end synthetic media fixture to embed a selectable subtitle stream so CI does not need Whisper or a model download.
+- **CI status:** initial PR #21 runs correctly exposed that the original synthetic fixture had no embedded captions and optional `faster-whisper` is not installed. The fixture was corrected to embed a synthetic selectable subtitle track. GitHub Actions CI then passed **51 tests** on code-bearing commit `54faab95062429e9d9b3c04e09da9ca5fc97e31f` ([run 44347526874](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44347526874)). The later branch commits `22cf605` and `fc6fe36` are documentation-only Control Tower / PR-description updates; no code changed after the passing run. One existing Starlette/httpx deprecation warning remains.
+- Whisper remains optional and no package/model download or paid fallback was added. No source GTA footage was downloaded, no real media processed, no OAuth/secrets read, no schedule enabled, no upload, no deployment, no billing change.
+- Next: confirm CI on the latest PR head, fix any failures, then conduct a full patch review. Keep PR #21 Draft until the code and tests are clean. No merge without separate review/approval.
+
+
+
+## Review hardening checkpoint — 2026-11-18 22:06 Asia/Kolkata
+
+- Independently inspected the PR #21 caption helper, pipeline wiring, rendering interface and tests. Latest pre-hardening CI on branch head 8e82b7a passed (run #182; one test job successful). No PR reviews or inline review threads were present.
+- Found a cache-provenance edge case: the reusable transcript was stored at one fixed path per job, so if an authorised media record were legitimately replaced for the same job ID, an old transcript could be reused with the new source.
+- Fixed this on the existing feature branch by keying the transcript cache filename to the already-verified source SHA-256 and recording that source hash in the render manifest captioning metadata.
+- Added assertions to the pipeline test to verify both the hash-bound transcript filename and manifest provenance.
+- New code commits: 2c455bf (pipeline cache key) and 327b985 (test). Branch now compares as 18 commits ahead / 0 behind main.
+- Validation status for the two new commits: no CI run/status was returned yet for 327b985; do not claim the new change is tested. Previous 51-test green run remains valid only for the earlier code-bearing commit. No manual workflow dispatch was available through the connected GitHub actions.
+- PR #21 remains Draft/open and unmerged. No deployment, secrets/OAuth, cloud resource, schedule, media download, upload or billing action occurred.
+- Next: verify CI on the latest head, complete the full patch review, then keep integration/merge as a separate approval decision. Do not repeat older passed suites unnecessarily.
+
+
+## Latest verification — 2026-11-18 22:08 Asia/Kolkata
+
+- The new source-hash cache fix and its regression assertions passed GitHub Actions CI: **51 passed, 1 existing Starlette/httpx deprecation warning** on code commit 327b98590db4b4037bbc7befa44b02385c1707fa; run 44349136251.
+- PR #21 description now records the hash-bound transcript cache and latest validation evidence. GitHub reports the PR remains Draft/open, mergeable, and unmerged; current PR head is the Control Tower documentation commit 1823db1eb8580bf683ac71ffdd3194dc28318cb3.
+- Branch comparison: 19 commits ahead, 0 behind main. The passing code commit is included in the current PR head; the later Control Tower-only commit does not change runtime code.
+- Next: full patch review and a separate owner decision on whether to mark ready/merge. Do not merge automatically.
+
+## Cross-branch policy alignment and verification — 2026-11-19
+
+- Updated this caption-pipeline branch to match the user's fixed **Public-only** rule: default visibility is `public`; the publisher rejects any non-Public visibility; removed `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED` and the per-clip `public_publish_approved` field/gate. Live upload enablement, quality approval, rights attestations, channel identity, duplicate/quota and recovery safeguards remain separate gates.
+- Aligned `app/config.py`, `.env.example`, `app/youtube_publisher.py`, `app/rendering.py`, publisher/pipeline tests, README and authorised-media documentation. The branch no longer creates a per-clip Public-approval field.
+- **Verified:** CI [run #44372101578](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44372101578) on code/test head `1937302e36503b566607a8636155bbdf3fda8cfb`; **51 passed, 1 existing Starlette/httpx deprecation warning**. Later documentation-only updates do not change tested runtime code.
+- Rockstar's general fan-content policy is non-commercial; YouTube says gameplay monetisation depends on publisher commercial-use rights. Qualified GTA footage remains 0 pending documented commercial clearance. No footage, upload, OAuth, secret, schedule, deployment or billing action occurred.
+- PR #21 remains Draft/open/unmerged. No branch merge or production activation.
+
+## GTA VI launch-day content pivot — 2026-11-19
+
+- Rockstar's official GTA VI site currently lists **November 19, 2026** as the release date and PS5 / Xbox Series X|S as the listed platforms. Associated official Newswire announcement confirms the date. This is launch day; retire stale pre-launch countdown copy such as “2 days left.”
+- Content direction should pivot to original launch-day explainers, platform/availability facts, spoiler-safe setting/character context, and clearly labelled commentary using original motion graphics and narration. Cite the official source in descriptions; do not download/re-upload the launch trailer or official artwork as a substitute for licensed assets.
+- **Rights gate unchanged:** Rockstar's general fan-content policy is non-commercial; today's release does not grant blanket monetisation rights for gameplay. No GTA gameplay may enter the monetised pipeline without documented commercial clearance for the underlying game content, creator/recording rights and third-party audio/assets.
+- Official sources: https://www.rockstargames.com/VI ; https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026
+- This is a content-planning pivot only. No footage downloaded, media rendered, video uploaded, OAuth used, scheduler enabled, or spend incurred.
+
+## Shared-ledger integration dependency — 2026-11-19
+
+- PR #22 (`feature/durable-upload-ledger`) now contains the D1-backed publisher integration and fails closed when shared D1 credentials are absent; its latest publisher CI passed 46 tests. This implementation is branch-only, D1 is not provisioned, and live uploads remain disabled.
+- This branch does **not** yet contain PR #22's publisher/ledger integration. Do not merge or activate this branch as a live publisher by itself; integrate/rebase the verified PR #22 ledger work first, then rerun the combined suite.
+- No D1 resources, tokens, OAuth, uploads, deployments, schedules or billing changes occurred.

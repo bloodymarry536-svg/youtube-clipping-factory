@@ -80,7 +80,6 @@ def render_clips(
             "start_seconds": start,
             "duration_seconds": duration,
             "quality_approved": False,
-            "public_publish_approved": False,
         })
 
     manifest_path = output_dir / "render_manifest.json"

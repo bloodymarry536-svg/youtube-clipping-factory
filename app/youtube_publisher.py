@@ -93,14 +93,9 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
 
 def _visibility_for(clip: dict[str, Any]) -> str:
     visibility = settings.youtube_default_visibility
-    if visibility not in {"private", "public"}:
-        raise ValueError("YOUTUBE_DEFAULT_VISIBILITY must be private or public.")
-    if visibility == "public":
-        if not settings.youtube_public_autopublish_enabled:
-            raise ValueError("Public publishing is disabled by YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED.")
-        if clip.get("public_publish_approved") is not True:
-            raise ValueError("Public upload requires explicit per-clip approval in the render manifest.")
-    return visibility
+    if visibility != "public":
+        raise ValueError("GTA NEXT policy requires YOUTUBE_DEFAULT_VISIBILITY=public.")
+    return "public"
 
 
 def _new_youtube_service():

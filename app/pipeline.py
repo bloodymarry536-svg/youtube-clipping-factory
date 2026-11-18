@@ -4,9 +4,12 @@ This MVP deliberately does not download arbitrary YouTube URLs. The source adapt
 must be configured for assets the operator owns or is licensed to process.
 """
 import hashlib
+import json
+import os
 from pathlib import Path
 from typing import Any
 
+from .captions import burn_in_subtitles, find_sidecar_subtitle, prepare_source_transcript, write_clip_srt
 from .config import settings
 from .db import get_activity_markers, get_authorized_media
 from .media_intake import MediaIntakeError
@@ -51,10 +54,20 @@ def process_job(job: dict[str, Any]) -> dict[str, Any]:
                 digest.update(chunk)
         if digest.hexdigest() != authorized_media["sha256"]:
             raise MediaIntakeError("Authorized source file changed after rights-gated intake.")
+        # Adjacent subtitle files are separate assets and are not included in
+        # the current intake SHA-256 record. Refuse them until intake can bind
+        # their own rights evidence and hash; embedded tracks remain in the
+        # already hash-verified media file.
+        if find_sidecar_subtitle(media_path, preferred_language="en") is not None:
+            raise MediaIntakeError(
+                "Adjacent sidecar subtitles need separate rights-bound intake; "
+                "use embedded captions or an authorised transcript."
+            )
+        render_dir = Path(settings.output_dir) / f"job-{job['id']}"
         clips = render_clips(
             media_path,
             authorized_media["manifest"]["clips"],
-            Path(settings.output_dir) / f"job-{job['id']}",
+            render_dir,
             source_sha256=authorized_media["sha256"],
             rights_record={
                 "creator_name": authorized_media["manifest"]["creator_name"],
@@ -64,6 +77,60 @@ def process_job(job: dict[str, Any]) -> dict[str, Any]:
                 "permissions": authorized_media["manifest"]["permissions"],
             },
         )
+
+        # Bind the reusable transcript cache to the exact, verified source
+        # bytes. A changed authorised asset for the same job must never reuse
+        # captions extracted/transcribed from the previous source.
+        transcript_path = prepare_source_transcript(
+            media_path,
+            render_dir / f"source_transcript-{authorized_media['sha256']}.json",
+            preferred_language="en",
+        )
+        burned_count = 0
+        for index, clip in enumerate(clips, start=1):
+            subtitle_path = write_clip_srt(
+                transcript_path,
+                float(clip["start_seconds"]),
+                float(clip["start_seconds"]) + float(clip["duration_seconds"]),
+                render_dir / f"clip-{index:02d}.srt",
+            )
+            if not subtitle_path.read_text(encoding="utf-8").strip():
+                clip["captions_status"] = "no_matching_cues"
+                continue
+            clip_path = Path(clip["path"])
+            temporary_output = clip_path.with_name(
+                f"{clip_path.stem}.captioned.partial.mp4"
+            )
+            try:
+                burn_in_subtitles(clip_path, subtitle_path, temporary_output)
+                os.replace(temporary_output, clip_path)
+            except Exception:
+                temporary_output.unlink(missing_ok=True)
+                raise
+            digest = hashlib.sha256()
+            with clip_path.open("rb") as rendered_file:
+                for chunk in iter(lambda: rendered_file.read(1024 * 1024), b""):
+                    digest.update(chunk)
+            clip["sha256"] = digest.hexdigest()
+            clip["captions_status"] = "burned_in"
+            clip["captions_path"] = str(subtitle_path)
+            burned_count += 1
+
+        manifest_path = render_dir / "render_manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["clips"] = clips
+        manifest["captioning"] = {
+            "status": "burned_in" if burned_count else "no_matching_cues",
+            "burned_in_clips": burned_count,
+            "transcript_path": str(transcript_path),
+            "transcript_source_sha256": authorized_media["sha256"],
+        }
+        temporary_manifest = render_dir / "render_manifest.captioned.partial.json"
+        temporary_manifest.write_text(
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
+        )
+        os.replace(temporary_manifest, manifest_path)
+
         return {
             "status": "review",
             "message": "Rights-gated source rendered into reviewable vertical clips; nothing was uploaded.",
