@@ -201,3 +201,15 @@ Evidence links:
 - Open PRs #15/#16 remain Draft; #16 is stacked on #15. PR #18 and #11–#14 also remain open. Do not repeat successful tests or merge the local-only renderer without checking cloud-only compatibility.
 - Direct YouTube OAuth route needs an explicit decision because the previous detailed Control Tower selected already-authorised Metricool as the immediate publishing path. Metricool Free's 20 posts/month cannot meet five/day, and its ChatGPT-side connection is not proven worker-callable.
 - No YouTube auth test, channel readback, upload, deployment, scheduler, public autopublish, or five/day run has been verified. Next: confirm secret *names only* and publishing route; then perform a safe non-publishing auth/channel validation if appropriate.
+
+
+## Independent cross-check — 2026-11-18
+
+- **PR #17 is merged**, not merely a draft: merge commit `75631e433114306d33266a36b0bc1794064c7113`; 29 files changed. It adds the local rights-gated intake, basic FFmpeg 9:16 renderer, gated YouTube API publisher, and Cloudflare metadata Worker prototype.
+- PR #17 CI passed (run [44295040827](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44295040827)); post-merge main CI passed (run [44295207875](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44295207875)). The main Python suite contains 37 test functions. No live OAuth/upload/deployment is implied.
+- The local renderer uses operator-selected timestamps and basic center crop; it is not yet the cinematic/AI-highlight/animated-caption system. Rights flags are attestations, not independent legal clearance. The publisher has channel and visibility readback code, but uses a local SQLite ledger, not a distributed daily lock.
+- **Security:** the current OAuth helper prints the refresh token to stdout and uses a localhost InstalledApp callback. Do not run it in GitHub Actions or log-capturing automation; it needs a secure browser/cloud token handoff first.
+- GitHub workflows remain CI plus three Kaggle workflows; none consumes YouTube secrets or runs scheduled YouTube publishing. The newly reported secrets cannot be inspected by the GitHub connection.
+- PR #11–#16 and #18 remain open; #16 is stacked on #15. PR #15/#16 branches are 84 commits behind main; #18 is a draft design branch, 56 commits behind main. The separate cloud-worker integration branch is 5 ahead/84 behind main with no PR.
+- Quick Tower records the new `gta-next-6` project, YouTube Data API, OAuth consent/branding and `youtube.upload` scope as complete; detailed Tower still has older statements saying the fresh project was not verified. GitHub cannot inspect Google Cloud, so reconcile this as owner-recorded until console readback.
+- No test rerun, secret read, OAuth attempt, deployment, cloud resource creation, download, or upload occurred in this audit.
