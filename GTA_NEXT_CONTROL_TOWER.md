@@ -53,10 +53,11 @@ Work in this order. Do not skip dependencies.
 | Subtitle implementation | Tests passed on open PR #15; **not merged to main** |
 | Guarded clip rendering + caption implementation | Tests passed on open PR #16; **not merged to main**; stacked on #15 |
 
-### User-reported milestone (not independently read back)
+### First channel upload — independently visible on YouTube
 
-- One Short was uploaded automatically and successfully.
-- The user reported that upload as **Private**. This proves one upload milestone only; it does not prove Public publishing, recurring automation or five Shorts/day.
+- One public Short is visible on GTA NEXT 6: **“2 DAYS LEFT… VICE CITY IS CALLING 🌴 | GTA NEXT”** — [watch Short](https://www.youtube.com/shorts/cDme_9z3GC8) (video ID `cDme_9z3GC8`).
+- This confirms the channel has a published public Short. It does **not** yet identify which backend/service performed the upload, prove that the repository's `app/youtube_publisher.py` was used, or prove a recurring scheduler / five uploads per day.
+- The actual successful upload path must be identified and reused rather than replacing it with the unverified direct API adapter.
 
 ### Tests that must NOT be repeated without a reason
 
@@ -262,3 +263,45 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 1. Reconcile stale README and legacy deployment/OBS/local-run instructions with the cloud-only current mission; label local tooling as developer-only, not user setup.
 2. Audit open PR #18 for duplicate/stale Cloudflare files before any future merge.
 3. Review inactive feature branches for safe deletion only after checking PR dependencies and preserving audit history.
+
+
+## Automation readiness audit — 2026-11-18 (Issue #19)
+
+- Created [Issue #19 — implement unattended daily publishing trigger](https://github.com/bloodymarry536-svg/youtube-clipping-factory/issues/19) as the single task/handoff point for Copilot or engineering work. The issue now contains an independent repository audit and zero-cost architecture evidence.
+- Rechecked current `main`: `app/youtube_publisher.py` is a gated direct YouTube Data API adapter with six rights attestations, source/clip hashes, quality approval, expected channel check, upload readback, and a **local SQLite** five/day ledger. It has no verified live OAuth or production upload.
+- Current GitHub Actions files are CI plus three manually dispatched Kaggle workflows. No scheduled YouTube publisher workflow exists, and none of the current workflows consumes YouTube OAuth credentials.
+- `kaggle-worker/README.md` remains a scaffold; the existing smoke notebook does not render or upload. Cloudflare Worker/D1 remains an undeployed metadata-only prototype with no Cron trigger, media storage or Kaggle bridge.
+- The first public Short is channel-level evidence only; the producing backend is not yet identified. Do not assume the direct API adapter made it.
+- Source-rights audit remains at **zero qualifying GTA footage sources**. No unapproved gameplay/trailer may be used to satisfy the five/day target.
+- **New leading scheduler candidate:** Kaggle's own Notebook Settings support time-based automatic scheduling daily/weekly/monthly. This may remove the need for recurring GitHub Actions or a Cloudflare Cron resource. Build and test a dedicated private Kaggle publishing notebook, attach Kaggle Secrets in the notebook UI, then configure its daily schedule only after rights, OAuth, idempotency, quota and authorized-media gates pass. Kaggle free compute is not an always-on SLA; verify account scheduling limits and actual run reliability. Official docs: [Kaggle notebooks and scheduling](https://www.kaggle.com/docs/notebooks), [Kaggle CLI secrets](https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md). Cloudflare Cron remains a fallback control-plane candidate, not the first choice.
+- **No schedule enabled, no GitHub Actions workflow dispatched, no OAuth secret read, no Cloudflare resource created/deployed, no billing change, and no public autopublish gate changed.**
+- Next engineering proof: identify the first upload's exact service/action; build a dedicated Kaggle notebook that uses the existing rights manifest, source SHA-256, quality gate and YouTube API uploader; add cross-run idempotency/five-per-day reconciliation; validate Kaggle Secrets and a manual test run; only then configure native daily scheduling. Verify account-specific free limits and rights-cleared media before activation.
+
+
+### Connected publishing-service cross-check — Metricool
+
+- Read-only check confirms the connected Metricool brand points to the GTA NEXT 6 channel ID `UCfCOU-kxYelUEfgMalbON_Q`.
+- Metricool's published-video analytics includes the first Short: ID `cDme_9z3GC8`, title “2 DAYS LEFT… VICE CITY IS CALLING 🌴 | GTA NEXT”, timestamp `2026-11-17 12:05:41` as returned by Metricool.
+- Metricool returned **zero scheduled posts** for 2026-11-18 through 2026-11-26. No posts were created, updated or scheduled during this check.
+- This supports Metricool as the already-connected publishing/analytics route, consistent with the earlier MP4 transfer/Short queue workflow. It does not conclusively identify the exact API action that published the first Short; keep that distinction explicit.
+- Metricool Free allows 20 published posts per calendar month. Five Shorts/day is approximately 150/month, so Free cannot meet the full target. Metricool API access is Advanced/Custom only; the connected Metricool MCP works on Free but remains subject to the same plan limits.
+- Official plan evidence: [Free plan limits](https://help.metricool.com/main-differences-between-free-and-paid-plans-bl0v9), [API access](https://help.metricool.com/plans-add-ons-and-api-access-explained-xux1u), [MCP plan limits](https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg).
+- Operational decision: preserve Metricool as the connected authorized publishing route for any permitted Free-plan scheduling/analytics, but do not promise 5/day or bypass its limits. A separate zero-cost route is still required for the remaining capacity.
+
+
+### Native Kaggle scheduling discovery — 2026-11-18
+
+- Kaggle's official Notebooks documentation now explicitly supports time-based schedules: daily, weekly and monthly, configured from Notebook Editor/Viewer Settings → Schedule a notebook to run.
+- Kaggle's official CLI documentation describes Kaggle Secrets: attach secrets in the Notebook UI (Add-ons → Secrets) and retrieve them at runtime through `UserSecretsClient`. The CLI metadata file does not carry secret values.
+- Revised preference: test Kaggle's native daily scheduler before adding Cloudflare Cron or recurring private GitHub Actions. A dedicated private Kaggle notebook can be the media-processing/publishing worker and scheduler in one service, subject to account schedule/compute limits and verified reliability.
+- The notebook must preserve the six rights attestations, SHA-256, quality approval, expected channel ID, upload readback, duplicate/retry handling and five/day cap. No schedule should be enabled while the source-rights audit has zero approved GTA footage.
+- No Kaggle schedule was created or enabled during this audit.
+- Sources: https://www.kaggle.com/docs/notebooks ; https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md
+
+
+### YouTube Data API quota clarification — 2026-11-18
+
+- Google's current docs reflect granular quotas: `videos.insert` has a separate 100-calls/day bucket and costs 1 unit per upload; other endpoints use a separate 10,000-unit/day allocation. Five Shorts/day is within the default upload-call bucket, subject to confirming the actual project Quotas page.
+- This makes the existing direct YouTube API adapter quota-plausible for five/day, despite Metricool Free's 20/month cap. It does not prove OAuth, the adapter or the pipeline is production-ready.
+- Remaining direct-API blockers: secure refresh-token setup, real channel readback, persistent/available media worker, durable duplicate/day-cap logic, eligible rights-cleared media and real end-to-end tests.
+- Official sources: [videos.insert](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert), [API overview](https://developers.google.com/youtube/data/getting-started), [revision history](https://developers.google.com/youtube/data/revision_history).

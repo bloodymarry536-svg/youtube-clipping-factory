@@ -1120,3 +1120,58 @@ The existing Google Auth Platform branding labelled **VKBot** belongs to a separ
 - Closed, without merging, obsolete PR #11 (customer credit ledger), #12 (Windows 7 local setup), #13 (generic reusable team framework in this product repo), and #14 (duplicate `PROJECT_STATUS.md`). Their branches remain as recovery/history references; no branch deletion was performed.
 - Updated the root README to remove local setup as user guidance and clearly distinguish merged foundations from unbuilt cloud/autopublishing capability.
 - Retained PR #15/#16 for corrected subtitle/rendering integration, PR #18 as future design only, Kaggle as the existing batch-worker candidate, Cloudflare as metadata-only prototype, and OBS/RTMP as optional undeployed live-source intake. None has a verified stronger replacement yet.
+
+
+## Section 67 — 2026-11-18 live publishing route and unattended-trigger audit
+
+### Channel and Metricool evidence
+- The connected Metricool brand was read successfully and its YouTube network ID matches GTA NEXT 6: `UCfCOU-kxYelUEfgMalbON_Q`.
+- Metricool's published-video analytics includes Short `cDme_9z3GC8`, “2 DAYS LEFT… VICE CITY IS CALLING 🌴 | GTA NEXT”, with the returned publish timestamp `2026-11-17 12:05:41`.
+- Metricool's scheduled-post query returned zero entries for 2026-11-18 through 2026-11-26. No post was created, updated or scheduled in this audit.
+- This confirms the existing Metricool account is connected to the channel and sees the published Short. Prior workflow notes record MP4 transfer and a Short queue in Metricool. It is the existing authorized route to preserve; however, analytics visibility alone does not conclusively prove which exact Metricool action submitted the upload.
+- Metricool Free allows 20 published posts per calendar month; the current target of five/day is about 150/month. Metricool Free cannot satisfy the full volume. Metricool API access is limited to Advanced/Custom, while Metricool MCP is available on Free but still respects the same 20-post cap. Do not upgrade or suggest a paid workaround under the ₹0 rule.
+- References: https://help.metricool.com/main-differences-between-free-and-paid-plans-bl0v9 ; https://help.metricool.com/plans-add-ons-and-api-access-explained-xux1u ; https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg
+
+### Repository automation findings
+- Current `main` direct YouTube API adapter is a separate implementation from the already-connected Metricool route. It has no verified real OAuth/channel readback or production upload; it uses a local SQLite daily cap/idempotency ledger, not a distributed cross-run ledger.
+- Current GitHub workflows are CI and three manually dispatched Kaggle workflows. No daily YouTube publishing schedule exists; no current workflow consumes YouTube OAuth credentials.
+- Kaggle worker scaffold and smoke notebook do not render or upload. Cloudflare Worker/D1 remains an undeployed metadata-only prototype with no Cron handler, durable media storage or Kaggle bridge.
+- Source-rights audit still has zero qualifying GTA gameplay sources. Do not use public gameplay/trailers or rejected candidates to meet volume targets.
+- Cloudflare Workers Free documents Cron Triggers and a 10 ms CPU limit per invocation; this is suitable only for lightweight orchestration, not video processing. Private GitHub Actions usage beyond included allowance can be billed. Kaggle free notebook hardware/session access is not an always-on SLA or guaranteed capacity signal.
+- References: https://developers.cloudflare.com/workers/platform/limits/ ; https://docs.github.com/en/actions/concepts/billing-and-usage ; https://www.kaggle.com/docs/notebooks
+
+### Work record
+- Created Issue #19 as the engineering/Copilot handoff for the unattended daily trigger: https://github.com/bloodymarry536-svg/youtube-clipping-factory/issues/19
+- Added two independent audit comments to Issue #19: repo workflow/publisher/Kaggle/Cloudflare/rights findings, then Metricool connection, first-Short analytics and Free-plan limits.
+- Created documentation-only draft PR #20 on branch `ops/gta-next-automation-readiness-2026-11-18`, updating both Quick Control Tower and this detailed tower. PR: https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/20
+- PR #20 is not merged; it currently contains two documentation commits and is ahead of main by two commits. GitHub's mergeability field was false on the metadata read; compare reports the branch is two commits ahead and zero behind, so do not infer a conflict from the stale mergeability flag. Keep the PR in Draft pending review.
+- Issue #19 is currently unassigned; the GitHub connector has no Copilot assignment action. The native “Assign to Copilot” action must be clicked in the GitHub issue UI if the user wants Copilot Agent to take it. No Copilot coding-agent run/branch/PR has been observed yet.
+
+### Current decision
+- Preserve Metricool as the existing authorized publishing/analytics path within its Free limits.
+- Do not add a recurring GitHub Actions schedule while private-repository overage exposure is unverified.
+- Investigate Cloudflare Free Cron as a possible lightweight trigger and Kaggle as the batch worker, but keep it design/local-test only until the real dispatch/result adapter, secure token handoff, persistent shared five/day ledger, account-specific free-capacity evidence, and rights-cleared media are proven.
+- No workflow was dispatched, no secrets were read, no OAuth was attempted, no Cloudflare resource was created/deployed, no billing setting changed, no post was scheduled, and no Public autopublish flag was enabled.
+
+
+## Section 68 — 2026-11-18 native Kaggle scheduler discovery
+
+- Kaggle's official Notebooks documentation supports time-based automatic scheduling at daily, weekly or monthly frequency. The control is in the Notebook Editor/Viewer Settings → Schedule a notebook to run. Official source: https://www.kaggle.com/docs/notebooks
+- Kaggle's official CLI documentation supports Kaggle Secrets configured in the Notebook UI (Add-ons → Secrets) and read at runtime via `UserSecretsClient().get_secret("LABEL")`. Secret values are not included in `kernel-metadata.json`. Official source: https://github.com/Kaggle/kaggle-cli/blob/main/docs/kernels.md
+- **Architecture decision update:** test native Kaggle notebook scheduling before implementing a separate Cloudflare Cron or recurring GitHub Actions trigger. A private Kaggle notebook may combine daily scheduler + batch processing worker, removing the need for an external scheduler and recurring GitHub Actions runner.
+- Initial notebook code can be pushed through the already-tested Kaggle CLI workflow; after the first code push, attach required secrets in Kaggle UI and configure the schedule in Kaggle UI. Verify that the scheduled run retains attached secrets before any live publishing.
+- This does not make the pipeline production-ready: current Kaggle worker is still a smoke-test scaffold, no video render/upload notebook exists, no real YouTube OAuth token/channel readback has been tested, and no eligible GTA footage is approved.
+- The notebook must preserve six rights attestations, source SHA-256 verification, quality approval, expected channel ID verification, YouTube upload readback, durable duplicate/retry/day-cap logic and safe stop on no eligible media.
+- Kaggle's published notebook resource details include 12-hour CPU/GPU sessions and 20 GB saved output; free capacity is not guaranteed and account-specific scheduling limits must be checked. Do not claim an SLA or unlimited compute.
+- Cloudflare Workers Free Cron remains a lightweight fallback if Kaggle scheduling proves insufficient; GitHub Actions remains suitable for initial CI/code push only, not a daily runner unless the account's free allowance and hard-stop budget are verified.
+- No Kaggle schedule was created/enabled and no secret was read or changed in this audit.
+
+
+## Section 69 — 2026-11-18 YouTube Data API upload quota clarification
+
+- Google's current YouTube Data API documentation reflects the granular quota model: `videos.insert` has a separate default 100-calls/day bucket and costs 1 unit per upload; other endpoints use a separate 10,000-unit/day allocation.
+- Five Shorts/day is within the default upload-call bucket, provided the actual Google Cloud project's Quotas page still shows the default allocation. Do not use the older 1,600-units-per-upload assumption.
+- This makes the existing direct YouTube API adapter quota-plausible for the target volume and is a possible complement to Metricool Free (20 published posts/month). It does not prove the adapter works in production.
+- Remaining blockers for direct API: secure refresh-token setup in the worker, real expected-channel readback, persistent available media worker, durable cross-run duplicate/day-cap handling, eligible rights-cleared media, and end-to-end live tests.
+- Official sources: https://developers.google.com/youtube/data/reference/rest/v3/videos/insert ; https://developers.google.com/youtube/data/getting-started ; https://developers.google.com/youtube/data/revision_history
+- No quota setting or OAuth credential was changed/read during this audit.
