@@ -19,7 +19,13 @@ def test_motion_graphics_job_renders_to_review_without_upload(tmp_path, monkeypa
         Path(output_path).write_bytes(b"synthetic-original-motion-mp4")
 
     monkeypatch.setattr(pipeline, "render_script", fake_render)
-    result = pipeline.process_job({"id": 77, "creative_script": "launch.json"})
+    import hashlib
+    script_sha256 = hashlib.sha256((scenes / "launch.json").read_bytes()).hexdigest()
+    result = pipeline.process_job({
+        "id": 77,
+        "creative_script": "launch.json",
+        "creative_script_sha256": script_sha256,
+    })
 
     assert result["status"] == "review"
     assert "nothing was uploaded" in result["message"]
@@ -63,4 +69,8 @@ def test_motion_graphics_queue_rejects_audio_without_rights_bound_intake(tmp_pat
     monkeypatch.setattr(settings, "output_dir", str(tmp_path / "output"))
     monkeypatch.setattr(pipeline, "get_authorized_media", lambda job_id: None)
     with pytest.raises(pipeline.MediaIntakeError, match="silent-only"):
-        pipeline.process_job({"id": 80, "creative_script": "audio.json"})
+        pipeline.process_job({
+            "id": 80,
+            "creative_script": "audio.json",
+            "creative_script_sha256": __import__("hashlib").sha256((scenes / "audio.json").read_bytes()).hexdigest(),
+        })
