@@ -108,7 +108,7 @@ Set `MEDIA_INTAKE_DIR` to the path of a mounted cloud folder if needed. No cloud
 
 ## Direct YouTube Data API publisher
 
-The optional publisher uses Google's official YouTube Data API v3 and OAuth refresh-token flow; it does not depend on Metricool. It accepts only a render manifest with explicit rights attestations and per-clip quality approval. Public uploads require both per-clip `public_publish_approved: true` and `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED=true`. Uploading is disabled by default.
+The optional publisher uses Google's official YouTube Data API v3 and OAuth refresh-token flow; it does not depend on Metricool. It accepts only a render manifest with explicit rights attestations and per-clip quality approval. **Every live upload is Public by policy**; there is no separate per-clip public approval or public-autopublish flag. Live uploading remains disabled by default until system safeguards and channel authorization are verified.
 
 Use a fresh GTA NEXT OAuth client. The code requests only `youtube.upload` and `youtube.readonly` (the read-only scope is used to verify the intended channel and read back upload visibility/processing). Set `YOUTUBE_OAUTH_CLIENT_ID` and `YOUTUBE_OAUTH_CLIENT_SECRET` in the environment, then run `python -m app.youtube_auth`. The refresh token is printed once and is not written to disk; place it directly into a secret manager or an untracked local `.env` as `YOUTUBE_REFRESH_TOKEN`.
 
@@ -127,11 +127,11 @@ The exact YouTube environment values are:
 | `YOUTUBE_REFRESH_TOKEN` | Yes | Owner-authorized offline token |
 | `YOUTUBE_EXPECTED_CHANNEL_ID` | No, but keep in deployment config | Prevents uploads to the wrong channel |
 | `YOUTUBE_UPLOAD_ENABLED` | No; defaults to `false` | Enables live API uploads |
-| `YOUTUBE_DEFAULT_VISIBILITY` | No; defaults to `private` | `private` or `public` |
-| `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED` | No; defaults to `false` | Additional global Public-upload gate |
+| `YOUTUBE_DEFAULT_VISIBILITY` | No; defaults to `public` | Must remain `public`; every upload is Public |
+
 | `YOUTUBE_DAILY_UPLOAD_LIMIT` | No; defaults to `5` | Local app-side cap, 1–5 |
 
-Store the four identity/credential values in the runtime's secret manager or an untracked `.env`, never in source control. The direct API's quota, OAuth verification status, and channel authorization must be checked in Google Cloud before any live upload. The app locally caps uploads at five/day and verifies channel, requested visibility, and processing read-back; the local quota ledger only protects a persistent local database and is not a distributed cloud quota lock. Interrupted uploads remain reserved for manual reconciliation. Never enable Public automation until a controlled test, duplicate/recovery checks, and account-level safeguards pass.
+Store the four identity/credential values in the runtime's secret manager or an untracked `.env`, never in source control. The direct API's quota, OAuth verification status, and channel authorization must be checked in Google Cloud before any live upload. The app locally caps uploads at five/day and verifies channel, requested visibility, and processing read-back; the local quota ledger only protects a persistent local database and is not a distributed cloud quota lock. Interrupted uploads remain reserved for manual reconciliation. Do not enable live uploads until a controlled test, duplicate/recovery checks, rights clearance, and account-level safeguards pass; when enabled, every upload is Public.
 
 ## Scheduling and cloud-storage status
 

@@ -316,3 +316,49 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - YouTube Data API `videos.insert` currently has a separate 100-calls/day bucket; five/day is quota-plausible, pending actual project quota readback.
 - Hard blockers remain: zero rights-cleared GTA footage sources; no secure verified direct-API OAuth/upload; no full remote render/publish worker; no cross-run idempotency; no unattended schedule test.
 - No post was scheduled or uploaded during this audit. No secrets, OAuth, billing, or cloud resources were touched.
+
+## Durable upload ledger workstream — 2026-11-18
+
+- Created isolated branch `feature/durable-upload-ledger` from current `main`; it does not modify PR #21 or Copilot's renderer files.
+- Audited the existing publisher and SQLite ledger. Existing reservations are atomic for workers sharing one SQLite file, duplicate-key protected, count pending attempts against the daily limit, and intentionally leave ambiguous interrupted uploads pending rather than blindly retrying.
+- Added safe inspection and operator reconciliation helpers in `app/db.py`: `get_youtube_upload`, `list_pending_youtube_uploads`, and `reconcile_youtube_upload`. Reconciliation requires a non-empty independently verified YouTube video ID and only completes an existing pending row.
+- Added an opt-in, standard-library-only Cloudflare D1 REST adapter in `app/d1_upload_ledger.py`, with an atomic single-statement reservation, channel-scoped unique key, read/list/reconcile operations, and credential-redacted errors. Added `migrations/d1_upload_ledger.sql` and mocked API tests in `tests/test_d1_upload_ledger.py`.
+- Added `tests/test_upload_ledger.py` for SQLite persistence across new DB connections, duplicate rejection, daily quota accounting, pending visibility, and safe reconciliation.
+- Expanded `docs/UPLOAD_LEDGER_RECOVERY.md` with the D1 adapter boundary, secret handling, and official Free-plan limits (10 databases/account, 500 MB/database, 5 GB/account, 5 million rows read/day, 100,000 rows written/day; daily over-limit requests fail until reset).
+- **Important limitation:** D1 is not provisioned or connected; the adapter is not wired into the publisher. Account plan/billing must be verified and the user must approve creating the database/token. SQLite remains session-local unless its file is truly persistent and shared. No remote resource, token, OAuth, scheduler, or deployment has been created.
+- **Full repository CI passed** on the latest code-bearing commit `b5f47d8c326696258398f57cd271e1a2eefe166e`: [GitHub Actions run #192](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44353033654). This includes the D1 adapter mock tests and SQLite ledger tests. No upload or billing action occurred.
+
+## Upload-ledger quota review — 2026-11-19
+
+- Reviewed PR #22's Cloudflare D1 reservation adapter and found a numeric-type defect in its five-per-day predicate: `daily_limit` was JSON-encoded as a string, while the SQL comparison requires an integer binding. SQLite comparison semantics confirm a text-bound limit can make the `< ?` predicate true regardless of the intended numeric cap.
+- Fixed `app/d1_upload_ledger.py` to retain a numeric parameter and broadened the internal parameter annotation to accept JSON-compatible values. Added a regression assertion that the ninth D1 parameter is integer `5`, not text.
+- Commits on `feature/durable-upload-ledger`: `d3ac0b67dea5f607ee05b831ccbcd031dbd9314b` (fix) and `eefe2fb4101d85799be4a2cc2acab0e506e2b201` (regression test). PR #22 remains open; no merge, D1 provisioning, token creation, or deployment.
+- The previous green PR #22 CI run `44353220493` tested the earlier head `7fed6147d9ead735d3a5c22aaaf464f5f5374f64`, not this fix. No CI run for the new head was visible at this checkpoint; do not claim the new code passes until a fresh run completes.
+- The D1 adapter remains an unconnected prototype. Do not rely on it for production quota enforcement until fresh CI and account-level zero-cost constraints are verified.
+- **Fresh verification passed:** hosted CI [run #44371471679](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44371471679) on code/test commit `eefe2fb4101d85799be4a2cc2acab0e506e2b201`; `python -m pytest -q` reports **45 passed, 1 existing Starlette/httpx deprecation warning**. A later Control Tower-only commit records this result; runtime code is unchanged after the tested commit.
+- **Rights-policy recheck (2026-11-19):** Rockstar's official general fan-content policy describes non-commercial use and says licensing requests are case-by-case; YouTube says game monetisation depends on publisher commercial-use rights. Creator-only CC/permission does not clear Rockstar's underlying game IP. Monetised GTA footage stays blocked pending written commercial clearance and separate audio/creator permissions. Qualified footage remains 0. Sources: https://support.rockstargames.com/articles/7bNaeoMFTV0iUDGhStTXvz/policy-on-posting-copyrighted-rockstar-games-material ; https://support.google.com/youtube/answer/138161?hl=en
+
+## Public-only cross-branch alignment — 2026-11-19
+
+- Aligned the durable-ledger branch with the user's fixed **Public-only** publishing policy so merging this PR cannot restore the old Private/per-clip Public-approval behavior.
+- Updated `app/config.py`, `.env.example`, `app/youtube_publisher.py`, `app/rendering.py`, `tests/test_youtube_publisher.py`, README and authorised-media documentation. Removed `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED` and `public_publish_approved`; default and enforced visibility are Public.
+- `YOUTUBE_UPLOAD_ENABLED` remains false. This is a policy/configuration alignment only; no live upload, OAuth, secret access, D1 provisioning, deployment, scheduler activation, merge or billing action occurred.
+- The earlier D1 numeric-quota regression fix and its 45-test green run remain verified on code commit `eefe2fb4101d85799be4a2cc2acab0e506e2b201`; these later Public-policy changes need fresh CI on the current branch head before PR #22 is considered verified as a whole.
+- PR #22 remains open/unmerged. Do not merge until the latest combined branch tests pass and the branch is reviewed against the updated mainline policy.
+
+## GTA VI launch-day content pivot — 2026-11-19
+
+- Rockstar's official GTA VI site currently lists **November 19, 2026** as the release date and PS5 / Xbox Series X|S as the listed platforms. Associated official Newswire announcement confirms the date. This is launch day; retire stale pre-launch countdown copy such as “2 days left.”
+- Content direction should pivot to original launch-day explainers, platform/availability facts, spoiler-safe setting/character context, and clearly labelled commentary using original motion graphics and narration. Cite the official source in descriptions; do not download/re-upload the launch trailer or official artwork as a substitute for licensed assets.
+- **Rights gate unchanged:** Rockstar's general fan-content policy is non-commercial; today's release does not grant blanket monetisation rights for gameplay. No GTA gameplay may enter the monetised pipeline without documented commercial clearance for the underlying game content, creator/recording rights and third-party audio/assets.
+- Official sources: https://www.rockstargames.com/VI ; https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026
+- This is a content-planning pivot only. No footage downloaded, media rendered, video uploaded, OAuth used, scheduler enabled, or spend incurred.
+
+## Shared-ledger publisher integration — 2026-11-19
+
+- Found and closed a critical integration gap: the D1 adapter existed and had tests, but the live publisher still reserved quota in worker-local SQLite. That did not provide cross-run protection.
+- Wired `app/youtube_publisher.py` to use `D1UploadLedger` for every live upload. Reservation is channel-scoped and includes source+clip SHA key, quota day, five/day limit and attempt timestamp; completion occurs only after YouTube channel/visibility/processing read-back.
+- **Fail-closed behavior:** if `CLOUDFLARE_D1_ACCOUNT_ID`, `CLOUDFLARE_D1_DATABASE_ID` or `CLOUDFLARE_D1_API_TOKEN` is absent, live publishing stops before OAuth/network activity. There is no silent SQLite fallback. Dry-run remains available. Added regression coverage proving missing D1 credentials block before contacting YouTube.
+- Added corresponding Pydantic settings, `.env.example` entries and recovery documentation. No D1 database/token was created, no secret read, no OAuth, no upload, no deployment, no scheduler activation and no billing change. `YOUTUBE_UPLOAD_ENABLED` remains false.
+- **Verified:** CI [run #44376968395](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44376968395) on publisher/test commit `50b08e98eaaba9ee050e73abc37c507110044f08`; **46 passed, 1 existing warning**. Earlier intermediate runs failed because the duplicate-upload test accidentally instantiated the real D1 adapter; the test was corrected to use the shared fake ledger, and this final run passed.
+- PR #22 remains open/unmerged. D1 provisioning and account-level free-tier/billing verification remain explicit blockers before live publishing. This is not an activated autopublisher.

@@ -4,13 +4,13 @@ import argparse
 import hashlib
 import json
 import sys
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
 from .config import settings
-from .db import complete_youtube_upload, reserve_youtube_upload
+from .d1_upload_ledger import D1UploadLedger
 
 YOUTUBE_SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
@@ -93,14 +93,24 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
 
 def _visibility_for(clip: dict[str, Any]) -> str:
     visibility = settings.youtube_default_visibility
-    if visibility not in {"private", "public"}:
-        raise ValueError("YOUTUBE_DEFAULT_VISIBILITY must be private or public.")
-    if visibility == "public":
-        if not settings.youtube_public_autopublish_enabled:
-            raise ValueError("Public publishing is disabled by YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED.")
-        if clip.get("public_publish_approved") is not True:
-            raise ValueError("Public upload requires explicit per-clip approval in the render manifest.")
-    return visibility
+    if visibility != "public":
+        raise ValueError("GTA NEXT policy requires YOUTUBE_DEFAULT_VISIBILITY=public.")
+    return "public"
+
+
+def _new_d1_ledger() -> D1UploadLedger:
+    values = (
+        settings.cloudflare_d1_account_id,
+        settings.cloudflare_d1_database_id,
+        settings.cloudflare_d1_api_token,
+    )
+    if any(not isinstance(value, str) or not value.strip() for value in values):
+        raise ValueError(
+            "Live publishing requires the shared Cloudflare D1 ledger; configure "
+            "CLOUDFLARE_D1_ACCOUNT_ID, CLOUDFLARE_D1_DATABASE_ID and "
+            "CLOUDFLARE_D1_API_TOKEN. Local SQLite fallback is disabled."
+        )
+    return D1UploadLedger(*values)
 
 
 def _new_youtube_service():
@@ -134,6 +144,7 @@ def publish_manifest_clip(
     dry_run: bool = False,
     service_factory: Callable[[], Any] | None = None,
     media_upload_factory: Callable[[str], Any] | None = None,
+    ledger_factory: Callable[[], Any] | None = None,
 ) -> dict[str, Any]:
     manifest_path = Path(manifest_path)
     manifest, clip = _clip_for_review(manifest_path, clip_index)
@@ -158,6 +169,9 @@ def publish_manifest_clip(
         raise ValueError("Render manifest has no valid source SHA-256.")
     if not 1 <= settings.youtube_daily_upload_limit <= 5:
         raise ValueError("YOUTUBE_DAILY_UPLOAD_LIMIT must be between 1 and 5.")
+    # Fail closed before OAuth/network activity: ephemeral worker-local SQLite is
+    # not a safe cross-run duplicate or quota lock for unattended publishing.
+    ledger = (ledger_factory or _new_d1_ledger)()
 
     service = (service_factory or _new_youtube_service)()
     channel_result = service.channels().list(part="id", mine=True).execute()
@@ -171,10 +185,14 @@ def publish_manifest_clip(
 
     quota_day = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
     clip_key = f"{payload['source_sha256']}:{payload['clip_sha256']}"
-    if not reserve_youtube_upload(
-        clip_key, quota_day, settings.youtube_daily_upload_limit
+    if not ledger.reserve_upload(
+        settings.youtube_expected_channel_id,
+        clip_key,
+        quota_day,
+        settings.youtube_daily_upload_limit,
+        datetime.now(timezone.utc).isoformat(),
     ):
-        raise ValueError("Clip is already reserved/uploaded or the local daily upload limit is reached.")
+        raise ValueError("Clip is already reserved/uploaded or the shared daily upload limit is reached.")
 
     if media_upload_factory is None:
         from googleapiclient.http import MediaFileUpload
@@ -209,8 +227,13 @@ def publish_manifest_clip(
             or status.get("uploadStatus") in {"failed", "rejected", "deleted"}
             or processing.get("processingStatus") == "failed"):
         raise RuntimeError("YouTube read-back did not match the requested channel, visibility, or processing state.")
-    if not complete_youtube_upload(clip_key, video_id):
-        raise RuntimeError("Upload succeeded but local quota ledger could not be completed.")
+    if not ledger.complete_upload(
+        settings.youtube_expected_channel_id,
+        clip_key,
+        video_id,
+        datetime.now(timezone.utc).isoformat(),
+    ):
+        raise RuntimeError("Upload succeeded but the shared quota ledger could not be completed.")
     return {
         "status": "uploaded",
         "video_id": video_id,

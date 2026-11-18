@@ -432,3 +432,42 @@ def authenticate_live_publisher(ingest_path: str, stream_key_hash: str) -> bool:
             (ingest_path, stream_key_hash),
         ).fetchone()
     return row is not None
+
+def get_youtube_upload(clip_key: str) -> dict[str, Any] | None:
+    """Return one upload ledger row without exposing any credentials."""
+    init_db()
+    with connect() as db:
+        row = db.execute(
+            "SELECT clip_key,quota_day,status,video_id,attempted_at,completed_at "
+            "FROM youtube_uploads WHERE clip_key=?",
+            (clip_key,),
+        ).fetchone()
+    return dict(row) if row else None
+
+
+def list_pending_youtube_uploads(limit: int = 100) -> list[dict[str, Any]]:
+    """List ambiguous interrupted uploads for operator read-back reconciliation.
+
+    Pending reservations are deliberately never retried automatically: YouTube may
+    have accepted an upload even when the worker lost the response.
+    """
+    if not isinstance(limit, int) or isinstance(limit, bool) or not 1 <= limit <= 1000:
+        raise ValueError("limit must be an integer between 1 and 1000")
+    init_db()
+    with connect() as db:
+        rows = db.execute(
+            "SELECT clip_key,quota_day,status,video_id,attempted_at,completed_at "
+            "FROM youtube_uploads WHERE status='pending' ORDER BY attempted_at LIMIT ?",
+            (limit,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def reconcile_youtube_upload(clip_key: str, verified_video_id: str) -> bool:
+    """Complete a pending reservation only after a human verifies YouTube read-back.
+
+    This intentionally does not retry, delete, or release a pending reservation.
+    """
+    if not isinstance(verified_video_id, str) or not verified_video_id.strip():
+        raise ValueError("A verified YouTube video ID is required")
+    return complete_youtube_upload(clip_key, verified_video_id.strip())

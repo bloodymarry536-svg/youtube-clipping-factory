@@ -8,13 +8,15 @@ class Settings(BaseSettings):
     max_source_bytes: int = 8589934592
     render_width: int = 1080
     render_height: int = 1920
-    youtube_default_visibility: str = "private"
+    youtube_default_visibility: str = "public"
     youtube_oauth_client_id: str = ""
     youtube_oauth_client_secret: str = ""
     youtube_refresh_token: str = ""
     youtube_expected_channel_id: str = ""
+    cloudflare_d1_account_id: str = ""
+    cloudflare_d1_database_id: str = ""
+    cloudflare_d1_api_token: str = ""
     youtube_upload_enabled: bool = False
-    youtube_public_autopublish_enabled: bool = False
     youtube_daily_upload_limit: int = 5
     worker_poll_seconds: int = 5
     min_clip_seconds: int = 30
