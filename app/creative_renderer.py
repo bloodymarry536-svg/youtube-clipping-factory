@@ -78,7 +78,7 @@ def render_script(script_path, output_path, *, ffmpeg="ffmpeg", timeout=900):
             f"drawbox=x=iw*0.055:y=ih*0.82:w=iw*0.12:h=2:color=0x{s['accent']}@0.85:t=fill,"
             f"drawbox=x=iw*0.82:y=ih*0.82:w=iw*0.12:h=2:color=0x{s['accent']}@0.85:t=fill,"
             f"drawtext={fontopt}text='TRANSMISSION // {i+1:02d}':fontcolor=0x{s['accent']}:"
-            f"fontsize={max(12,width//42)}:x=iw*0.075:y=ih*0.115:"
+            f"fontsize={max(12,width//42)}:x=w*0.075:y=h*0.115:"
             f"shadowcolor=black@0.8:shadowx=1:shadowy=1,"
             f"drawtext={fontopt}text='{_escape(s['text'])}':fontcolor=white:"
             f"fontsize={base_size}:x=(w-text_w)/2:y=(h-text_h)/2:"
