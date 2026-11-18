@@ -353,3 +353,11 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - Validation status for the two new commits: no CI run/status was returned yet for 327b985; do not claim the new change is tested. Previous 51-test green run remains valid only for the earlier code-bearing commit. No manual workflow dispatch was available through the connected GitHub actions.
 - PR #21 remains Draft/open and unmerged. No deployment, secrets/OAuth, cloud resource, schedule, media download, upload or billing action occurred.
 - Next: verify CI on the latest head, complete the full patch review, then keep integration/merge as a separate approval decision. Do not repeat older passed suites unnecessarily.
+
+
+## Latest verification — 2026-11-18 22:08 Asia/Kolkata
+
+- The new source-hash cache fix and its regression assertions passed GitHub Actions CI: **51 passed, 1 existing Starlette/httpx deprecation warning** on code commit 327b98590db4b4037bbc7befa44b02385c1707fa; run 44349136251.
+- PR #21 description now records the hash-bound transcript cache and latest validation evidence. GitHub reports the PR remains Draft/open, mergeable, and unmerged; current PR head is the Control Tower documentation commit 1823db1eb8580bf683ac71ffdd3194dc28318cb3.
+- Branch comparison: 19 commits ahead, 0 behind main. The passing code commit is included in the current PR head; the later Control Tower-only commit does not change runtime code.
+- Next: full patch review and a separate owner decision on whether to mark ready/merge. Do not merge automatically.
