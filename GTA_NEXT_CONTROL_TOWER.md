@@ -316,3 +316,13 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - YouTube Data API `videos.insert` currently has a separate 100-calls/day bucket; five/day is quota-plausible, pending actual project quota readback.
 - Hard blockers remain: zero rights-cleared GTA footage sources; no secure verified direct-API OAuth/upload; no full remote render/publish worker; no cross-run idempotency; no unattended schedule test.
 - No post was scheduled or uploaded during this audit. No secrets, OAuth, billing, or cloud resources were touched.
+
+## Durable upload ledger workstream — 2026-11-18
+
+- Created isolated branch `feature/durable-upload-ledger` from current `main`; it does not modify PR #21 or Copilot's renderer files.
+- Audited the existing publisher and SQLite ledger. Existing reservations are atomic for workers sharing one SQLite file, duplicate-key protected, count pending attempts against the daily limit, and intentionally leave ambiguous interrupted uploads pending rather than blindly retrying.
+- Added safe inspection and operator reconciliation helpers in `app/db.py`: `get_youtube_upload`, `list_pending_youtube_uploads`, and `reconcile_youtube_upload`. Reconciliation requires a non-empty independently verified YouTube video ID and only completes an existing pending row.
+- Added `tests/test_upload_ledger.py` for persistence across new DB connections, duplicate rejection, daily quota accounting, pending visibility, and safe reconciliation.
+- Added `docs/UPLOAD_LEDGER_RECOVERY.md` explaining the actual persistence boundary and Kaggle integration contract.
+- **Important limitation:** SQLite is not a shared durable ledger when its file lives in an ephemeral Kaggle/GitHub Actions session or separate worker copies. No remote ledger, D1 database, storage, token, OAuth, scheduler, or deployment has been created. Cloudflare D1 remains an unprovisioned candidate only; free-plan limits and atomic reservation behavior must be verified before adoption.
+- CI has not yet run for this branch. No runtime publishing path was changed; no uploads or billing actions occurred.
