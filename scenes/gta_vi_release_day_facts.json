@@ -1,0 +1,50 @@
+{
+  "title": "GTA VI — Release Day Facts",
+  "width": 1080,
+  "height": 1920,
+  "fps": 30,
+  "scenes": [
+    {
+      "text": "NOVEMBER 19, 2026",
+      "duration": 2.5,
+      "background": "080b18",
+      "accent": "00e5ff"
+    },
+    {
+      "text": "GRAND THEFT AUTO VI",
+      "duration": 2.5,
+      "background": "14091c",
+      "accent": "ff2bd6"
+    },
+    {
+      "text": "PLAYSTATION 5",
+      "duration": 2.5,
+      "background": "080b18",
+      "accent": "00e5ff"
+    },
+    {
+      "text": "XBOX SERIES X|S",
+      "duration": 2.5,
+      "background": "14091c",
+      "accent": "ff2bd6"
+    },
+    {
+      "text": "VICE CITY // LEONIDA",
+      "duration": 2.5,
+      "background": "080b18",
+      "accent": "00e5ff"
+    },
+    {
+      "text": "JASON + LUCIA",
+      "duration": 2.5,
+      "background": "14091c",
+      "accent": "ff2bd6"
+    },
+    {
+      "text": "GTA NEXT // MORE ORIGINAL UPDATES",
+      "duration": 2.5,
+      "background": "080b18",
+      "accent": "00e5ff"
+    }
+  ]
+}

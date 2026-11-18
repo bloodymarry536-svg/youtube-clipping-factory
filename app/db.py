@@ -25,6 +25,8 @@ def init_db() -> None:
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             source_url TEXT NOT NULL,
             source_key TEXT NOT NULL UNIQUE,
+            creative_script TEXT,
+            creative_script_sha256 TEXT,
             status TEXT NOT NULL DEFAULT 'queued',
             created_at TEXT NOT NULL,
             updated_at TEXT NOT NULL,
@@ -34,6 +36,12 @@ def init_db() -> None:
             result_json TEXT NOT NULL DEFAULT '{}'
         )
         """)
+        job_columns = {row["name"] for row in db.execute("PRAGMA table_info(jobs)").fetchall()}
+        if "creative_script" not in job_columns:
+            db.execute("ALTER TABLE jobs ADD COLUMN creative_script TEXT")
+        if "creative_script_sha256" not in job_columns:
+            db.execute("ALTER TABLE jobs ADD COLUMN creative_script_sha256 TEXT")
+
         db.execute("""
         CREATE TABLE IF NOT EXISTS activity_markers (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -149,6 +157,38 @@ def create_job(url: str, clearance: dict[str, Any] | None = None) -> tuple[dict[
                 int(bool(clearance["permission_monetize"])), now
             ))
         row = db.execute("SELECT * FROM jobs WHERE id=?", (job_id,)).fetchone()
+        return dict(row), True
+
+
+def create_motion_graphics_job(script_filename: str, script_sha256: str) -> tuple[dict[str, Any], bool]:
+    """Queue a scene script by filename; the pipeline revalidates its path before reading."""
+    if (
+        not isinstance(script_filename, str)
+        or not script_filename
+        or Path(script_filename).name != script_filename
+        or not script_filename.lower().endswith(".json")
+    ):
+        raise ValueError("Creative scene script must be a JSON filename.")
+    if (
+        not isinstance(script_sha256, str)
+        or len(script_sha256) != 64
+        or any(character not in "0123456789abcdef" for character in script_sha256.lower())
+    ):
+        raise ValueError("Creative scene script SHA-256 must be a 64-character hexadecimal digest.")
+    init_db()
+    source_url = f"original-motion://{script_filename}#{script_sha256.lower()}"
+    key = canonical_source_key(source_url)
+    now = utc_now()
+    with connect() as db:
+        existing = db.execute("SELECT * FROM jobs WHERE source_key=?", (key,)).fetchone()
+        if existing:
+            return dict(existing), False
+        cursor = db.execute(
+            "INSERT INTO jobs(source_url,source_key,creative_script,creative_script_sha256,status,created_at,updated_at) "
+            "VALUES(?,?,?,?,?,?,?)",
+            (source_url, key, script_filename, script_sha256.lower(), "queued", now, now),
+        )
+        row = db.execute("SELECT * FROM jobs WHERE id=?", (cursor.lastrowid,)).fetchone()
         return dict(row), True
 
 def get_rights_clearance(job_id: int) -> dict[str, Any] | None:

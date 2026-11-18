@@ -10,7 +10,7 @@ from fastapi.security import HTTPBasic, HTTPBasicCredentials
 from fastapi.templating import Jinja2Templates
 
 from .config import settings
-from .db import add_activity_markers, authenticate_live_publisher, create_job, create_live_session, get_job, init_db, list_jobs, list_live_sessions, retry_job, set_live_session_stream_key
+from .db import add_activity_markers, authenticate_live_publisher, create_job, create_motion_graphics_job, create_live_session, get_job, init_db, list_jobs, list_live_sessions, retry_job, set_live_session_stream_key
 
 security = HTTPBasic(auto_error=False)
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
@@ -174,6 +174,32 @@ def submit_job(
         "permission_monetize": permission_monetize,
     }
     job, created = create_job(url, clearance)
+    return RedirectResponse(url=f"/?submitted={job['id']}&new={str(created).lower()}", status_code=303)
+
+
+@app.post("/motion-graphics")
+def submit_motion_graphics_job(
+    scene_script: str = Form(...),
+    _=Depends(auth),
+):
+    if (
+        not scene_script
+        or Path(scene_script).name != scene_script
+        or not scene_script.lower().endswith(".json")
+    ):
+        raise HTTPException(400, "Choose a JSON scene filename from the configured scenes directory.")
+    scenes_root = Path(settings.creative_scenes_dir).expanduser().resolve()
+    candidate = scenes_root / scene_script
+    if candidate.is_symlink() or not candidate.is_file():
+        raise HTTPException(400, "Scene script must be an existing regular file in the configured scenes directory.")
+    resolved = candidate.resolve()
+    if scenes_root not in resolved.parents:
+        raise HTTPException(400, "Scene script must stay inside the configured scenes directory.")
+    script_digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
+    try:
+        job, created = create_motion_graphics_job(scene_script, script_digest)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
     return RedirectResponse(url=f"/?submitted={job['id']}&new={str(created).lower()}", status_code=303)
 
 @app.post("/jobs/{job_id}/retry")

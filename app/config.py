@@ -5,6 +5,7 @@ class Settings(BaseSettings):
     database_path: str = "data/factory.sqlite3"
     output_dir: str = "output"
     media_intake_dir: str = "intake"
+    creative_scenes_dir: str = "scenes"
     max_source_bytes: int = 8589934592
     render_width: int = 1080
     render_height: int = 1920

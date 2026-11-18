@@ -377,3 +377,24 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - **Rights gate unchanged:** Rockstar's general fan-content policy is non-commercial; today's release does not grant blanket monetisation rights for gameplay. No GTA gameplay may enter the monetised pipeline without documented commercial clearance for the underlying game content, creator/recording rights and third-party audio/assets.
 - Official sources: https://www.rockstargames.com/VI ; https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026
 - This is a content-planning pivot only. No footage downloaded, media rendered, video uploaded, OAuth used, scheduler enabled, or spend incurred.
+
+## Integrated original motion-graphics queue — 2026-11-19
+
+- Created a separate integration branch `feature/integrated-original-motion-pipeline` from the latest green caption-pipeline branch. This keeps existing PRs unmerged and isolated.
+- Brought in the standalone cinematic FFmpeg renderer, its sample JSON and renderer tests; connected it to the existing authenticated FastAPI job queue through `POST /motion-graphics`.
+- Added a `creative_script` job field plus additive SQLite migration. Scene jobs are deduplicated by filename + content SHA-256, and the worker verifies the exact script bytes have not changed since queueing.
+- The queued path rejects traversal, symbolic links, invalid JSON filenames, scene mutation and any audio request. It creates a SHA-256 manifest and always returns `review` with `quality_approved=false`; it never calls the publisher or uploads.
+- Added queue, API and pipeline tests for submission, deduplication, path safety, script integrity, silent-only policy and review gating. Added `docs/ORIGINAL_MOTION_GRAPHICS_PIPELINE.md`.
+- **Verification pending:** branch has no PR CI run yet. Open a Draft PR to `main` to trigger hosted CI, then inspect every job and the real FFmpeg render test. Do not call this integrated path verified until CI passes.
+- This is original motion graphics, not GTA gameplay and not an operational daily publishing system. No OAuth, secrets, cloud resources, deployment, scheduler or billing changes. All uploads remain Public-only by policy, but live upload remains disabled.
+- Draft integration PR opened: [PR #24](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/24), stacked on PR #21's caption branch (base `feature/issue-19-caption-pipeline-tests`). Hosted CI [run #44375588933](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44375588933) has started; at the latest check, FFmpeg installation was still running and pytest had not started. No result claimed yet.
+- **Verified green on the current integration code:** hosted CI [run #44376025939](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44376025939) for commit `fb9a0664b4cbbbec126d0311cd2b7dc5b2c5bb09`; **71 passed, 1 warning**. FFmpeg install, dependency install and full pytest completed successfully, including the real vertical MP4 renderer test and the new queued motion-graphics route tests. The subsequent Control Tower-only update below is documentation-only.
+- PR #24 remains Draft/open and stacked on PR #21; no merge or deployment.
+
+## Original launch-day content asset — 2026-11-19
+
+- Added `scenes/gta_vi_release_day_facts.json`: a 17.5-second, 9:16, text-only scene with original generated backgrounds; no gameplay, trailer, official artwork, logo or soundtrack assets.
+- Script facts are limited to Rockstar's listed November 19, 2026 date, PS5 / Xbox Series X|S platforms, Vice City / Leonida setting and Jason + Lucia characters. Source notes are documented in `docs/GTA_VI_RELEASE_DAY_FACTS.md` and linked to Rockstar's official pages.
+- Added a renderer test that validates this scene's dimensions, duration and platform labels. Fresh CI required after this content/test update.
+- The scene has not been rendered into a channel upload or published. It remains a review-only candidate.
+- **Latest integrated build verified green:** [CI run #44376508789](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44376508789) on commit `048ac34f5c15efc29350615d5f0ee522ce7bf1ce`; **72 passed, 1 warning**. This includes the new GTA VI release-day facts scene validation, real FFmpeg MP4 rendering, queue submission, SHA-256 binding, path/symlink checks, tamper detection, silent-only gate and review-only status. No upload or deployment.
