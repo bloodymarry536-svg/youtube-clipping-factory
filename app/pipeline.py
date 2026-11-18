@@ -115,7 +115,7 @@ def process_job(job: dict[str, Any]) -> dict[str, Any]:
         }
         temporary_manifest = render_dir / "render_manifest.captioned.partial.json"
         temporary_manifest.write_text(
-            json.dumps(manifest, indent=2) + "\\n", encoding="utf-8"
+            json.dumps(manifest, indent=2) + "\n", encoding="utf-8"
         )
         os.replace(temporary_manifest, manifest_path)
 
