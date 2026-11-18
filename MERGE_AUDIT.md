@@ -104,3 +104,33 @@ Re-queried GitHub's closed and open pull-request collections and the recent `mai
 - Reviewed PR #15/#16 metadata and diffs. PR #15 is 37 commits behind current main from its common base and currently reports non-mergeable; PR #16 is stacked on #15 and reports mergeable, but its implementation is local/operator-staged and marker-driven, not cloud/unattended automation. Neither PR was merged or modified.
 - No tests rerun, no deployment, no billing, no media download, and no upload occurred during this checkpoint.
 - Next: complete fresh Google sign-in, verify no-billing project creation/API enablement, choose stable zero-cost HTTPS callback, and prepare a safe integration branch only after full code review.
+
+
+## 9. Publishing-provider decision — 2026-11-18
+
+Owner direction: use the already-authorized Metricool service before creating a fresh GTA NEXT Google Cloud/OAuth project.
+
+### Verified
+- Metricool brand ID `8154582` is connected to GTA NEXT channel ID `UCfCOU-kxYelUEfgMalbON_Q` / `@gta69next`; timezone `Asia/Calcutta`.
+- Scheduled-post query for 2026-11-18 through 2026-11-25 returned an empty list.
+- Metricool MCP is available on any plan, including Free, and supports scheduling from a connected AI client.
+- Metricool's official plan documentation lists Free at up to 20 posts/month. Its YouTube help page separately lists up to 10 posts per 24 hours on Free. The monthly cap is the binding constraint for five Shorts/day (about 150/month).
+- Metricool API access for external scripts/workers is restricted to Advanced and Custom plans. The owner's ₹0 rule prohibits upgrading for this project.
+
+### Not verified / limitations
+- No evidence yet that the repository's independent worker can invoke the ChatGPT Metricool MCP connection. Do not conflate ChatGPT's connected MCP with a programmatic worker API token.
+- No Metricool API token was retrieved or stored; no paid API access was requested.
+- No post was created or published during this decision.
+- No autonomous five-per-day publishing, monthly quota sufficiency, or real YouTube publication has been proven.
+
+### Decision
+- Pause/defer the fresh GTA NEXT Google Cloud/OAuth setup as the immediate publishing route. Keep VKBot project and credentials untouched.
+- Retain Metricool MCP for owner-directed ChatGPT-side scheduling within the actual plan quota.
+- Treat worker-to-publisher integration as blocked until a genuinely free, authorized, supported route is verified. Do not bypass plan limits, scrape credentials, reuse VKBot, or silently introduce paid tools.
+- Keep the pipeline modular and continue source discovery, rights checks, clip production, validation, and test work independently of the publisher adapter.
+
+### Official evidence
+- https://help.metricool.com/plans-add-ons-and-api-access-explained-xux1u
+- https://help.metricool.com/basic-guide-for-api-integration-r97af
+- https://help.metricool.com/schedule-and-publish-on-youtube-gof0k
+- https://help.metricool.com/mcp-limits-and-plan-requirements-h72jg
