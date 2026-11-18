@@ -195,8 +195,9 @@ def submit_motion_graphics_job(
     resolved = candidate.resolve()
     if scenes_root not in resolved.parents:
         raise HTTPException(400, "Scene script must stay inside the configured scenes directory.")
+    script_digest = hashlib.sha256(candidate.read_bytes()).hexdigest()
     try:
-        job, created = create_motion_graphics_job(scene_script)
+        job, created = create_motion_graphics_job(scene_script, script_digest)
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     return RedirectResponse(url=f"/?submitted={job['id']}&new={str(created).lower()}", status_code=303)
