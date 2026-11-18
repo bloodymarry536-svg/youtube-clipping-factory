@@ -130,7 +130,7 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 - The Cloudflare Worker/D1 draft remains metadata-only: no deployment, scheduler, durable media storage, or Kaggle/local worker bridge.
 - TypeScript checking passed and all 19 local Worker tests passed after the code changes. No code/dependency changes were made in this latest documentation/merge update, so those checks do not need to be repeated.
 - `npm audit` reported six high-severity transitive development/test dependency findings, including `picomatch` ReDoS. The required Vitest 4+ range has no compatible npm audit fix; keep deployment blocked and recheck upstream.
-- Before syncing the latest `main`, GitHub marked PR #17 conflicting and reported no checks. Verify PR mergeability and check status after this update is pushed.
+- Before syncing the latest `main`, GitHub marked PR #17 conflicting. After pushing the sync, GitHub reports the PR mergeable (`clean`); no checks are reported for the branch as of 2026-11-18 09:42 UTC. The PR remains open and in draft.
 - No Cloudflare resources, deployment, billing, media transfer, or GitHub Actions run occurred.
 
 ### Rights/source status
@@ -148,11 +148,10 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 
 ### Next priorities
 
-1. Recheck the PR's mergeability/check status after pushing the current-main sync; address any remaining branch conflict before considering merge.
-2. Resolve or obtain an upstream fix for the six high-severity test-tool dependency findings; keep deployment blocked until then.
-3. Compare persistent zero-cost host, storage, and scheduler options against current account limits, and specify a secure control-plane-to-worker handoff. No billing/card or remote-resource action.
-4. Secure a qualifying source with documented creator permission, separate game-publisher commercial rights, and third-party asset clearance before running intake or processing.
-5. Review PRs #15 and #16 together for a safe integration path, preserving their local/operator-staged limitations and avoiding redundant CI runs.
-6. Only then extend the metadata API for defined orchestration needs (durable state transitions, idempotent retries, leases/recovery, and auditability); do not add a browser token dashboard.
+1. Resolve or obtain an upstream fix for the six high-severity test-tool dependency findings; keep deployment blocked until then.
+2. Compare persistent zero-cost host, storage, and scheduler options against current account limits, and specify a secure control-plane-to-worker handoff. No billing/card or remote-resource action.
+3. Secure a qualifying source with documented creator permission, separate game-publisher commercial rights, and third-party asset clearance before running intake or processing.
+4. Review PRs #15 and #16 together for a safe integration path, preserving their local/operator-staged limitations and avoiding redundant CI runs.
+5. Only then extend the metadata API for defined orchestration needs (durable state transitions, idempotent retries, leases/recovery, and auditability); do not add a browser token dashboard.
 
 **Current status:** local Cloudflare validation is complete, but Priority #1 (a verified persistent zero-cost cloud control plane) is not complete. No qualifying GTA source is approved, and there is no deployed service or proof of persistent orchestration.
