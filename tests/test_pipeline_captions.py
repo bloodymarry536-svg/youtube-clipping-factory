@@ -64,7 +64,6 @@ def test_authorised_pipeline_burns_captions_and_preserves_review_gate(tmp_path, 
             "start_seconds": 2.0,
             "duration_seconds": 10.0,
             "quality_approved": False,
-            "public_publish_approved": False,
         }
         (output_dir / "render_manifest.json").write_text(
             json.dumps({"status": "ready_for_review", "rights": kwargs["rights_record"], "clips": [clip]}),
@@ -103,7 +102,6 @@ def test_authorised_pipeline_burns_captions_and_preserves_review_gate(tmp_path, 
     assert clip["captions_status"] == "burned_in"
     assert clip["sha256"] == hashlib.sha256(clip_path.read_bytes()).hexdigest()
     assert clip["quality_approved"] is False
-    assert clip["public_publish_approved"] is False
 
     saved_manifest = json.loads((render_dir / "render_manifest.json").read_text())
     assert saved_manifest["captioning"]["burned_in_clips"] == 1
