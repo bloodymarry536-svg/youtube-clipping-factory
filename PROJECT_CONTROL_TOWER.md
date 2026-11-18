@@ -1074,3 +1074,13 @@ The existing Google Auth Platform branding labelled **VKBot** belongs to a separ
 - Correction to the immediately preceding Metricool discussion: the Free-plan YouTube daily limit of up to 10 posts/24h is not the overall plan allowance. Metricool's official Free plan currently lists up to 20 posts/month. Five Shorts/day (~150/month) is therefore **not supported by the Free monthly quota**. Do not represent the five/day goal as currently achievable through Metricool Free.
 - The Metricool MCP connection remains usable from ChatGPT for posts within account limits; external worker automation remains unproven and Metricool's API requires Advanced/Custom, which is disallowed under ₹0.
 - No post, OAuth client, new Google project, deployment, or media-processing test was created by this preference correction. VKBot remains untouched.
+
+
+## Section 63 — 2026-11-18 source discovery and rights gate
+
+- Completed a fresh GTA 5 / GTA Online-first source scan. No video passed the complete rights gate; the qualified shortlist is zero.
+- Screened out Dope Gameplays’ 2025-09-10 GTA 5 stunt-race upload (`foZp6irOkUY`). The description claims free-use/CC licensing but prohibits re-upload as “No Copyright Gameplay”; exact permission for our edited Shorts format is unclear. More importantly, creator-level terms do not clear Rockstar’s underlying game IP for monetized use. Embedded audio/overlays were not inspected and remain unverified.
+- Rockstar’s official fan policy is non-commercial in scope and provides a separate case-by-case licensing contact. Do not interpret it as blanket commercial permission.
+- No source downloaded, processed or uploaded; no creator contacted. Reaction/chat timestamps unavailable.
+- Detailed video, permission-by-action matrix, source links and next gate are in [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md).
+- Future source scans must check this log first and add candidates only when original ownership, download/edit/re-upload/monetization rights, Rockstar rights and third-party audio/visual rights are evidenced. Keep rejected leads marked excluded.

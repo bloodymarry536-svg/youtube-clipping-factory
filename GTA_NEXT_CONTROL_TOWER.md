@@ -101,6 +101,7 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 
 **Detailed source of truth and historical evidence:** [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md).  
 **Merged-work register and anti-rebuild audit:** [MERGE_AUDIT.md](MERGE_AUDIT.md).  
+**Source discovery and rights audit:** [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md).
 **Change log:** 2026-11-18 — created this concise four-part dashboard from the detailed Control Tower and the latest recorded repository/Actions audit.
 
 ## Latest review checkpoint — 2026-11-18
@@ -121,16 +122,22 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 - The detailed [MERGE_AUDIT.md](MERGE_AUDIT.md) now records the merge-commit reconciliation, current open-PR inventory and repeatable audit triggers.
 - Before substantial work, read both this dashboard and `MERGE_AUDIT.md`; after PR/test/deployment/rights/OAuth/provider/publishing changes, update the evidence and limitations. Do not rebuild merged #1–#10 foundations or repeat passed tests without a code/config change or failure.
 
-## PR #17 control-plane validation checkpoint — 2026-11-18
+## Latest progress checkpoint — 2026-11-18 15:10 Asia/Kolkata
 
-### Completed
+### PR #17 control-plane status
 
-- Brought PR #17's branch up to date with current `main` without rewriting its history.
-- Reviewed the Cloudflare Worker/D1 draft and the existing free-provider constraints before choosing any hosting or storage. The Worker remains metadata-only and is not a deployed or complete persistent control plane.
-- Fixed the local Worker test binding types and D1 test setup; made request JSON handling type-safe and duplicate detection specific so unrelated database errors are not mislabeled as duplicates.
-- Local `npm run typecheck` passed and `npm test` passed all 19 tests, including malformed JSON, duplicates, and database failure behavior.
-- Updated the Cloudflare proposal to reflect Public as the current preference while preserving explicit safety gates. No Cloudflare resources, deployment, billing, media transfer, or GitHub Actions run occurred.
-- `npm audit` reported six high-severity transitive development/test dependency findings, including `picomatch` ReDoS. The current Cloudflare Vitest plugin requires Vitest 4+, and no compatible npm audit fix was available during this check. Treat this as a deployment blocker and recheck upstream packages.
+- PR #17 was updated to include current `main` without rewriting its history. The latest `main` checkpoint is `992b16d`; its source-rights audit is incorporated below.
+- The Cloudflare Worker/D1 draft remains metadata-only: no deployment, scheduler, durable media storage, or Kaggle/local worker bridge.
+- TypeScript checking passed and all 19 local Worker tests passed after the code changes. No code/dependency changes were made in this latest documentation/merge update, so those checks do not need to be repeated.
+- `npm audit` reported six high-severity transitive development/test dependency findings, including `picomatch` ReDoS. The required Vitest 4+ range has no compatible npm audit fix; keep deployment blocked and recheck upstream.
+- Before syncing the latest `main`, GitHub marked PR #17 conflicting and reported no checks. Verify PR mergeability and check status after this update is pushed.
+- No Cloudflare resources, deployment, billing, media transfer, or GitHub Actions run occurred.
+
+### Rights/source status
+
+- The GTA 5 / GTA Online rights-first scan found **zero qualifying source videos**. Do not download, process, or publish any candidate until creator permission, Rockstar commercial-use rights, and third-party audio/asset clearance are established.
+- Do not reuse the screened-out Dope Gameplays video `foZp6irOkUY`; its re-upload scope is unclear and Rockstar commercial rights remain unresolved. See [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md) for the evidence and permission matrix.
+- The current publishing preference remains Public, but Public autopublishing stays disabled until rights, channel identity, quality, duplicate, quota, and recovery safeguards pass. Metricool Free's monthly allowance does not support five posts/day.
 
 ### What to skip
 
@@ -141,10 +148,11 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 
 ### Next priorities
 
-1. Resolve or obtain an upstream fix for the six high-severity test-tool dependency findings; keep deployment blocked until then.
-2. Compare the actual free-host, persistent-storage, and scheduler options against current account limits, and specify a secure control-plane-to-worker handoff. No billing/card action.
-3. Extend the metadata API only for defined orchestration needs (durable state transitions, idempotent retries, leases/recovery and auditability); do not add a browser token dashboard.
-4. Review PRs #15 and #16 together for a safe integration path, preserving their local/operator-staged limitations and avoiding redundant CI runs.
-5. Continue toward a private authorized-media intake/processing proof; leave Public autopublishing disabled until rights, OAuth/channel identity, quality, duplicate, quota and recovery safeguards pass.
+1. Recheck the PR's mergeability/check status after pushing the current-main sync; address any remaining branch conflict before considering merge.
+2. Resolve or obtain an upstream fix for the six high-severity test-tool dependency findings; keep deployment blocked until then.
+3. Compare persistent zero-cost host, storage, and scheduler options against current account limits, and specify a secure control-plane-to-worker handoff. No billing/card or remote-resource action.
+4. Secure a qualifying source with documented creator permission, separate game-publisher commercial rights, and third-party asset clearance before running intake or processing.
+5. Review PRs #15 and #16 together for a safe integration path, preserving their local/operator-staged limitations and avoiding redundant CI runs.
+6. Only then extend the metadata API for defined orchestration needs (durable state transitions, idempotent retries, leases/recovery, and auditability); do not add a browser token dashboard.
 
-**Current status:** local Cloudflare validation is complete, but Priority #1 (a verified persistent zero-cost cloud control plane) is not complete. The Worker/D1 code is still a draft, and there is no deployed service or proof of persistent orchestration.
+**Current status:** local Cloudflare validation is complete, but Priority #1 (a verified persistent zero-cost cloud control plane) is not complete. No qualifying GTA source is approved, and there is no deployed service or proof of persistent orchestration.
