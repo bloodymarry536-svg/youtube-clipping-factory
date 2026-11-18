@@ -59,6 +59,12 @@ def _render_original_motion_graphics(job: dict[str, Any]) -> dict[str, Any]:
     if scenes_root not in script_path.parents:
         raise MediaIntakeError("Creative scene script is outside the configured scenes directory.")
 
+    scene_data = json.loads(script_path.read_text(encoding="utf-8"))
+    if scene_data.get("audio_path") or scene_data.get("audio_authorized"):
+        raise MediaIntakeError(
+            "Queued motion-graphics jobs are silent-only until audio has its own rights-bound intake."
+        )
+
     render_dir = Path(settings.output_dir) / f"job-{job['id']}"
     render_dir.mkdir(parents=True, exist_ok=True)
     output_path = render_dir / "original-motion.mp4"
