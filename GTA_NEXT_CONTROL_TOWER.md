@@ -305,3 +305,14 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - This makes the existing direct YouTube API adapter quota-plausible for five/day, despite Metricool Free's 20/month cap. It does not prove OAuth, the adapter or the pipeline is production-ready.
 - Remaining direct-API blockers: secure refresh-token setup, real channel readback, persistent/available media worker, durable duplicate/day-cap logic, eligible rights-cleared media and real end-to-end tests.
 - Official sources: [videos.insert](https://developers.google.com/youtube/data/reference/rest/v3/videos/insert), [API overview](https://developers.google.com/youtube/data/getting-started), [revision history](https://developers.google.com/youtube/data/revision_history).
+
+
+## Latest audit checkpoint — 2026-11-18
+
+- PR #20 documentation-only update was reviewed and squash-merged; `MERGE_AUDIT.md` Section 10 records the merge. Main now includes the Metricool evidence, Kaggle native scheduler discovery, and YouTube Data API quota correction.
+- Engineering handoff remains [Issue #19](https://github.com/bloodymarry536-svg/youtube-clipping-factory/issues/19). It is currently unassigned; native GitHub “Assign to Copilot” UI action is still required if the user wants Copilot coding agent to execute it.
+- Leading ₹0 schedule candidate: Kaggle native daily notebook scheduling, rather than a recurring private GitHub Actions workflow or new Cloudflare Cron resource. No notebook uploader or daily schedule has been implemented/enabled yet.
+- Metricool is connected to the correct GTA NEXT channel and analytics contains the first Short, but Free's 20-post/month cap cannot meet 5/day.
+- YouTube Data API `videos.insert` currently has a separate 100-calls/day bucket; five/day is quota-plausible, pending actual project quota readback.
+- Hard blockers remain: zero rights-cleared GTA footage sources; no secure verified direct-API OAuth/upload; no full remote render/publish worker; no cross-run idempotency; no unattended schedule test.
+- No post was scheduled or uploaded during this audit. No secrets, OAuth, billing, or cloud resources were touched.
