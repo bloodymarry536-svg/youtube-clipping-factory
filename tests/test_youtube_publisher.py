@@ -61,7 +61,7 @@ def test_public_is_default_and_does_not_require_separate_public_approval(monkeyp
 
 
 def test_upload_requires_quality_approval(monkeypatch, tmp_path):
-    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_default_visibility", "public")
     manifest = write_review_bundle(tmp_path, quality_approved=False)
     with pytest.raises(ValueError, match="quality approval"):
         publish_manifest_clip(manifest, 1, dry_run=True)
@@ -102,7 +102,7 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
             })()
 
         def insert(self, **kwargs):
-            assert kwargs["body"]["status"]["privacyStatus"] == "private"
+            assert kwargs["body"]["status"]["privacyStatus"] == "public"
             return Request()
 
     class Service:
