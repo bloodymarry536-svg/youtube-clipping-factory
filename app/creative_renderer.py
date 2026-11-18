@@ -8,9 +8,9 @@ class CreativeRenderError(ValueError):
     pass
 
 def _escape(value: str) -> str:
-    return (value.replace("\\", r"\\").replace(":", r"\\:")
-            .replace("'", r"\\'").replace("%", r"\\%")
-            .replace(",", r"\\,").replace("[", r"\\[").replace("]", r"\\]")
+    return (value.replace("\\", r"\\").replace(":", r"\:")
+            .replace("'", r"\\'").replace("%", r"\%")
+            .replace(",", r"\,").replace("[", r"\[").replace("]", r"\]")
             .replace("\n", " "))
 
 def validate_script(data: dict[str, Any]):
