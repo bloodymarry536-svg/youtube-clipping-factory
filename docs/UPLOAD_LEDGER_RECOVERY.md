@@ -20,7 +20,7 @@ Therefore this change improves the existing ledger's inspection and safe recover
 
 ## Required production architecture
 
-Before unattended publishing, choose exactly one central transactional ledger and make every worker use it:
+Every live publisher instance must use exactly one central transactional ledger. The current implementation selects Cloudflare D1 and fails closed if its credentials are absent:
 
 1. Stable unique key: `channel_id + source_sha256 + clip_sha256`.
 2. Atomic reservation: insert only if the unique key is absent and the daily quota count is below the configured limit, in one transaction/atomic operation.
@@ -39,7 +39,7 @@ The future worker should receive a job ID and central-ledger reference, render i
 
 ## Cloudflare D1 adapter prototype (not connected)
 
-An opt-in adapter now exists at `app/d1_upload_ledger.py`, with schema in `migrations/d1_upload_ledger.sql`. It uses Python's standard library only and calls the documented D1 REST query endpoint. Reservation is one parameterized `INSERT .. SELECT .. RETURNING` statement, so duplicate-key and daily-limit checks happen inside one database statement rather than separate read/write calls. The channel ID is part of the unique key. The adapter is not wired into `app/youtube_publisher.py` and does not create or configure Cloudflare resources.
+An opt-in adapter now exists at `app/d1_upload_ledger.py`, with schema in `migrations/d1_upload_ledger.sql`. It uses Python's standard library only and calls the documented D1 REST query endpoint. Reservation is one parameterized `INSERT .. SELECT .. RETURNING` statement, so duplicate-key and daily-limit checks happen inside one database statement rather than separate read/write calls. The channel ID is part of the unique key. The publisher now requires this adapter for every live upload and deliberately has no SQLite fallback; missing D1 credentials block before OAuth/network activity. Dry-run validation remains available without D1. The adapter does not create or configure Cloudflare resources.
 
 The adapter requires a narrowly scoped Cloudflare API token with D1 Read and D1 Write permissions, plus account and database IDs. It does not print credentials; API failures are redacted. Store the token only in the eventual worker's secret manager (for example Kaggle Secrets), never in Git, notebook output, or logs.
 
