@@ -1,6 +1,6 @@
 # GTA NEXT 6 — Quick Control Tower
 
-_Last checked: 2026-11-18 (Asia/Kolkata)_  
+_Last checked: 2026-11-18 18:10 Asia/Kolkata (Asia/Kolkata)
 _Main project: `bloodymarry536-svg/youtube-clipping-factory` · branch: `main`_
 
 This is the short, day-to-day dashboard. The detailed evidence and historical audit remain in [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md) and the dedicated [MERGE_AUDIT.md](MERGE_AUDIT.md). Update these records whenever a PR, test, deployment, permission, provider, budget or publishing status changes. Never repeat a passed test without a relevant code/configuration change or failure.
@@ -192,3 +192,12 @@ Evidence links:
 5. Only then extend the metadata API for defined orchestration needs (durable state transitions, idempotent retries, leases/recovery, and auditability); do not add a browser token dashboard.
 
 **Current status:** local Cloudflare validation is complete, but Priority #1 (a verified persistent zero-cost cloud control plane) is not complete. No qualifying GTA source is approved, and there is no deployed service or proof of persistent orchestration.
+
+
+## Latest checkpoint — 2026-11-18 18:10 Asia/Kolkata
+
+- PR #17 is merged into main. Post-merge main CI passed: [run 44295207875](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44295207875). This is CI only, not deployment or a live upload.
+- Owner reports adding YouTube-related GitHub secrets. Secret names/values are not readable through the current GitHub connection; treat as unverified and never expose values. No current workflow consumes YouTube secrets: the repository has only CI and three Kaggle workflows. The app publisher expects runtime environment variables, so repository secrets alone do not connect a deployed publisher.
+- Open PRs #15/#16 remain Draft; #16 is stacked on #15. PR #18 and #11–#14 also remain open. Do not repeat successful tests or merge the local-only renderer without checking cloud-only compatibility.
+- Direct YouTube OAuth route needs an explicit decision because the previous detailed Control Tower selected already-authorised Metricool as the immediate publishing path. Metricool Free's 20 posts/month cannot meet five/day, and its ChatGPT-side connection is not proven worker-callable.
+- No YouTube auth test, channel readback, upload, deployment, scheduler, public autopublish, or five/day run has been verified. Next: confirm secret *names only* and publishing route; then perform a safe non-publishing auth/channel validation if appropriate.
