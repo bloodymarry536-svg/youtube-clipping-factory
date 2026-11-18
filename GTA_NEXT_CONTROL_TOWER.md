@@ -328,3 +328,16 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - No code, workflow, secret, OAuth, cloud, schedule, publishing or billing change was made in this checkpoint. No tests were run. No PR was opened.
 - Next: continue only in a repository-capable coding environment. Keep all implementation on this feature branch; inspect current main interfaces first, then run targeted tests/CI and open a Draft PR. No merge, deploy or public publishing.
 
+
+
+## PR #21 caption pipeline implementation checkpoint — 2026-11-18
+
+- Opened Draft PR [#21 — Integrate reuse-first captions into rights-gated review pipeline](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/21) from `feature/issue-19-caption-pipeline-tests` to `main`. Current-main branch is ahead only; no merge or deployment.
+- Ported the reusable PR #15 caption helper to this branch. Added finite timestamp validation and bounded ffprobe/ffmpeg subprocess timeouts.
+- Wired source transcript preparation, clip-relative SRT creation and burn-in after the existing FFmpeg render. After burn-in, each clip SHA-256 and the render manifest are refreshed. The pipeline still returns `status: review`; quality/public approval remain false; nothing uploads.
+- Preserved the existing authorized-media record, six intake attestations and source SHA-256 verification. Added a guard that rejects adjacent sidecar captions until the intake schema captures their own rights evidence and content hash. Embedded subtitle streams remain covered by the verified media hash.
+- Added caption helper tests and pipeline tests for burn-in, manifest/hash refresh, review-gate preservation, safe caption failure, and unbound-sidecar rejection. Updated the existing end-to-end synthetic media fixture to embed a selectable subtitle stream so CI does not need Whisper or a model download.
+- **CI status:** earlier PR #21 runs failed because the original synthetic fixture had no embedded captions and the optional `faster-whisper` package is intentionally not installed. The fixture has since been corrected; the latest commit containing that correction is not yet validated by a completed CI run. Do not report tests as passing until a run on the latest head succeeds.
+- Whisper remains optional and no package/model download or paid fallback was added. No source GTA footage was downloaded, no real media processed, no OAuth/secrets read, no schedule enabled, no upload, no deployment, no billing change.
+- Next: confirm CI on the latest PR head, fix any failures, then conduct a full patch review. Keep PR #21 Draft until the code and tests are clean. No merge without separate review/approval.
+
