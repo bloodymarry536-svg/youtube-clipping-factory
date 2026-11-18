@@ -68,14 +68,26 @@ def test_upload_requires_quality_approval(monkeypatch, tmp_path):
 
 
 def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_path):
-    from app.db import init_db
-
-    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
     monkeypatch.setattr(settings, "youtube_default_visibility", "public")
     monkeypatch.setattr(settings, "youtube_upload_enabled", True)
     monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
     monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
-    init_db()
+    monkeypatch.setattr(settings, "cloudflare_d1_account_id", "account")
+    monkeypatch.setattr(settings, "cloudflare_d1_database_id", "database")
+    monkeypatch.setattr(settings, "cloudflare_d1_api_token", "test-token")
+    class FakeLedger:
+        def __init__(self):
+            self.reservations = set()
+        def reserve_upload(self, channel_id, clip_key, quota_day, daily_limit, attempted_at):
+            assert channel_id == "UC-GTA-NEXT"
+            assert daily_limit == 5
+            if clip_key in self.reservations:
+                return False
+            self.reservations.add(clip_key)
+            return True
+        def complete_upload(self, channel_id, clip_key, video_id, completed_at):
+            return channel_id == "UC-GTA-NEXT" and clip_key in self.reservations and video_id == "yt-video-123"
+    fake_ledger = FakeLedger()
     manifest = write_review_bundle(tmp_path)
 
     class Request:
@@ -113,7 +125,8 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
             return Resource("videos")
 
     result = publish_manifest_clip(
-        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
+        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path,
+        ledger_factory=lambda: fake_ledger
     )
     assert result == {
         "status": "uploaded",
@@ -129,3 +142,15 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
         publish_manifest_clip(
             manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
         )
+
+
+def test_live_upload_fails_closed_without_shared_d1_ledger(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "youtube_upload_enabled", True)
+    monkeypatch.setattr(settings, "youtube_default_visibility", "public")
+    monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
+    monkeypatch.setattr(settings, "cloudflare_d1_account_id", "")
+    monkeypatch.setattr(settings, "cloudflare_d1_database_id", "")
+    monkeypatch.setattr(settings, "cloudflare_d1_api_token", "")
+    manifest = write_review_bundle(tmp_path)
+    with pytest.raises(ValueError, match="shared Cloudflare D1 ledger"):
+        publish_manifest_clip(manifest, 1, service_factory=lambda: pytest.fail("must fail before OAuth/network access"))
