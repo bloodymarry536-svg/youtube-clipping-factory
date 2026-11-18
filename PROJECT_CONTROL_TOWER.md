@@ -754,3 +754,16 @@ Use Run workflow on the default branch and share the run result/screenshot. This
 - 2026-11-18: Recorded user's latest explicit decision for unattended Public publishing, superseding earlier Private/manual preference while retaining rights and platform safeguards.
 - 2026-11-18: Recorded Google Cloud/OAuth progress from screenshots and user confirmations; OAuth client remains correctly deferred until a real callback URL is available.
 - 2026-11-18: Identified documentation mismatch: README and current roadmap still specify manual/Private publishing. Must reconcile before enabling automation.
+
+## 54. Kaggle connection test screenshot — 2026-11-18
+
+User supplied a GitHub Actions screenshot for the Kaggle connection test workflow:
+- Run #4: manually triggered on main; status was Queued at screenshot time. The workflow request was accepted by GitHub.
+- Run #3: green success; completed on 2026-11-16 in 32m 2s.
+- Runs #1 and #2: failed.
+- The screenshot does not show run #4's completion or logs. Do not mark #4 as passed based on the queued state.
+- The earlier successful #3 is evidence that at least one Kaggle connection test completed successfully. The screenshot alone does not reveal the exact step outputs.
+
+Next: open run #4 and wait for completion; inspect the job steps/logs if it fails. If #4 passes, proceed to the existing Kaggle CPU worker smoke test workflow. That smoke test checks notebook dispatch/execution and output retrieval only; it does not prove video rendering or production-scale capacity.
+
+Change log: 2026-11-18 — recorded screenshot evidence for Kaggle connection workflow runs #1–#4; run #4 queued, run #3 successful, #1–#2 failed.
