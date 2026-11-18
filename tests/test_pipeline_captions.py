@@ -67,7 +67,7 @@ def test_authorised_pipeline_burns_captions_and_preserves_review_gate(tmp_path, 
             "public_publish_approved": False,
         }
         (output_dir / "render_manifest.json").write_text(
-            json.dumps({"status": "ready_for_review", "clips": [clip]}),
+            json.dumps({"status": "ready_for_review", "rights": kwargs["rights_record"], "clips": [clip]}),
             encoding="utf-8",
         )
         return [clip]
@@ -108,7 +108,7 @@ def test_authorised_pipeline_burns_captions_and_preserves_review_gate(tmp_path, 
     saved_manifest = json.loads((render_dir / "render_manifest.json").read_text())
     assert saved_manifest["captioning"]["burned_in_clips"] == 1
     assert saved_manifest["clips"][0]["sha256"] == clip["sha256"]
-    assert saved_manifest["rights"]["permissions"] == record["manifest"]["permissions"] if "rights" in saved_manifest else True
+    assert saved_manifest["rights"]["permissions"] == record["manifest"]["permissions"]
 
 
 def test_caption_failure_does_not_return_review_or_complete_job(tmp_path, monkeypatch):
