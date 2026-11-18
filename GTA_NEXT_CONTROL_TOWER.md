@@ -339,3 +339,14 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - Corrected hosted CI [#44367251615](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44367251615) completed successfully on `ab96c5ab75ba3dbf0b347eeb9cd0ab8b230ede17`; FFmpeg install, dependency install and full pytest suite passed, including playable MP4 render and ffprobe dimension check.
 - This verifies the HUD increment only. It does not yet add animated motion/glitch/grain, connect the renderer to the caption/media pipeline, approve content quality, or enable upload/publishing.
 - PR #23 remains Draft/open/unmerged. No OAuth, secrets, deployment, scheduler, upload or public autopublishing action occurred.
+
+## Public-only policy + renderer verification — 2026-11-19
+
+- User's permanent publishing instruction: **every GTA NEXT upload must be Public**. No Private uploads and no per-upload public-approval prompt.
+- Enforced in `app/youtube_publisher.py`: visibility must resolve to `public`; a Private setting is rejected. Default in `app/config.py` and `.env.example` is Public.
+- Removed the extra `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED` configuration gate and `public_publish_approved` per-clip manifest field. Existing rights attestations, channel identity, quality approval, duplicate/quota checks and upload enablement remain separate safeguards.
+- Updated publisher tests, README, authorised-media documentation and this Control Tower to reflect Public-only behavior.
+- A stale test fixture still set visibility to Private and caused one test failure (47 passed, 1 failed). Fixed in commit `c5061eea6154e0085f6bf9e142138cf3c4005486`.
+- **Verified green:** hosted CI [run #44370553097](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44370553097) on `c5061eea6154e0085f6bf9e142138cf3c4005486`; FFmpeg install, dependency install and full pytest suite all passed.
+- PR #23 remains Draft/open/unmerged. `YOUTUBE_UPLOAD_ENABLED` remains false; this is not live-publishing activation. No upload, OAuth, secret access, deployment, scheduler activation, billing change or merge occurred.
+- Next: continue renderer integration and assess the already-existing caption/pipeline work without waiting idle. Keep Public-only policy intact. No public upload until rights-cleared source and end-to-end safeguards are genuinely verified.
