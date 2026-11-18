@@ -368,3 +368,11 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - **Verified:** CI [run #44372293338](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44372293338) on renderer code commit `c0a345e6e935e3d9a3e1e3f6c98b42350f9d1fec`; **48 passed, 1 existing warning**. The MP4 render/ffprobe test passed.
 - This is still a standalone original-motion-graphics renderer, not GTA gameplay, not yet connected to the caption/media pipeline, and not a complete cinematic edit suite. No audio, game assets, gameplay, upload, OAuth, schedule, deployment or billing action occurred.
 - PR #23 remains Draft/open/unmerged. Rights-cleared GTA footage count remains 0; monetised gameplay remains blocked pending documented commercial rights.
+
+## GTA VI launch-day content pivot — 2026-11-19
+
+- Rockstar's official GTA VI site currently lists **November 19, 2026** as the release date and PS5 / Xbox Series X|S as the listed platforms. Associated official Newswire announcement confirms the date. This is launch day; retire stale pre-launch countdown copy such as “2 days left.”
+- Content direction should pivot to original launch-day explainers, platform/availability facts, spoiler-safe setting/character context, and clearly labelled commentary using original motion graphics and narration. Cite the official source in descriptions; do not download/re-upload the launch trailer or official artwork as a substitute for licensed assets.
+- **Rights gate unchanged:** Rockstar's general fan-content policy is non-commercial; today's release does not grant blanket monetisation rights for gameplay. No GTA gameplay may enter the monetised pipeline without documented commercial clearance for the underlying game content, creator/recording rights and third-party audio/assets.
+- Official sources: https://www.rockstargames.com/VI ; https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026
+- This is a content-planning pivot only. No footage downloaded, media rendered, video uploaded, OAuth used, scheduler enabled, or spend incurred.
