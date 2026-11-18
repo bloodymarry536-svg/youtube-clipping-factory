@@ -100,6 +100,7 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 ---
 
 **Detailed source of truth and historical evidence:** [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md).  
+**Merged-work register and anti-rebuild audit:** [MERGE_AUDIT.md](MERGE_AUDIT.md).  
 **Change log:** 2026-11-18 — created this concise four-part dashboard from the detailed Control Tower and the latest recorded repository/Actions audit.
 
 ## Latest review checkpoint — 2026-11-18
@@ -112,3 +113,10 @@ Inspect and review open PRs **#15 and #16 together** (they are stacked), then de
 - Existing CI passes are branch-level unit/synthetic-media evidence, not proof of a deployed worker or real GTA media processing.
 - Decision: **do not merge either PR yet**. First resolve the branch/mergeability condition, review their full combined diff and tests, and confirm the target integration remains compatible with the cloud-only/no-local-Python requirement. PR #12 Windows 7/local setup stays excluded.
 - Next: obtain a clean mergeable PR #15 onto main; after it is merged, rebase/retarget PR #16 onto the updated main and resolve any conflicts; rerun CI only for the changed integration commits. Then adapt the tested local renderer for remote Kaggle worker execution rather than claiming the local adapter is already cloud-ready.
+
+
+## Audit refresh — 2026-11-18 11:53 Asia/Kolkata
+
+- Reconciled GitHub closed/open PR collections and recent `main` history: merged PRs remain #1–#10; open PRs are #11–#18.
+- The detailed [MERGE_AUDIT.md](MERGE_AUDIT.md) now records the merge-commit reconciliation, current open-PR inventory and repeatable audit triggers.
+- Before substantial work, read both this dashboard and `MERGE_AUDIT.md`; after PR/test/deployment/rights/OAuth/provider/publishing changes, update the evidence and limitations. Do not rebuild merged #1–#10 foundations or repeat passed tests without a code/config change or failure.
