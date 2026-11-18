@@ -967,3 +967,10 @@ PR links:
 - 2026-11-18: Confirmed PR #7 authorised-media intake code is merged, but its workflow has not been run against a real private authorised-media dataset in the latest 100 Actions runs.
 - 2026-11-18: Confirmed current main `app/pipeline.py` remains a placeholder awaiting authorised source; no production video pipeline is live.
 - 2026-11-18: Confirmed CI #126 completed successfully after the previous Control Tower update.
+
+
+## Section 58 — Consolidated merged-PR audit (2026-11-18)
+
+The dedicated [MERGE_AUDIT.md](MERGE_AUDIT.md) now records merged PRs #1–#10 individually, their exact repository contribution, explicit non-achievements, separately verified Actions runs, and a trigger-based maintenance protocol. Read that file before proposing rebuilds. The key distinction is maintained throughout: merged code is not the same as a passed workflow, deployment, or production result.
+
+Audit maintenance rule: update the merge audit and Quick Control Tower after every material PR/commit/test/deployment/credential/provider/budget/publishing change. Record date, branch, evidence link, result, limits and next action. Do not rerun successful tests without a relevant change or failure.
