@@ -210,7 +210,7 @@ Evidence links:
 - The local renderer uses operator-selected timestamps and basic center crop; it is not yet the cinematic/AI-highlight/animated-caption system. Rights flags are attestations, not independent legal clearance. The publisher has channel and visibility readback code, but uses a local SQLite ledger, not a distributed daily lock.
 - **Security:** the current OAuth helper prints the refresh token to stdout and uses a localhost InstalledApp callback. Do not run it in GitHub Actions or log-capturing automation; it needs a secure browser/cloud token handoff first.
 - GitHub workflows remain CI plus three Kaggle workflows; none consumes YouTube secrets or runs scheduled YouTube publishing. The newly reported secrets cannot be inspected by the GitHub connection.
-- PR #11–#16 and #18 remain open; #16 is stacked on #15. PR #15/#16 branches are 84 commits behind main; #18 is a draft design branch, 56 commits behind main. The separate cloud-worker integration branch is 5 ahead/84 behind main with no PR.
+- PR #15, #16 and #18 remain open; #16 is stacked on #15. PRs #11–#14 were closed during the 2026-11-18 cleanup. PR #15/#16 branches are 84 commits behind main; #18 is a draft design branch, 56 commits behind main. The separate cloud-worker integration branch is 5 ahead/84 behind main with no PR.
 - Quick Tower records the new `gta-next-6` project, YouTube Data API, OAuth consent/branding and `youtube.upload` scope as complete; detailed Tower still has older statements saying the fresh project was not verified. GitHub cannot inspect Google Cloud, so reconcile this as owner-recorded until console readback.
 - No test rerun, secret read, OAuth attempt, deployment, cloud resource creation, download, or upload occurred in this audit.
 
