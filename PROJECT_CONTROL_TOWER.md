@@ -984,7 +984,7 @@ Audit maintenance rule: update the merge audit and Quick Control Tower after eve
 The existing Google Auth Platform branding labelled **VKBot** belongs to a separate/older program context and is NOT to be reused for GTA NEXT. This isolation is intentional to prevent configuration changes, token revocation/rotation, scope changes, redirect URI edits, account grants, or troubleshooting for GTA NEXT from disrupting another program.
 
 ### Mandatory separation rules
-- Create a new Google Cloud project for GTA NEXT if needed for clean separation; do not modify the existing project `focus-union-492316-g9` or its VKBot OAuth configuration for GTA NEXT.
+- Create a brand-new, dedicated Google Cloud project for GTA NEXT. Do not use the existing project `focus-union-492316-g9` for GTA NEXT, and do not modify its VKBot OAuth configuration.
 - Create fresh GTA NEXT OAuth consent/branding configuration and a fresh OAuth client appropriate to the final cloud-hosted architecture.
 - Use a dedicated GTA NEXT OAuth authorization grant and refresh token, explicitly authorized against the intended YouTube channel **GTA NEXT / @GTA69NEXT**.
 - Store GTA NEXT credentials only in its own deployment secrets/environment. Never commit client secrets, access tokens, refresh tokens, or credential JSON to Git.
