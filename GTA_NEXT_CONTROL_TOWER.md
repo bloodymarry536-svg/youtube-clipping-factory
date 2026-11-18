@@ -236,3 +236,29 @@ Evidence links:
 - **Blocking workflow regression in PR #16:** its `process_job` returns `status: completed` after rendering, while current `main` returns `status: review` so the worker places rendered output into human review. The PR #16 return value would skip that review state and mark the job completed. It still does not upload, but it weakens the current review gate.
 - PR #16 is explicitly a local/operator-staged adapter, not cloud/Kaggle processing. Its tests include synthetic FFmpeg media, not a real rights-cleared GTA source or playback-quality validation.
 - **Decision:** do not approve PR #15 as a proxy for approving the full integration, and do not approve/merge PR #16 in its current form. Keep both drafts unchanged. Rework the caption integration on top of current `main`, preserving the six-field rights manifest, SHA-256 verification, existing renderer/output manifest and `review` state; then rerun only the affected CI. Do not rebuild the media intake or renderer.
+
+
+## Repository cleanup checkpoint — 2026-11-18
+
+### Obsolete proposals retired (closed, not merged)
+- PR #11 resource-credit ledger / hybrid customer business model — closed. GTA NEXT is the user's own channel automation; packages, customer billing and credits are postponed and not a current requirement.
+- PR #12 Windows 7 / Python 3.8 local dashboard experiment — closed. It conflicts with the cloud-only, browser-only operating requirement and relies on end-of-life software.
+- PR #13 generic reusable development-team framework — closed. It is not GTA NEXT product code and the user's cross-project operating instructions are maintained separately.
+- PR #14 proposed `PROJECT_STATUS.md` — closed. It duplicates the active GTA NEXT Control Tower and contains stale/conflicting project assumptions.
+- These PRs were closed without merging. Their feature branches still exist; they were not deleted. No code from these proposals entered `main` through this cleanup.
+
+### Retained intentionally — not obsolete yet
+- PR #15 subtitle engine and PR #16 rendering/caption adapter — retain for a corrected integration. PR #16 must preserve the current six-field rights attestations, SHA-256 source verification and `review` state.
+- PR #18 creative-intelligence design — retain as a future design reference, not production implementation. Its stale Cloudflare changes must not overwrite the current PR #17 implementation.
+- Kaggle workflows/notebooks — retain as the only existing tested remote batch-dispatch foundation; no replacement worker has been verified.
+- Cloudflare metadata API prototype — retain as an un-deployed control-plane experiment; no persistent worker/storage/scheduler replacement is operational.
+- OBS/RTMP code and docs — retain for now as an optional authorised live-source intake path. It has not been replaced by a verified alternative and must not be described as deployed.
+- Docker/Compose files — retain as packaging/development artifacts for the existing app/OBS receiver; they are not instructions to install Docker on the user's laptop.
+
+### Cleanup rule
+Do not delete code, workflows, tests, configuration or historical evidence solely because a stronger replacement is planned. First verify the replacement is merged, tested for the same responsibility, and referenced by no active path. Closed PR branches remain available as historical recovery points until a separate branch-pruning audit confirms they are safe to delete.
+
+### Next cleanup targets
+1. Reconcile stale README and legacy deployment/OBS/local-run instructions with the cloud-only current mission; label local tooling as developer-only, not user setup.
+2. Audit open PR #18 for duplicate/stale Cloudflare files before any future merge.
+3. Review inactive feature branches for safe deletion only after checking PR dependencies and preserving audit history.
