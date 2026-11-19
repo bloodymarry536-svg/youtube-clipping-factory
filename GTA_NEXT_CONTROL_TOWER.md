@@ -1,6 +1,6 @@
 # GTA NEXT 6 — Quick Control Tower
 
-_Last checked: 2026-11-19 15:15 Asia/Kolkata (Asia/Kolkata)
+_Last checked: 2026-11-19 15:15 Asia/Kolkata_
 _Main project: `bloodymarry536-svg/youtube-clipping-factory` · branch: `main`_
 
 This is the short, day-to-day dashboard. The detailed evidence and historical audit remain in [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md) and the dedicated [MERGE_AUDIT.md](MERGE_AUDIT.md). Update these records whenever a PR, test, deployment, permission, provider, budget or publishing status changes. Never repeat a passed test without a relevant code/configuration change or failure.
