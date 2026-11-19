@@ -1,6 +1,6 @@
 # GTA NEXT — Source & Rights Discovery Audit
 
-_Last checked: 2026-11-18 15:04 Asia/Kolkata_
+_Last checked: 2026-11-19 15:15 Asia/Kolkata_
 _Channel target: GTA NEXT / @gta69next_
 _Scope: GTA 5 and GTA Online first; other gaming/entertainment secondary._
 
@@ -69,3 +69,36 @@ Only promote a video into the approval shortlist when all of the following are e
 ## 7. Audit maintenance
 
 Update this file and the Quick Control Tower whenever a candidate is found, a creator replies, a license changes, a rights issue is discovered, or an authorization is granted/withdrawn. Record the exact video URL, creator, publication date, permission matrix, third-party elements, evidence URLs, timestamps and final decision. Recheck this audit before each source-discovery pass; do not recycle rejected candidates as approved sources.
+
+
+## 8. Follow-up source scan — 2026-11-19 15:15 Asia/Kolkata
+
+### Creator lead found: No Copyright Gameplay (@nocopyrightgameplays)
+
+- Channel: https://www.youtube.com/@nocopyrightgameplays
+- Channel ID surfaced by public channel-stat sources: `UC4r6nalq_1-9rc80qdVLatQ`
+- The channel's public YouTube description states that all its gameplay videos are free to use, edit and monetize in other videos. It prohibits re-uploading its videos as another "NoCopyrightGameplay" or "FreeToUseGameplay" source channel. This is creator-level permission evidence, not a verified YouTube CC BY setting and not permission from Rockstar or any other game publisher.
+- Direct GTA 5 video leads listed by the channel directory:
+  - **GTA 5 Gameplay - Free To Use Gameplay** — 2026-09-14 — https://www.youtube.com/watch?v=MoGEOc3kcz8
+  - **GTA 5 Gameplay - Free To Use Gameplay** — 2026-09-02 — https://www.youtube.com/watch?v=-bGY8MV8IGQ
+  - **GTA 5 Gameplay - Free To Use Gameplay** — 2026-07-08 — https://www.youtube.com/watch?v=Q3mKtgUJpGY
+  - **GTA 5 Online - Free To Use Gameplay** — 2025-08-12 — https://www.youtube.com/watch?v=JLfSQnbgVVs (older, included only as a GTA Online creator-policy reference)
+- The 2026-07-08 video's indexed description explicitly says it is free to reuse only with additional material (e.g. commentary, montage, voiceover or background use), and forbids reposting it as another free-gameplay source channel. The channel-wide description makes the clearest public statement about editing and monetization. Per-video descriptions for the September videos were not independently retrieved in this scan.
+- Public stats indexed on 2026-11-19 show newer GTA 5 uploads from this channel dated 2026-11-16 and 2026-11-18, but the exact video IDs/direct URLs were not retrievable in this pass; those uploads are not included as candidates.
+
+### Permission matrix — creator layer only
+
+| Action | Public evidence |
+|---|---|
+| View | Yes — public YouTube videos |
+| Download | Not expressly established. No creator-provided original file or explicit download permission was verified. |
+| Edit into Shorts | Channel says use/edit in your videos; the 2026-07-08 video asks users to add their own content such as commentary, montage or voiceover. Obtain clip-specific confirmation before use. |
+| Re-upload | Allowed only as part of your own video under the stated terms; standalone re-upload as another free-gameplay source channel is expressly prohibited. |
+| Monetize | Channel says monetization in your videos is allowed for the creator's gameplay contribution. This does not clear the game's IP or any embedded third-party assets. |
+
+**Decision: excluded from the approval shortlist for GTA NEXT at present.** Rockstar's official policy states its general non-objection is for non-commercial fan use and defines non-commercial as not making money through the footage. It does not grant blanket commercial rights to a third-party clipper. A creator's permission over their recording cannot grant Take-Two/Rockstar rights. A written commercial license/clarification from Take-Two is still required for the intended monetized channel. Do not treat the creator's "free to use" wording as clearing the whole video.
+
+**Third-party elements:** The video audio and frames were not independently inspected. Radio/music, soundtrack, voice chat, overlays, mods, logos and other embedded assets remain unverified; no clean-audio or asset-clearance claim is made. Rockstar separately warns that GTAV radio tracks may still be monetized by music rights holders or restricted by territory. No reliable public reaction/chat timestamps were available.
+
+No creator was contacted. No video was downloaded, processed or uploaded. The lead is recorded for rights follow-up only; it is not approved for processing.
+
