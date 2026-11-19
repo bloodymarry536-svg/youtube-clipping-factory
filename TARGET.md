@@ -103,6 +103,14 @@ gate stays in the code, and beta link intake goes around it.
 
 **Reported, not official:** a developer's write-up says YouTube blocked yt-dlp downloads from a cloud/datacenter IP ("Sign in to confirm you're not a bot"), even with valid cookies, and only a paid residential proxy worked ([DEV article](https://dev.to/osovsky/i-was-building-a-cloud-video-service-youtube-turned-me-into-an-ip-trafficker-1l9o)). autoclip's own README also warns YouTube downloads sometimes hit a bot check. I could not test this from Kaggle or Actions, so the scope is unverified, but it puts **B1 for YouTube links at real risk** in a free cloud worker.
 
+**Tested 2026-11-19 (probe run on GitHub Actions, since deleted):** yt-dlp 2026.10.26 tried to download 10 seconds of a Creative Commons video from the Blender Foundation channel on a free GitHub runner (network owner: Microsoft, AS8075). **All four YouTube client modes (default, tv, web_embedded, mweb) failed** with "Sign in to confirm you're not a bot." Caveat: the runner had no JavaScript runtime installed (yt-dlp warned), which I did not rule out as a factor. Run log: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44501360312
+
+**Verified on official pages (alternatives):**
+- Rockstar's [video policy](https://support.rockstargames.com/articles/200153756/Policy-on-posting-copyrighted-Rockstar-Games-material) allows gameplay videos for **non-commercial** use without spoilers, and treats earning money from the footage as commercial. It bans leaked footage, spoilers, isolated cinematics and mods. The page does not mention GTA VI. Conflict to resolve before using any real game footage on a monetised channel.
+- yt-dlp's [PO Token guide](https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide) lists cookies and token providers as options, and warns that the account or IP can be blocked. It does not mention datacenter IPs. Using the channel's own cookies risks the channel, so it is not recommended.
+- [twitch-dl](https://github.com/ihabunek/twitch-dl) (GPL-3.0) downloads Twitch VODs and clips. It states no limits on server use; **whether Twitch blocks cloud IPs is untested**.
+- YouTube's [2012 Creative Commons post](https://blog.youtube/news-and-events/heres-your-invite-to-reuse-and-remix-4/) says CC BY videos can be edited and republished with credit. It does not cover third-party music, and game footage is still Rockstar's IP.
+
 **Could not verify (official pages not reachable):** Kaggle quotas and scheduling limits (the repo's Issue #19 cites Kaggle docs for 12-hour sessions, 20 GB output and daily schedules; not re-checked), Gemini API free-tier limits, AssemblyAI free tier, and whether Twitch downloads behave differently from YouTube in the cloud.
 
 **What this means for the build order:**
@@ -112,7 +120,7 @@ gate stays in the code, and beta link intake goes around it.
 
 | # | Open decision | Options |
 |---|---|---|
-| D9 | **How do pasted links become video files without a paid proxy?** | (a) A small helper on the owner's PC does only the download (light work; the heavy editing stays in the cloud), if the PC can run it (not verified for Windows 7). (b) Support Twitch/other links only, if they work from the cloud (not verified). (c) Owner uploads source files (own streams) instead of links. (d) Paid residential proxy, which breaks the ₹0 rule. |
+| D9 | **How do pasted links become video files without a paid proxy?** YouTube is **confirmed blocked** from GitHub's free runners (test above). | (a) A small helper on the owner's PC does only the download (light work; editing stays in the cloud), if the PC can run it (not verified for Windows 7). (b) Twitch links via twitch-dl, **needs a test from the cloud**. (c) Owner uploads source files (own gameplay or streams) instead of links. (d) Original-content Shorts only (B6), no third-party video. (e) Paid residential proxy, which breaks the ₹0 rule. |
 | D10 | **Which free LLM writes the daily scripts?** | Free-tier limits unverified. Fallback: fixed templates filled from sourced facts, with no LLM. |
 
 ## 2. Hard constraints (never violate)
