@@ -30,7 +30,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date, count: int
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--sources", default="data/niche_sources.json"); ap.add_argument("--out", default="out/niche")
+    ap.add_argument("--sources", default="config/niche_sources.json"); ap.add_argument("--out", default="out/niche")
     ap.add_argument("--ledger", default="data/niche_ledger.json"); ap.add_argument("--count", type=int, default=5)
     ap.add_argument("--no-render", action="store_true")
     a = ap.parse_args(argv)

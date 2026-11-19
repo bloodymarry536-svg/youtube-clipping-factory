@@ -25,8 +25,8 @@ jobs:
           restore-keys: niche-ledger-
       - name: Build Shorts
         run: python -m app.niche.run --out out/niche
-        continue-on-error: true
       - name: Summary
+        if: always()
         run: |
           echo '```' >> "$GITHUB_STEP_SUMMARY"
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -38,4 +38,5 @@ jobs:
           PY
           echo '```' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
+        if: always()
         with: {name: niche-shorts, path: out/niche, if-no-files-found: warn}
