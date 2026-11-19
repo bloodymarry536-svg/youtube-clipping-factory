@@ -1,0 +1,26 @@
+name: Download probe (temporary)
+on:
+  push:
+    branches: [probe/download-test]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Show runner IP owner
+        run: curl -s https://ipinfo.io/org || true
+      - name: Install yt-dlp
+        run: python -m pip install -q -U "yt-dlp[default]" && yt-dlp --version
+      - name: Probe YouTube (Blender Foundation CC video, 10 s only)
+        run: |
+          URL="https://www.youtube.com/watch?v=aqz-KE-bpKQ"
+          for CLIENT in default tv web_embedded mweb; do
+            echo "=== client: $CLIENT"
+            if [ "$CLIENT" = "default" ]; then ARGS=""; else ARGS="--extractor-args youtube:player_client=$CLIENT"; fi
+            rm -f probe_*.mp4
+            timeout 120 yt-dlp $ARGS -f "bv*[height<=360]+ba/b[height<=360]" --download-sections "*0-10" --no-playlist -o "probe_$CLIENT.%(ext)s" "$URL" 2>&1 | tail -6
+            ls -la probe_* 2>/dev/null | head -3 || echo "no file produced"
+          done
+          true
