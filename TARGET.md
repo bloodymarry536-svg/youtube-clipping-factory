@@ -94,6 +94,27 @@ open PRs that are not on `main` yet.** Reuse it; do not rebuild it.
 confirm before closing them. The D1 decision (any link gets clipped) changes how the rights-gated pieces are used: the
 gate stays in the code, and beta link intake goes around it.
 
+## 1C. Feasibility findings for a ₹0 build (checked 2026-11-19)
+
+**Verified on official pages:**
+- GitHub Pages on the Free plan is for **public repositories only**; private Pages sites need an organization on Enterprise Cloud ([GitHub plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans)). This repo is private, so a public website needs a public repo or another host.
+- The same page lists **2,000 Actions minutes a month** for Free personal accounts. It does not split that between public and private repos.
+- Cloudflare Workers Free: **100,000 requests/day**, **10 ms CPU** per request, **50 subrequests** per call, **5 Cron Triggers** per account ([limits](https://developers.cloudflare.com/workers/platform/limits)). Enough for a "paste a link" front door that hands work to a heavier worker. Not enough to process video.
+
+**Reported, not official:** a developer's write-up says YouTube blocked yt-dlp downloads from a cloud/datacenter IP ("Sign in to confirm you're not a bot"), even with valid cookies, and only a paid residential proxy worked ([DEV article](https://dev.to/osovsky/i-was-building-a-cloud-video-service-youtube-turned-me-into-an-ip-trafficker-1l9o)). autoclip's own README also warns YouTube downloads sometimes hit a bot check. I could not test this from Kaggle or Actions, so the scope is unverified, but it puts **B1 for YouTube links at real risk** in a free cloud worker.
+
+**Could not verify (official pages not reachable):** Kaggle quotas and scheduling limits (the repo's Issue #19 cites Kaggle docs for 12-hour sessions, 20 GB output and daily schedules; not re-checked), Gemini API free-tier limits, AssemblyAI free tier, and whether Twitch downloads behave differently from YouTube in the cloud.
+
+**What this means for the build order:**
+1. **B6 daily niche Shorts first.** It needs no third-party video download: original typography/motion Shorts (PR #23/#24 renderers) built from sourced facts. It is the part that can run fully unattended for ₹0.
+2. **B5 YouTube connect and Publish button** next (direct API, PR #22 ledger).
+3. **B1 link intake** after the owner picks a route for D9.
+
+| # | Open decision | Options |
+|---|---|---|
+| D9 | **How do pasted links become video files without a paid proxy?** | (a) A small helper on the owner's PC does only the download (light work; the heavy editing stays in the cloud), if the PC can run it (not verified for Windows 7). (b) Support Twitch/other links only, if they work from the cloud (not verified). (c) Owner uploads source files (own streams) instead of links. (d) Paid residential proxy, which breaks the ₹0 rule. |
+| D10 | **Which free LLM writes the daily scripts?** | Free-tier limits unverified. Fallback: fixed templates filled from sourced facts, with no LLM. |
+
 ## 2. Hard constraints (never violate)
 
 - **₹0 total cost.** No billing, no card, no paid tier, no paid fallback without explicit written approval.
