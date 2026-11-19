@@ -75,6 +75,25 @@ resources on them. They are not deleted from the vision; they can return in the 
 
 **Advanced version (my suggestions, after the beta works):** a feedback loop that uses each Short's real views to improve the viral score; A/B testing of titles; trend discovery for B6 topics; failure alerts and automatic retries; an optional review queue switch; the dashboard, live capture and watch-the-edit-live from the original vision; more platforms (research needed first).
 
+## 1B. Beta vs. what already exists (read this before building anything)
+
+Checked 2026-11-19 against live GitHub: `main`, all PRs, Issue #19 and recent Actions runs. **Much of the video work is in
+open PRs that are not on `main` yet.** Reuse it; do not rebuild it.
+
+| Beta task | Already exists | Still to build |
+|---|---|---|
+| **B1** Link to clips | On `main`: YouTube URL parsing and session registration (PR #9). Nothing downloads a link; every existing renderer works on files supplied by the operator. | Link intake that fetches the video **without the rights gate** (decision D1). The repo audit says YouTube's terms restrict downloading, so the method needs checking first. |
+| **B2** Peak moments | Operator picks clip windows by hand. PR #18 (draft) is a design for a "creative intelligence" engine; not read in detail yet. | Automatic peak detector. |
+| **B3** Viral rating | Nothing. | Scoring with reasons. |
+| **B4** Auto-edit | `main`: basic 9:16 crop render. **[PR #21](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/21)** (draft): captions on the render path, CI 51 tests passed. **[PR #23](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/23)** (draft): scene-script renderer for original text/motion Shorts, plus a footage renderer with lower-thirds and optional music; CI passed. **[PR #24](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/24)** (draft, stacked on #21): adds a `POST /motion-graphics` queue route. | 16:9 export. Beta link intake feeding these renderers. Merge order and review. |
+| **B5** Publish | `main`: direct YouTube API publisher with channel and visibility readback, never run live. **[PR #22](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/22)** (ready for review): durable upload ledger plus a Cloudflare D1 adapter that is not connected. The open PR branches set uploads to Public by fixed policy. | OAuth client and the one-time YouTube connect, the Publish button, auto-publish of selected clips, a real test upload. |
+| **B6** Daily niche Shorts | PR #24 has one hand-written sample, a typography-only "GTA VI release-day facts" scene with Rockstar source links. [Issue #19](https://github.com/bloodymarry536-svg/youtube-clipping-factory/issues/19) is the written spec for the daily trigger; no code for it exists yet. | News and gossip sourcing, script and SEO generator, 5 varied Shorts a day, the daily schedule. |
+
+**Suggested merge order (owner clicks Merge):** #22 first (independent, ready), then #21, then #24 (stacked on #21), with
+#23 reviewed separately. PRs #15 and #16 look superseded because #21 ports the #15 caption helper onto current `main`;
+confirm before closing them. The D1 decision (any link gets clipped) changes how the rights-gated pieces are used: the
+gate stays in the code, and beta link intake goes around it.
+
 ## 2. Hard constraints (never violate)
 
 - **₹0 total cost.** No billing, no card, no paid tier, no paid fallback without explicit written approval.
@@ -138,7 +157,7 @@ workflow** (`cron`/`schedule:` appears in none of the 4 workflows), **no Twitch/
 | 2c. Auto-clip on chat spike | ❌ Not started | Clip windows are **operator-selected** only. | Spike detector → clip windows. |
 | 3. Manual clip by timestamps | 🟡 Partial | Renderer takes operator-selected clip windows (`app/rendering.py`, `app/pipeline.py`). | UI to pick timestamps in the player. |
 | 4. Up to 50 clips per stream | ❌ Not started | | Multi-clip job model + selection UI. |
-| 5a. Auto-edit | 🟡 Partial | Basic FFmpeg 9:16 H.264/AAC center-crop, review-only output. Captions exist only in **unmerged draft PRs #15/#16**; #16 has blocking rights/review regressions per the audit. | Captions, hooks, audio, cinematic edit; rework #15/#16 on current `main`. |
+| 5a. Auto-edit | 🟡 Partial | `main`: basic FFmpeg 9:16 center-crop. Captions in draft PR #21, original motion-graphics and footage renderers in drafts #23 and #24 (see section 1B). | Merge and review those PRs; 16:9; hooks and audio. |
 | 5b. Watch edit live | ❌ Not started | Queue/worker has status and checkpoints, no live progress view. | Progress streaming UI. |
 | 6a. Clip Garage | ❌ Not started | Outputs go into a human review state. | Library page. |
 | 6b. Export 16:9 **and** 9:16 | 🟡 Partial | 9:16 only. | 16:9 export. |
@@ -149,9 +168,11 @@ workflow** (`cron`/`schedule:` appears in none of the 4 workflows), **no Twitch/
 | Cloud worker | 🟡 Proven in part | Kaggle connection test (#4) and CPU smoke test (#1) passed (per docs). The smoke test does **not** render video; `kaggle-worker/` is a scaffold. | Real render run on Kaggle. |
 | Google Cloud / YouTube API setup | 🟡 Partial (owner-reported) | Dedicated project `gta-next-6`, YouTube Data API v3 enabled, consent screen set up, `youtube.upload` scope saved. **No OAuth client created**, no token, no channel authorization. Owner says YouTube secrets were added to GitHub; unverified, and no workflow uses them. | OAuth client, secure token handoff (current helper prints the token, so never run it in Actions), channel readback. |
 | Publishing route | 🟡 Undecided | Metricool is connected to the channel and shows the first Short. Free plan = 20 posts/month, API paid. | See D7. |
-| Open PRs / branches | 🟡 Pending | #15 (subtitles) and #16 (render + captions, stacked on #15) are Draft and stale; #16 has blocking regressions. #18 is a design draft. Branch `work/free-cloud-worker-integration` has no PR. Issue #19 is the handoff for the unattended daily trigger. | Rework #15/#16 on current `main`. |
+| Open PRs / branches | 🟡 Pending | Open: #21 (captions), #22 (upload ledger), #23 (renderers), #24 (motion graphics, stacked on #21), #18 (design draft), and the older drafts #15 and #16 (likely superseded by #21). Branch `work/free-cloud-worker-integration` has no PR. Issue #19 is the spec for the daily trigger. | Review and merge in the order in section 1B. |
 | Persistent host/storage/scheduler | ❌ Not started | Cloudflare Worker/D1 is an undeployed metadata prototype. | Choose and verify a free host (see D2). |
 | Approved footage source | ❌ **Blocked** | `GTA_SOURCE_RIGHTS_AUDIT.md`: **0 qualifying sources**. | Resolve D1. |
+
+**Note (2026-11-19):** this table was first written from `main` only and missed PRs #21–#24. Section 1B is the corrected reuse map.
 
 **Honest summary:** the repo is a tested foundation for a rights-gated Shorts pipeline. The stream dashboard, hype
 meter, auto-clipper, Clip Garage and daily autopilot are **not built**, and the biggest blocker is **rights (D1)**.
