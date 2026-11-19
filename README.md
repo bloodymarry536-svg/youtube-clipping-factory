@@ -41,6 +41,7 @@ See [GTA NEXT Control Tower](GTA_NEXT_CONTROL_TOWER.md) for current status and n
 - `kaggle/` and `.github/workflows/` — bounded remote notebook smoke/intake workflows; not a persistent always-on worker.
 - `docs/` — architecture, rights, provider, deployment and optional OBS design notes.
 - `tests/` — application regression tests.
+- `TARGET.md` — the owner's requirement spec (what we want built), open decisions and a vision-vs-repo gap table. Read first.
 - `GTA_NEXT_CONTROL_TOWER.md` — current operational source of truth.
 - `MERGE_AUDIT.md` — historical evidence and anti-rebuild inventory.
 - `GTA_SOURCE_RIGHTS_AUDIT.md` — source screening and rights status.
