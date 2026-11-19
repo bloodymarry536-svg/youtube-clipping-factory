@@ -1,0 +1,41 @@
+name: niche-daily
+# Builds up to 5 text-only GTA Shorts + metadata manifest. Does NOT upload to YouTube.
+on:
+  workflow_dispatch:
+  push:
+    branches: [feature/niche-shorts-engine]   # TEMPORARY: live source check; remove before merge
+  schedule:
+    - cron: "30 3 * * *"                       # only runs when NICHE_DAILY_ENABLED=true (see job if)
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.event_name != 'schedule' || vars.NICHE_DAILY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - uses: actions/cache@v4
+        with:
+          path: data/niche_ledger.json
+          key: niche-ledger-${{ github.run_id }}
+          restore-keys: niche-ledger-
+      - name: Build Shorts
+        run: python -m app.niche.run --out out/niche
+        continue-on-error: true
+      - name: Summary
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          for f in glob.glob("out/niche/manifest_*.json"):
+              m = json.load(open(f)); print("produced", m["produced"], "of", m["requested"])
+              for s in m["sources"]: print(("OK  " if s["ok"] else "FAIL"), s["name"], s.get("cards", s.get("error")))
+              for i in m["items"]: print("-", i["metadata"]["title"], "|", i["card"]["source_url"])
+          PY
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: {name: niche-shorts, path: out/niche, if-no-files-found: warn}
