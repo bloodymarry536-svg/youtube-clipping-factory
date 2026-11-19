@@ -59,7 +59,7 @@ resources on them. They are not deleted from the vision; they can return in the 
 | B5 | **Publish** | After the owner connects YouTube and grants permission once, selected clips publish **automatically**. A **Publish button** sends a clip straight to the linked channel. Manual download also stays available. |
 | B6 | **Daily niche autopilot** | If no command is received, the app makes **at least 5 Shorts a day** about the niche from news, gossip, thrilling facts and data, with strong SEO (title, description, tags), and posts them automatically. |
 
-**Source rules for B6.** Allowed sources: authentic websites, official social-media accounts, YouTube, Wikipedia. Rules I propose:
+**Source rules for B6.** Allowed sources: authentic websites, official social-media accounts, YouTube. (Wikipedia was dropped by the owner on 2026-11-19.) Rules I propose:
 - Record the source URL for every factual claim.
 - State a claim as fact only when it is confirmed. Label rumours and gossip as rumours.
 - Paraphrase and credit; never copy article text.
@@ -71,7 +71,7 @@ resources on them. They are not deleted from the vision; they can return in the 
 - YouTube's [monetisation policy](https://support.google.com/youtube/answer/1311392?hl=en) says channels must not be mass-produced, generic, repetitive or manipulative, and that reused content needs significant original commentary or substantive modification.
 - YouTube [quota page](https://developers.google.com/youtube/data/determine_quota_cost): `videos.insert` is capped at 100 uploads a day, 1 unit each, so 5 a day fits.
 
-**Not verified yet:** Wikipedia's reuse and attribution terms (the page could not be opened); free text-to-speech, free footage and free AI-script options for B6; where the beta runs for ₹0 (D8); how to read Twitch chat for free.
+**Not verified yet:** free text-to-speech, free footage and free AI-script options for B6; where the beta runs for ₹0 (D8); how to read Twitch chat for free.
 
 **Advanced version (my suggestions, after the beta works):** a feedback loop that uses each Short's real views to improve the viral score; A/B testing of titles; trend discovery for B6 topics; failure alerts and automatic retries; an optional review queue switch; the dashboard, live capture and watch-the-edit-live from the original vision; more platforms (research needed first).
 
@@ -106,7 +106,7 @@ Worker/D1 metadata prototype, livestream URL registration and OBS/RTMP intake de
 | D3 | **"No login" vs. auto-upload.** Visitors need no login, but the YouTube channel must be authorised **once** (OAuth). | Auto-upload is impossible without that one-time grant. | Do the OAuth once via a secure cloud flow; store the token in Secrets. |
 | D4 | **Fully automatic Public uploads.** Owner's latest preference is Public with no manual review. The repo keeps Public **disabled** until rights, quality, duplicate, quota and recovery safeguards are proven. | Prevents unreviewed or uncleared uploads. | Keep Private/review until the end-to-end tests pass, then enable Public. |
 | D5 | **YouTube reused-content policy.** Minimal edits to others' footage can fail monetisation review. | Auto-clips with little added value may not earn. | Require real added value (commentary, captions, edits). |
-| D6 | **Which game?** The repo's source policy says **GTA 5 / GTA Online first**. The new vision says **GTA 6** streams. | Decides what the dashboard searches for and which rights apply. | Owner to confirm: GTA 6 only, GTA 5 / Online only, or both. |
+| D6 ✅ decided | **Which game?** The repo's source policy says **GTA 5 / GTA Online first**. The new vision says **GTA 6** streams. | Decides what the dashboard searches for and which rights apply. | Owner to confirm: GTA 6 only, GTA 5 / Online only, or both. |
 | D7 ✅ decided | **Which upload route?** Two exist in the docs. (a) **Direct YouTube Data API**: code exists, never run live; `videos.insert` quota allows about 100 uploads/day, so 5/day fits. (b) **Metricool**: already connected to the channel, but Free allows only **20 posts/month** and its API needs a paid plan (not allowed). | Metricool Free cannot reach 5/day. The direct API needs a one-time OAuth client and secure token storage. | Recommended in the docs' latest checkpoint: direct API for the daily autopilot, Metricool only for manual or analytics use. Owner to confirm. |
 | D8 | **Where does the always-on part live?** No verified free, always-on host exists. Oracle Always Free is the best single VM but needs card verification (owner has not agreed) and can reclaim idle VMs. GitHub Actions is not a server, and this repo is **private**, so only 2,000 free Actions minutes/month. Kaggle's own daily notebook scheduler is the leading idea. | A schedule plus a worker is needed before Autopilot can exist. | Test Kaggle's native daily schedule first; keep Cloudflare Cron as a light fallback. |
 
@@ -118,7 +118,9 @@ Worker/D1 metadata prototype, livestream URL registration and OBS/RTMP intake de
 | 2026-11-19 | **D7 decided:** publish through the direct YouTube API after the owner connects the channel once. | Metricool is not used for the daily flow. |
 | 2026-11-19 | Stream dashboard and hype stars dropped from the beta. | Replaced by the viral-potential rating. |
 | 2026-11-19 | Owner gave standing permission ("allow always") for routine repo work. | I will not ask before branches, pull requests or research. I will still stop for anything that costs money, anything only the owner can click (YouTube login and permission), and unverified claims. |
-| open | D6 (GTA 6 or GTA 5) and D8 (where it runs for ₹0). | "The niche" is read as the channel's GTA niche. The game version is a config setting until confirmed. |
+| 2026-11-19 | **D6 decided (niche scope):** the niche is **all of GTA, from the very first game to date**. It covers the whole GTA franchise and the GTA world, old versions included, plus GTA compared with the wider gaming world. | Replaces the "GTA 6 or GTA 5" question. Topics are not limited to one game. |
+| 2026-11-19 | Wikipedia dropped as a source. | Owner: skip it. |
+| open | D8 (where it runs for ₹0). | Not decided yet. |
 
 ## 5. Gap table: vision vs. repo (verified 2026-11-19)
 
