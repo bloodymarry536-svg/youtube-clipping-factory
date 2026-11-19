@@ -1,6 +1,6 @@
 # GTA NEXT 6 — Quick Control Tower
 
-_Last checked: 2026-11-18 18:10 Asia/Kolkata (Asia/Kolkata)
+_Last checked: 2026-11-19 15:15 Asia/Kolkata (Asia/Kolkata)
 _Main project: `bloodymarry536-svg/youtube-clipping-factory` · branch: `main`_
 
 This is the short, day-to-day dashboard. The detailed evidence and historical audit remain in [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md) and the dedicated [MERGE_AUDIT.md](MERGE_AUDIT.md). Update these records whenever a PR, test, deployment, permission, provider, budget or publishing status changes. Never repeat a passed test without a relevant code/configuration change or failure.
@@ -316,3 +316,13 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - YouTube Data API `videos.insert` currently has a separate 100-calls/day bucket; five/day is quota-plausible, pending actual project quota readback.
 - Hard blockers remain: zero rights-cleared GTA footage sources; no secure verified direct-API OAuth/upload; no full remote render/publish worker; no cross-run idempotency; no unattended schedule test.
 - No post was scheduled or uploaded during this audit. No secrets, OAuth, billing, or cloud resources were touched.
+
+
+## Source discovery follow-up — 2026-11-19 15:15 Asia/Kolkata
+
+- A new creator-policy lead was found: [No Copyright Gameplay](https://www.youtube.com/@nocopyrightgameplays). Its public channel description says gameplay may be used, edited and monetized in other videos, while forbidding standalone re-upload as another NoCopyrightGameplay / FreeToUseGameplay source channel.
+- Direct GTA 5 video leads: [2026-09-14](https://www.youtube.com/watch?v=MoGEOc3kcz8), [2026-09-02](https://www.youtube.com/watch?v=-bGY8MV8IGQ), and [2026-07-08](https://www.youtube.com/watch?v=Q3mKtgUJpGY). A GTA Online lead exists from 2025-08-12: [GTA 5 Online - Free To Use Gameplay](https://www.youtube.com/watch?v=JLfSQnbgVVs). The July 8 video description specifically requires added original content such as commentary, montage or voiceover. No YouTube CC BY label was verified.
+- **Still zero qualifying GTA sources for GTA NEXT.** Creator permission is only one layer: Rockstar's published policy describes non-commercial fan use and does not provide blanket commercial permission. Take-Two commercial rights remain unresolved. Download permission is not explicit, and video-specific audio/overlay/third-party asset clearance was not inspected.
+- Public channel statistics show newer GTA 5 uploads on 2026-11-16 and 2026-11-18, but exact video URLs were not retrievable in this scan; they were not promoted as candidates.
+- No creator was contacted. No reliable public reaction/chat timestamps were found. No footage was downloaded, processed or uploaded. Do not move this lead into the approved intake allowlist until separate publisher rights, per-video creator confirmation and third-party asset clearance are documented.
+- Full evidence and permission matrix: [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md).
