@@ -29,7 +29,7 @@ jobs:
         if: always()
         run: |
           echo '```' >> "$GITHUB_STEP_SUMMARY"
-          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
           import glob, json
           for f in glob.glob("out/niche/manifest_*.json"):
               m = json.load(open(f)); print("produced", m["produced"], "of", m["requested"])
