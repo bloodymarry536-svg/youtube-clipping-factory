@@ -13,7 +13,7 @@ Build a **₹0, cloud-run, fully automated GTA NEXT 6 Shorts operation** that:
 - Produces and publishes **5 Shorts per day**, with no daily manual intervention.
 - Uses GTA 5 / GTA Online first, with genuinely authorised footage and separately checked third-party rights.
 - Creates high-quality, cinematic, original edits with strong hooks, captions, audio and metadata.
-- Publishes **Public** as the user's latest preference — but only after rights, quality, OAuth, duplicate, quota and recovery safeguards are proven.
+- Publishes **every upload as Public**. This is a fixed system rule; there is no per-upload public approval step. Live uploading itself stays disabled until rights, quality, OAuth, duplicate, quota and recovery safeguards are proven.
 - Runs without depending on the user's Windows 7 / low-powered PC or home internet.
 - Never incurs spending, enables billing, or uses paid fallbacks without explicit approval.
 
@@ -30,7 +30,7 @@ Work in this order. Do not skip dependencies.
 5. **Complete YouTube authorisation:** create OAuth client only after the actual deployed callback URL exists; authorise the GTA NEXT channel and verify secure token storage/refresh.
 6. **Prove one complete production cycle:** authorised source → edit/render → metadata → YouTube upload → read back visibility and processing status.
 7. **Add unattended operations:** scheduler, five-per-day capacity test, retries, alerts, restart recovery, duplicate protection, storage cleanup and US time-zone scheduling.
-8. **Enable Public autopublishing** only after the safeguards and end-to-end tests above pass.
+8. **Enable live publishing** only after the safeguards and end-to-end tests above pass; every upload must use Public visibility.
 
 **Historical merge audit:** [MERGE_AUDIT.md](MERGE_AUDIT.md) records what merged PRs #1–#10 actually delivered, the tests separately proven, and what remains unbuilt. Read it before proposing rebuilds.
 
@@ -88,7 +88,7 @@ Evidence links:
 - No paid plans, billing, paid infrastructure or payment-card steps without explicit approval.
 - No downloading/reposting public gameplay without documented permission; public availability or a “no copyright” label is not proof of rights. Check Rockstar/Take-Two, music/radio, mods, overlays and other third-party rights separately.
 - Do not create OAuth clients using an invented callback URL. Wait until the real host URL exists.
-- Do not enable Public autopublishing until the end-to-end safeguards and tests pass.
+- Do not enable live uploads until the end-to-end safeguards and tests pass. When enabled, every upload must be Public.
 
 ### Current honest status
 
@@ -98,7 +98,7 @@ Evidence links:
 
 - Added an explicit `intake/allowlist.json` source allowlist and manifest validation for creator reuse, separate commercial game-publisher rights, and third-party asset clearance. Intake rejects unsafe paths/symlinks, unsupported/oversized media, invalid clip windows, and changed source bytes. This records operator attestations; it does not independently verify legal rights.
 - Added local/mounted-folder ingestion, SQLite rights/media records, FFmpeg 9:16 H.264/AAC rendering, a review manifest, and an end-to-end generated-sample test. Jobs stop in `review`; rendering does not upload.
-- Added an opt-in direct YouTube Data API v3 adapter to replace Metricool for API publishing. It requires `youtube.upload` and `youtube.readonly` OAuth scopes, a configured expected channel ID, a per-clip quality approval, and explicit upload enablement. Public requires both a global environment gate and per-clip approval. The uploader checks channel identity and reads back visibility/processing; it has not been run with real credentials.
+- Added an opt-in direct YouTube Data API v3 adapter to replace Metricool for API publishing. It requires `youtube.upload` and `youtube.readonly` OAuth scopes, a configured expected channel ID, a per-clip quality approval, and explicit upload enablement. All uploads are Public by fixed policy; no separate public-approval gate exists. The uploader checks channel identity and reads back visibility/processing; it has not been run with real credentials.
 - Added a local upload ledger that caps at five/day and prevents duplicate retries. It is not shared across ephemeral runners. Interrupted attempts stay pending and require manual reconciliation.
 - Added `.env.example` values with no credentials, FFmpeg CI installation, intake/publisher documentation, and README status corrections.
 - Validation: `python -m pytest -q` — **37 passed** (including a synthetic 35-second source rendered to a 30-second 9:16 clip and passed through publisher dry-run). One existing Starlette/httpx deprecation warning remains. No real YouTube upload, OAuth, deployment, remote media transfer, or scheduled run was performed.
@@ -109,7 +109,7 @@ Evidence links:
 - **Best-effort cloud candidate:** scheduled GitHub Actions + persistent object storage such as Cloudflare R2 + direct YouTube Data API v3. This is *not guaranteed zero-cost*: private-repository Actions minutes can be billed after included usage, and storage can charge beyond free allowances. No schedule, bucket, cloud credential, or distributed ledger has been created. Therefore the project cannot honestly meet the strict “never incurs spending” goal on this architecture without verified account-level limits and explicit acceptance of residual overage risk.
 - **YouTube API:** the direct API is a plausible replacement for Metricool for five inserts/day, but quota alone does not provide authorization, rights, reliable scheduling, storage, retries, or five/day throughput. OAuth verification/channel authorization and account quota remain untested. No API credentials have been added.
 - **Required exact environment values for later OAuth setup:** `YOUTUBE_OAUTH_CLIENT_ID`, `YOUTUBE_OAUTH_CLIENT_SECRET`, `YOUTUBE_REFRESH_TOKEN`, `YOUTUBE_EXPECTED_CHANNEL_ID`. The first three are sensitive credentials; the channel ID is configuration. Do not add them until the intended GTA NEXT channel and OAuth client are confirmed.
-- **Safety flags/configuration:** keep `YOUTUBE_UPLOAD_ENABLED=false`, `YOUTUBE_DEFAULT_VISIBILITY=private`, `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED=false`, and `YOUTUBE_DAILY_UPLOAD_LIMIT=5`. Public is a preference, not an enabled behavior.
+- **Safety flags/configuration:** keep `YOUTUBE_UPLOAD_ENABLED=false`, `YOUTUBE_DEFAULT_VISIBILITY=public`, and `YOUTUBE_DAILY_UPLOAD_LIMIT=5`. Visibility is fixed to Public; live uploads remain disabled pending the other safeguards.
 - No R2, Actions scheduler, or deployment secrets are defined because the cloud storage/scheduler design is not implemented. Do not invent/add `R2_*` or scheduler secrets yet.
 
 ### What to skip now
@@ -126,7 +126,7 @@ Evidence links:
 1. Review and merge/integrate PR #15 and #16 in their correct dependency order; this PR's renderer remains a small local adapter and does not replace those broader features.
 2. Decide whether to relax the strict zero-spend constraint to allow a quota-bounded/best-effort cloud architecture. If not, retain local/mounted processing and accept that unattended cloud operation is blocked.
 3. If cloud overage risk is explicitly accepted, verify current GitHub Actions/R2 account quotas and spending controls, then implement persistent source/output object storage, a scheduled worker, distributed leases/idempotency/quota ledger, recovery, and alerts as a separate reviewable step.
-4. Create/authorize the Desktop OAuth client for the intended channel; verify token refresh and channel read-back, then do a controlled Private upload with real cleared content.
+4. Create/authorize the Desktop OAuth client for the intended channel; verify token refresh and channel read-back, then do a controlled Public upload with real cleared content.
 5. Test recovery, duplicate handling, and processing completion before considering Public or five/day unattended operation.
 
 **Current honest status:** local authorized-folder intake, rendering, and API dry-run are implemented and tested on PR #17. The technical blockers for persistent cloud storage and scheduling are **not implemented** because no architecture can be guaranteed 100% free without account/budget confirmation. Live publishing and five/day operation remain unproven.
@@ -175,7 +175,7 @@ Evidence links:
 
 - The GTA 5 / GTA Online rights-first scan found **zero qualifying source videos**. Do not download, process, or publish any candidate until creator permission, Rockstar commercial-use rights, and third-party audio/asset clearance are established.
 - Do not reuse the screened-out Dope Gameplays video `foZp6irOkUY`; its re-upload scope is unclear and Rockstar commercial rights remain unresolved. See [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md) for the evidence and permission matrix.
-- The current publishing preference remains Public, but Public autopublishing stays disabled until rights, channel identity, quality, duplicate, quota, and recovery safeguards pass. Metricool Free's monthly allowance does not support five posts/day.
+- The publishing policy is fixed: every upload is Public. Live uploads stay disabled until rights, channel identity, quality, duplicate, quota, and recovery safeguards pass. Metricool Free's monthly allowance does not support five posts/day.
 
 ### What to skip
 
@@ -316,3 +316,69 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - YouTube Data API `videos.insert` currently has a separate 100-calls/day bucket; five/day is quota-plausible, pending actual project quota readback.
 - Hard blockers remain: zero rights-cleared GTA footage sources; no secure verified direct-API OAuth/upload; no full remote render/publish worker; no cross-run idempotency; no unattended schedule test.
 - No post was scheduled or uploaded during this audit. No secrets, OAuth, billing, or cloud resources were touched.
+
+
+## Standalone creative renderer — 2026-11-18
+
+- Copilot reported it could not edit/run code in its environment; no Copilot renderer changes were made.
+- ChatGPT created isolated branch `feature/gta-next-creative-renderer` from main and added a standalone JSON-scene-to-MP4 renderer.
+- Files: `app/creative_renderer.py`, `tests/test_creative_renderer.py`, `docs/CREATIVE_RENDERER.md`, `scenes/sample_gta_next.json`.
+- Renderer uses FFmpeg-generated color backgrounds, text overlays, accent bars, scene fades and optional operator-supplied audio only when `audio_authorized=true`. No external media, game footage, logos, music, paid API or extra Python dependency.
+- Output defaults to 1080x1920 / 30 fps; scene duration is validated and total runtime capped at 60 seconds. Test fixture is reduced to 180x320 for speed.
+- Renderer is standalone: it does not modify the authorised-media pipeline, uploader, OAuth, secrets, scheduler, or rights attestations. It does not approve quality or publish.
+- Validation: GitHub Actions CI run [#198](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44364978659) completed successfully on commit `147cddac4051c845db5c017efdc892cb875a0e1d`. The FFmpeg install step and full `python -m pytest -q` step both passed, including the renderer test suite's MP4 render check. This is hosted CI evidence for the branch, not a merge, production deployment, or publishing proof.
+- The earlier FFmpeg segmentation fault was resolved by simplifying the render filter graph to stable drawbox/drawtext/fade operations. Cinematic motion/glitch/grain effects are intentionally deferred until they can be reintroduced and tested incrementally.
+- PR #23 remains Draft/open/unmerged. No upload, OAuth, secrets access, deployment, scheduler activation, or Public publishing occurred.
+
+
+## Renderer HUD increment — 2026-11-18
+
+- Added static neon HUD framing to `app/creative_renderer.py`: side rails, corner markers and a per-scene `TRANSMISSION // NN` label. This is deliberately built only from simple `drawbox` and `drawtext` primitives; no temporal expressions, zoompan, noise or glitch filters were introduced.
+- First hosted run [#44366942861](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44366942861) failed in the real MP4 render test (47 passed, 1 failed). Diagnosis: the new drawtext label used `iw/ih`, which are not valid drawtext coordinate variables.
+- Corrected label coordinates to drawtext's `w/h` variables in commit `ab96c5ab75ba3dbf0b347eeb9cd0ab8b230ede17`. Independently rendered a 180x320 MP4 with the corrected filter chain and verified dimensions using ffprobe.
+- Corrected hosted CI [#44367251615](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44367251615) completed successfully on `ab96c5ab75ba3dbf0b347eeb9cd0ab8b230ede17`; FFmpeg install, dependency install and full pytest suite passed, including playable MP4 render and ffprobe dimension check.
+- This verifies the HUD increment only. It does not yet add animated motion/glitch/grain, connect the renderer to the caption/media pipeline, approve content quality, or enable upload/publishing.
+- PR #23 remains Draft/open/unmerged. No OAuth, secrets, deployment, scheduler, upload or public autopublishing action occurred.
+
+## Public-only policy + renderer verification — 2026-11-19
+
+- User's permanent publishing instruction: **every GTA NEXT upload must be Public**. No Private uploads and no per-upload public-approval prompt.
+- Enforced in `app/youtube_publisher.py`: visibility must resolve to `public`; a Private setting is rejected. Default in `app/config.py` and `.env.example` is Public.
+- Removed the extra `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED` configuration gate and `public_publish_approved` per-clip manifest field. Existing rights attestations, channel identity, quality approval, duplicate/quota checks and upload enablement remain separate safeguards.
+- Updated publisher tests, README, authorised-media documentation and this Control Tower to reflect Public-only behavior.
+- A stale test fixture still set visibility to Private and caused one test failure (47 passed, 1 failed). Fixed in commit `c5061eea6154e0085f6bf9e142138cf3c4005486`.
+- **Verified green:** hosted CI [run #44370553097](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44370553097) on `c5061eea6154e0085f6bf9e142138cf3c4005486`; FFmpeg install, dependency install and full pytest suite all passed.
+- PR #23 remains Draft/open/unmerged. `YOUTUBE_UPLOAD_ENABLED` remains false; this is not live-publishing activation. No upload, OAuth, secret access, deployment, scheduler activation, billing change or merge occurred.
+- Next: continue renderer integration and assess the already-existing caption/pipeline work without waiting idle. Keep Public-only policy intact. No public upload until rights-cleared source and end-to-end safeguards are genuinely verified.
+
+## Upload-ledger quota review — 2026-11-19
+
+- Reviewed PR #22's Cloudflare D1 reservation adapter and found a numeric-type defect in its five-per-day predicate: `daily_limit` was JSON-encoded as a string, while the SQL comparison requires an integer binding. SQLite comparison semantics confirm a text-bound limit can make the `< ?` predicate true regardless of the intended numeric cap.
+- Fixed `app/d1_upload_ledger.py` to retain a numeric parameter and broadened the internal parameter annotation to accept JSON-compatible values. Added a regression assertion that the ninth D1 parameter is integer `5`, not text.
+- Commits on `feature/durable-upload-ledger`: `d3ac0b67dea5f607ee05b831ccbcd031dbd9314b` (fix) and `eefe2fb4101d85799be4a2cc2acab0e506e2b201` (regression test). PR #22 remains open; no merge, D1 provisioning, token creation, or deployment.
+- The previous green PR #22 CI run `44353220493` tested the earlier head `7fed6147d9ead735d3a5c22aaaf464f5f5374f64`, not this fix. No CI run for the new head was visible at this checkpoint; do not claim the new code passes until a fresh run completes.
+- The D1 adapter remains an unconnected prototype. Do not rely on it for production quota enforcement until fresh CI and account-level zero-cost constraints are verified.
+- **Fresh verification passed:** hosted CI [run #44371471679](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44371471679) on code/test commit `eefe2fb4101d85799be4a2cc2acab0e506e2b201`; `python -m pytest -q` reports **45 passed, 1 existing Starlette/httpx deprecation warning**. A later Control Tower-only commit records this result; runtime code is unchanged after the tested commit.
+- **Rights-policy recheck (2026-11-19):** Rockstar's official general fan-content policy describes non-commercial use and says licensing requests are case-by-case; YouTube says game monetisation depends on publisher commercial-use rights. Creator-only CC/permission does not clear Rockstar's underlying game IP. Monetised GTA footage stays blocked pending written commercial clearance and separate audio/creator permissions. Qualified footage remains 0. Sources: https://support.rockstargames.com/articles/7bNaeoMFTV0iUDGhStTXvz/policy-on-posting-copyrighted-rockstar-games-material ; https://support.google.com/youtube/answer/138161?hl=en
+
+## Cinematic renderer motion increment — 2026-11-19
+
+- Added a short moving neon accent sweep to each scene using a time-based FFmpeg `drawbox` expression. It complements the existing scene-impact flash, HUD rails/corner brackets, transmission label, bold typography and fades.
+- Kept the filter graph conservative: no zoompan, noise, vignette or complex temporal filter chains. Locally validated the drawbox expression with FFmpeg 7.1.5 and ffprobe; hosted render test then passed.
+- **Verified:** CI [run #44372293338](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44372293338) on renderer code commit `c0a345e6e935e3d9a3e1e3f6c98b42350f9d1fec`; **48 passed, 1 existing warning**. The MP4 render/ffprobe test passed.
+- This is still a standalone original-motion-graphics renderer, not GTA gameplay, not yet connected to the caption/media pipeline, and not a complete cinematic edit suite. No audio, game assets, gameplay, upload, OAuth, schedule, deployment or billing action occurred.
+- PR #23 remains Draft/open/unmerged. Rights-cleared GTA footage count remains 0; monetised gameplay remains blocked pending documented commercial rights.
+
+## GTA VI launch-day content pivot — 2026-11-19
+
+- Rockstar's official GTA VI site currently lists **November 19, 2026** as the release date and PS5 / Xbox Series X|S as the listed platforms. Associated official Newswire announcement confirms the date. This is launch day; retire stale pre-launch countdown copy such as “2 days left.”
+- Content direction should pivot to original launch-day explainers, platform/availability facts, spoiler-safe setting/character context, and clearly labelled commentary using original motion graphics and narration. Cite the official source in descriptions; do not download/re-upload the launch trailer or official artwork as a substitute for licensed assets.
+- **Rights gate unchanged:** Rockstar's general fan-content policy is non-commercial; today's release does not grant blanket monetisation rights for gameplay. No GTA gameplay may enter the monetised pipeline without documented commercial clearance for the underlying game content, creator/recording rights and third-party audio/assets.
+- Official sources: https://www.rockstargames.com/VI ; https://www.rockstargames.com/newswire/article/ak3ak31a49a221/grand-theft-auto-vi-is-now-set-to-launch-november-19-2026
+- This is a content-planning pivot only. No footage downloaded, media rendered, video uploaded, OAuth used, scheduler enabled, or spend incurred.
+
+## Shared-ledger integration dependency — 2026-11-19
+
+- PR #22 (`feature/durable-upload-ledger`) now contains the D1-backed publisher integration and fails closed when shared D1 credentials are absent; its latest publisher CI passed 46 tests. This implementation is branch-only, D1 is not provisioned, and live uploads remain disabled.
+- This branch does **not** yet contain PR #22's publisher/ledger integration. Do not merge or activate this branch as a live publisher by itself; integrate/rebase the verified PR #22 ledger work first, then rerun the combined suite.
+- No D1 resources, tokens, OAuth, uploads, deployments, schedules or billing changes occurred.
