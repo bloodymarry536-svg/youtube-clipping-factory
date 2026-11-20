@@ -1,6 +1,6 @@
 # GTA NEXT 6 — Merge & Achievement Audit
 
-_Last verified: 2026-11-18 (Asia/Kolkata)_  
+_Last verified: 2026-11-21 (Asia/Kolkata)_  
 _Repository: `bloodymarry536-svg/youtube-clipping-factory` · audited branch: `main`_
 
 This is the durable record of what earlier merged pull requests actually added. A merged PR proves code entered `main`; it does **not** by itself prove a feature was deployed, exercised with real media, or operating unattended.
@@ -218,3 +218,12 @@ Validation:
 - Compare showed the documentation branch was 7 commits ahead and 0 behind main.
 - Reviewed the full two-file patch; documentation-only, so no code test rerun was required.
 - No workflow dispatch, secret read, OAuth flow, cloud resource, billing change, scheduled post, media upload or publishing setting change occurred.
+
+
+## 12. Live PR and beta requirements reconciliation — 2026-11-21
+
+The current beta rule for link intake is explicit: arbitrary YouTube/Twitch URLs may be accepted for preview, but a URL alone does not authorise capture, clipping or republishing. Eligible media remains owner-created, creator-authorised, appropriately licensed or otherwise supported by a documented lawful basis for the intended use. This supersedes the 2026-11-19 D1 no-check proposal in the older TARGET history.
+
+Live open PR inventory at this checkpoint: #28, #27, #24, #23, #22, #21, #18, #16 and #15. PR #28 CI passed on head `847201a10e2f72f76af03c89ec54ef0b41810faa` (run [44679370307](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44679370307)); it is a text-only B6 generator, not a publisher, and its temporary push and secret-check workflows must be removed before merge. #24 reports a dirty merge state. #27 is documentation-only but its D1 text requires reconciliation. #15/#16 are legacy caption branches; #21 is the current integrated caption candidate. #22's D1 adapter is not provisioned or connected. #23 is a draft renderer base for #28. #18 is design-only.
+
+No PR was merged, closed, approved or modified in this audit. No workflow was dispatched, no OAuth secret was read, and no cloud resource or billing setting was changed. See `GTA_NEXT_CONTROL_TOWER.md` for the current review matrix and build order.
