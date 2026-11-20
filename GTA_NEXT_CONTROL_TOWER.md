@@ -1,9 +1,50 @@
 # GTA NEXT 6 — Quick Control Tower
 
-_Last checked: 2026-11-19 15:15 Asia/Kolkata_
+_Last checked: 2026-11-21 Asia/Kolkata_
 _Main project: `bloodymarry536-svg/youtube-clipping-factory` · branch: `main`_
 
 This is the short, day-to-day dashboard. The detailed evidence and historical audit remain in [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md) and the dedicated [MERGE_AUDIT.md](MERGE_AUDIT.md). Update these records whenever a PR, test, deployment, permission, provider, budget or publishing status changes. Never repeat a passed test without a relevant code/configuration change or failure.
+
+
+## Current authoritative checkpoint — 2026-11-21
+
+This section supersedes older status summaries below when they conflict. Older dated entries are retained as history, not current state.
+
+### Product/source rule (D1 resolved)
+- Accept arbitrary YouTube/Twitch URLs for preview, URL parsing, public metadata and research.
+- Do not capture/download/record/clip/re-upload arbitrary third-party media merely because a URL was supplied or the video is public.
+- Media processing is eligible only for owner-created media, creator-authorised parallel feeds, appropriately licensed media, or another documented lawful basis that covers the actual capture, editing and intended publication. Retain separate publisher/music/overlay/third-party asset checks where applicable.
+- Attribution and transformative editing do not substitute for rights. Do not bypass platform access controls or download restrictions.
+
+### Current beta status
+- B6 candidate: PR #28 adds text-only niche Shorts generation and renderer fixes. Its PR reports 5/5 outputs and 32 tests; CI run [44679370307](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44679370307) passed on head `847201a10e2f72f76af03c89ec54ef0b41810faa`. This is branch-only evidence, not a merged or deployed feature. It does not upload, add voice-over, or provide durable scheduling/ledger storage.
+- PR #28 is stacked on PR #23. Its `.github/workflows/niche-daily.yml` contains a temporary push trigger explicitly marked for removal, and `secret-check.yml` makes live token-refresh attempts using repository secrets. Remove the temporary workflows and do not merge or run the secret-check workflow; handle OAuth validation only through a separately reviewed secure process.
+- `main` remains without a verified persistent cloud worker, durable media store, unattended daily schedule, live OAuth session, or end-to-end autopublishing pipeline.
+
+### Open PR review matrix (live GitHub state, 2026-11-21)
+| PR | Current role | Review result / next action |
+|---|---|---|
+| [#28](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/28) | B6 text-only niche Shorts engine; base #23 | CI green; draft. Keep unmerged until temporary push/secret-check workflows are removed, content/source quality is reviewed, and branch dependency is handled. No upload or durable schedule. |
+| [#27](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/27) | Feasibility docs / TARGET update | Clean, docs-only, but its TARGET patch carries the superseded D1 no-check decision. Reconcile with current D1 before merge. |
+| [#24](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/24) | Original motion graphics queue integration; stacked on #21 | GitHub reports `mergeable=false`, `dirty`; do not merge until conflict is resolved and tests re-run. |
+| [#23](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/23) | Standalone renderer and local real-footage renderer | Draft; renderer CI was reported green in PR body. Keep the media eligibility gate; not an arbitrary-URL downloader. Needed as #28's base unless #28 is rebased. |
+| [#22](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/22) | SQLite/D1 upload ledger adapter | Ready-for-review, but D1 is not provisioned or connected to publisher. Do not enable cloud resources or billing. Review integration and failure handling before merge. |
+| [#21](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/21) | Reuse-first captions in current rights-gated review pipeline | Draft; PR body records 51 passing tests. Review against current main and preserve SHA-256 provenance, six-field intake evidence and `review` handoff. |
+| [#18](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/18) | Creative-intelligence design | Draft/design only; do not treat as implementation or allow its stale Cloudflare files to overwrite current main. |
+| [#16](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/16) | Legacy local rendering/caption adapter, stacked on #15 | Do not merge as-is: earlier audit found it bypasses current source-hash/publisher-rights evidence and changes review handoff to completed. |
+| [#15](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/15) | Earlier standalone caption helper | Superseded for integration purposes by #21's port; keep as reference until #21 is accepted, then close as superseded after confirming no unique required code. |
+
+No PR was merged, closed, approved, or modified in this checkpoint. No workflow was dispatched and no secrets were read.
+
+### Current build order
+1. Finish review of B6 PR #28 and remove its temporary workflow triggers before any merge consideration.
+2. Reconcile docs-only PR #27 with this D1 resolution.
+3. Review #23 renderer and #21 captions, then resolve #24's stack/conflict only if its feature remains in beta scope.
+4. Review #22 ledger independently; keep D1 unprovisioned until free-tier/billing and durability checks are proven.
+5. Only after source eligibility, secure OAuth, durable idempotency, storage, worker and schedule are verified should publishing automation be enabled.
+
+### Project separation
+- Only `main` is in scope for this work. `study-control-tower` is untouched. A branch does not consume runtime resources or interfere with `main`; do not move or delete it merely to reduce system load. A separate repository can be created later if the owner explicitly requests it.
 
 ## 1. Our goal
 
@@ -11,7 +52,7 @@ Build a **₹0, cloud-run, fully automated GTA NEXT 6 Shorts operation** that:
 
 - Targets the **USA / Tier-1 audience**.
 - Produces and publishes **5 Shorts per day**, with no daily manual intervention.
-- Uses GTA 5 / GTA Online first, with genuinely authorised footage and separately checked third-party rights.
+- Uses GTA 5 / GTA Online first, using owner-created, creator-authorised, appropriately licensed or otherwise lawfully usable media, with separate third-party rights checks.
 - Creates high-quality, cinematic, original edits with strong hooks, captions, audio and metadata.
 - Publishes **Public** as the user's latest preference — but only after rights, quality, OAuth, duplicate, quota and recovery safeguards are proven.
 - Runs without depending on the user's Windows 7 / low-powered PC or home internet.
