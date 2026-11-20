@@ -1,12 +1,14 @@
 # GTA NEXT — Source & Rights Discovery Audit
 
-_Last checked: 2026-11-19 15:15 Asia/Kolkata_
+_Last checked: 2026-11-21 Asia/Kolkata_
 _Channel target: GTA NEXT / @gta69next_
 _Scope: GTA 5 and GTA Online first; other gaming/entertainment secondary._
 
 ## 1. Decision for this scan
 
-**Qualified source videos: 0. No footage is approved for download, editing, re-upload or publishing.**
+**Qualified GTA gameplay source videos: 0. No third-party gameplay footage is currently approved for capture, editing, re-upload or publishing.**
+
+This does not block the separate B6 text-only niche Shorts experiment in PR #28: it uses source-backed factual cards and does not ingest gameplay footage. Its source accuracy, originality and output still require review before merge/publishing.
 
 The search found no recent GTA 5 / GTA Online video for which the public evidence simultaneously established:
 - the uploader is the original gameplay creator or has authority over every included element;
@@ -102,3 +104,12 @@ Update this file and the Quick Control Tower whenever a candidate is found, a cr
 
 No creator was contacted. No video was downloaded, processed or uploaded. The lead is recorded for rights follow-up only; it is not approved for processing.
 
+
+
+## 9. Current status reconciliation — 2026-11-21
+
+- The source scan remains at zero approved third-party GTA gameplay videos. No later evidence in the current main branch changes that result.
+- PR #28's B6 engine is a separate text-only news/facts format; it does not establish permission to use gameplay and does not make any gameplay source eligible.
+- A submitted YouTube/Twitch URL may be stored for preview/metadata/research. It is not a source-clearance record and must not unlock capture or rendering.
+- Eligibility requires a source-specific basis covering the intended operation. Where relevant, check creator capture/edit/re-upload/monetisation permission separately from game-publisher rights and embedded music/overlay/third-party assets.
+- No new source was downloaded, processed, or uploaded during this update.
