@@ -54,7 +54,7 @@ resources on them. They are not deleted from the vision; they can return in the 
 
 | # | Beta task | What it means |
 |---|---|---|
-| B1 | **Add an external link** | The owner pastes a YouTube or Twitch link. The app makes clips from it. **Any link the owner gives gets clipped** (see D1). |
+| B1 | **Add an external link** | The owner pastes a YouTube or Twitch link. The app can preview it and collect public metadata. Capture/clipping is available only for owner-created media, creator-authorised feeds, appropriately licensed media, or another documented lawful basis covering the intended use (D1). |
 | B2 | **Find peak moments** | Detect the best moments in the video so clips start and end in the right place. Method to be chosen during build (proposal: chat replay where available, plus audio and motion energy). |
 | B3 | **Viral-potential rating** | Each clip gets a score with a short reason, replacing the hype stars. It is an estimate, not a promise of views. |
 | B4 | **Auto-edit** | 9:16 vertical and 16:9 widescreen, with captions and a hook. Editing choices are left to Claude. |
@@ -172,25 +172,25 @@ workflow** (`cron`/`schedule:` appears in none of the 4 workflows), **no Twitch/
 | Publishing route | 🟡 Undecided | Metricool is connected to the channel and shows the first Short. Free plan = 20 posts/month, API paid. | See D7. |
 | Open PRs / branches | 🟡 Pending | Open: #21 (captions), #22 (upload ledger), #23 (renderers), #24 (motion graphics, stacked on #21), #18 (design draft), and the older drafts #15 and #16 (likely superseded by #21). Branch `work/free-cloud-worker-integration` has no PR. Issue #19 is the spec for the daily trigger. | Review and merge in the order in section 1B. |
 | Persistent host/storage/scheduler | ❌ Not started | Cloudflare Worker/D1 is an undeployed metadata prototype. | Choose and verify a free host (see D2). |
-| Approved footage source | ❌ **Blocked** | `GTA_SOURCE_RIGHTS_AUDIT.md`: **0 qualifying sources**. | Resolve D1. |
+| Approved GTA gameplay source | ❌ **Blocked** | `GTA_SOURCE_RIGHTS_AUDIT.md`: **0 qualifying third-party gameplay sources**. This does not block text-only B6 news/facts content. | Find eligible owner-created, creator-authorised or licensed media; keep source-specific checks. |
 
 **Note (2026-11-19):** this table was first written from `main` only and missed PRs #21–#24. Section 1B is the corrected reuse map.
 
 **Honest summary:** the repo is a tested foundation for a rights-gated Shorts pipeline. The stream dashboard, hype
-meter, auto-clipper, Clip Garage and daily autopilot are **not built**, and the biggest blocker is **rights (D1)**.
+meter, auto-clipper, Clip Garage and full unattended publishing are **not built**. The current B6 text-only engine is proposed in PR #28; the remaining blockers are integration, durable scheduling/storage, secure OAuth and verified publishing.
 
 ## 6. Proposed build order (cloud-only, ₹0)
 
-_Updated 2026-11-19 for the beta (section 1A): steps 2 and 3 below are dropped, and the beta tasks B1–B6 come first._
+_Updated 2026-11-21: B1 accepts links for preview/metadata; media capture remains eligibility-gated. See current authoritative rule and PR matrix above._
 
 Respects the repo's "no skipping dependencies" rule. Each step is a small reviewable PR.
 
-1. **Decide D1–D8** (owner). Record the decisions in section 4.
+1. **Implement resolved D1 and verify open decisions D2–D12** against the latest feasibility notes and PR matrix. Do not reopen decisions already marked resolved.
 2. **Stream Dashboard (read-only).** Top live GTA 6 streams from Twitch and YouTube, embedded players, add-your-link box.
    Pure browser + free public APIs; no clipping, no rights risk.
 3. **Hype meter.** Read chat (anonymous Twitch IRC; YouTube live chat within quota), compute spike/star scores, show beside the player.
 4. **Clip candidates.** Spike detector produces candidate timestamps; manual timestamp picker; up to 50 per stream. Candidates only, no downloads yet.
-5. **Rights-gated clipping.** Clip only allowlisted/permitted sources (per D1) through the existing intake → render path.
+5. **Eligible-media clipping.** Process owner-created, creator-authorised, appropriately licensed or otherwise lawfully usable sources through intake → render; retain separate publisher and asset checks where applicable.
 6. **Editor + live progress.** Reuse the renderer; integrate captions from PRs #15/#16 on top of current `main`; add progress view.
 7. **Clip Garage + exports.** Library page; add 16:9 next to existing 9:16.
 8. **Cloud worker on Kaggle.** Move rendering off any local assumptions; one real render run.
@@ -206,6 +206,6 @@ Respects the repo's "no skipping dependencies" rule. Each step is a small review
 4. Never ask the owner to install anything locally or run terminal commands; give one browser task at a time. The owner
    acts as CEO: keep explanations short, don't re-ask what is recorded here, and don't ask for screenshots when the
    connected tools can check it directly.
-5. Never download, clip or upload third-party footage unless D1 is resolved and the rights gate passes.
+5. Never capture, clip or upload third-party footage unless the source-specific eligibility checks pass; URL submission, attribution or public availability is insufficient.
 6. Never read, print or commit secrets. Never run the OAuth helper in Actions (it prints the refresh token).
 7. Do not repeat passed tests without a relevant change.
