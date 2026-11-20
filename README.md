@@ -2,14 +2,14 @@
 
 This repository contains the engineering foundation for the user's GTA NEXT 6 YouTube Shorts operation. The target is five high-quality Shorts per day for a primarily US audience, with cloud execution, no daily manual intervention, and a strict ₹0 budget.
 
-**Important: this is not yet an operational autopublishing service.** The repository contains tested components and prototypes, but no verified persistent cloud worker, media storage, scheduler, live YouTube OAuth session, or unattended five-per-day pipeline.
+**Important: this is not yet an operational autopublishing service.** The repository contains tested components and prototypes, plus an open PR (#28) for a text-only niche Shorts generator. There is still no verified persistent cloud worker, durable media storage, unattended daily scheduler, live YouTube OAuth session, or end-to-end five-per-day publishing pipeline.
 
 ## Operating requirements
 
 - Cloud execution only for production media intake, transcription, editing and rendering. The owner's laptop is a browser/control room, not a processing server.
 - No local Python, FFmpeg, Docker, video editor, or other heavy setup is required from the owner.
 - No paid service, billing activation, card-backed fallback, automatic upgrade, or quota overage without explicit approval. If a genuinely free capacity limit is reached, pause.
-- Use only footage with documented creator permission, separate game-publisher commercial-use clearance, and third-party music/asset clearance.
+- Accept public YouTube/Twitch URLs for preview and metadata. Capture, clip and publish only owner-created media, creator-authorised feeds, appropriately licensed material, or other media with a documented lawful basis covering the intended use. Check separate game-publisher, music, overlay and third-party asset rights where applicable; a URL or credit is not permission.
 - Public publishing is the owner's target preference, but it remains disabled until rights, channel identity, quality, duplicate protection, quota, secure OAuth and recovery safeguards are proven.
 - Never treat a green CI run, a connected account, or an uploaded secret as proof of deployment or publishing.
 
@@ -23,7 +23,7 @@ This repository contains the engineering foundation for the user's GTA NEXT 6 Yo
 - Kaggle API connection, private CPU smoke-test and rights-gated media-intake workflow foundations.
 - Optional OBS/RTMP authorised live-feed intake foundation; not deployed or connected to automated clipping.
 
-See [GTA NEXT Control Tower](GTA_NEXT_CONTROL_TOWER.md) for current status and next dependencies, and [Merge Audit](MERGE_AUDIT.md) for the verified PR-by-PR history.
+PR #28 adds a text-only B6 content engine but is not merged and does not upload. See [GTA NEXT Control Tower](GTA_NEXT_CONTROL_TOWER.md) for current status and next dependencies, and [Merge Audit](MERGE_AUDIT.md) for the verified PR-by-PR history.
 
 ## What is not yet proven
 
