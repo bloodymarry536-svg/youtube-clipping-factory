@@ -1176,3 +1176,8 @@ The existing Google Auth Platform branding labelled **VKBot** belongs to a separ
 - Remaining blockers for direct API: secure refresh-token setup in the worker, real expected-channel readback, persistent available media worker, durable cross-run duplicate/day-cap handling, eligible rights-cleared media, and end-to-end live tests.
 - Official sources: https://developers.google.com/youtube/data/reference/rest/v3/videos/insert ; https://developers.google.com/youtube/data/getting-started ; https://developers.google.com/youtube/data/revision_history
 - No quota setting or OAuth credential was changed/read during this audit.
+
+
+## Current status pointer — 2026-11-21
+
+The detailed historical log above is retained as evidence and may contain superseded status statements. For current operational decisions, use `GTA_NEXT_CONTROL_TOWER.md` (live PR matrix and build order), `TARGET.md` (current beta requirements and resolved D1), `README.md` (current capabilities), and `GTA_SOURCE_RIGHTS_AUDIT.md` (source eligibility). The 2026-11-19 proposal to clip any submitted YouTube link without an eligibility check is superseded: links may be accepted for preview/metadata, while capture/edit/re-upload requires owner-created media, creator authorisation, a suitable licence or another documented lawful basis for the intended use. PR #28 is the current B6 text-only candidate; it is not merged, does not upload, and its temporary workflows require removal before merge. No study-branch files were changed.
