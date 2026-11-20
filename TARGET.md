@@ -169,6 +169,7 @@ Worker/D1 metadata prototype, livestream URL registration and OBS/RTMP intake de
 | 2026-11-19 | **D6 decided (niche scope):** the niche is **all of GTA, from the very first game to date**. It covers the whole GTA franchise and the GTA world, old versions included, plus GTA compared with the wider gaming world. | Replaces the "GTA 6 or GTA 5" question. Topics are not limited to one game. |
 | 2026-11-19 | Wikipedia dropped as a source. | Owner: skip it. |
 | open | D8 (where it runs for ₹0). | Not decided yet. |
+| 2026-11-20 | **Owner asked for:** "ADAM voice" voiceover, cinematic shots, captions merged over video + voiceover, exciting script, and the upload completed. | Status of each is in section 8 below. |
 
 ## 5. Gap table: vision vs. repo (verified 2026-11-19)
 
@@ -236,3 +237,29 @@ Respects the repo's "no skipping dependencies" rule. Each step is a small review
 5. Never download, clip or upload third-party footage unless D1 is resolved and the rights gate passes.
 6. Never read, print or commit secrets. Never run the OAuth helper in Actions (it prints the refresh token).
 7. Do not repeat passed tests without a relevant change.
+
+## 8. Status log (updated 2026-11-20)
+
+### Done and verified
+- **B6 niche engine** (PR #28, draft, base = PR #23 branch): collects real GTA news items from 5 Google News RSS searches, plans 5 per day (no repeats, varied, Wikipedia blocked), builds text-only 9:16 Shorts, builds YouTube metadata (title, description with source link, tags). Verified in an Actions run: 5 of 5 videos produced, all 5 feeds returned items. 32 tests pass. Code: `app/niche/`, `config/niche_sources.json`, `.github/workflows/niche-daily.yml`, `docs/NICHE_SHORTS.md`.
+- **Renderer fixes** (in PR #28): later scenes were being dropped, long text overflowed, apostrophes/quotes/% crashed FFmpeg. All fixed with regression tests.
+- **Probe result:** YouTube blocks yt-dlp from GitHub Actions, so B1 (paste a YouTube link) is not viable in the free cloud (section 1C).
+
+### Not done (needs work)
+| Item | State | Blocker |
+|---|---|---|
+| **Upload to YouTube (B5)** | Not done. Publisher code exists (never run live); 5/day ledger in PR #22. | Owner must create the YouTube API credentials and click Allow once. I cannot do that. |
+| **"ADAM" voiceover** | Not built. | ElevenLabs' billing page says the Free plan is "non-commercially with attribution" (https://elevenlabs.io/docs/overview/administration/billing). A monetised channel would need a paid plan, which breaks the ₹0 rule. I also cannot verify that "Adam" means an ElevenLabs voice. **Owner decision D11.** |
+| **Cinematic shots** | Not built. | No game footage is cleared (GTA_SOURCE_RIGHTS_AUDIT.md). Only original or generated visuals are allowed. Needs a source decision (D12). |
+| **Captions + voice merge** | Captions are in PR #21 (not merged). Renderer accepts an authorised audio file. | Needs the voice source (D11) and merging #21 first. |
+| **Exciting script** | Today's script is the headline only. | Needs original commentary lines. A free LLM source is unverified. |
+| **B1 link intake, B2 peaks, B3 viral rating, 16:9 export** | Not started. | B1 blocked for YouTube links (see above). |
+| **Durable ledger** | Actions cache only. | PR #22. |
+| **Daily schedule** | Gated by repo variable `NICHE_DAILY_ENABLED`. | Check Actions minutes/spend limit first (D2). |
+
+### New open decisions
+- **D11 Voice:** (a) pay for ElevenLabs (breaks ₹0), (b) a free open-source/local text-to-speech voice (quality and licence to be verified before use), (c) no voice, captions only.
+- **D12 Visuals:** (a) generated motion graphics only, (b) footage the owner records or has written clearance for, (c) licensed stock/CC visuals checked one by one.
+
+### Merge order for the owner
+#22, #21, #24, #23, then #28 (remove the temporary push trigger in `niche-daily.yml` first). #27 and this status update are docs only.
