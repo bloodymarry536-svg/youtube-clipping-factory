@@ -93,6 +93,35 @@ open PRs that are not on `main` yet.** Reuse it; do not rebuild it.
 
 **Current PR review (2026-11-21):** do not merge by age or prior suggested order. PR #28 is the newest B6 candidate and has a green CI run, but is stacked on #23, includes temporary push-trigger workflows (including a secret-testing workflow), and does not publish. Remove those temporary workflows and review its sources, output quality, and durable scheduling before merge. PR #23 is the renderer base for #28 and remains draft; PR #21 is the caption integration candidate; PR #22 is an unconnected D1 ledger adapter; PR #24 is stacked on #21 and currently reports a merge conflict. PR #27 is documentation-only but contains the superseded D1 statement and must be reconciled before merge. PRs #15/#16 are legacy caption branches and should not be merged over #21. PR #18 remains design-only. The resolved D1 decision keeps link submission friction low while preserving the media-eligibility gate; no beta route may bypass it.
 
+## 1C. Feasibility findings for a ₹0 build (checked 2026-11-19)
+
+**Verified on official pages:**
+- GitHub Pages on the Free plan is for **public repositories only**; private Pages sites need an organization on Enterprise Cloud ([GitHub plans](https://docs.github.com/en/get-started/learning-about-github/githubs-plans)). This repo is private, so a public website needs a public repo or another host.
+- The same page lists **2,000 Actions minutes a month** for Free personal accounts. It does not split that between public and private repos.
+- Cloudflare Workers Free: **100,000 requests/day**, **10 ms CPU** per request, **50 subrequests** per call, **5 Cron Triggers** per account ([limits](https://developers.cloudflare.com/workers/platform/limits)). Enough for a "paste a link" front door that hands work to a heavier worker. Not enough to process video.
+
+**Reported, not official:** a developer's write-up says YouTube blocked yt-dlp downloads from a cloud/datacenter IP ("Sign in to confirm you're not a bot"), even with valid cookies, and only a paid residential proxy worked ([DEV article](https://dev.to/osovsky/i-was-building-a-cloud-video-service-youtube-turned-me-into-an-ip-trafficker-1l9o)). autoclip's own README also warns YouTube downloads sometimes hit a bot check. I could not test this from Kaggle or Actions, so the scope is unverified, but it puts **B1 for YouTube links at real risk** in a free cloud worker.
+
+**Tested 2026-11-19 (probe run on GitHub Actions, since deleted):** yt-dlp 2026.10.26 tried to download 10 seconds of a Creative Commons video from the Blender Foundation channel on a free GitHub runner (network owner: Microsoft, AS8075). **All four YouTube client modes (default, tv, web_embedded, mweb) failed** with "Sign in to confirm you're not a bot." Caveat: the runner had no JavaScript runtime installed (yt-dlp warned), which I did not rule out as a factor. Run log: https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44501360312
+
+**Verified on official pages (alternatives):**
+- Rockstar's [video policy](https://support.rockstargames.com/articles/200153756/Policy-on-posting-copyrighted-Rockstar-Games-material) allows gameplay videos for **non-commercial** use without spoilers, and treats earning money from the footage as commercial. It bans leaked footage, spoilers, isolated cinematics and mods. The page does not mention GTA VI. Conflict to resolve before using any real game footage on a monetised channel.
+- yt-dlp's [PO Token guide](https://github.com/yt-dlp/yt-dlp/wiki/PO-Token-Guide) lists cookies and token providers as options, and warns that the account or IP can be blocked. It does not mention datacenter IPs. Using the channel's own cookies risks the channel, so it is not recommended.
+- [twitch-dl](https://github.com/ihabunek/twitch-dl) (GPL-3.0) downloads Twitch VODs and clips. It states no limits on server use; **whether Twitch blocks cloud IPs is untested**.
+- YouTube's [2012 Creative Commons post](https://blog.youtube/news-and-events/heres-your-invite-to-reuse-and-remix-4/) says CC BY videos can be edited and republished with credit. It does not cover third-party music, and game footage is still Rockstar's IP.
+
+**Could not verify (official pages not reachable):** Kaggle quotas and scheduling limits (the repo's Issue #19 cites Kaggle docs for 12-hour sessions, 20 GB output and daily schedules; not re-checked), Gemini API free-tier limits, AssemblyAI free tier, and whether Twitch downloads behave differently from YouTube in the cloud.
+
+**What this means for the build order:**
+1. **B6 daily niche Shorts first.** It needs no third-party video download: original typography/motion Shorts (PR #23/#24 renderers) built from sourced facts. It is the part that can run fully unattended for ₹0.
+2. **B5 YouTube connect and Publish button** next (direct API, PR #22 ledger).
+3. **B1 link intake** after the owner picks a route for D9.
+
+| # | Open decision | Options |
+|---|---|---|
+| D9 | **How do pasted links become video files without a paid proxy?** YouTube is **confirmed blocked** from GitHub's free runners (test above). | (a) A small helper on the owner's PC does only the download (light work; editing stays in the cloud), if the PC can run it (not verified for Windows 7). (b) Twitch links via twitch-dl, **needs a test from the cloud**. (c) Owner uploads source files (own gameplay or streams) instead of links. (d) Original-content Shorts only (B6), no third-party video. (e) Paid residential proxy, which breaks the ₹0 rule. |
+| D10 | **Which free LLM writes the daily scripts?** | Free-tier limits unverified. Fallback: fixed templates filled from sourced facts, with no LLM. |
+
 ## 2. Hard constraints (never violate)
 
 - **₹0 total cost.** No billing, no card, no paid tier, no paid fallback without explicit written approval.
@@ -139,6 +168,7 @@ Worker/D1 metadata prototype, livestream URL registration and OBS/RTMP intake de
 | 2026-11-19 | **D6 decided (niche scope):** the niche is **all of GTA, from the very first game to date**. It covers the whole GTA franchise and the GTA world, old versions included, plus GTA compared with the wider gaming world. | Replaces the "GTA 6 or GTA 5" question. Topics are not limited to one game. |
 | 2026-11-19 | Wikipedia dropped as a source. | Owner: skip it. |
 | open | D8 (where it runs for ₹0). | Not decided yet. |
+| 2026-11-20 | **Owner asked for:** "ADAM voice" voiceover, cinematic shots, captions merged over video + voiceover, exciting script, and the upload completed. | Status of each is in section 8 below. |
 
 ## 5. Gap table: vision vs. repo (verified 2026-11-19)
 
@@ -206,3 +236,29 @@ Respects the repo's "no skipping dependencies" rule. Each step is a small review
 5. Never capture, clip or upload third-party footage unless the source-specific eligibility checks pass; URL submission, attribution or public availability is insufficient.
 6. Never read, print or commit secrets. Never run the OAuth helper in Actions (it prints the refresh token).
 7. Do not repeat passed tests without a relevant change.
+
+## 8. Status log (updated 2026-11-20)
+
+### Done and verified
+- **B6 niche engine** (PR #28, draft, base = PR #23 branch): collects real GTA news items from 5 Google News RSS searches, plans 5 per day (no repeats, varied, Wikipedia blocked), builds text-only 9:16 Shorts, builds YouTube metadata (title, description with source link, tags). Verified in an Actions run: 5 of 5 videos produced, all 5 feeds returned items. 32 tests pass. Code: `app/niche/`, `config/niche_sources.json`, `.github/workflows/niche-daily.yml`, `docs/NICHE_SHORTS.md`.
+- **Renderer fixes** (in PR #28): later scenes were being dropped, long text overflowed, apostrophes/quotes/% crashed FFmpeg. All fixed with regression tests.
+- **Probe result:** YouTube blocks yt-dlp from GitHub Actions, so B1 (paste a YouTube link) is not viable in the free cloud (section 1C).
+
+### Not done (needs work)
+| Item | State | Blocker |
+|---|---|---|
+| **Upload to YouTube (B5)** | Not done. Publisher code exists (never run live); 5/day ledger in PR #22. | Owner must create the YouTube API credentials and click Allow once. I cannot do that. |
+| **"ADAM" voiceover** | Not built. | ElevenLabs' billing page says the Free plan is "non-commercially with attribution" (https://elevenlabs.io/docs/overview/administration/billing). A monetised channel would need a paid plan, which breaks the ₹0 rule. I also cannot verify that "Adam" means an ElevenLabs voice. **Owner decision D11.** |
+| **Cinematic shots** | Not built. | No game footage is cleared (GTA_SOURCE_RIGHTS_AUDIT.md). Only original or generated visuals are allowed. Needs a source decision (D12). |
+| **Captions + voice merge** | Captions are in PR #21 (not merged). Renderer accepts an authorised audio file. | Needs the voice source (D11) and merging #21 first. |
+| **Exciting script** | Today's script is the headline only. | Needs original commentary lines. A free LLM source is unverified. |
+| **B1 link intake, B2 peaks, B3 viral rating, 16:9 export** | Not started. | B1 blocked for YouTube links (see above). |
+| **Durable ledger** | Actions cache only. | PR #22. |
+| **Daily schedule** | Gated by repo variable `NICHE_DAILY_ENABLED`. | Check Actions minutes/spend limit first (D2). |
+
+### New open decisions
+- **D11 Voice:** (a) pay for ElevenLabs (breaks ₹0), (b) a free open-source/local text-to-speech voice (quality and licence to be verified before use), (c) no voice, captions only.
+- **D12 Visuals:** (a) generated motion graphics only, (b) footage the owner records or has written clearance for, (c) licensed stock/CC visuals checked one by one.
+
+### Merge order for the owner
+#22, #21, #24, #23, then #28 (remove the temporary push trigger in `niche-daily.yml` first). #27 and this status update are docs only.
