@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      KOKORO_VOICE: ${{ vars.KOKORO_VOICE || 'am_michael' }}
+      KOKORO_VOICE: am_michael
       YOUTUBE_UPLOAD_ENABLED: "true"
       YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
@@ -108,7 +108,7 @@ jobs:
               data = json.load(open(path, encoding="utf-8"))
               print(f"- Produced {data.get('produced', 0)} of {data.get('requested', 0)} requested Shorts")
               for item in data.get('items', []):
-                  print(f"  - {item.get('metadata', {}).get('title', 'Untitled')} | quality_passed={item.get('check_passed')} | music={item.get('checks', {}).get('music_used', False)}")
+                  print(f"  - {item.get('metadata', {}).get('title', 'Untitled')} | quality_passed={item.get('check_passed')} | renderer={item.get('checks', {}).get('renderer', 'missing')} | visuals={item.get('checks', {}).get('visual_source', 'missing')} | music={item.get('checks', {}).get('music_source', 'missing')}")
               for item in data.get('rejected', []):
                   print(f"  - REJECTED: {item.get('card', {}).get('title', 'Untitled')}: {item.get('error') or item.get('check_failures')}")
           PY
@@ -118,16 +118,12 @@ jobs:
           name: vice-city-cinematic-shorts
           path: out/niche
           if-no-files-found: warn
-      - name: Checkpoint persistent upload ledger
+      - name: Checkpoint persistent upload ledger (heredoc-free)
         if: always()
+        shell: bash
         run: |
           if [[ -f data/factory.sqlite3 ]]; then
-            python - <<'PY'
-            import sqlite3
-            db = sqlite3.connect("data/factory.sqlite3")
-            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
-            db.close()
-            PY
+            python -c 'import sqlite3; db=sqlite3.connect("data/factory.sqlite3"); db.execute("PRAGMA wal_checkpoint(TRUNCATE)"); db.close()'
           fi
       - name: Save story and upload deduplication state
         if: always()

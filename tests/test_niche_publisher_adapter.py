@@ -14,6 +14,9 @@ def make_bundle(tmp_path: Path) -> Path:
         "lane": "news", "produced": 1,
         "items": [{
             "check_passed": True,
+            "cinematic_visuals": True,
+            "checks": {"cinematic_visuals": True, "renderer": "app.rendering.cinematic_news",
+                       "highlighted_word_captions": True, "music_used": True, "video_s": 27.0, "voiceover_s": 27.0, "caption_s": 27.0},
             "card": {"id": "story-a1", "source_url": "https://news.example/story"},
             "metadata": {"title": "GTA update #Shorts",
                          "description": "Source: https://news.example/story",
@@ -142,3 +145,11 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
             second_manifest, 1, service_factory=Service,
             media_upload_factory=lambda path: path,
         )
+
+def test_adapter_rejects_non_cinematic_legacy_text_card(tmp_path):
+    source = make_bundle(tmp_path)
+    data = json.loads(source.read_text(encoding="utf-8"))
+    data["items"][0]["checks"]["renderer"] = "app.creative_renderer"
+    source.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(AdapterError, match="complete cinematic Vice City Short"):
+        adapt_news_manifest(source, tmp_path / "publisher")

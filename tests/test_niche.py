@@ -28,6 +28,20 @@ def test_parse_feed_filters_offtopic_wikipedia_and_undated():
     assert len(cards) == 3 and cards[0].source_name == "IGN"
     assert all("wikipedia" not in c.source_url for c in cards)
 
+def test_rss_html_entities_tags_and_whitespace_are_cleaned():
+    feed = """<rss><channel><item>
+      <title>GTA 6 &amp;nbsp; Vice City &amp;amp; Lucia</title>
+      <link>https://news.example.com/entities</link>
+      <pubDate>Wed, 18 Nov 2026 10:00:00 GMT</pubDate>
+      <description><![CDATA[<p>Leonida&nbsp; brings <b>Vice City</b> into focus.</p>
+      <p>Lucia &amp; Jason headline the announced story.</p>]]></description>
+    </item></channel></rss>"""
+    card = parse_feed(feed, "Newswire")[0]
+    assert card.title == "GTA 6 Vice City & Lucia"
+    assert card.summary == "Leonida brings Vice City into focus. Lucia & Jason headline the announced story."
+    assert "&nbsp;" not in card.title + card.summary
+    assert "<" not in card.title + card.summary
+
 def test_dtd_feed_rejected():
     with pytest.raises(CardError): parse_feed('<!DOCTYPE x [<!ENTITY a "b">]><rss/>', "F")
 
@@ -40,9 +54,9 @@ def test_planner_dedupes_limits_and_is_deterministic():
     cards = parse_feed(RSS, "Feed") + [Card("GTA 6 trailer 3 lands again", "https://z.com/1", "Z", "2026-11-18")]
     a = plan_day(cards, TODAY, {"used": {}}); b = plan_day(list(reversed(cards)), TODAY, {"used": {}})
     assert [c.id for c in a] == [c.id for c in b]
-    assert not any("again" in c.title for c in a)  # near-duplicate of IGN item
+    assert not any("again" in c.title for c in a)
     led = record({"used": {}}, a, TODAY)
-    assert plan_day(cards, TODAY, led) == []  # nothing repeats the next day
+    assert plan_day(cards, TODAY, led) == []
 
 def test_old_cards_skipped():
     old = Card("GTA 6 old news item here", "https://x.com/o", "X", "2026-01-01")
@@ -71,12 +85,27 @@ def test_collect_reports_failed_sources(tmp_path):
     assert len(cards) == 3 and [s["ok"] for s in status] == [True, False] and "blocked" in status[1]["error"]
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="FFmpeg unavailable")
-def test_end_to_end_voice_captions_and_check(tmp_path):
+def test_end_to_end_voice_captions_and_check(tmp_path, monkeypatch):
+    from app.config import settings
+    import app.niche.run as niche_run
+    monkeypatch.setattr(settings, "render_width", 360)
+    monkeypatch.setattr(settings, "render_height", 640)
+    original_build_script = niche_run.build_script
+    def small_script(*args, **kwargs):
+        script = original_build_script(*args, **kwargs)
+        script["width"], script["height"] = 360, 640
+        return script
+    monkeypatch.setattr(niche_run, "build_script", small_script)
     src = tmp_path / "s.json"; src.write_text(json.dumps({"sources": [{"name": "good", "url": "https://g"}]}))
     m = run(src, tmp_path / "out", tmp_path / "ledger.json", TODAY, count=2, fetcher=lambda u: RSS, voice=ToneVoice())
-    assert m["produced"] == 2 and m["lane"] == "news"
+    assert m["produced"] == 2 and m["lane"] == "news", json.dumps(m["rejected"], indent=2)
     for it in m["items"]:
         assert it["check_passed"] and it["voice"] == "test-tone"
+        assert it["checks"]["renderer"] == "app.rendering.cinematic_news"
+        assert it["checks"]["cinematic_visuals"] is True
+        assert it["checks"]["highlighted_word_captions"] is True
+        assert it["checks"]["music_used"] is True
+        assert it["checks"]["music_source"] == "procedural_original"
         pr = probe(Path(it["video"]))
         assert pr["audio_s"] > 5 and abs(pr["video_s"] - pr["audio_s"]) < 0.6
     assert len(json.loads((tmp_path / "ledger.json").read_text())["used"]) == 2

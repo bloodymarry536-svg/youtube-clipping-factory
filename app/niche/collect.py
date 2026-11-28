@@ -5,10 +5,9 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from .cards import Card, CardError, validate_card
+from .cards import Card, CardError, clean_feed_text, validate_card
 
 UA = "Mozilla/5.0 (compatible; GTA-NEXT-niche-bot)"
-_TAG = re.compile(r"<[^>]+>")
 
 def _local(tag: str) -> str: return tag.rsplit("}", 1)[-1]
 
@@ -21,7 +20,7 @@ def _date(text: str | None) -> str | None:
     except ValueError: return None
 
 def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card]:
-    if re.search(r"<!(DOCTYPE|ENTITY)", xml_text, re.I): raise CardError("Feed with DTD/entities rejected.")
+    if re.search(r"<!DOCTYPE|<!ENTITY", xml_text, re.I): raise CardError("Feed with DTD/entities rejected.")
     root = ET.fromstring(xml_text)
     out: list[Card] = []
     for item in root.iter():
@@ -30,12 +29,17 @@ def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card
         for ch in item:
             n = _local(ch.tag)
             if n == "link": f.setdefault("link", ch.get("href") or (ch.text or ""))
-            elif n == "source": f.setdefault("publisher", (ch.text or "").strip())
-            elif n in ("title", "description", "summary", "pubDate", "published", "updated"): f.setdefault(n, ch.text or "")
+            elif n == "source": f.setdefault("publisher", clean_feed_text(ch.text))
+            elif n in ("title", "description", "summary", "pubDate", "published", "updated"):
+                # RSS content may contain encoded HTML (including &amp;nbsp;) or CDATA markup.
+                f.setdefault(n, clean_feed_text(ch.text))
         date = _date(f.get("pubDate") or f.get("published") or f.get("updated"))
-        if not date or not f.get("link") or not f.get("title"): continue
-        summary = _TAG.sub(" ", f.get("description") or f.get("summary") or "")
-        try: out.append(validate_card(Card(_TAG.sub(" ", f["title"]), f["link"].strip(), f.get("publisher") or source_name, date, kind, summary)))
+        title = clean_feed_text(f.get("title"))
+        summary = clean_feed_text(f.get("description") or f.get("summary"))
+        if not date or not f.get("link") or not title: continue
+        try:
+            out.append(validate_card(Card(title, f["link"].strip(),
+                f.get("publisher") or source_name, date, kind, summary)))
         except CardError: continue
     return out
 

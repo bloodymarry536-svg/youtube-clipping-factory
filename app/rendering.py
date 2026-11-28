@@ -199,12 +199,17 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
         headline = str(clip.get("headline", "")).strip()
         filters = [f"scale={width}:{height}:force_original_aspect_ratio=increase",
                    f"crop={width}:{height}", "setsar=1",
-                   f"zoompan=z='min(zoom+0.0005,1.08)':d=1:s={width}x{height}:fps=30"]
+                   "colorbalance=rs=0.10:gs=-0.025:bs=0.12",
+                   "eq=saturation=1.24:contrast=1.07:brightness=0.012",
+                   f"zoompan=z='min(zoom+0.00055,1.075)':x='iw/2-(iw/zoom/2)+sin(on/11)*2':y='ih/2-(ih/zoom/2)+cos(on/13)*2':d=1:s={width}x{height}:fps=30",
+                   "drawbox=x=0:y=ih*0.075:w=iw:h=3:color=0xff35c8@0.82:t=fill",
+                   "drawbox=x=0:y=ih*0.91:w=iw:h=3:color=0x00eaff@0.72:t=fill"]
         if headline:
             headline_file = _text_file(headline, work, "headline.txt")
             filters.append(
-                f"drawtext=textfile='{headline_file.as_posix()}':fontcolor=white:fontsize=58:"
-                f"line_spacing=12:box=1:boxcolor=black@0.72:boxborderw=28:x=(w-text_w)/2:y=90"
+                f"drawtext=textfile='{headline_file.as_posix()}':expansion=none:fontcolor=white:fontsize=58:"
+                f"line_spacing=12:box=1:boxcolor=0x10051f@0.46:boxborderw=24:x=(w-text_w)/2:y=h*0.11:"
+                "borderw=2:bordercolor=0xff35c8@0.65"
             )
         return "[0:v]" + ",".join(filters) + "[v]", "[v]", 1
     if layout != "streamer_split":
@@ -228,33 +233,48 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
                  music: Path | None, narration_input: int | None, music_input: int | None) -> tuple[str, str | None]:
     filters: list[str] = []
     labels: list[str] = []
-    if source_has_audio:
+    if source_has_audio and not clip.get("mute_source_audio", False):
         filters.append("[0:a]aresample=48000,asetpts=PTS-STARTPTS[src]")
         labels.append("[src]")
     if narration is not None and narration_input is not None:
-        filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0[voice]")
-        labels.append("[voice]")
+        if music is not None and music_input is not None:
+            # The voice must be split: one branch drives the compressor and one
+            # remains full-level for the final mix.
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0,"
+                           "asplit=2[voice_sc][voice_out]")
+            labels.append("[voice_out]")
+        else:
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0[voice]")
+            labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
-            filters.append(f"[{music_input}:a]aresample=48000,volume=0.60[music];[music][voice]"
-                           "sidechaincompress=threshold=0.025:ratio=12:attack=15:release=350:makeup=1[ducked]")
+            music_gain = float(clip.get("music_gain", 0.60))
+            music_post_gain = float(clip.get("music_post_gain", 1.0))
+            music_release_ms = int(clip.get("music_release_ms", 350))
+            if not (0.0 <= music_gain <= 2.0 and 0.0 <= music_post_gain <= 2.0
+                    and 50 <= music_release_ms <= 3000):
+                raise ValueError("Music gain/release settings are outside safe bounds.")
+            filters.append(f"[{music_input}:a]aresample=48000,volume={music_gain:.3f}[music];"
+                           "[music][voice_sc]sidechaincompress=threshold=0.025:ratio=12:"
+                           f"attack=15:release={music_release_ms}:makeup=1,"
+                           f"volume={music_post_gain:.3f}[ducked]")
+            labels.append("[ducked]")
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
             labels.append("[musicquiet]")
-        if narration is not None:
-            labels.append("[ducked]")
     if len(labels) == 1:
         return ";".join(filters), labels[0]
     if not labels:
         return "", None
-    filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:dropout_transition=2,alimiter=limit=0.95[aout]")
+    filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:dropout_transition=2,"
+                   "alimiter=limit=0.95[aout]")
     return ";".join(filters), "[aout]"
 
 
 def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Path, *,
                  source_sha256: str, rights_record: dict[str, Any]) -> list[dict[str, Any]]:
-    """Render manifest clips. Clip options: layout, facecam_path/corner, headline,
-    voiceover_text, tts_provider/voice, music_path, and optional timed words.
+    """Render manifest clips. Clip options include a prebuilt voiceover_path, music_path,
+    mute_source_audio, cinematic_news layout, headline, and timed word captions.
     """
     _validate_render_size()
     source_path = _safe_media_path(source_path)
@@ -277,7 +297,9 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 work = Path(temp_dir)
                 facecam = _safe_media_path(clip.get("facecam_path"))
                 music = _safe_media_path(clip.get("music_path"))
-                narration = None
+                narration = _safe_media_path(clip.get("voiceover_path"))
+                if narration is not None and clip.get("voiceover_text"):
+                    raise ValueError("Provide voiceover_path or voiceover_text, not both.")
                 if clip.get("voiceover_text"):
                     narration = work / "voiceover.wav"
                     _generate_voiceover(str(clip["voiceover_text"]), narration,
@@ -301,7 +323,8 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                     command += ["-stream_loop", "-1", "-i", str(music)]
                     music_input = next_input
                 source_streams = _probe(source_path).get("streams", [])
-                source_has_audio = any(s.get("codec_type") == "audio" for s in source_streams)
+                source_has_audio = (not clip.get("mute_source_audio", False)
+                                     and any(s.get("codec_type") == "audio" for s in source_streams))
                 video_graph, video_label, _ = _build_video_filter(layout, settings.render_width,
                                                                     settings.render_height, clip,
                                                                     source_path, facecam, work)

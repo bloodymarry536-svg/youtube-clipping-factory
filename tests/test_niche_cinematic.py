@@ -3,10 +3,12 @@ from datetime import date
 from pathlib import Path
 
 from app.niche.cards import Card
-from app.niche.planner import plan_day, record, canonical_url
+from app.niche.planner import plan_day, record, canonical_url, stable_story_id
 from app.niche.commentary import commentary
 from app.niche.formats import build_script
 from app.niche.compose import find_background_music
+from app.niche.synthwave import generate_synthwave_loop
+import wave
 
 TODAY = date(2026, 11, 28)
 
@@ -45,6 +47,25 @@ def test_commentary_has_short_pg13_hook_and_uses_article_summary():
     assert "handling changes" in " ".join(spoken)
     assert all(word not in " ".join(spoken).lower() for word in ("explicit", "vulgar"))
 
+def test_headline_echo_summary_uses_context_without_repeating_headline():
+    title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
+    item = card(title, "https://news.example/echo", f"{title} - Test Desk")
+    spoken = " ".join(commentary(item))
+    assert spoken.count(title) == 1
+    assert "Leonida" in spoken
+    assert "Lucia and Jason" in spoken
+    assert "social media" in spoken
+    assert "Florida culture" in spoken
+    assert 65 <= len(spoken.split()) <= 115
+
+def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
+    title = "Rockstar confirms Vice City setting"
+    item = card(title, "https://news.example/facts",
+                f"{title} - Test Desk. The report explains how the new district connects to the wider map.")
+    spoken = " ".join(commentary(item))
+    assert spoken.count(title) == 1
+    assert "connects to the wider map" in spoken
+
 def test_script_splits_into_three_to_four_second_cinematic_beats():
     item = card("Rockstar reveals new vehicle details", "https://news.example/a",
                 "The report describes two new vehicle classes. It also explains handling changes.")
@@ -58,3 +79,44 @@ def test_music_requires_explicit_rights_marker(tmp_path: Path):
     assert find_background_music(bgm) is None
     (bgm / "RIGHTS_CONFIRMED.txt").write_text("I own or have commercial rights to this track.")
     assert find_background_music(bgm) == bgm / "track.mp3"
+
+def test_canonical_story_id_ignores_tracking_and_fragment():
+    a = card("GTA 6 trailer detail", "https://news.example/story?utm_source=feed", "A new vehicle appears in the trailer.")
+    b = card("Different syndicated headline", "https://news.example/story#section", "A new vehicle appears in the trailer.")
+    assert stable_story_id(a) == stable_story_id(b)
+
+def test_topic_is_not_repeated_across_different_source_urls():
+    first = card("GTA 6 trailer reveals Vice City map", "https://one.example/a",
+                 "The trailer shows new Vice City map districts and new locations.")
+    ledger = record({"used": {}}, [first], TODAY)
+    syndicated = card("New Vice City district shown in GTA VI footage", "https://two.example/b",
+                      "Fresh GTA 6 footage shows additional Vice City map districts and locations.")
+    assert plan_day([syndicated], TODAY, ledger, count=1) == []
+
+def test_procedural_synthwave_is_valid_non_silent_wav(tmp_path: Path):
+    output = generate_synthwave_loop(tmp_path / "original.wav", 2.0)
+    with wave.open(str(output), "rb") as audio:
+        assert audio.getnchannels() == 2
+        assert audio.getframerate() == 24000
+        assert abs(audio.getnframes() / audio.getframerate() - 2.0) < 0.01
+        frames = audio.readframes(audio.getnframes())
+    assert any(byte != 0 for byte in frames)
+
+def test_news_quality_gate_requires_shared_cinematic_renderer():
+    from app.niche.lanes import NEWS, evaluate
+    facts = {"video_s": 27, "audio_s": 27, "caption_s": 27,
+             "cinematic_visuals": True, "renderer": "app.creative_renderer",
+             "highlighted_word_captions": True, "music_used": True}
+    ok, failures = evaluate(facts, NEWS["requirements"])
+    assert not ok and "shared cinematic-news renderer is required" in failures
+
+def test_shared_compositor_uses_voice_sidechain_and_mutes_source_audio():
+    from pathlib import Path
+    from app.rendering import _audio_graph
+    graph, output = _audio_graph(
+        {"mute_source_audio": True, "music_gain": 0.35, "music_post_gain": 0.43, "music_release_ms": 500}, True, Path("voice.wav"), Path("music.wav"), 1, 2
+    )
+    assert "[0:a]" not in graph
+    assert "sidechaincompress" in graph
+    assert "volume=0.35" in graph and "volume=0.43" in graph
+    assert output == "[aout]"
