@@ -58,8 +58,9 @@ def commentary(card: Card) -> list[str]:
         parts.append("Leonida is Rockstar's fictional Florida, and Vice City is its neon centerpiece.")
         parts.append("Lucia and Jason lead a story that satirizes social media and viral fame.")
     parts.append(f"Reported by {card.source_name}, published {human_date(card.published)}.")
-    parts.append("Subscribe to GTA NEXT for the next update.")
+    parts.append("Hit like and subscribe so you don't miss the next Vice City drop.")
     parts.append("Here's the takeaway: this shapes the world players may explore.")
     parts.append(debate_question(card))
+    parts.append("Send this to your GTA squad—and drop your take in the comments!")
     parts.append("Now, don't scroll past this.")
     return parts
