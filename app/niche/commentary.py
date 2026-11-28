@@ -11,12 +11,12 @@ def human_date(iso: str) -> str:
 def _sentences(text: str) -> list[str]:
     text=clean_feed_text(text)
     text=re.sub(r"https?://\\S+","",text)
-    return [re.sub(r"\\s+"," ",s).strip(" -•") for s in re.split(r"(?<=[.!?])\\s+|\\n+",text) if len(s.strip())>18]
+    return [re.sub(r"\s+"," ",s).strip(" -•") for s in re.split(r"(?<=[.!?])\s+|\n+",text) if len(s.strip())>18]
 
 def clean_title(title: str, source_name: str) -> str:
     title=clean_feed_text(title); original=title
-    title=re.sub(rf"\\s*[-|–—]\\s*{re.escape(source_name)}\\s*$","",title,flags=re.I)
-    return re.sub(r"\\s*[-|–—]\\s*[^-|–—]{2,40}$","",title) if title==original and " - " in original else title
+    title=re.sub(rf"\s*[-|–—]\s*{re.escape(source_name)}\s*$","",title,flags=re.I)
+    return re.sub(r"\s*[-|–—]\s*[^-|–—]{2,40}$","",title) if title==original and " - " in original else title
 
 def _normal_words(text: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+",text.casefold()))
@@ -24,7 +24,7 @@ def _normal_words(text: str) -> str:
 def _new_summary_facts(card: Card, headline: str) -> list[str]:
     summary=clean_feed_text(card.summary)
     if not summary: return []
-    summary=re.sub(rf"\\s*[-|–—]\\s*{re.escape(card.source_name)}\\s*$","",summary,flags=re.I)
+    summary=re.sub(rf"\s*[-|–—]\s*{re.escape(card.source_name)}\s*$","",summary,flags=re.I)
     h=_normal_words(headline); kept=[]
     for sentence in _sentences(summary):
         s=_normal_words(sentence)
