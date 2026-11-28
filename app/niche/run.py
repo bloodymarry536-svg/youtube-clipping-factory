@@ -4,7 +4,7 @@ import argparse, hashlib, json, subprocess, sys
 from datetime import date
 from pathlib import Path
 from app.rendering import render_clips
-from .cinematic import CinematicRenderError, render_cinematic, generate_story_visual, fetch_article_visual
+from .cinematic import CinematicRenderError, render_cinematic, generate_story_visuals, fetch_article_visual
 from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
 from .captions import word_timings
@@ -118,9 +118,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
-                ai_visual=article_visual or generate_story_visual(card,base.with_suffix(".ai-vice-city.png"))
+                ai_visuals=generate_story_visuals(card,base.parent / (base.name + ".flux-frames"))
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
-                    broll_dir=Path("assets/broll"),ai_image_path=ai_visual)
+                    broll_dir=Path("assets/broll"),ai_image_path=ai_visuals,
+                    article_image_path=article_visual)
                 custom_music=find_background_music(Path("assets/bgm"))
                 music=custom_music or generate_synthwave_loop(base.with_suffix(".phonk.wav"),duration,seed=card.id)
                 words=[{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
@@ -143,11 +144,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 apply_short_overlays(final,duration=duration,hook=hook_text,
                     subscribe="HIT LIKE + SUBSCRIBE • NEXT VICE CITY DROP",debate=debate_question(card), share="SEND THIS TO YOUR GTA SQUAD • DROP YOUR TAKE!")
                 media=probe(final)
-                visual_source=("rights_cleared_broll" if
+                visual_source=("hf_flux_story_frames" if ai_visuals else
+                    "rights_cleared_broll" if
                     (Path("assets/broll/RIGHTS_CONFIRMED.txt").is_file()
                      and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file()
                              and not p.is_symlink() for p in Path("assets/broll").glob("*")))
-                    else "article_social_preview" if article_visual else "ai_generated_story_scene" if ai_visual else "generated_vice_city_skyline")
+                    else "article_social_preview" if article_visual else "generated_vice_city_skyline")
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "voiceover_s":duration,"music_used":True,
                     "music_source":"owner_supplied" if custom_music else "procedural_original",
