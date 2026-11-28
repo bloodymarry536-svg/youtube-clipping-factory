@@ -237,8 +237,15 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         filters.append("[0:a]aresample=48000,asetpts=PTS-STARTPTS[src]")
         labels.append("[src]")
     if narration is not None and narration_input is not None:
-        filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0[voice]")
-        labels.append("[voice]")
+        if music is not None and music_input is not None:
+            # The voice must be split: one branch drives the compressor and one
+            # remains full-level for the final mix.
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0,"
+                           "asplit=2[voice_sc][voice_out]")
+            labels.append("[voice_out]")
+        else:
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0[voice]")
+            labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
             music_gain = float(clip.get("music_gain", 0.60))
@@ -247,19 +254,20 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
             if not (0.0 <= music_gain <= 2.0 and 0.0 <= music_post_gain <= 2.0
                     and 50 <= music_release_ms <= 3000):
                 raise ValueError("Music gain/release settings are outside safe bounds.")
-            filters.append(f"[{music_input}:a]aresample=48000,volume={music_gain:.3f}[music];[music][voice]"
-                           f"sidechaincompress=threshold=0.025:ratio=12:attack=15:release={music_release_ms}:makeup=1,"
+            filters.append(f"[{music_input}:a]aresample=48000,volume={music_gain:.3f}[music];"
+                           "[music][voice_sc]sidechaincompress=threshold=0.025:ratio=12:"
+                           f"attack=15:release={music_release_ms}:makeup=1,"
                            f"volume={music_post_gain:.3f}[ducked]")
+            labels.append("[ducked]")
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
             labels.append("[musicquiet]")
-        if narration is not None:
-            labels.append("[ducked]")
     if len(labels) == 1:
         return ";".join(filters), labels[0]
     if not labels:
         return "", None
-    filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:dropout_transition=2,alimiter=limit=0.95[aout]")
+    filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:dropout_transition=2,"
+                   "alimiter=limit=0.95[aout]")
     return ";".join(filters), "[aout]"
 
 
