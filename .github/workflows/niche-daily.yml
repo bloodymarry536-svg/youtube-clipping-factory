@@ -1,16 +1,33 @@
 name: niche-daily
-# Scheduled and manual runs build review artifacts only; this workflow never publishes.
+# End-to-end GTA news Shorts pipeline. Both cron and manual runs build, validate, and publish.
 on:
   workflow_dispatch:
   schedule:
-    - cron: "30 3 * * *"
+    # 5pm and 8pm US Pacific (approx.; UTC cron shifts with daylight saving).
+    - cron: "0 1,4 * * *"
+
+concurrency:
+  group: niche-daily-autopublish
+  cancel-in-progress: false
+
 permissions:
   contents: read
+
 jobs:
-  build:
-    if: github.event_name != 'schedule' || vars.NICHE_DAILY_ENABLED == 'true'
+  pipeline:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      KOKORO_VOICE: am_michael
+      YOUTUBE_UPLOAD_ENABLED: "true"
+      YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'public' }}
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
+      YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
+      YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+      YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_EXPECTED_CHANNEL_ID: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -23,24 +40,81 @@ jobs:
           pip install --quiet -r requirements.txt
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet kokoro soundfile
-      - uses: actions/cache@v4
+      - name: Restore story and upload deduplication state
+        uses: actions/cache/restore@v4
         with:
-          path: data/niche_ledger.json
-          key: niche-ledger-${{ github.run_id }}
-          restore-keys: niche-ledger-
-      - name: Build daily news Shorts
-        run: python -m app.niche.run --out out/niche
-      - name: Summarize generated videos
+          path: |
+            data/niche_ledger.json
+            data/factory.sqlite3
+            data/factory.sqlite3-wal
+            data/factory.sqlite3-shm
+          key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            niche-state-
+      - name: Validate automatic publishing configuration
+        shell: bash
+        run: |
+          case "$YOUTUBE_DEFAULT_VISIBILITY" in
+            public|unlisted|private) ;;
+            *) echo "::error::AUTO_PUBLISH_VISIBILITY must be public, unlisted, or private."; exit 1 ;;
+          esac
+          for name in YOUTUBE_OAUTH_CLIENT_ID YOUTUBE_OAUTH_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN YOUTUBE_EXPECTED_CHANNEL_ID; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Required YouTube Actions secret is missing: $name"
+              exit 1
+            fi
+          done
+          echo "Automatic publishing configured with visibility: $YOUTUBE_DEFAULT_VISIBILITY"
+      - name: Build daily news Shorts and run voiceover/caption checks
+        run: python -m app.niche.run --out out/niche --count 2
+      - name: Adapt quality-passed news manifest for publishing
+        run: |
+          python - <<'PY'
+          import os
+          from glob import glob
+          from pathlib import Path
+          from app.niche.publisher_adapter import adapt_news_manifest
+
+          manifests = glob("out/niche/manifest_*.json")
+          if len(manifests) != 1:
+              raise SystemExit(f"Expected exactly one daily news manifest, found {len(manifests)}")
+          visibility = os.environ["YOUTUBE_DEFAULT_VISIBILITY"]
+          result = adapt_news_manifest(
+              Path(manifests[0]),
+              Path("out/niche/publisher"),
+              quality_approved=True,
+              public_publish_approved=(visibility == "public"),
+          )
+          print(f"Prepared automated publisher manifest: {result}")
+          PY
+      - name: Publish quality-passed Shorts to YouTube
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from app.db import init_db
+          from app.youtube_publisher import publish_manifest_clip
+
+          manifest = Path("out/niche/publisher/render_manifest.json")
+          count = len(json.loads(manifest.read_text(encoding="utf-8"))["clips"])
+          init_db()
+          for index in range(1, count + 1):
+              result = publish_manifest_clip(manifest, index)
+              print(json.dumps(result, sort_keys=True))
+          PY
+      - name: Summarize build and publishing
         if: always()
         run: |
-          echo '### News Shorts build' >> "$GITHUB_STEP_SUMMARY"
+          echo '### GTA NEXT automated Shorts pipeline' >> "$GITHUB_STEP_SUMMARY"
+          echo "- Voice: $KOKORO_VOICE" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Visibility: $YOUTUBE_DEFAULT_VISIBILITY" >> "$GITHUB_STEP_SUMMARY"
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import glob, json
           for path in glob.glob("out/niche/manifest_*.json"):
               data = json.load(open(path, encoding="utf-8"))
-              print(f"- Produced {data.get('produced', 0)} of {data.get('requested', 0)}")
+              print(f"- Produced {data.get('produced', 0)} of {data.get('requested', 0)} requested Shorts")
               for item in data.get('items', []):
-                  print(f"  - {item.get('metadata', {}).get('title', 'Untitled')} | passed={item.get('check_passed')}")
+                  print(f"  - {item.get('metadata', {}).get('title', 'Untitled')} | automated_checks_passed={item.get('check_passed')}")
               for item in data.get('rejected', []):
                   print(f"  - REJECTED: {item.get('card', {}).get('title', 'Untitled')}: {item.get('error') or item.get('check_failures')}")
           PY
@@ -50,3 +124,24 @@ jobs:
           name: niche-shorts
           path: out/niche
           if-no-files-found: warn
+      - name: Checkpoint persistent upload ledger
+        if: always()
+        run: |
+          if [[ -f data/factory.sqlite3 ]]; then
+            python - <<'PY'
+            import sqlite3
+            db = sqlite3.connect("data/factory.sqlite3")
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            db.close()
+            PY
+          fi
+      - name: Save story and upload deduplication state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/niche_ledger.json
+            data/factory.sqlite3
+            data/factory.sqlite3-wal
+            data/factory.sqlite3-shm
+          key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}

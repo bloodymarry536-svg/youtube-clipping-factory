@@ -1,5 +1,6 @@
 name: niche-publish
-# Separate manual gate: review the artifact from niche-daily before triggering uploads.
+# Manual recovery path only. Normal scheduled and manual builds now publish in niche-daily.
+# This fallback intentionally remains review-gated and unlisted.
 on:
   workflow_dispatch:
     inputs:
@@ -17,12 +18,16 @@ on:
         type: boolean
         required: true
         default: false
+concurrency:
+  group: niche-daily-autopublish
+  cancel-in-progress: false
+
 permissions:
   contents: read
   actions: read
 jobs:
   publish:
-    if: inputs.upload_enabled
+    if: github.ref == 'refs/heads/main' && inputs.upload_enabled
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -37,6 +42,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Restore story and upload deduplication state
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/niche_ledger.json
+            data/factory.sqlite3
+            data/factory.sqlite3-wal
+            data/factory.sqlite3-shm
+          key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            niche-state-
       - name: Install publisher dependencies
         run: pip install --quiet -r requirements.txt
       - name: Download the reviewed build artifact
@@ -79,3 +95,25 @@ jobs:
           for index in range(1, count + 1):
               print(json.dumps(publish_manifest_clip(manifest, index), sort_keys=True))
           PY
+
+      - name: Checkpoint persistent upload ledger
+        if: always()
+        run: |
+          if [[ -f data/factory.sqlite3 ]]; then
+            python - <<'PY'
+            import sqlite3
+            db = sqlite3.connect("data/factory.sqlite3")
+            db.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+            db.close()
+            PY
+          fi
+      - name: Save story and upload deduplication state
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            data/niche_ledger.json
+            data/factory.sqlite3
+            data/factory.sqlite3-wal
+            data/factory.sqlite3-shm
+          key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}

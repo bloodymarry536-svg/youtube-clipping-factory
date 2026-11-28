@@ -1,4 +1,4 @@
-"""Free text-to-speech via Kokoro (Apache-2.0). Voice default is the owner-requested 'am_adam'."""
+"""Free text-to-speech via Kokoro (Apache-2.0). Default voice: am_michael."""
 from __future__ import annotations
 import os, wave
 from pathlib import Path
@@ -19,7 +19,7 @@ class KokoroVoice:
     """Needs `pip install kokoro soundfile` and espeak-ng. Imports are lazy so tests run without them."""
     sample_rate = 24000
     def __init__(self, voice: str | None = None, speed: float = 1.0):
-        self.voice = voice or os.environ.get("KOKORO_VOICE", "am_adam")
+        self.voice = voice or os.environ.get("KOKORO_VOICE", "am_michael")
         self.speed = speed
         self.name = f"kokoro:{self.voice}"
         self._pipe = None

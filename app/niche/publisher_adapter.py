@@ -1,4 +1,4 @@
-"""Convert generated, source-cited news Shorts into the review-gated publisher manifest."""
+"""Convert generated, source-cited news Shorts into an automated publisher manifest."""
 from __future__ import annotations
 import argparse, hashlib, json, shutil
 from pathlib import Path
@@ -16,7 +16,15 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
-                        quality_approved: bool = False) -> Path:
+                        quality_approved: bool = False,
+                        public_publish_approved: bool = False) -> Path:
+    """Adapt only clips that passed the automated pipeline checks.
+
+    Public approval is an explicit caller policy decision (AUTO_PUBLISH_VISIBILITY=public),
+    not inferred from the news source or the media itself.
+    """
+    if public_publish_approved and not quality_approved:
+        raise AdapterError("Public approval requires the automated quality gate to pass.")
     source_manifest = Path(source_manifest).resolve(strict=True)
     if source_manifest.is_symlink() or not source_manifest.is_file():
         raise AdapterError("News manifest must be a regular file.")
@@ -36,10 +44,13 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
     digest_parts: list[str] = []
     for index, item in enumerate(items, 1):
         if not isinstance(item, dict) or item.get("check_passed") is not True:
-            raise AdapterError(f"News item {index} has not passed the transformative-content checks.")
+            raise AdapterError(f"News item {index} has not passed the voiceover/caption quality checks.")
         card, metadata = item.get("card"), item.get("metadata")
         if not isinstance(card, dict) or not isinstance(metadata, dict):
             raise AdapterError(f"News item {index} is missing its card or metadata.")
+        story_id = card.get("id")
+        if not isinstance(story_id, str) or not story_id.strip():
+            raise AdapterError(f"News item {index} is missing its stable story ID.")
         source_url = card.get("source_url")
         parsed = urlparse(source_url if isinstance(source_url, str) else "")
         if parsed.scheme != "https" or not parsed.netloc:
@@ -51,9 +62,6 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         if candidate.is_symlink():
             raise AdapterError(f"News item {index} video cannot be a symlink.")
         if not candidate.is_absolute():
-            # The build manifest stores repo-root-relative paths such as out/niche/clip.mp4.
-            # After artifact download those paths exist from the checked-out repo root.
-            # Also accept paths relative to the manifest directory for standalone use.
             candidate = candidate.resolve() if candidate.is_file() else root / candidate
         if candidate.is_symlink():
             raise AdapterError(f"News item {index} video cannot be a symlink.")
@@ -68,13 +76,15 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         destination = out / f"clip-{index:02d}.mp4"
         shutil.copy2(video, destination)
         clip_hash = _sha256(destination)
-        digest_parts.append(f"{card.get('id','')}:{source_url}:{clip_hash}")
+        digest_parts.append(f"{story_id}:{source_url}:{clip_hash}")
         clips.append({
+            "story_id": story_id,
             "path": str(destination), "sha256": clip_hash,
             "title": title.strip()[:100], "description": description[:5000],
             "tags": [tag.strip()[:30] for tag in tags[:30]],
             "quality_approved": bool(quality_approved),
-            "public_publish_approved": False, "source_url": source_url,
+            "public_publish_approved": bool(public_publish_approved),
+            "source_url": source_url,
         })
     rights = {
         "mode": "original_news",
@@ -101,11 +111,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--manifest", required=True, type=Path)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--quality-approved", action="store_true",
-                        help="Set only after a human has reviewed the generated videos.")
+                        help="Set only after the automated voiceover/caption checks pass.")
+    parser.add_argument("--approve-public", action="store_true",
+                        help="Set only when the owner has enabled public auto-publishing.")
     args = parser.parse_args(argv)
     try:
-        result = adapt_news_manifest(args.manifest, args.out, quality_approved=args.quality_approved)
-        print(json.dumps({"status": "ready_for_review", "manifest": str(result)}, indent=2))
+        result = adapt_news_manifest(
+            args.manifest, args.out, quality_approved=args.quality_approved,
+            public_publish_approved=args.approve_public,
+        )
+        print(json.dumps({"status": "ready_for_publish", "manifest": str(result)}, indent=2))
         return 0
     except (OSError, AdapterError) as exc:
         parser.exit(1, f"Publisher manifest blocked: {exc}\n")
