@@ -32,7 +32,7 @@ def _fit_voiceover(card, voice, wav: Path) -> tuple[str,float]:
         duration=voice.synth(spoken,wav)
         if 25.0<=duration<=30.0: return spoken,duration
         if duration>30.0:
-            middle=next((i for i in range(2,len(parts)-4) if len(parts[i].split())>8),None)
+            middle=next((i for i in range(2,min(4,len(parts)-1)) if len(parts[i].split())>8),None)
             if middle is None: break
             words=parts[middle].split()
             parts[middle]=" ".join(words[:max(6,len(words)-5)]).rstrip(" ,;:.")+"…"
@@ -98,7 +98,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])
                 apply_short_overlays(final,duration=duration,hook="DON'T SCROLL PAST THIS",
-                    subscribe="SUBSCRIBE • GTA NEXT",debate=debate_question(card))
+                    subscribe="HIT LIKE + SUBSCRIBE • NEXT VICE CITY DROP",debate=debate_question(card), share="SEND THIS TO YOUR GTA SQUAD • DROP YOUR TAKE!"
                 media=probe(final)
                 visual_source=("rights_cleared_broll" if
                     (Path("assets/broll/RIGHTS_CONFIRMED.txt").is_file()
@@ -110,8 +110,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "music_source":"owner_supplied" if custom_music else "procedural_original",
                     "visual_source":visual_source,"cinematic_visuals":True,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
-                    "hook_overlay_s":"0-2","subscribe_overlay_s":"14.5-15.8",
-                    "debate_overlay_s":f"{max(0,duration-3):.1f}-{duration:.1f}"}
+                    "hook_overlay_s":"0-2","subscribe_overlay_s":"14.5-15.8","subscribe_overlay_text":"Hit like and subscribe",
+                    "debate_overlay_s":f"{max(0,duration-3):.1f}-{max(0,duration-1.5):.1f}", "share_overlay_s":f"{max(0,duration-1.5):.1f}-{duration:.1f}"}
                 ok,why=evaluate(facts,NEWS["requirements"])
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
                             cinematic_visuals=True,story_id=card.id)
