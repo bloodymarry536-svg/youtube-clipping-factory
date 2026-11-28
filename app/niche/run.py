@@ -17,7 +17,7 @@ from .compose import ComposeError, find_background_music, probe
 from .lanes import NEWS, evaluate
 from .music import synthesize_synthwave
 from .voice import KokoroVoice, VoiceError
-from .planner import load_ledger, plan_day, record
+from .planner import load_ledger, plan_day, record, topic_key
 from .formats import build_script
 from .seo import build_metadata
 
@@ -38,7 +38,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         base = out_dir / f"{today}_{len(accepted) + 1}_{card.id}"
         metadata = build_metadata(card)
         item = {
-            "card": card.to_dict(), "lane": "news", "voice": voice.name,
+            "card": {**card.to_dict(), "topic_key": topic_key(card)}, "lane": "news", "voice": voice.name,
             "commentary": spoken, "metadata": metadata, "video": None,
         }
         try:
