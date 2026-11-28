@@ -132,7 +132,7 @@ def write_word_captions(words: list[dict[str, Any]], path: Path, *, width: int =
         start, end = float(item.get("start", 0)), float(item.get("end", 0))
         if not text or not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
             continue
-        # Hormozi-inspired legibility: bold white with a thick dark outline and yellow emphasis.
+        # Vice City legibility: bold white with a thick dark outline and neon-magenta active-word emphasis.
         caption = f"{{\\c&HFF00FF&}}{_escape_ass(text.upper())}{{\\c&HFFFFFF&}}"
         events.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Word,,0,0,0,,{caption}")
     header = f"""[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Arial,84,&H00FFFFFF,&H0000FFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,7,2,5,60,60,{height-center_y},1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"""
