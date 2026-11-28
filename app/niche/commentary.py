@@ -34,7 +34,7 @@ def commentary(card: Card) -> list[str]:
     headline=clean_title(card.title,card.source_name).rstrip(".!? ")
     parts=[_hook(card),f"Here's what matters: {headline}."]
     if card.kind=="rumor":
-        parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR.")
+        parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This remains an unconfirmed report.")
     summary=_sentences(card.summary)
     if summary:
         # Carry the article's key context into narration; preserve beginning, middle and end.
