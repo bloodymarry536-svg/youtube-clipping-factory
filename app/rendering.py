@@ -241,9 +241,15 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
-            filters.append(f"[{music_input}:a]aresample=48000,volume=0.35[music];[music][voice]"
-                           "sidechaincompress=threshold=0.025:ratio=12:attack=15:release=500:makeup=1,"
-                           "volume=0.43[ducked]")
+            music_gain = float(clip.get("music_gain", 0.60))
+            music_post_gain = float(clip.get("music_post_gain", 1.0))
+            music_release_ms = int(clip.get("music_release_ms", 350))
+            if not (0.0 <= music_gain <= 2.0 and 0.0 <= music_post_gain <= 2.0
+                    and 50 <= music_release_ms <= 3000):
+                raise ValueError("Music gain/release settings are outside safe bounds.")
+            filters.append(f"[{music_input}:a]aresample=48000,volume={music_gain:.3f}[music];[music][voice]"
+                           f"sidechaincompress=threshold=0.025:ratio=12:attack=15:release={music_release_ms}:makeup=1,"
+                           f"volume={music_post_gain:.3f}[ducked]")
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
             labels.append("[musicquiet]")
@@ -290,7 +296,7 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                     narration = work / "voiceover.wav"
                     _generate_voiceover(str(clip["voiceover_text"]), narration,
                                         provider=str(clip.get("tts_provider", "kokoro")),
-                                        voice=str(clip.get("tts_voice", "am_michael")))
+                                        voice=str(clip.get("tts_voice", "af_heart")))
                 command = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
                            "-ss", f"{start:.3f}", "-t", f"{duration:.3f}", "-i", str(source_path)]
                 next_input = 1
