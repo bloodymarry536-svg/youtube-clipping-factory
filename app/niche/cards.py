@@ -16,7 +16,7 @@ class Card:
     title: str
     source_url: str
     source_name: str
-    published: str          # ISO date YYYY-MM-DD
+    published: str
     kind: str = "news"
     summary: str = ""
 
@@ -42,4 +42,4 @@ def validate_card(c: Card) -> Card:
     if not 8 <= len(t) <= 200: raise CardError("Title must be 8-200 characters.")
     if not c.source_name.strip(): raise CardError("Source name required.")
     if not GTA_RE.search(f"{t} {c.summary}"): raise CardError("Card is not about GTA.")
-    return Card(t, c.source_url, c.source_name.strip(), c.published, c.kind, " ".join(c.summary.split())[:400])
+    return Card(t, c.source_url, c.source_name.strip(), c.published, c.kind, " ".join(c.summary.split())[:1200])
