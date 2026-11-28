@@ -23,22 +23,41 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda:f.read(1024*1024),b""): h.update(chunk)
     return h.hexdigest()
 
+def _compact_required_context(sentence: str) -> str:
+    """Shorten setting-context sentences without dropping their required phrases."""
+    lower=sentence.casefold()
+    if "leonida" in lower and "florida" in lower:
+        return "Leonida is fictional Florida; Vice City is central."
+    if "social media" in lower and "lucia" in lower and "jason" in lower:
+        return "Lucia and Jason's story satirizes social media."
+    return sentence
+
 def _fit_voiceover(card, voice, wav: Path) -> tuple[str,float]:
-    """Fit narration to 25-30s while keeping the hook and every engagement CTA intact."""
+    """Fit narration to 25-30s while preserving the hook, context phrases, and CTAs."""
     parts=commentary(card)
     duration=0.0
     protected={"DON'T SCROLL PAST THIS.",debate_question(card),
                "Hit like and subscribe so you don't miss the next Vice City drop.",
                "Send this to your GTA squad—and drop your take in the comments!",
                "Now, don't scroll past this."}
-    for attempt in range(16):
+    required_context=("Leonida","social media")
+    for attempt in range(24):
         spoken=" ".join(parts)
         duration=voice.synth(spoken,wav)
         if 25.0<=duration<=30.0: return spoken,duration
         if duration>30.0:
-            # Remove explanatory padding in larger, measured steps; never touch
-            # the opening hook, Like/Subscribe, debate, Share, or loop close.
-            required_context=("Leonida","social media")
+            # First compact the context sentences themselves. Their key phrases
+            # remain intact; only redundant wording around those phrases is removed.
+            compacted=False
+            for i in range(2,len(parts)):
+                shorter=_compact_required_context(parts[i])
+                if shorter != parts[i]:
+                    parts[i]=shorter
+                    compacted=True
+                    break
+            if compacted: continue
+            # Context phrases are now concise anchors, not whole frozen sentences.
+            # Trim other explanatory filler in measured chunks while retaining them.
             eligible=[i for i in range(2,len(parts)) if parts[i] not in protected
                       and not parts[i].startswith("Hit like and subscribe")
                       and not any(term.casefold() in parts[i].casefold()
@@ -57,7 +76,6 @@ def _fit_voiceover(card, voice, wav: Path) -> tuple[str,float]:
             if context not in parts: parts.insert(-3,context)
             else: parts.insert(-3,"Judge the report by its published facts, not online speculation.")
     raise VoiceError(f"Could not fit measured narration into 25-30 seconds after adjustment; last duration was {duration:.1f}s.")
-
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None) -> dict:
     out_dir.mkdir(parents=True,exist_ok=True)
