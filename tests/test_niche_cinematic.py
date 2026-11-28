@@ -159,3 +159,40 @@ def test_shared_compositor_uses_voice_sidechain_and_mutes_source_audio():
     assert "sidechaincompress" in graph
     assert "volume=0.35" in graph and "volume=0.43" in graph
     assert output == "[aout]"
+
+
+def test_relaxed_planner_recovers_fresh_related_story_but_never_reuses_canonical_url():
+    old = card("GTA 6 trailer reveals Vice City map districts",
+               "https://one.example/old", "The trailer reveals new Vice City map districts and locations.")
+    ledger = record({"used": {}}, [old], TODAY)
+    fresh = card("GTA 6 trailer reveals Vice City map locations",
+                 "https://two.example/fresh", "The trailer reveals new Vice City map locations and districts.")
+    same_url = card("A different headline about the same report",
+                    "https://one.example/old?utm_source=rss", "A fresh syndicated summary.")
+    assert plan_day([fresh], TODAY, ledger, count=1) == []
+    relaxed = plan_day([fresh, same_url], TODAY, ledger, count=1, relaxed=True)
+    assert [x.source_url for x in relaxed] == [fresh.source_url]
+
+def test_viral_commentary_contains_hook_midroll_debate_and_loop():
+    from app.niche.commentary import debate_question
+    item = card("GTA 6 trailer shows Lucia and Jason in Vice City",
+                "https://news.example/loop", "")
+    spoken = commentary(item)
+    joined = " ".join(spoken)
+    assert spoken[0] == "DON'T SCROLL PAST THIS."
+    assert any("Subscribe to GTA NEXT" in part for part in spoken)
+    assert debate_question(item) in spoken
+    assert spoken[-1].lower().endswith("scroll past this.")
+    assert "Lucia or Jason" in spoken[-2]
+
+def test_overlay_helper_places_hook_subscribe_and_debate_in_required_windows(tmp_path, monkeypatch):
+    from app.niche import overlays
+    source = tmp_path / "short.mp4"
+    source.write_bytes(b"input")
+    def fake_run(command, **kwargs):
+        Path(command[-1]).write_bytes(b"x" * 2048)
+    monkeypatch.setattr(overlays.subprocess, "run", fake_run)
+    overlays.apply_short_overlays(source, duration=27.0, hook="DON'T SCROLL PAST THIS",
+                                  subscribe="SUBSCRIBE", debate="A or B?")
+    assert source.read_bytes() != b"input"
+    assert not source.with_name(source.stem + ".overlays").exists()
