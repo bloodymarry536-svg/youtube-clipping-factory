@@ -1,9 +1,8 @@
 name: niche-daily
-# End-to-end GTA news Shorts pipeline. Both cron and manual runs build, validate, and publish.
+# End-to-end GTA NEXT cinematic Shorts pipeline. Visibility is safely unlisted until explicitly changed.
 on:
   workflow_dispatch:
   schedule:
-    # 5pm and 8pm US Pacific (approx.; UTC cron shifts with daylight saving).
     - cron: "0 1,4 * * *"
 
 concurrency:
@@ -17,11 +16,11 @@ jobs:
   pipeline:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     env:
-      KOKORO_VOICE: am_michael
+      KOKORO_VOICE: ${{ vars.KOKORO_VOICE || 'am_michael' }}
       YOUTUBE_UPLOAD_ENABLED: "true"
-      YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'public' }}
+      YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
       YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
       YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
@@ -51,6 +50,8 @@ jobs:
           key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             niche-state-
+      - name: Prepare optional media folders
+        run: mkdir -p assets/broll assets/bgm
       - name: Validate automatic publishing configuration
         shell: bash
         run: |
@@ -65,7 +66,7 @@ jobs:
             fi
           done
           echo "Automatic publishing configured with visibility: $YOUTUBE_DEFAULT_VISIBILITY"
-      - name: Build daily news Shorts and run voiceover/caption checks
+      - name: Build cinematic daily news Shorts and run voiceover/caption checks
         run: python -m app.niche.run --out out/niche --count 2
       - name: Adapt quality-passed news manifest for publishing
         run: |
@@ -74,18 +75,13 @@ jobs:
           from glob import glob
           from pathlib import Path
           from app.niche.publisher_adapter import adapt_news_manifest
-
           manifests = glob("out/niche/manifest_*.json")
           if len(manifests) != 1:
               raise SystemExit(f"Expected exactly one daily news manifest, found {len(manifests)}")
           visibility = os.environ["YOUTUBE_DEFAULT_VISIBILITY"]
-          result = adapt_news_manifest(
-              Path(manifests[0]),
-              Path("out/niche/publisher"),
-              quality_approved=True,
-              public_publish_approved=(visibility == "public"),
-          )
-          print(f"Prepared automated publisher manifest: {result}")
+          result = adapt_news_manifest(Path(manifests[0]), Path("out/niche/publisher"),
+              quality_approved=True, public_publish_approved=(visibility == "public"))
+          print(f"Prepared publisher manifest: {result}")
           PY
       - name: Publish quality-passed Shorts to YouTube
         run: |
@@ -94,18 +90,16 @@ jobs:
           from pathlib import Path
           from app.db import init_db
           from app.youtube_publisher import publish_manifest_clip
-
           manifest = Path("out/niche/publisher/render_manifest.json")
           count = len(json.loads(manifest.read_text(encoding="utf-8"))["clips"])
           init_db()
           for index in range(1, count + 1):
-              result = publish_manifest_clip(manifest, index)
-              print(json.dumps(result, sort_keys=True))
+              print(json.dumps(publish_manifest_clip(manifest, index), sort_keys=True))
           PY
-      - name: Summarize build and publishing
+      - name: Summarize cinematic build and publishing
         if: always()
         run: |
-          echo '### GTA NEXT automated Shorts pipeline' >> "$GITHUB_STEP_SUMMARY"
+          echo '### GTA NEXT Vice City cinematic pipeline' >> "$GITHUB_STEP_SUMMARY"
           echo "- Voice: $KOKORO_VOICE" >> "$GITHUB_STEP_SUMMARY"
           echo "- Visibility: $YOUTUBE_DEFAULT_VISIBILITY" >> "$GITHUB_STEP_SUMMARY"
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -114,14 +108,14 @@ jobs:
               data = json.load(open(path, encoding="utf-8"))
               print(f"- Produced {data.get('produced', 0)} of {data.get('requested', 0)} requested Shorts")
               for item in data.get('items', []):
-                  print(f"  - {item.get('metadata', {}).get('title', 'Untitled')} | automated_checks_passed={item.get('check_passed')}")
+                  print(f"  - {item.get('metadata', {}).get('title', 'Untitled')} | quality_passed={item.get('check_passed')} | music={item.get('checks', {}).get('music_used', False)}")
               for item in data.get('rejected', []):
                   print(f"  - REJECTED: {item.get('card', {}).get('title', 'Untitled')}: {item.get('error') or item.get('check_failures')}")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: niche-shorts
+          name: vice-city-cinematic-shorts
           path: out/niche
           if-no-files-found: warn
       - name: Checkpoint persistent upload ledger
