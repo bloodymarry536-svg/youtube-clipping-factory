@@ -32,7 +32,13 @@ def _fit_voiceover(card, voice, wav: Path) -> tuple[str,float]:
         duration=voice.synth(spoken,wav)
         if 25.0<=duration<=30.0: return spoken,duration
         if duration>30.0:
-            middle=next((i for i in range(2,min(4,len(parts)-1)) if len(parts[i].split())>8),None)
+            protected={"DON'T SCROLL PAST THIS.",debate_question(card),
+                       "Send this to your GTA squad—and drop your take in the comments!",
+                       "Now, don't scroll past this."}
+            eligible=[i for i in range(2,len(parts)) if parts[i] not in protected
+                      and not parts[i].startswith("Hit like and subscribe")]
+            middle=max(eligible,key=lambda i:len(parts[i].split()),default=None)
+            if middle is not None and len(parts[middle].split())<=6: middle=None
             if middle is None: break
             words=parts[middle].split()
             parts[middle]=" ".join(words[:max(6,len(words)-5)]).rstrip(" ,;:.")+"…"
@@ -98,7 +104,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])
                 apply_short_overlays(final,duration=duration,hook="DON'T SCROLL PAST THIS",
-                    subscribe="HIT LIKE + SUBSCRIBE • NEXT VICE CITY DROP",debate=debate_question(card), share="SEND THIS TO YOUR GTA SQUAD • DROP YOUR TAKE!"
+                    subscribe="HIT LIKE + SUBSCRIBE • NEXT VICE CITY DROP",debate=debate_question(card), share="SEND THIS TO YOUR GTA SQUAD • DROP YOUR TAKE!")
                 media=probe(final)
                 visual_source=("rights_cleared_broll" if
                     (Path("assets/broll/RIGHTS_CONFIRMED.txt").is_file()
