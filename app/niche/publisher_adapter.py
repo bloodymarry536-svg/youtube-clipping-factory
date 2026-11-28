@@ -4,6 +4,8 @@ import argparse, hashlib, json, shutil
 from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
+from .cards import Card
+from .planner import canonical_url, same_topic
 
 class AdapterError(ValueError):
     pass
@@ -42,6 +44,9 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
     out.mkdir(parents=True, exist_ok=True)
     clips: list[dict[str, Any]] = []
     digest_parts: list[str] = []
+    seen_story_ids: set[str] = set()
+    seen_source_urls: set[str] = set()
+    seen_topics: list[Card] = []
     for index, item in enumerate(items, 1):
         if not isinstance(item, dict) or item.get("check_passed") is not True:
             raise AdapterError(f"News item {index} has not passed the voiceover/caption quality checks.")
@@ -79,6 +84,10 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         digest_parts.append(f"{story_id}:{source_url}:{clip_hash}")
         clips.append({
             "story_id": story_id,
+            "story_title": candidate_story.title,
+            "story_summary": candidate_story.summary,
+            "story_published": candidate_story.published,
+            "story_topic_key": str(card.get("topic_key") or ""),
             "path": str(destination), "sha256": clip_hash,
             "title": title.strip()[:100], "description": description[:5000],
             "tags": [tag.strip()[:30] for tag in tags[:30]],
@@ -86,6 +95,9 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             "public_publish_approved": bool(public_publish_approved),
             "source_url": source_url,
         })
+        seen_story_ids.add(story_id)
+        seen_source_urls.add(source_key)
+        seen_topics.append(candidate_story)
     rights = {
         "mode": "original_news",
         "evidence_reference": "Generated text-only news summary; source URL retained per clip",
