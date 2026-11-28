@@ -132,8 +132,8 @@ def write_word_captions(words: list[dict[str, Any]], path: Path, *, width: int =
         start, end = float(item.get("start", 0)), float(item.get("end", 0))
         if not text or not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
             continue
-        # Hormozi-inspired legibility: bold white with a thick dark outline and yellow emphasis.
-        caption = f"{{\\c&H00FFFF&}}{_escape_ass(text.upper())}{{\\c&HFFFFFF&}}"
+        # Vice City legibility: bold white with a thick dark outline and neon-magenta active-word emphasis.
+        caption = f"{{\\c&HFF00FF&}}{_escape_ass(text.upper())}{{\\c&HFFFFFF&}}"
         events.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Word,,0,0,0,,{caption}")
     header = f"""[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Arial,84,&H00FFFFFF,&H0000FFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,7,2,5,60,60,{height-center_y},1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"""
     path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
@@ -197,14 +197,28 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
                 f"crop={width}:{height},setsar=1[v]", "[v]", 1)
     if layout == "cinematic_news":
         headline = str(clip.get("headline", "")).strip()
-        filters = [f"scale={width}:{height}:force_original_aspect_ratio=increase",
-                   f"crop={width}:{height}", "setsar=1",
-                   f"zoompan=z='min(zoom+0.0005,1.08)':d=1:s={width}x{height}:fps=30"]
+        # Full-frame motion treatment: slow Ken Burns drift, tiny beat shake, neon grade,
+        # and moving magenta/cyan light streaks. No opaque text-card background.
+        filters = [
+            f"scale={width}:{height}:force_original_aspect_ratio=increase",
+            f"crop={width}:{height}", "setsar=1",
+            f"zoompan=z='min(zoom+0.00055,1.075)':"
+            f"x='iw/2-(iw/zoom/2)+sin(on/6)*2.2':"
+            f"y='ih/2-(ih/zoom/2)+cos(on/8)*1.8':d=1:s={width}x{height}:fps=30",
+            "colorbalance=rs=0.13:gs=-0.045:bs=0.17",
+            "eq=saturation=1.24:contrast=1.10:brightness=0.012",
+            "unsharp=5:5:0.45:3:3:0.18",
+            "drawbox=x='mod(t*230,iw)':y=ih*0.16:w=iw*0.24:h=6:color=0xFF2BD6@0.70:t=fill",
+            "drawbox=x='mod(iw-t*175,iw)':y=ih*0.84:w=iw*0.18:h=4:color=0x00E5FF@0.65:t=fill",
+            "drawbox=x=0:y=0:w=iw:h=ih:color=0xFF2BD6@0.035:t=fill",
+            "vignette=PI/5",
+        ]
         if headline:
             headline_file = _text_file(headline, work, "headline.txt")
             filters.append(
-                f"drawtext=textfile='{headline_file.as_posix()}':fontcolor=white:fontsize=58:"
-                f"line_spacing=12:box=1:boxcolor=black@0.72:boxborderw=28:x=(w-text_w)/2:y=90"
+                f"drawtext=textfile='{headline_file.as_posix()}':fontcolor=white:fontsize=54:"
+                "borderw=3:bordercolor=0x10051F@0.90:shadowcolor=0xFF2BD6@0.70:"
+                "shadowx=2:shadowy=2:x=(w-text_w)/2:y=110"
             )
         return "[0:v]" + ",".join(filters) + "[v]", "[v]", 1
     if layout != "streamer_split":
@@ -232,12 +246,15 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         filters.append("[0:a]aresample=48000,asetpts=PTS-STARTPTS[src]")
         labels.append("[src]")
     if narration is not None and narration_input is not None:
-        filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0[voice]")
+        if music is not None:
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0,asplit=2[voice][voice_side]")
+        else:
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0[voice]")
         labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
-            filters.append(f"[{music_input}:a]aresample=48000,volume=0.60[music];[music][voice]"
-                           "sidechaincompress=threshold=0.025:ratio=12:attack=15:release=350:makeup=1[ducked]")
+            filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[music];[music][voice_side]"
+                           "sidechaincompress=threshold=0.020:ratio=12:attack=15:release=500:makeup=1[ducked]")
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
             labels.append("[musicquiet]")
@@ -254,7 +271,7 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
 def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Path, *,
                  source_sha256: str, rights_record: dict[str, Any]) -> list[dict[str, Any]]:
     """Render manifest clips. Clip options: layout, facecam_path/corner, headline,
-    voiceover_text, tts_provider/voice, music_path, and optional timed words.
+    voiceover_text or voiceover_path, tts_provider/voice, music_path, and timed words.
     """
     _validate_render_size()
     source_path = _safe_media_path(source_path)
@@ -272,17 +289,18 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
             raise ValueError(f"layout must be one of {sorted(LAYOUTS)}")
         destination = output_dir / f"clip-{index:02d}.mp4"
         partial = output_dir / f"clip-{index:02d}.partial.mp4"
+        caption_count = 0
         try:
             with tempfile.TemporaryDirectory(prefix="short-render-") as temp_dir:
                 work = Path(temp_dir)
                 facecam = _safe_media_path(clip.get("facecam_path"))
                 music = _safe_media_path(clip.get("music_path"))
-                narration = None
-                if clip.get("voiceover_text"):
+                narration = _safe_media_path(clip.get("voiceover_path"))
+                if narration is None and clip.get("voiceover_text"):
                     narration = work / "voiceover.wav"
                     _generate_voiceover(str(clip["voiceover_text"]), narration,
                                         provider=str(clip.get("tts_provider", "kokoro")),
-                                        voice=str(clip.get("tts_voice", "af_heart")))
+                                        voice=str(clip.get("tts_voice", "am_michael")))
                 command = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
                            "-ss", f"{start:.3f}", "-t", f"{duration:.3f}", "-i", str(source_path)]
                 next_input = 1
@@ -314,6 +332,7 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 if not isinstance(caption_words, list) and narration is not None:
                     caption_words = _transcribe_words(narration, getattr(settings, "whisper_model_path", ""))
                 if isinstance(caption_words, list) and caption_words:
+                    caption_count = len(caption_words)
                     captions = write_word_captions(caption_words, work / "captions.ass",
                                                    width=settings.render_width, height=settings.render_height,
                                                    center_y=settings.render_height // 2)
@@ -339,6 +358,9 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
             "description": clip.get("description", ""), "tags": clip.get("tags", []),
             "layout": layout, "start_seconds": start, "duration_seconds": duration,
             "quality_approved": False, "public_publish_approved": False,
+            "captions_rendered": caption_count > 0, "caption_word_count": caption_count,
+            "music_used": music is not None,
+            **({"story_id": clip["story_id"]} if isinstance(clip.get("story_id"), str) else {}),
         })
     manifest_path = output_dir / "render_manifest.json"
     temporary_manifest = output_dir / "render_manifest.partial.json"

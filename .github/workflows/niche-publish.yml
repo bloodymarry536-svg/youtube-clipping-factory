@@ -1,6 +1,6 @@
 name: niche-publish
 # Manual recovery path only. Normal scheduled and manual builds now publish in niche-daily.
-# This fallback intentionally remains review-gated and unlisted.
+# This fallback remains review-gated; visibility follows AUTO_PUBLISH_VISIBILITY (default unlisted).
 on:
   workflow_dispatch:
     inputs:
@@ -9,7 +9,7 @@ on:
         type: string
         required: true
       upload_enabled:
-        description: "Upload the reviewed Shorts to YouTube as unlisted"
+        description: "Upload the reviewed Shorts using AUTO_PUBLISH_VISIBILITY (default unlisted)"
         type: boolean
         required: true
         default: false
@@ -47,6 +47,7 @@ jobs:
         with:
           path: |
             data/niche_ledger.json
+            data/niche_uploaded_story_ids.json
             data/factory.sqlite3
             data/factory.sqlite3-wal
             data/factory.sqlite3-shm
@@ -58,11 +59,13 @@ jobs:
       - name: Download the reviewed build artifact
         uses: actions/download-artifact@v4
         with:
-          name: niche-shorts
+          name: vice-city-cinematic-shorts
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}
           path: out/niche
       - name: Adapt news manifest for the publisher
+        env:
+          YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
         run: |
           python - <<'PY'
           from glob import glob
@@ -71,19 +74,27 @@ jobs:
           manifests = glob("out/niche/manifest_*.json")
           if len(manifests) != 1:
               raise SystemExit(f"Expected exactly one daily news manifest, found {len(manifests)}")
-          result = adapt_news_manifest(Path(manifests[0]), Path("out/niche/publisher"), quality_approved=True)
+          import os
+          visibility = os.environ["YOUTUBE_DEFAULT_VISIBILITY"]
+          result = adapt_news_manifest(Path(manifests[0]), Path("out/niche/publisher"),
+              quality_approved=True, public_publish_approved=(visibility == "public"))
           print(f"Prepared reviewed publisher manifest: {result}")
           PY
-      - name: Upload reviewed Shorts as unlisted
+      - name: Upload reviewed Shorts with configured visibility
         env:
           YOUTUBE_UPLOAD_ENABLED: ${{ inputs.upload_enabled }}
-          YOUTUBE_DEFAULT_VISIBILITY: unlisted
+          YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
+          YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
           YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
           YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_EXPECTED_CHANNEL_ID: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
           YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
         run: |
+          case "$YOUTUBE_DEFAULT_VISIBILITY" in
+            public|unlisted|private) ;;
+            *) echo "::error::AUTO_PUBLISH_VISIBILITY must be public, unlisted, or private."; exit 1 ;;
+          esac
           python - <<'PY'
           import json
           from pathlib import Path
@@ -113,6 +124,7 @@ jobs:
         with:
           path: |
             data/niche_ledger.json
+            data/niche_uploaded_story_ids.json
             data/factory.sqlite3
             data/factory.sqlite3-wal
             data/factory.sqlite3-shm

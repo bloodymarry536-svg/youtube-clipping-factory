@@ -32,11 +32,32 @@ def same_topic(a: Card, b: Card) -> bool:
     if not left or not right:
         return similar(a.title, b.title, 0.5)
     overlap = len(left & right) / min(len(left), len(right))
-    return overlap >= 0.52 or similar(a.title, b.title, 0.55)
+    return overlap >= 0.48 or similar(a.title, b.title, 0.45)
 
 def load_ledger(path: str | Path) -> dict:
     p = Path(path)
-    return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"used": {}}
+    ledger = json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"used": {}}
+    # Merge stories that were actually uploaded, even if the build ledger was evicted
+    # or a later run was started from a fresh workspace.
+    uploaded_path = p.with_name("niche_uploaded_story_ids.json")
+    if uploaded_path.is_file():
+        uploaded = json.loads(uploaded_path.read_text(encoding="utf-8")).get("uploaded", {})
+        used = ledger.setdefault("used", {})
+        for entry in uploaded.values():
+            if not isinstance(entry, dict):
+                continue
+            story_id = entry.get("story_id")
+            if isinstance(story_id, str) and story_id:
+                used.setdefault(story_id, {
+                    "title": entry.get("title", ""),
+                    "summary": entry.get("summary", ""),
+                    "source_url": entry.get("source_url", ""),
+                    "published": entry.get("published", ""),
+                    "topic_key": entry.get("topic_key", ""),
+                    "date": entry.get("uploaded_at", "")[:10],
+                    "video_id": entry.get("video_id", ""),
+                })
+    return ledger
 
 def plan_day(cards: list[Card], today: date, ledger: dict, count: int = 5, max_age_days: int = 14, max_per_kind: int = 3) -> list[Card]:
     used = ledger.get("used", {})

@@ -10,6 +10,7 @@ from zoneinfo import ZoneInfo
 
 from .config import settings
 from .db import complete_youtube_upload, reserve_youtube_upload
+from .niche.story_ledger import record_uploaded_story
 
 YOUTUBE_SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
@@ -235,6 +236,13 @@ def publish_manifest_clip(
         raise RuntimeError("YouTube read-back did not match the requested channel, visibility, or processing state.")
     if not complete_youtube_upload(clip_key, video_id):
         raise RuntimeError("Upload succeeded but local quota ledger could not be completed.")
+    if manifest.get("rights", {}).get("mode") == "original_news":
+        try:
+            record_uploaded_story(clip, video_id)
+        except (OSError, ValueError) as exc:
+            raise RuntimeError(
+                f"Upload succeeded but the persistent story-ID ledger could not be updated: {exc}"
+            ) from exc
     return {
         "status": "uploaded",
         "video_id": video_id,

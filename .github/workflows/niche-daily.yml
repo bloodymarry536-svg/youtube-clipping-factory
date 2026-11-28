@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      KOKORO_VOICE: ${{ vars.KOKORO_VOICE || 'am_michael' }}
+      KOKORO_VOICE: am_michael
       YOUTUBE_UPLOAD_ENABLED: "true"
       YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
@@ -44,6 +44,7 @@ jobs:
         with:
           path: |
             data/niche_ledger.json
+            data/niche_uploaded_story_ids.json
             data/factory.sqlite3
             data/factory.sqlite3-wal
             data/factory.sqlite3-shm
@@ -108,7 +109,8 @@ jobs:
               data = json.load(open(path, encoding="utf-8"))
               print(f"- Produced {data.get('produced', 0)} of {data.get('requested', 0)} requested Shorts")
               for item in data.get('items', []):
-                  print(f"  - {item.get('metadata', {}).get('title', 'Untitled')} | quality_passed={item.get('check_passed')} | music={item.get('checks', {}).get('music_used', False)}")
+                  checks = item.get('checks', {})
+                  print(f"  - {item.get('metadata', {}).get('title', 'Untitled')} | quality_passed={item.get('check_passed')} | renderer={item.get('renderer')} | captions={checks.get('caption_word_count', 0)} words | music={checks.get('music_used', False)}")
               for item in data.get('rejected', []):
                   print(f"  - REJECTED: {item.get('card', {}).get('title', 'Untitled')}: {item.get('error') or item.get('check_failures')}")
           PY
@@ -135,6 +137,7 @@ jobs:
         with:
           path: |
             data/niche_ledger.json
+            data/niche_uploaded_story_ids.json
             data/factory.sqlite3
             data/factory.sqlite3-wal
             data/factory.sqlite3-shm
