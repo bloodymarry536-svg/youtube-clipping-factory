@@ -1,6 +1,6 @@
 """Generate moving Vice City-inspired plates with an optional original AI story image fallback."""
 from __future__ import annotations
-import base64, json, os, re, shutil, subprocess, urllib.request
+import base64, json, os, re, shutil, subprocess, textwrap, urllib.request
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
@@ -123,7 +123,15 @@ def _hf_story_prompt(card, shot: str) -> str:
         f"{_story_prompt(card)} Distinct shot: {shot}. Photorealistic live-action cinema, "
         "shot on ARRI Alexa, 85mm f/1.4 lens, shallow depth of field, moody neon Vice City "
         "warm-vs-cool lighting, subtle 35mm film grain, premium high-budget crime-drama "
-        "trailer cinematography. Vertical portrait composition 9:16. No text, no lettering."
+        "trailer cinematography. Vertical portrait composition 9:16. No text, no lettering. "
+        "Keep the same recurring fictional adult leads and setting in every frame when people "
+        "are useful to the shot: a woman with shoulder-length dark wavy hair wearing a teal "
+        "jacket, and a man with short dark hair wearing a charcoal jacket; keep faces distant "
+        "or indistinct and do not imitate any copyrighted character likeness. Preserve their "
+        "wardrobe, proportions, the same neon coastal Vice City-inspired skyline, art-deco "
+        "waterfront architecture, palms, wet streets, and warm sunset versus cool cyan neon "
+        "palette across all four shots. Treat article details as visual inspiration only; "
+        "never depict an unverified event as fact."
     )
 
 
@@ -241,8 +249,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         if width%2 or height%2 or width*16 != height*9 or not 1<=fps<=60:
             raise ValueError("Output must be even 9:16 dimensions and 1-60 fps.")
         durations=[float(s["duration"]) for s in scenes]
-        if any(not 2.5<=d<=4.2 for d in durations):
-            raise ValueError("Cinematic cuts must be approximately every 3-4 seconds.")
+        if len(durations) != 4 or any(not 6.0<=d<=7.5 for d in durations):
+            raise ValueError("Season Shorts require four cinematic cuts of approximately seven seconds each.")
     except (OSError,KeyError,TypeError,ValueError,json.JSONDecodeError) as exc:
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
@@ -298,7 +306,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"setpts=PTS-STARTPTS,format=yuv420p[v{i}]"
         )
         caption_path=output_path.parent / (output_path.stem + ".scene-" + str(i) + ".txt")
-        caption_path.write_text(str(scenes[i].get("text", ""))[:120], encoding="utf-8")
+        caption_path.write_text(textwrap.fill(str(scenes[i].get("text", "")), width=28), encoding="utf-8")
         caption_files.append(caption_path)
         labels.append(f"[v{i}]")
     filters.append("".join(labels)+f"concat=n={len(scenes)}:v=1:a=0[vout]")

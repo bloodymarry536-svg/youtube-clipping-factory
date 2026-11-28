@@ -41,12 +41,23 @@ def _valid_script(text: str, hook: str, debate: str) -> list[str] | None:
     return lines
 
 
-def gemini_script(card: Card, hook: str, timeout: float = 8.0) -> list[str] | None:
+def gemini_script(card: Card, hook: str, timeout: float = 8.0, season_context: dict | None = None) -> list[str] | None:
     """Return a validated 72-82 word script, or None on any API/configuration failure."""
     api_key=os.environ.get("GEMINI_API_KEY","").strip()
     if not api_key:
         return None
     debate=debate_question(card)
+    season_prompt = ""
+    if season_context:
+        season_prompt = (
+            f" This is {season_context['episode_label']} of an eight-episode original Vice City "
+            f"crime/mystery drama season. Episode beat: {season_context['episode_beat']}. "
+            f"Story direction: {season_context['beat_instruction']}. "
+            f"Rolling story-arc summary so far: {season_context['story_arc']}. "
+            f"After Ep.8 resolve this season's mystery and tease: {season_context['next_season_teaser']}. "
+            "This is clearly speculative fan-drama framing, not official canon or a confirmed leak. "
+            "Use the episode beat as narrative framing without inventing article facts."
+        )
     prompt=(
         "Write a source-faithful GTA 6 vertical Short voiceover. Use ONLY the facts in the supplied "
         "headline and summary; do not invent leaks, confirmations, gameplay, character appearances, "
@@ -57,7 +68,8 @@ def gemini_script(card: Card, hook: str, timeout: float = 8.0) -> list[str] | No
         "Include this exact closing A/B debate question: " + debate + " "
         "Include this exact Share CTA: " + SHARE_CTA + " "
         "The final line must repeat the exact opening hook to create a seamless loop. "
-        "No headings, markdown, word counts, or extra commentary.\n"
+        + season_prompt +
+        " No headings, markdown, word counts, or extra commentary.\n"
         f"HEADLINE: {card.title}\nSUMMARY: {card.summary}\nSOURCE: {card.source_name}"
     )
     url=("https://generativelanguage.googleapis.com/v1beta/models/"

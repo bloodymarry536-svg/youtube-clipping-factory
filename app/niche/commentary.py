@@ -45,7 +45,7 @@ def debate_question(card: Card) -> str:
     if "online" in text: return "GTA Online or story mode? Comment ONLINE or STORY!"
     return "Bigger world or deeper story? Comment WORLD or STORY!"
 
-def commentary(card: Card, hook: str | None = None) -> list[str]:
+def commentary(card: Card, hook: str | None = None, episode: dict | None = None) -> list[str]:
     headline=clean_title(card.title,card.source_name).rstrip(".!? ")
     parts=[hook or "DON'T SCROLL PAST THIS.",f"GTA 6 update: {headline}."]
     if card.kind=="rumor": parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This is an unconfirmed report.")
@@ -59,7 +59,8 @@ def commentary(card: Card, hook: str | None = None) -> list[str]:
         parts.append("Lucia and Jason lead a story that satirizes social media and viral fame.")
     parts.append(f"Reported by {card.source_name}, published {human_date(card.published)}.")
     parts.append("Hit like and subscribe so you don't miss the next Vice City drop.")
-    parts.append("Here's the takeaway: this shapes the world players may explore.")
+    parts.append(episode["narration_line"] if episode else
+                 "Here's the takeaway: this shapes the world players may explore.")
     parts.append(debate_question(card))
     parts.append("Send this to your GTA squad—and drop your take in the comments!")
     parts.append("Now, don't scroll past this.")

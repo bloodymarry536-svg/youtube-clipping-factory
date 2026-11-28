@@ -39,3 +39,26 @@ def test_gemini_http_rate_limit_fails_soft(monkeypatch):
         raise HTTPError("https://example.com",429,"rate limited",{},None)
     monkeypatch.setattr(writer.urllib.request,"urlopen",limited)
     assert gemini_script(CARD,HOOK) is None
+
+
+def test_gemini_prompt_receives_season_arc_and_episode_beat(monkeypatch):
+    import app.niche.gemini_writer as writer
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    captured = {}
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return None
+        def read(self, size=-1):
+            return json.dumps({"candidates": [{"content": {"parts": [{"text": good_script()}]}}]}).encode()
+    def fake_urlopen(req, timeout):
+        captured["body"] = json.loads(req.data)
+        return Response()
+    monkeypatch.setattr(writer.urllib.request, "urlopen", fake_urlopen)
+    context = {"episode_label": "S1 Ep.3", "episode_beat": "First twist",
+               "beat_instruction": "Reframe the clue", "story_arc": "The mystery began in Leonida.",
+               "next_season_teaser": ""}
+    result = writer.gemini_script(CARD, HOOK, season_context=context)
+    prompt = captured["body"]["contents"][0]["parts"][0]["text"]
+    assert result
+    assert "S1 Ep.3" in prompt and "First twist" in prompt
+    assert "The mystery began in Leonida." in prompt

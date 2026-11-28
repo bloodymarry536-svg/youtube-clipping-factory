@@ -10,10 +10,15 @@ from zoneinfo import ZoneInfo
 
 from .config import settings
 from .db import complete_youtube_upload, reserve_youtube_upload
+from .niche.season import (
+    DEFAULT_SEASON_LEDGER, advance_uploaded_episode, cached_playlist_id,
+    store_playlist_id,
+)
 
 YOUTUBE_SCOPES = [
     "https://www.googleapis.com/auth/youtube.upload",
     "https://www.googleapis.com/auth/youtube.readonly",
+    "https://www.googleapis.com/auth/youtube",
 ]
 REQUIRED_RIGHTS = (
     "download",
@@ -146,6 +151,75 @@ def _new_youtube_service():
     return build("youtube", "v3", credentials=credentials, cache_discovery=False)
 
 
+
+def _season_playlist_title(season_number: int) -> str:
+    return f"VICE CITY FILES — Season {int(season_number)} (GTA 6 Drama)"
+
+
+def _ensure_season_playlist(service, season_number: int,
+                            ledger_path: str | Path = DEFAULT_SEASON_LEDGER) -> str:
+    """Find or create the public season playlist, caching its ID in the season ledger."""
+    cached = cached_playlist_id(season_number, ledger_path)
+    if cached:
+        return cached
+    title = _season_playlist_title(season_number)
+    page_token = None
+    while True:
+        response = service.playlists().list(
+            part="snippet,status", mine=True, maxResults=50, pageToken=page_token
+        ).execute()
+        for playlist in response.get("items", []):
+            snippet = playlist.get("snippet", {})
+            if snippet.get("title") == title and isinstance(playlist.get("id"), str):
+                playlist_id = playlist["id"]
+                if playlist.get("status", {}).get("privacyStatus") != "public":
+                    service.playlists().update(
+                        part="snippet,status",
+                        body={"id": playlist_id, "snippet": snippet,
+                              "status": {"privacyStatus": "public"}},
+                    ).execute()
+                store_playlist_id(season_number, playlist_id, ledger_path)
+                return playlist_id
+        page_token = response.get("nextPageToken")
+        if not page_token:
+            break
+    created = service.playlists().insert(
+        part="snippet,status",
+        body={
+            "snippet": {
+                "title": title,
+                "description": (
+                    f"All eight episodes of VICE CITY FILES — Season {season_number}. "
+                    "An original speculative GTA 6 / Leonida crime-and-mystery drama."
+                ),
+            },
+            "status": {"privacyStatus": "public"},
+        },
+    ).execute()
+    playlist_id = created.get("id") if isinstance(created, dict) else None
+    if not isinstance(playlist_id, str) or not playlist_id:
+        raise RuntimeError("YouTube did not return a playlist ID.")
+    store_playlist_id(season_number, playlist_id, ledger_path)
+    return playlist_id
+
+
+def _add_to_season_playlist(service, video_id: str, season_number: int,
+                            ledger_path: str | Path = DEFAULT_SEASON_LEDGER) -> dict[str, Any]:
+    """Playlist scope/API failures are non-blocking after a successful video upload."""
+    try:
+        playlist_id = _ensure_season_playlist(service, season_number, ledger_path)
+        service.playlistItems().insert(
+            part="snippet",
+            body={"snippet": {
+                "playlistId": playlist_id,
+                "resourceId": {"kind": "youtube#video", "videoId": video_id},
+            }},
+        ).execute()
+        return {"status": "added", "playlist_id": playlist_id,
+                "title": _season_playlist_title(season_number)}
+    except Exception as exc:
+        return {"status": "skipped", "reason": f"{type(exc).__name__}: {str(exc)[:180]}"}
+
 def publish_manifest_clip(
     manifest_path: str | Path,
     clip_index: int,
@@ -153,6 +227,7 @@ def publish_manifest_clip(
     dry_run: bool = False,
     service_factory: Callable[[], Any] | None = None,
     media_upload_factory: Callable[[str], Any] | None = None,
+    season_ledger_path: str | Path | None = None,
 ) -> dict[str, Any]:
     manifest_path = Path(manifest_path)
     manifest, clip = _clip_for_review(manifest_path, clip_index)
@@ -235,7 +310,24 @@ def publish_manifest_clip(
         raise RuntimeError("YouTube read-back did not match the requested channel, visibility, or processing state.")
     if not complete_youtube_upload(clip_key, video_id):
         raise RuntimeError("Upload succeeded but local quota ledger could not be completed.")
-    return {
+    playlist_result = None
+    season_episode = None
+    if isinstance(clip.get("season_number"), int) and isinstance(clip.get("episode_number"), int):
+        import os
+        state_path = Path(season_ledger_path or os.environ.get(
+            "VICE_CITY_SEASON_LEDGER", str(DEFAULT_SEASON_LEDGER)))
+        season_episode = {
+            "season_number": clip["season_number"],
+            "episode_number": clip["episode_number"],
+            "story_arc_after": clip.get("story_arc_after", clip.get("story_arc", "")),
+            "next_season_teaser": clip.get("next_season_teaser", ""),
+        }
+        playlist_result = _add_to_season_playlist(
+            service, video_id, clip["season_number"], state_path
+        )
+        # Publishing the video consumes its episode even if playlist scope is unavailable.
+        advance_uploaded_episode(season_episode, state_path)
+    result = {
         "status": "uploaded",
         "video_id": video_id,
         "channel_id": snippet.get("channelId"),
@@ -244,6 +336,13 @@ def publish_manifest_clip(
         "processing_status": processing.get("processingStatus", "unknown"),
         "url": f"https://www.youtube.com/shorts/{video_id}",
     }
+    if season_episode:
+        result["playlist"] = playlist_result
+        result["season"] = {
+            "season_number": clip["season_number"],
+            "episode_number": clip["episode_number"],
+        }
+    return result
 
 
 def main() -> int:

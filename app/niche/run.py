@@ -19,6 +19,7 @@ from .voice import KokoroVoice, VoiceError
 from .planner import load_ledger, plan_day, record, canonical_url
 from .formats import build_script
 from .seo import build_metadata
+from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
 
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
@@ -35,15 +36,18 @@ def _compact_required_context(sentence: str) -> str:
         return "Lucia and Jason's story satirizes social media."
     return sentence
 
-def _fit_voiceover(card, voice, wav: Path, hook: str | None = None) -> tuple[str,float]:
+def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None) -> tuple[str,float]:
     """Fit narration to 25-29s; Gemini is optional and captions retain canonical spelling."""
-    parts=gemini_script(card,hook or "DON'T SCROLL PAST THIS.") or commentary(card,hook=hook)
+    parts=(gemini_script(card,hook or "DON'T SCROLL PAST THIS.",season_context=episode)
+           or commentary(card,hook=hook,episode=episode))
     duration=0.0
     protected={"DON'T SCROLL PAST THIS.",hook or "DON'T SCROLL PAST THIS.",
                debate_question(card),LIKE_CTA,SHARE_CTA,
                "Hit like and subscribe so you don't miss the next Vice City drop.",
                "Send this to your GTA squad—and drop your take in the comments!",
                "Now, don't scroll past this."}
+    if episode and episode.get("narration_line"):
+        protected.add(episode["narration_line"])
     required_context=("Leonida","social media")
     for attempt in range(24):
         spoken=" ".join(parts)
@@ -81,10 +85,12 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None) -> tuple[str
             else: parts.insert(-3,"Judge the report by its published facts, not online speculation.")
     raise VoiceError(f"Could not fit measured narration into 25-29 seconds after adjustment; last duration was {duration:.1f}s.")
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
-        count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None) -> dict:
+        count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
+        season_ledger_path: Path=DEFAULT_SEASON_LEDGER) -> dict:
     out_dir.mkdir(parents=True,exist_ok=True)
     cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
+    season_state=load_season_state(season_ledger_path)
     try:
         radar_status=refresh_learning(ledger)
     except Exception as exc:
@@ -107,14 +113,16 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         if len(accepted)==count: break
         if selection_pass=="relaxed": fallback_used=True
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
+        episode=episode_context(season_state,card)
         item={"card":card.to_dict(),"lane":"news","voice":voice.name,
-              "metadata":build_metadata(card),"video":None,"selection_pass":selection_pass}
+              "metadata":build_metadata(card,episode),"video":None,"selection_pass":selection_pass,
+              "season":episode}
         try:
             if render:
                 wav=base.with_suffix(".wav")
-                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text)
+                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode)
                 item["commentary"]=spoken
-                script=build_script(card,len(accepted),duration)
+                script=build_script(card,len(accepted),duration,episode=episode)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
@@ -165,6 +173,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             else:
                 item["commentary"]=" ".join(commentary(card))
             accepted.append(card); items.append(item)
+            season_state=advance_season_state(season_state,episode)
         except (VoiceError,ComposeError,CinematicRenderError,OSError,ValueError,RuntimeError,
                 subprocess.SubprocessError) as exc:
             item.update(error=f"{type(exc).__name__}: {exc}"[:400])
@@ -186,8 +195,10 @@ def main(argv=None) -> int:
     parser.add_argument("--out",default="out/niche")
     parser.add_argument("--ledger",default="data/niche_ledger.json")
     parser.add_argument("--count",type=int,default=NEWS["daily_count"])
+    parser.add_argument("--season-ledger",default=str(DEFAULT_SEASON_LEDGER))
     args=parser.parse_args(argv)
-    manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count)
+    manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
+                 season_ledger_path=Path(args.season_ledger))
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","selection","sources")},indent=2))
     return 0 if manifest["produced"]>=args.count else 2
 

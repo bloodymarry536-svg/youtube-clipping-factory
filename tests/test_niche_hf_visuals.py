@@ -85,3 +85,11 @@ def test_flux_invalid_payload_falls_back_without_leaving_partial_files(tmp_path,
     monkeypatch.setattr(cinematic.urllib.request, "urlopen", lambda *a, **k: _Response(b"not-an-image"))
     assert cinematic.generate_story_visuals(_card(), tmp_path) is None
     assert list(tmp_path.glob("flux-story-*")) == []
+
+
+def test_flux_frames_keep_a_consistent_recurring_visual_profile():
+    prompt = cinematic._hf_story_prompt(_card(), "wide establishing shot")
+    assert "shoulder-length dark wavy hair" in prompt
+    assert "short dark hair" in prompt
+    assert "Preserve their wardrobe" in prompt
+    assert "same neon coastal Vice City-inspired skyline" in prompt
