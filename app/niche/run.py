@@ -4,7 +4,8 @@ import argparse, hashlib, json, subprocess, sys
 from datetime import date
 from pathlib import Path
 from app.rendering import render_clips
-from .cinematic import CinematicRenderError, render_cinematic, generate_story_visual
+from .cinematic import CinematicRenderError, render_cinematic, generate_story_visual, fetch_article_visual
+from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
 from .captions import word_timings
 from .commentary import commentary, debate_question
@@ -81,6 +82,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     out_dir.mkdir(parents=True,exist_ok=True)
     cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
+    try:
+        radar_status=refresh_learning(ledger)
+    except Exception as exc:
+        radar_status={'enabled':False,'reason':f'{type(exc).__name__}: {exc}'[:180]}
+    hook_text,hook_key=choose_hook(ledger,today.isoformat())
     voice=voice or KokoroVoice()
     items,accepted,rejected=[],[],[]
     # Strict pass keeps conservative cross-run topic deduplication.
@@ -104,11 +110,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             if render:
                 wav=base.with_suffix(".wav")
                 spoken,duration=_fit_voiceover(card,voice,wav)
+                if spoken.startswith("DON'T SCROLL PAST THIS."):
+                    spoken=hook_text+spoken[len("DON'T SCROLL PAST THIS."):]
+                    duration=voice.synth(spoken,wav)
                 item["commentary"]=spoken
                 script=build_script(card,len(accepted),duration)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
-                ai_visual=generate_story_visual(card,base.with_suffix(".ai-vice-city.png"))
+                article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
+                ai_visual=article_visual or generate_story_visual(card,base.with_suffix(".ai-vice-city.png"))
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=Path("assets/broll"),ai_image_path=ai_visual)
                 custom_music=find_background_music(Path("assets/bgm"))
@@ -137,7 +147,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     (Path("assets/broll/RIGHTS_CONFIRMED.txt").is_file()
                      and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file()
                              and not p.is_symlink() for p in Path("assets/broll").glob("*")))
-                    else "ai_generated_story_scene" if ai_visual else "generated_vice_city_skyline")
+                    else "article_social_preview" if article_visual else "ai_generated_story_scene" if ai_visual else "generated_vice_city_skyline")
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "voiceover_s":duration,"music_used":True,
                     "music_source":"owner_supplied" if custom_music else "procedural_original",
@@ -160,7 +170,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     manifest={"date":today.isoformat(),"lane":"news","requested":count,"produced":len(items),
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
-              "sources":status,"items":items,"rejected":rejected}
+              "sources":status,"radar":radar_status,"hook_template":hook_key,"items":items,"rejected":rejected}
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     if accepted:
         ledger_path.parent.mkdir(parents=True,exist_ok=True)
