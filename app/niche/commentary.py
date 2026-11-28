@@ -45,9 +45,9 @@ def debate_question(card: Card) -> str:
     if "online" in text: return "GTA Online or story mode? Comment ONLINE or STORY!"
     return "Bigger world or deeper story? Comment WORLD or STORY!"
 
-def commentary(card: Card) -> list[str]:
+def commentary(card: Card, hook: str | None = None) -> list[str]:
     headline=clean_title(card.title,card.source_name).rstrip(".!? ")
-    parts=["DON'T SCROLL PAST THIS.",f"GTA 6 update: {headline}."]
+    parts=[hook or "DON'T SCROLL PAST THIS.",f"GTA 6 update: {headline}."]
     if card.kind=="rumor": parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This is an unconfirmed report.")
     summary=_new_summary_facts(card,headline)
     if summary:
