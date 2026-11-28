@@ -170,8 +170,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
               "sources":status,"radar":radar_status,"hook_template":hook_key,"items":items,"rejected":rejected}
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     if accepted:
-        ledger_path.parent.mkdir(parents=True,exist_ok=True)
-        ledger_path.write_text(json.dumps(record(ledger,accepted,today),indent=2),encoding="utf-8")
+        ledger=record(ledger,accepted,today)
+    ledger_path.parent.mkdir(parents=True,exist_ok=True)
+    ledger_path.write_text(json.dumps(ledger,indent=2),encoding="utf-8")
     return manifest
 
 def main(argv=None) -> int:
