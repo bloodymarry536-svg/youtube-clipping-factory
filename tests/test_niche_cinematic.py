@@ -3,10 +3,12 @@ from datetime import date
 from pathlib import Path
 
 from app.niche.cards import Card
-from app.niche.planner import plan_day, record, canonical_url
+from app.niche.planner import plan_day, record, canonical_url, stable_story_id
 from app.niche.commentary import commentary
 from app.niche.formats import build_script
 from app.niche.compose import find_background_music
+from app.niche.synthwave import generate_synthwave_loop
+import wave
 
 TODAY = date(2026, 11, 28)
 
@@ -58,3 +60,33 @@ def test_music_requires_explicit_rights_marker(tmp_path: Path):
     assert find_background_music(bgm) is None
     (bgm / "RIGHTS_CONFIRMED.txt").write_text("I own or have commercial rights to this track.")
     assert find_background_music(bgm) == bgm / "track.mp3"
+
+def test_canonical_story_id_ignores_tracking_and_fragment():
+    a = card("GTA 6 trailer detail", "https://news.example/story?utm_source=feed", "A new vehicle appears in the trailer.")
+    b = card("Different syndicated headline", "https://news.example/story#section", "A new vehicle appears in the trailer.")
+    assert stable_story_id(a) == stable_story_id(b)
+
+def test_topic_is_not_repeated_across_different_source_urls():
+    first = card("GTA 6 trailer reveals Vice City map", "https://one.example/a",
+                 "The trailer shows new Vice City map districts and new locations.")
+    ledger = record({"used": {}}, [first], TODAY)
+    syndicated = card("New Vice City district shown in GTA VI footage", "https://two.example/b",
+                      "Fresh GTA 6 footage shows additional Vice City map districts and locations.")
+    assert plan_day([syndicated], TODAY, ledger, count=1) == []
+
+def test_procedural_synthwave_is_valid_non_silent_wav(tmp_path: Path):
+    output = generate_synthwave_loop(tmp_path / "original.wav", 2.0)
+    with wave.open(str(output), "rb") as audio:
+        assert audio.getnchannels() == 2
+        assert audio.getframerate() == 24000
+        assert abs(audio.getnframes() / audio.getframerate() - 2.0) < 0.01
+        frames = audio.readframes(audio.getnframes())
+    assert any(byte != 0 for byte in frames)
+
+def test_news_quality_gate_requires_shared_cinematic_renderer():
+    from app.niche.lanes import NEWS, evaluate
+    facts = {"video_s": 27, "audio_s": 27, "caption_s": 27,
+             "cinematic_visuals": True, "renderer": "app.creative_renderer",
+             "highlighted_word_captions": True, "music_used": True}
+    ok, failures = evaluate(facts, NEWS["requirements"])
+    assert not ok and "shared cinematic-news renderer is required" in failures
