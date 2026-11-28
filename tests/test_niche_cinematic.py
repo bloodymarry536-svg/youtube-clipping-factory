@@ -95,7 +95,7 @@ def test_shared_compositor_uses_voice_sidechain_and_mutes_source_audio():
     from pathlib import Path
     from app.rendering import _audio_graph
     graph, output = _audio_graph(
-        {"mute_source_audio": True}, True, Path("voice.wav"), Path("music.wav"), 1, 2
+        {"mute_source_audio": True, "music_gain": 0.35, "music_post_gain": 0.43, "music_release_ms": 500}, True, Path("voice.wav"), Path("music.wav"), 1, 2
     )
     assert "[0:a]" not in graph
     assert "sidechaincompress" in graph
