@@ -56,7 +56,8 @@ def test_headline_echo_summary_uses_context_without_repeating_headline():
     assert "social media" in spoken and "Florida" in spoken
     assert 65 <= len(spoken.split()) <= 85
 
-def test_empty_and_google_news_headline_only_summaries_still_get_full_context():
+def test_empty_and_google_news_headline_only_summaries_still_get_full_context(tmp_path: Path):
+    from app.niche.voice import ToneVoice
     title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
     for summary in ("", f"{title} - Test Desk", f"<a>{title}</a>&nbsp; - Test Desk"):
         item = card(title, "https://news.example/echo"+str(len(summary)), summary)
@@ -64,6 +65,8 @@ def test_empty_and_google_news_headline_only_summaries_still_get_full_context():
         assert spoken.count(title) == 1
         assert "Leonida" in spoken and "social media" in spoken
         assert 65 <= len(spoken.split()) <= 85
+        duration = ToneVoice().synth(spoken, tmp_path/f"echo-{len(summary)}.wav")
+        assert 25.0 <= duration <= 32.0
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
     title = "Rockstar confirms Vice City setting"
