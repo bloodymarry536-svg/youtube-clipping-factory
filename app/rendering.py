@@ -250,8 +250,8 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
-            filters.append(f"[{music_input}:a]aresample=48000,volume=0.60[music];[music][voice]"
-                           "sidechaincompress=threshold=0.025:ratio=12:attack=15:release=350:makeup=1[ducked]")
+            filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[music];[music][voice]"
+                           "sidechaincompress=threshold=0.020:ratio=12:attack=15:release=500:makeup=1[ducked]")
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
             labels.append("[musicquiet]")
@@ -268,7 +268,7 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
 def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Path, *,
                  source_sha256: str, rights_record: dict[str, Any]) -> list[dict[str, Any]]:
     """Render manifest clips. Clip options: layout, facecam_path/corner, headline,
-    voiceover_text, tts_provider/voice, music_path, and optional timed words.
+    voiceover_text or voiceover_path, tts_provider/voice, music_path, and timed words.
     """
     _validate_render_size()
     source_path = _safe_media_path(source_path)
