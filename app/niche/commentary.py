@@ -34,7 +34,7 @@ def commentary(card: Card) -> list[str]:
     headline=clean_title(card.title,card.source_name).rstrip(".!? ")
     parts=[_hook(card),f"Here's what matters: {headline}."]
     if card.kind=="rumor":
-        parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. Treat this as unverified, not an official announcement.")
+        parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR.")
     summary=_sentences(card.summary)
     if summary:
         # Carry the article's key context into narration; preserve beginning, middle and end.
@@ -42,10 +42,10 @@ def commentary(card: Card) -> list[str]:
             indexes=sorted({0,len(summary)//3,(2*len(summary))//3,len(summary)-1})
             summary=[summary[i] for i in indexes]
         words=" ".join(summary).split()
-        if len(words)>48: words=words[:48]
+        if len(words)>36: words=words[:36]
         if words: parts.append(" ".join(words).rstrip(" ,;:")+"." )
     else:
         parts.append("The feed provides no article summary, so this item is not eligible for automated publishing.")
     parts.append(f"Reported by {card.source_name}, published {human_date(card.published)}.")
-    parts.append("Follow GTA NEXT. The next Vice City signal is closer than you think.")
+    parts.append("Follow GTA NEXT for the next Vice City signal.")
     return parts
