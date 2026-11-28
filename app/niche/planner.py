@@ -6,7 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from .cards import Card
 
-_STOP = {"the","and","for","with","from","this","that","into","about","after","before","gta","grand","theft","auto","game","games","rockstar","news","update","report","new","reveals","confirmed","says","will","has","its","his","her","their","are","was","were","what","when","where","how","why","more","official","vice","city"}
+_STOP = {"the","and","for","with","from","this","that","into","about","after","before","gta","grand","theft","auto","game","games","rockstar","news","update","report","new","reveals","confirmed","says","will","has","its","his","her","their","are","was","were","what","when","where","how","why","more","official"}
 
 def canonical_url(url: str) -> str:
     p = urlsplit(url.strip())
