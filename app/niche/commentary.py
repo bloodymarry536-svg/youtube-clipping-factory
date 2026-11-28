@@ -39,7 +39,6 @@ def _new_summary_facts(card: Card, headline: str) -> list[str]:
     summary=clean_feed_text(card.summary)
     if not summary:
         return []
-    # Google News commonly appends the publisher after a dash.
     summary=re.sub(rf"\s*[-|–—]\s*{re.escape(card.source_name)}\s*$","",summary,flags=re.I)
     headline_key=_normal_words(headline)
     kept=[]
@@ -47,8 +46,6 @@ def _new_summary_facts(card: Card, headline: str) -> list[str]:
         sentence_key=_normal_words(sentence)
         if not sentence_key:
             continue
-        # A sentence that is the headline, or merely wraps it in publisher boilerplate,
-        # contributes no new reporting and must not be spoken a second time.
         if headline_key and (sentence_key == headline_key or headline_key in sentence_key):
             remainder=sentence_key.replace(headline_key," ").strip()
             if len(remainder.split()) < 5:
@@ -57,12 +54,11 @@ def _new_summary_facts(card: Card, headline: str) -> list[str]:
     return kept
 
 def _vice_city_context() -> list[str]:
-    # Deliberately use established franchise/official premise context, not invented leak details.
+    # Established franchise/official premise context; never invent leak details.
     return [
-        "Here is the bigger Vice City picture. Grand Theft Auto Six is set in Leonida, Rockstar's fictional take on Florida, with Vice City at its center.",
-        "The story follows Lucia and Jason, a criminal duo whose partnership sits at the heart of the adventure.",
-        "Rockstar has built the setting around a sharp satire of modern social media, online fame, and Florida culture.",
-        "For players, that means a world designed to feel loud, unpredictable, and packed with stories beyond the headline.",
+        "Grand Theft Auto Six is set in Leonida, Rockstar's fictional take on Florida, with Vice City at its center.",
+        "Lucia and Jason lead the story, against a backdrop of modern social media and Florida culture satire.",
+        "For players, expect a world shaped by online fame, spectacle, and unpredictable stories.",
     ]
 
 def commentary(card: Card) -> list[str]:
@@ -72,7 +68,6 @@ def commentary(card: Card) -> list[str]:
         parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This remains an unconfirmed report.")
     summary=_new_summary_facts(card,headline)
     if summary:
-        # Carry the article's key context into narration; preserve beginning, middle and end.
         if len(summary)>4:
             indexes=sorted({0,len(summary)//3,(2*len(summary))//3,len(summary)-1})
             summary=[summary[i] for i in indexes]
