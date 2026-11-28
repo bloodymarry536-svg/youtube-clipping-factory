@@ -204,3 +204,11 @@ def test_shared_word_captions_highlight_active_word_in_neon_magenta(tmp_path):
     text = captions.read_text(encoding="utf-8")
     assert r"\c&HFF00FF&" in text
     assert "VICE" in text
+
+
+def test_shared_renderer_voiceover_without_music_has_no_unused_split_output():
+    from app.rendering import _audio_graph
+    graph, label = _audio_graph({}, False, Path("voice.wav"), None, 1, None)
+    assert label == "[voice]"
+    assert "[1:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0[voice]" in graph
+    assert "asplit=" not in graph
