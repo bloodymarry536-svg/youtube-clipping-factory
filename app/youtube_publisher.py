@@ -50,14 +50,25 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
     rights = manifest.get("rights")
     if not isinstance(rights, dict):
         raise ValueError("Render manifest has no rights record.")
-    for field in ("evidence_reference", "game_publisher_evidence", "third_party_assets_evidence"):
-        if not isinstance(rights.get(field), str) or not rights[field].strip():
-            raise ValueError(f"Rights record is missing {field}.")
-    permissions = rights.get("permissions")
-    if not isinstance(permissions, dict) or any(
-        permissions.get(name) is not True for name in REQUIRED_RIGHTS
-    ):
-        raise ValueError("All creator, game-publisher, and third-party rights must be attested.")
+    if rights.get("mode") == "original_news":
+        permissions = rights.get("permissions")
+        required_news = ("original_commentary", "synthetic_voice", "source_cited",
+                         "no_game_footage_or_third_party_music")
+        if not isinstance(permissions, dict) or any(
+            permissions.get(name) is not True for name in required_news
+        ):
+            raise ValueError("Original-news manifest is missing its pipeline rights checks.")
+        if rights.get("voice_engine") != "kokoro":
+            raise ValueError("Original-news manifest must identify the Kokoro voice engine.")
+    else:
+        for field in ("evidence_reference", "game_publisher_evidence", "third_party_assets_evidence"):
+            if not isinstance(rights.get(field), str) or not rights[field].strip():
+                raise ValueError(f"Rights record is missing {field}.")
+        permissions = rights.get("permissions")
+        if not isinstance(permissions, dict) or any(
+            permissions.get(name) is not True for name in REQUIRED_RIGHTS
+        ):
+            raise ValueError("All creator, game-publisher, and third-party rights must be attested.")
     clips = manifest.get("clips")
     if not isinstance(clips, list) or clip_index < 1 or clip_index > len(clips):
         raise ValueError("Clip index is outside the render manifest.")
@@ -82,6 +93,12 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
             or not isinstance(tags, list) or len(tags) > 30
             or any(not isinstance(tag, str) or not tag.strip() or len(tag) > 30 for tag in tags)):
         raise ValueError("Clip metadata is invalid for YouTube.")
+    if rights.get("mode") == "original_news":
+        source_url = clip.get("source_url")
+        if not isinstance(source_url, str) or not source_url.startswith("https://"):
+            raise ValueError("Original-news clip must retain its HTTPS source citation.")
+        if source_url not in description:
+            raise ValueError("Original-news description must include its source citation.")
     return manifest, {
         **clip,
         "path": str(media_path),
