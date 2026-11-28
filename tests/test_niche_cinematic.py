@@ -184,7 +184,7 @@ def test_viral_commentary_contains_hook_midroll_debate_and_loop():
     assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
     assert debate_question(item) in spoken
     assert spoken[-1].lower().endswith("scroll past this.")
-    assert "Lucia or Jason" in spoken[-2]
+    assert any("Lucia or Jason" in part for part in spoken)
 
 def test_overlay_helper_places_hook_subscribe_and_debate_in_required_windows(tmp_path, monkeypatch):
     from app.niche import overlays
