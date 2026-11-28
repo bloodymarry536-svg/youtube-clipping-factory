@@ -1,6 +1,7 @@
 """Build cinematic 9:16 scene timing for source-backed Vice City Shorts."""
 from __future__ import annotations
 import re, math
+from ..config import settings
 from .cards import Card
 from .commentary import commentary
 
@@ -36,5 +37,5 @@ def build_script(card: Card, index: int = 0, total: float = 27.0) -> dict:
                "background": bg, "accent": accent, "beat": i}
               for i, chunk in enumerate(chunks)]
     scenes[-1]["duration"] = round(total - sum(s["duration"] for s in scenes[:-1]), 3)
-    return {"width": 1080, "height": 1920, "fps": 30, "scenes": scenes,
+    return {"width": settings.render_width, "height": settings.render_height, "fps": 30, "scenes": scenes,
             "style": "vice_city_neon", "broll_dir": "assets/broll"}
