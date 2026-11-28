@@ -13,8 +13,8 @@ def _clip(text: str, limit: int) -> str:
     return text[:limit - 1].rsplit(" ", 1)[0].rstrip(",.;:- ") + "…"
 
 def clean_title(title: str, source_name: str) -> str:
-    t = re.sub(rf"\\s*[-|–—]\\s*{re.escape(source_name)}\\s*$", "", title, flags=re.I)
-    return re.sub(r"\\s*[-|–—]\\s*[^-|–—]{2,40}$", "", t) if t == title and " - " in title else t
+    t = re.sub(rf"\s*[-|–—]\s*{re.escape(source_name)}\s*$", "", title, flags=re.I)
+    return re.sub(r"\s*[-|–—]\s*[^-|–—]{2,40}$", "", t) if t == title and " - " in title else t
 
 def build_script(card: Card, index: int = 0, total: float = 27.0) -> dict:
     """Split narration into cinematic 3-4 second visual beats."""
