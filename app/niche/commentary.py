@@ -3,7 +3,6 @@ from __future__ import annotations
 import re
 from datetime import date
 from .cards import Card
-from .formats import clean_title
 
 def human_date(iso: str) -> str:
     d = date.fromisoformat(iso); return f"{d.strftime('%B')} {d.day}"
@@ -12,6 +11,10 @@ def _sentences(text: str) -> list[str]:
     text = re.sub(r"<[^>]+>", " ", text or "")
     text = re.sub(r"https?://\\S+", "", text)
     return [re.sub(r"\\s+", " ", s).strip(" -•") for s in re.split(r"(?<=[.!?])\\s+|\\n+", text) if len(s.strip()) > 18]
+
+def clean_title(title: str, source_name: str) -> str:
+    title = re.sub(rf"\\s*[-|–—]\\s*{re.escape(source_name)}\\s*$", "", title, flags=re.I)
+    return re.sub(r"\\s*[-|–—]\\s*[^-|–—]{2,40}$", "", title) if title == title and " - " in title else title
 
 def _hook(card: Card) -> str:
     hooks = [
@@ -26,7 +29,7 @@ def commentary(card: Card) -> list[str]:
     head = clean_title(card.title, card.source_name).rstrip(".!? ")
     parts = [_hook(card), f"Here's the headline: {head}."]
     if card.kind == "rumor":
-        parts.append("Reality check: this remains an unconfirmed report, not an official Rockstar announcement.")
+        parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This is not an official announcement.")
     summary = _sentences(card.summary)
     if summary:
         # Distil the supplied article summary into the 25-30 second spoken window.
