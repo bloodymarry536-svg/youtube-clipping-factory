@@ -10,7 +10,7 @@ def human_date(iso: str) -> str:
 
 def _sentences(text: str) -> list[str]:
     text=clean_feed_text(text)
-    text=re.sub(r"https?://\\S+","",text)
+    text=re.sub(r"https?://\S+","",text)
     return [re.sub(r"\s+"," ",s).strip(" -•") for s in re.split(r"(?<=[.!?])\s+|\n+",text) if len(s.strip())>18]
 
 def clean_title(title: str, source_name: str) -> str:
