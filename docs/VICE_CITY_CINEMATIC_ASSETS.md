@@ -8,7 +8,8 @@ The daily news lane now uses the shared `app.rendering.render_clips(..., layout=
 
 ## Visuals
 
-- The default visual plate is generated locally by `app/niche/cinematic.py`: a moving neon skyline, striped sunset, illuminated windows, and animated perspective-grid/light accents.
+- When the optional `OPENAI_API_KEY` Actions secret is configured, `app/niche/cinematic.py` requests one original, story-keyword-matched neon city image from the OpenAI Images API (`VICE_CITY_IMAGE_MODEL`, default `gpt-image-1`). The prompt prohibits game screenshots, copied artwork, logos, text, and character likenesses. The generated image is animated with Ken Burns motion for the Short. This is original generated artwork, not a guarantee of legal royalty-free status; review outputs before commercial use.
+- If the key is absent, the API is offline, rate-limited, times out, or returns an invalid image, the renderer uses its locally generated moving neon skyline, striped sunset, illuminated windows, and animated perspective-grid/light accents.
 - Optional clips in `assets/broll/` are used only when `assets/broll/RIGHTS_CONFIRMED.txt` exists.
 - B-roll must be original/AI-generated or otherwise specifically cleared for commercial use, and must not be GTA gameplay, Rockstar trailer footage, or unlicensed third-party video. This news lane's existing rights policy excludes game footage.
 - If no approved B-roll exists, the generated skyline is used. It is a full-frame moving visual plate, not a text card or blank screen.
