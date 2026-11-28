@@ -2,7 +2,7 @@
 from __future__ import annotations
 import hashlib, re
 from dataclasses import dataclass, asdict
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit, urlunsplit
 
 KINDS = ("news", "fact", "rumor", "versus")
 BLOCKED_DOMAINS = ("wikipedia.org", "wikimedia.org", "fandom.com")
@@ -22,7 +22,11 @@ class Card:
 
     @property
     def id(self) -> str:
-        return hashlib.sha1(f"{self.source_url}|{self.title}".encode()).hexdigest()[:12]
+        parsed = urlsplit(self.source_url.strip())
+        canonical = urlunsplit((parsed.scheme.lower(),
+                                parsed.netloc.lower().removeprefix("www."),
+                                parsed.path.rstrip("/"), "", ""))
+        return hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:20]
 
     @property
     def domain(self) -> str:
