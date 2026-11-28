@@ -3,7 +3,7 @@ name: niche-daily
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 1,4 * * *"
+    - cron: "0 1,4,17 * * *"
 
 concurrency:
   group: niche-daily-autopublish
