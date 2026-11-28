@@ -164,3 +164,28 @@ def test_synthwave_fallback_creates_valid_original_wav(tmp_path):
         assert audio.getnchannels() == 2
         assert audio.getframerate() == 24000
         assert abs(audio.getnframes() / audio.getframerate() - 2.0) < 0.01
+
+
+def test_shared_cinematic_news_renderer_uses_neon_motion_not_opaque_text_cards(tmp_path):
+    from app.rendering import _build_video_filter
+    graph, label, input_count = _build_video_filter(
+        "cinematic_news", 1080, 1920,
+        {"headline": "Vice City is calling"},
+        tmp_path / "background.mp4", None, tmp_path,
+    )
+    assert label == "[v]" and input_count == 1
+    assert "zoompan=" in graph
+    assert "colorbalance=" in graph and "saturation=1.24" in graph
+    assert "drawbox=" in graph and "0xFF2BD6" in graph and "0x00E5FF" in graph
+    assert "box=1" not in graph
+
+
+def test_shared_renderer_ducks_music_under_voice():
+    from app.rendering import _audio_graph
+    graph, label = _audio_graph(
+        {}, False, Path("voice.wav"), Path("music.wav"), 1, 2
+    )
+    assert label == "[aout]"
+    assert "volume=0.15[music]" in graph
+    assert "sidechaincompress=" in graph
+    assert "amix=inputs=2" in graph
