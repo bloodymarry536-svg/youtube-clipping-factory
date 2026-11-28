@@ -19,9 +19,9 @@ def evaluate(facts: dict, req: Requirements) -> tuple[bool,list[str]]:
     why=[]
     video=facts.get("video_s",0) or 0
     if video<=0: return False,["no video"]
-    audio=facts.get("audio_s",0) or 0
-    if audio/video<req.min_voice_ratio: why.append("voiceover covers too little of the clip")
-    if audio<=0 or (facts.get("caption_s",0) or 0)/audio<req.min_caption_ratio:
+    voice=facts.get("voiceover_s",facts.get("audio_s",0)) or 0
+    if voice/video<req.min_voice_ratio: why.append("voiceover covers too little of the clip")
+    if voice<=0 or (facts.get("caption_s",0) or 0)/voice<req.min_caption_ratio:
         why.append("captions do not cover the voiceover")
     if req.layout and facts.get("layout")!=req.layout: why.append(f"layout must be {req.layout}")
     if facts.get("longest_unmodified_source_s",0)>req.max_unmodified_source_s:
