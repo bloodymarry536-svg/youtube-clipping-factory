@@ -33,7 +33,9 @@ def test_default_voice_is_michael_and_overridable(monkeypatch):
     monkeypatch.setenv("KOKORO_VOICE", "am_fenrir"); assert KokoroVoice().voice == "am_fenrir"
 
 def test_transformative_check_rules():
-    ok, _ = evaluate({"video_s": 20, "audio_s": 18, "caption_s": 18}, NEWS["requirements"]); assert ok
+    cinematic = {"cinematic_visuals": True, "renderer": "app.rendering.cinematic_news",
+                 "highlighted_word_captions": True, "music_used": True}
+    ok, _ = evaluate({"video_s": 20, "audio_s": 18, "caption_s": 18, **cinematic}, NEWS["requirements"]); assert ok
     ok, why = evaluate({"video_s": 20, "audio_s": 5, "caption_s": 5}, NEWS["requirements"]); assert not ok and "voiceover" in why[0]
     ok, why = evaluate({"video_s": 20, "audio_s": 18, "caption_s": 2}, NEWS["requirements"]); assert not ok and "captions" in why[0]
     base = {"video_s": 30, "audio_s": 25, "caption_s": 25, "layout": "split_5050", "longest_unmodified_source_s": 3}
