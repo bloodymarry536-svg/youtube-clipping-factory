@@ -51,8 +51,8 @@ def build_metadata(card: Card, episode: dict | None = None) -> dict:
     context = f"{_LABEL[card.kind]}: {headline}"
     if episode:
         context += (
-            f" | {episode['episode_label']} — VICE CITY FILES Season "
-            f"{episode['season_number']} ({episode['episode_beat']})"
+            f" | {episode['episode_label']} — VICE CITY FILES — Season "
+            f"{episode['season_number']} (GTA 6 Drama) — {episode['episode_beat']}"
         )
         if episode.get("season_finale") and episode.get("next_season_teaser"):
             context += f" | {episode['next_season_teaser']}"
