@@ -27,7 +27,7 @@ def _fit_voiceover(card, voice, wav: Path) -> tuple[str,float]:
     """Nudge narration into 25-30s using only grounded context; protect hook and CTAs."""
     parts=commentary(card)
     duration=0.0
-    for attempt in range(5):
+    for attempt in range(10):
         spoken=" ".join(parts)
         duration=voice.synth(spoken,wav)
         if 25.0<=duration<=30.0: return spoken,duration
