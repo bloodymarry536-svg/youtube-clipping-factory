@@ -20,6 +20,7 @@ jobs:
     env:
       KOKORO_VOICE: am_michael
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       VICE_CITY_IMAGE_MODEL: gpt-image-1
       YOUTUBE_UPLOAD_ENABLED: "true"
       YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
