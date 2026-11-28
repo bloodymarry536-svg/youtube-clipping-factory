@@ -107,6 +107,85 @@ def generate_story_visual(card, output_path: Path, *, timeout: int = 35) -> Path
         Path(output_path).unlink(missing_ok=True)
         return None
 
+
+HF_MODEL_URL = "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell"
+_SHOT_TYPES = (
+    "wide establishing shot of a neon coastal boulevard at blue hour",
+    "intimate street-level shot of rain-slick pavement and glowing art-deco storefronts",
+    "dramatic telephoto skyline shot with palms silhouetted against a warm sunset",
+    "cinematic waterfront shot with distant towers, reflections, and atmospheric haze",
+)
+
+
+def _hf_story_prompt(card, shot: str) -> str:
+    """Build a source-faithful, original FLUX prompt for one distinct story frame."""
+    return (
+        f"{_story_prompt(card)} Distinct shot: {shot}. Photorealistic live-action cinema, "
+        "shot on ARRI Alexa, 85mm f/1.4 lens, shallow depth of field, moody neon Vice City "
+        "warm-vs-cool lighting, subtle 35mm film grain, premium high-budget crime-drama "
+        "trailer cinematography. Vertical portrait composition 9:16. No text, no lettering."
+    )
+
+
+def _valid_image(data: bytes) -> bool:
+    return (
+        data.startswith(b"\x89PNG\r\n\x1a\n")
+        or data.startswith(b"\xff\xd8\xff")
+        or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
+    )
+
+
+def generate_story_visuals(card, output_dir: Path, *, count: int = 4,
+                           timeout: int = 60) -> list[Path] | None:
+    """Generate 3-4 distinct FLUX.1-schnell story frames; fail closed to local fallbacks."""
+    token = os.environ.get("HF_TOKEN", "").strip()
+    if not token:
+        return None
+    count = max(3, min(4, int(count)))
+    output_dir = Path(output_dir)
+    output_dir.mkdir(parents=True, exist_ok=True)
+    generated: list[Path] = []
+    try:
+        for index in range(count):
+            payload = json.dumps({
+                "inputs": _hf_story_prompt(card, _SHOT_TYPES[index]),
+                "parameters": {"width": 576, "height": 1024},
+                "options": {"wait_for_model": True},
+            }).encode("utf-8")
+            request = urllib.request.Request(
+                HF_MODEL_URL, data=payload,
+                headers={"Authorization": f"Bearer {token}",
+                         "Content-Type": "application/json",
+                         "Accept": "image/png"},
+                method="POST",
+            )
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                image = response.read(20_000_001)
+            if len(image) > 20_000_000 or len(image) < 8192 or not _valid_image(image):
+                raise ValueError("Hugging Face returned an invalid or oversized image.")
+            suffix = ".png" if image.startswith(b"\x89PNG") else ".jpg" if image.startswith(b"\xff\xd8") else ".webp"
+            target = output_dir / f"flux-story-{index + 1}{suffix}"
+            target.write_bytes(image)
+            generated.append(target)
+        return generated
+    except Exception:
+        # Includes 401/403, 429 rate limits, model loading, network and decode errors.
+        for path in generated:
+            path.unlink(missing_ok=True)
+        return None
+
+
+def choose_visual_fallback(generated, broll_dir: Path, article_visual: Path | None):
+    """Return the ordered source plan: FLUX, licensed B-roll, article preview, skyline."""
+    if generated:
+        return "hf_flux_story_frames", list(generated)
+    clips = _assets(Path(broll_dir))
+    if clips:
+        return "rights_cleared_broll", clips
+    if article_visual and Path(article_visual).is_file():
+        return "article_social_preview", [Path(article_visual)]
+    return "generated_vice_city_skyline", []
+
 def _fallback_input(width: int, height: int, fps: int, duration: float) -> str:
     return f"color=c=0x170b35:s={width}x{height}:r={fps}:d={duration:.3f}"
 
@@ -148,7 +227,9 @@ def _fallback_layers(width: int, height: int, index: int) -> str:
     return ",".join(layers)
 
 def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = Path("assets/broll"),
-                     ai_image_path: Path | None = None, ffmpeg: str = "ffmpeg", timeout: int = 1200) -> Path:
+                     ai_image_path: Path | list[Path] | None = None,
+                     article_image_path: Path | None = None,
+                     ffmpeg: str = "ffmpeg", timeout: int = 1200) -> Path:
     if shutil.which(ffmpeg) is None:
         raise CinematicRenderError("FFmpeg is required for the cinematic renderer.")
     try:
@@ -166,25 +247,37 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
     broll=_assets(Path(broll_dir))
-    ai_image_path=Path(ai_image_path) if ai_image_path and Path(ai_image_path).is_file() else None
+    ai_images = ([Path(p) for p in ai_image_path if Path(p).is_file()]
+                 if isinstance(ai_image_path, (list, tuple))
+                 else [Path(ai_image_path)] if ai_image_path and Path(ai_image_path).is_file() else [])
+    article_image_path = (Path(article_image_path)
+                          if article_image_path and Path(article_image_path).is_file() else None)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
+    caption_files=[]
     partial=output_path.with_name(output_path.stem+".partial.mp4")
     cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
     filters=[]; labels=[]
     for i,duration in enumerate(durations):
-        if broll:
+        if ai_images:
+            asset=ai_images[i%len(ai_images)]
+            cmd += ["-loop","1","-t",f"{duration:.3f}","-i",str(asset)]
+            base_filter=(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                         f"crop={width}:{height},setsar=1,fps={fps},"
+                         "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
+                         "eq=saturation=1.35:contrast=1.10:brightness=0.02")
+        elif broll:
             asset=broll[i%len(broll)]
             cmd += ["-stream_loop","-1","-t",f"{duration:.3f}","-i",str(asset)]
             base_filter=(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                          f"crop={width}:{height},setsar=1,fps={fps},"
                          "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
                          "eq=saturation=1.3:contrast=1.08:brightness=0.02")
-        elif ai_image_path:
-            cmd += ["-loop","1","-t",f"{duration:.3f}","-i",str(ai_image_path)]
+        elif article_image_path:
+            cmd += ["-loop","1","-t",f"{duration:.3f}","-i",str(article_image_path)]
             base_filter=(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                          f"crop={width}:{height},setsar=1,fps={fps},"
                          "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                         "eq=saturation=1.35:contrast=1.10:brightness=0.02")
+                         "eq=saturation=1.2:contrast=1.06:brightness=0.01")
         else:
             cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,duration)]
             base_filter=f"[{i}:v]{_fallback_layers(width,height,i)}"
@@ -196,10 +289,17 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"d=1:s={width}x{height}:fps={fps},"
             f"drawbox=x='mod(t*230,iw)':y=ih*0.16:w=iw*0.16:h=5:color=0x{accent}@0.75:t=fill,"
             f"drawbox=x='mod(iw-t*170,iw)':y=ih*0.82:w=iw*0.13:h=5:color=0x00eaff@0.68:t=fill,"
+            "noise=alls=6:allf=t+u,vignette=PI/5,"
+            f"drawtext=font='DejaVu Sans':textfile='{(output_path.parent / (output_path.stem + '.scene-' + str(i) + '.txt')).as_posix()}':expansion=none:"
+            "fontcolor=white:fontsize=56:borderw=3:bordercolor=black@0.95:box=1:"
+            "boxcolor=black@0.30:boxborderw=18:x=(w-text_w)/2:y=h*0.46,"
             "fade=t=in:st=0:d=0.10,"
             f"fade=t=out:st={max(.01,duration-.10):.3f}:d=0.10,"
             f"setpts=PTS-STARTPTS,format=yuv420p[v{i}]"
         )
+        caption_path=output_path.parent / (output_path.stem + ".scene-" + str(i) + ".txt")
+        caption_path.write_text(str(scenes[i].get("text", ""))[:120], encoding="utf-8")
+        caption_files.append(caption_path)
         labels.append(f"[v{i}]")
     filters.append("".join(labels)+f"concat=n={len(scenes)}:v=1:a=0[vout]")
     cmd += ["-filter_complex",";".join(filters),"-map","[vout]","-an",
@@ -217,4 +317,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     except CinematicRenderError:
         partial.unlink(missing_ok=True)
         raise
+    finally:
+        for caption_file in caption_files:
+            caption_file.unlink(missing_ok=True)
     return output_path

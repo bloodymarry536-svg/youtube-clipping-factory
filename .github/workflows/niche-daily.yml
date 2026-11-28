@@ -21,6 +21,7 @@ jobs:
       KOKORO_VOICE: am_michael
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      HF_TOKEN: ${{ secrets.HF_TOKEN }}
       VICE_CITY_IMAGE_MODEL: gpt-image-1
       YOUTUBE_UPLOAD_ENABLED: "true"
       YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
@@ -105,7 +106,7 @@ jobs:
           echo '### GTA NEXT Vice City cinematic pipeline' >> "$GITHUB_STEP_SUMMARY"
           echo "- Voice: $KOKORO_VOICE" >> "$GITHUB_STEP_SUMMARY"
           echo "- Visibility: $YOUTUBE_DEFAULT_VISIBILITY" >> "$GITHUB_STEP_SUMMARY"
-          if [[ -n "$OPENAI_API_KEY" ]]; then echo "- AI story visuals: enabled when available (animated skyline fallback on failure)" >> "$GITHUB_STEP_SUMMARY"; else echo "- AI story visuals: disabled; animated skyline fallback" >> "$GITHUB_STEP_SUMMARY"; fi
+          if [[ -n "$HF_TOKEN" ]]; then echo "- FLUX.1-schnell story frames: enabled (3-4 vertical frames per Short; local fallback on failure)" >> "$GITHUB_STEP_SUMMARY"; else echo "- FLUX.1-schnell story frames: disabled; rights-cleared B-roll, article preview, or procedural skyline fallback" >> "$GITHUB_STEP_SUMMARY"; fi
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import glob, json
           for path in glob.glob("out/niche/manifest_*.json"):
