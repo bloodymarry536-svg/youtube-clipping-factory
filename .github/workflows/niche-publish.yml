@@ -27,7 +27,7 @@ permissions:
   actions: read
 jobs:
   publish:
-    if: inputs.upload_enabled
+    if: github.ref == 'refs/heads/main' && inputs.upload_enabled
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
