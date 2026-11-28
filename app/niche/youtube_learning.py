@@ -48,8 +48,14 @@ def refresh_learning(ledger, service=None, now=None):
     trend_terms=Counter()
     trend_rows=[]
     for item in trend_items:
-        stats=item.get("statistics",{}); title=item.get("snippet",{}).get("title","")
-        views=int(stats.get("viewCount",0))
+        snippet=item.get("snippet",{})
+        duration=item.get("contentDetails",{}).get("duration","")
+        parts=re.fullmatch(r"PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?",duration)
+        if not parts: continue
+        seconds=int(parts.group(1) or 0)*3600+int(parts.group(2) or 0)*60+int(parts.group(3) or 0)
+        if seconds>180: continue
+        title=snippet.get("title","")
+        views=int(item.get("statistics",{}).get("viewCount",0))
         trend_terms.update(_tokens(title))
         trend_rows.append({"title":title[:160],"views":views,"id":item.get("id")})
     channel_info=service.channels().list(part="contentDetails",id=channel).execute()
@@ -70,7 +76,7 @@ def refresh_learning(ledger, service=None, now=None):
         parts=re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?",duration)
         if not parts: continue
         seconds=int(parts.group(1) or 0)*3600+int(parts.group(2) or 0)*60+int(parts.group(3) or 0)
-        if seconds>60: continue
+        if seconds>180: continue
         try:
             published=datetime.fromisoformat(snippet.get("publishedAt","").replace("Z","+00:00"))
             age_hours=max(1.0,(now-published).total_seconds()/3600)
