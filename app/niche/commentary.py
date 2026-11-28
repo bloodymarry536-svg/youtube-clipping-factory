@@ -30,7 +30,7 @@ def commentary(card: Card) -> list[str]:
     head = clean_title(card.title, card.source_name).rstrip(".!? ")
     parts = [_hook(card), f"Here's the headline: {head}."]
     if card.kind == "rumor":
-        parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This is not an official announcement.")
+        parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This remains an unconfirmed report, not an official announcement.")
     summary = _sentences(card.summary)
     if summary:
         # Distil the supplied article summary into the 25-30 second spoken window.
