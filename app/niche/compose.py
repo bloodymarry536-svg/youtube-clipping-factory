@@ -1,4 +1,4 @@
-"""Mux voiceover + captions + optional rights-cleared synthwave, with voice-sidechain ducking."""
+"""Mux voiceover + captions + optional rights-cleared or generated Phonk bed."""
 from __future__ import annotations
 import json, shutil, subprocess, tempfile
 from pathlib import Path
@@ -18,7 +18,17 @@ def find_background_music(directory: Path) -> Path | None:
     tracks = sorted(p for p in directory.iterdir() if p.is_file() and p.suffix.lower() in {".mp3", ".wav"})
     return tracks[0] if tracks else None
 
-def compose(video: Path, wav: Path, ass_text: str, out: Path, duration: float, music: Path | None = None) -> Path:
+def _music_graph(duration: float) -> str:
+    """Narration sidechain plus a restrained closing CTA lift; opening drop is in the generated beat."""
+    swell_at = max(0.0, float(duration) - 3.0)
+    return ("[1:a]asplit=2[voice_sc][voice_out];"
+            "[2:a]volume=0.65,aresample=48000[music_in];"
+            "[music_in][voice_sc]sidechaincompress=threshold=0.025:ratio=10:attack=18:release=650:makeup=1[ducked];"
+            f"[ducked]volume='if(gte(t,{swell_at:.3f}),0.276,0.23)'[music_low];"
+            "[voice_out][music_low]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[aout]")
+
+def compose(video: Path, wav: Path, ass_text: str, out: Path, duration: float,
+            music: Path | None = None) -> Path:
     tmp = Path(tempfile.mkdtemp(prefix="compose_"))
     try:
         shutil.copy(video, tmp / "v.mp4")
@@ -29,18 +39,11 @@ def compose(video: Path, wav: Path, ass_text: str, out: Path, duration: float, m
             shutil.copy(music, tmp / ("music" + music.suffix.lower()))
             music_name = "music" + music.suffix.lower()
             cmd += ["-stream_loop", "-1", "-i", music_name]
-            graph = ("[1:a]asplit=2[voice_sc][voice_out];"
-                     "[2:a]volume=0.65,aresample=48000[music_in];"
-                     "[music_in][voice_sc]sidechaincompress=threshold=0.025:ratio=10:attack=18:release=650:makeup=1[ducked];"
-                     "[ducked]volume=0.23[music_low];"
-                     "[voice_out][music_low]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[aout]")
-            cmd += ["-filter_complex", graph, "-map", "0:v:0", "-map", "[aout]"]
+            graph = _music_graph(duration)
+            cmd += ["-filter_complex", graph + ";[0:v]ass=c.ass[vout]",
+                    "-map", "[vout]", "-map", "[aout]"]
         else:
             cmd += ["-vf", "ass=c.ass", "-map", "0:v:0", "-map", "1:a:0"]
-        if music:
-            # Burn captions before muxing the ducked soundtrack.
-            cmd[cmd.index("-filter_complex") + 1] += ";[0:v]ass=c.ass[vout]"
-            cmd[cmd.index("-map") + 1] = "[vout]"
         cmd += ["-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
                 "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "out.mp4"]
         _run(cmd, cwd=str(tmp))
@@ -51,6 +54,8 @@ def compose(video: Path, wav: Path, ass_text: str, out: Path, duration: float, m
     return out
 
 def probe(path: Path) -> dict:
-    j = json.loads(_run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration", "-show_entries", "format=duration", "-of", "json", str(path)]))
+    j = json.loads(_run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration",
+                         "-show_entries", "format=duration", "-of", "json", str(path)]))
     d = {s["codec_type"]: float(s.get("duration") or j["format"]["duration"]) for s in j["streams"]}
-    return {"video_s": d.get("video", 0.0), "audio_s": d.get("audio", 0.0), "format_s": float(j["format"]["duration"])}
+    return {"video_s": d.get("video", 0.0), "audio_s": d.get("audio", 0.0),
+            "format_s": float(j["format"]["duration"])}
