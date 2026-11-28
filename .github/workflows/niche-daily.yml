@@ -118,11 +118,12 @@ jobs:
           name: vice-city-cinematic-shorts
           path: out/niche
           if-no-files-found: warn
-      - name: Checkpoint persistent upload ledger
+      - name: Checkpoint persistent upload ledger (heredoc-free)
         if: always()
+        shell: bash
         run: |
           if [[ -f data/factory.sqlite3 ]]; then
-            python -c "import sqlite3; db=sqlite3.connect('data/factory.sqlite3'); db.execute('PRAGMA wal_checkpoint(TRUNCATE)'); db.close()"
+            python -c 'import sqlite3; db=sqlite3.connect("data/factory.sqlite3"); db.execute("PRAGMA wal_checkpoint(TRUNCATE)"); db.close()'
           fi
       - name: Save story and upload deduplication state
         if: always()
