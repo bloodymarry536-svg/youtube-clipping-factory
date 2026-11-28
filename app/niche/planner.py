@@ -49,6 +49,8 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
              max_age_days: int=14, max_per_kind: int=3) -> list[Card]:
     used=ledger.get("used",{})
     used_ids={str(v.get("story_id",key)) for key,v in used.items() if isinstance(v,dict)}
+    used_topic_keys={str(v.get("topic_key")) for v in used.values()
+                     if isinstance(v,dict) and v.get("topic_key")}
     used_urls={canonical_url(v.get("source_url","")) for v in used.values()
                if isinstance(v,dict) and v.get("source_url")}
     used_cards=[]
@@ -62,14 +64,16 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
     oldest=(today-timedelta(days=max_age_days)).isoformat()
     pool=sorted((c for c in cards if oldest<=c.published<=today.isoformat()),
                 key=lambda c:(c.published,c.id),reverse=True)
-    chosen=[]; per_kind={}; domains={}; batch_ids=set(); batch_urls=set()
+    chosen=[]; per_kind={}; domains={}; batch_ids=set(); batch_urls=set(); batch_topics=set()
     for card in pool:
-        sid=stable_story_id(card); url=canonical_url(card.source_url)
-        if sid in used_ids or url in used_urls or sid in batch_ids or url in batch_urls: continue
+        sid=stable_story_id(card); url=canonical_url(card.source_url); topic=topic_key(card)
+        if (sid in used_ids or url in used_urls or sid in batch_ids or url in batch_urls
+                or (topic and topic in used_topic_keys) or (topic and topic in batch_topics)): continue
         if card.id in used or per_kind.get(card.kind,0)>=max_per_kind or domains.get(card.domain,0)>=2: continue
         if any(same_topic(card,old) for old in chosen): continue
         if any(same_topic(card,old) for old in used_cards): continue
         chosen.append(card); batch_ids.add(sid); batch_urls.add(url)
+        if topic: batch_topics.add(topic)
         per_kind[card.kind]=per_kind.get(card.kind,0)+1
         domains[card.domain]=domains.get(card.domain,0)+1
         if len(chosen)==count: break
