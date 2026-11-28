@@ -190,7 +190,8 @@ def test_shared_renderer_ducks_music_under_voice():
     )
     assert label == "[aout]"
     assert "volume=0.15[music]" in graph
-    assert "sidechaincompress=" in graph
+    assert "asplit=2[voice][voice_side]" in graph
+    assert "[music][voice_side]sidechaincompress=" in graph
     assert "amix=inputs=2" in graph
 
 
