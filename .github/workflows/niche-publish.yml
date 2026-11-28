@@ -1,23 +1,23 @@
 name: niche-publish
-# Manual recovery path only. Normal scheduled and manual builds now publish in niche-daily.
-# This fallback intentionally remains review-gated and unlisted.
+# Manual recovery path: only publish a cinematic artifact after explicit owner review.
 on:
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: "Run ID of the niche-daily build whose artifact you reviewed"
+        description: "Run ID of the niche-daily build whose cinematic artifact you reviewed"
         type: string
         required: true
       upload_enabled:
-        description: "Upload the reviewed Shorts to YouTube as unlisted"
+        description: "Upload the reviewed Shorts using AUTO_PUBLISH_VISIBILITY (unlisted by default)"
         type: boolean
         required: true
         default: false
       quality_approved:
-        description: "I reviewed the videos in that build artifact and approve every listed clip"
+        description: "I watched and approve every cinematic Short in the selected artifact"
         type: boolean
         required: true
         default: false
+
 concurrency:
   group: niche-daily-autopublish
   cancel-in-progress: false
@@ -25,19 +25,33 @@ concurrency:
 permissions:
   contents: read
   actions: read
+
 jobs:
   publish:
     if: github.ref == 'refs/heads/main' && inputs.upload_enabled
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    env:
+      YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
+      YOUTUBE_UPLOAD_ENABLED: ${{ inputs.upload_enabled }}
+      YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
+      YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+      YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_EXPECTED_CHANNEL_ID: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
     steps:
-      - name: Require explicit review approval
+      - name: Require explicit review approval and valid visibility
         env:
           QUALITY_APPROVED: ${{ inputs.quality_approved }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
         run: |
           [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::source_run_id must be numeric"; exit 1; }
-          [[ "$QUALITY_APPROVED" == "true" ]] || { echo "::error::Set quality_approved=true only after reviewing the selected build artifact."; exit 1; }
+          [[ "$QUALITY_APPROVED" == "true" ]] || { echo "::error::Set quality_approved=true only after watching the selected cinematic artifact."; exit 1; }
+          case "$YOUTUBE_DEFAULT_VISIBILITY" in
+            unlisted|public|private) ;;
+            *) echo "::error::AUTO_PUBLISH_VISIBILITY must be unlisted, public, or private."; exit 1 ;;
+          esac
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
@@ -55,34 +69,28 @@ jobs:
             niche-state-
       - name: Install publisher dependencies
         run: pip install --quiet -r requirements.txt
-      - name: Download the reviewed build artifact
+      - name: Download the reviewed cinematic build artifact
         uses: actions/download-artifact@v4
         with:
-          name: niche-shorts
+          name: vice-city-cinematic-shorts
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}
           path: out/niche
-      - name: Adapt news manifest for the publisher
+      - name: Adapt only cinematic quality-passed Shorts
         run: |
           python - <<'PY'
-          from glob import glob
+          import glob, os
           from pathlib import Path
           from app.niche.publisher_adapter import adapt_news_manifest
-          manifests = glob("out/niche/manifest_*.json")
+          manifests = glob.glob("out/niche/manifest_*.json")
           if len(manifests) != 1:
               raise SystemExit(f"Expected exactly one daily news manifest, found {len(manifests)}")
-          result = adapt_news_manifest(Path(manifests[0]), Path("out/niche/publisher"), quality_approved=True)
-          print(f"Prepared reviewed publisher manifest: {result}")
+          visibility = os.environ["YOUTUBE_DEFAULT_VISIBILITY"]
+          result = adapt_news_manifest(Path(manifests[0]), Path("out/niche/publisher"),
+              quality_approved=True, public_publish_approved=(visibility == "public"))
+          print(f"Prepared reviewed cinematic publisher manifest: {result}")
           PY
-      - name: Upload reviewed Shorts as unlisted
-        env:
-          YOUTUBE_UPLOAD_ENABLED: ${{ inputs.upload_enabled }}
-          YOUTUBE_DEFAULT_VISIBILITY: unlisted
-          YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
-          YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
-          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
-          YOUTUBE_EXPECTED_CHANNEL_ID: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
-          YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
+      - name: Publish reviewed cinematic Shorts via app.youtube_publisher
         run: |
           python - <<'PY'
           import json
@@ -95,7 +103,6 @@ jobs:
           for index in range(1, count + 1):
               print(json.dumps(publish_manifest_clip(manifest, index), sort_keys=True))
           PY
-
       - name: Checkpoint persistent upload ledger
         if: always()
         run: |
