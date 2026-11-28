@@ -15,6 +15,8 @@ This is the short, day-to-day dashboard. The detailed evidence and historical au
 - **Where rendering and uploading code lives (`app/`):**
   - On `main`: `rendering.py` (FFmpeg 9:16 render), `pipeline.py` (job flow), `worker.py` (queue runner), `media_intake.py` (intake gate), `youtube_publisher.py` (YouTube upload), `youtube_auth.py` (OAuth helper; prints the token, never run in Actions), `config.py` (settings).
   - Open PRs: `captions.py` (#21, #24), `creative_renderer.py` and `footage_renderer.py` (#23; `creative_renderer.py` also in #24), `d1_upload_ledger.py` (#22), `app/niche/*.py` (#28).
+- **Update 2026-11-28 (PR #28 reworked):** news lane is 2/day with Kokoro voiceover (default `am_adam`) and dynamic captions. Actions run [46116526841](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/46116526841) produced 2 of 2 videos (14.9 s and 13.2 s; voice and captions cover the whole clip; 5/5 feeds OK). Temporary workflows removed. The automated transformative check runs on every output (quality only, not permission). Streamer lane (3/day) is configured but **locked** until D13 is decided: it needs `STREAMER_LANE_ENABLED=true`, `D13_DECISION`, and for option a a non-empty permission registry; layout 50/50 split-screen; no downloader exists. Still no upload; PR #28 remains draft and stacked on #23.
+- **Not verified:** how the voice sounds (Kokoro's VOICES.md grades am_adam F+, am_fenrir/am_michael/am_puck C+); clips are 13-15 s, not 30 s; Actions-minute cost.
 - **Unverified:** a real Kaggle render, Actions/Kaggle minutes for 5 videos a day, Twitch downloads from Actions, free AI script writer, Kokoro voice quality.
 
 ## Current authoritative checkpoint — 2026-11-21
