@@ -74,7 +74,7 @@ def test_collect_reports_failed_sources(tmp_path):
 def test_end_to_end_voice_captions_and_check(tmp_path):
     src = tmp_path / "s.json"; src.write_text(json.dumps({"sources": [{"name": "good", "url": "https://g"}]}))
     m = run(src, tmp_path / "out", tmp_path / "ledger.json", TODAY, count=2, fetcher=lambda u: RSS, voice=ToneVoice())
-    assert m["produced"] == 2 and m["lane"] == "news"
+    assert m["produced"] == 2 and m["lane"] == "news", json.dumps(m["rejected"], indent=2)
     for it in m["items"]:
         assert it["check_passed"] and it["voice"] == "test-tone"
         assert it["checks"]["renderer"] == "app.rendering.cinematic_news"
