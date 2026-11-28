@@ -1,8 +1,10 @@
 # TARGET.md — What the owner wants built
 
-_Created: 2026-11-19 · Updated: 2026-11-21 · Owner: bloodymarry536-svg · Repo: `youtube-clipping-factory`_
+_Created: 2026-11-19 · Updated: 2026-11-28 · Owner: bloodymarry536-svg · Repo: `youtube-clipping-factory`_
 
 > **Current rule (2026-11-21):** YouTube/Twitch URLs may be accepted for preview and public metadata. A URL, public visibility, or attribution is not permission to capture or republish. Clipping is enabled only for owner-created media, creator-authorised feeds, appropriately licensed material, or another documented lawful basis that covers the intended use. The old 2026-11-19 D1 no-check proposal is superseded.
+
+> **Owner requirements, 2026-11-28 (section 1D):** 5 Shorts a day = 2 GTA 6 news/update Shorts + 3 viral GTA 6 streamer-highlight Shorts, all cloud, ₹0. The owner also asked to replace the six manual attestations with an automated "transformative-content check" (AI voiceover commentary + dynamic captions on every clip). **Status: recorded, not built.** `main` still enforces the six attestations. That check judges edit quality; it cannot prove permission to use someone else's footage, so the streamer-highlight lane stays off until decision D13 is closed.
 
 **This file is the owner's requirement spec.** When the owner says "remember what I want", read this file first, then
 [GTA_NEXT_CONTROL_TOWER.md](GTA_NEXT_CONTROL_TOWER.md) (live status) and [MERGE_AUDIT.md](MERGE_AUDIT.md) (anti-rebuild
@@ -93,6 +95,49 @@ open PRs that are not on `main` yet.** Reuse it; do not rebuild it.
 
 **Current PR review (2026-11-21):** do not merge by age or prior suggested order. PR #28 is the newest B6 candidate and has a green CI run, but is stacked on #23, includes temporary push-trigger workflows (including a secret-testing workflow), and does not publish. Remove those temporary workflows and review its sources, output quality, and durable scheduling before merge. PR #23 is the renderer base for #28 and remains draft; PR #21 is the caption integration candidate; PR #22 is an unconnected D1 ledger adapter; PR #24 is stacked on #21 and currently reports a merge conflict. PR #27 is documentation-only but contains the superseded D1 statement and must be reconciled before merge. PRs #15/#16 are legacy caption branches and should not be merged over #21. PR #18 remains design-only. The resolved D1 decision keeps link submission friction low while preserving the media-eligibility gate; no beta route may bypass it.
 
+## 1D. Finalized system requirements (owner, 2026-11-28)
+
+**R1. Daily output: 5 automated Shorts, no one clicking.**
+
+| Lane | Per day | Content | Status |
+|---|---|---|---|
+| News/update | 2 | GTA 6 news and updates, sourced from real feed items, with AI voiceover and dynamic captions. | Base exists in PR #28 (text-only, 5/day, no voice). Needs rework: count 2, voiceover, captions, no temporary workflows. |
+| Streamer highlights | 3 | Viral GTA 6 moments from streamers, with AI commentary and dynamic captions. | **Not built.** Blocked by D13 (permission) and by the source-download findings below. |
+
+Runs 100% in the cloud: GitHub Actions for scheduling/orchestration, a Kaggle worker for heavy rendering. Total cost ₹0; if a free limit is hit, the run pauses rather than spends.
+
+**What is verified and not verified about R1**
+- Verified (2026-11-19 probe): YouTube blocks `yt-dlp` from GitHub Actions in all four client modes, so a YouTube-link source cannot be fetched in the free cloud. Twitch downloads from Actions are **untested**.
+- Verified (docs): the Kaggle connection test and CPU smoke test passed, but neither rendered video. A real render on Kaggle has **never been run**.
+- Not verified: Actions minutes needed for 5 renders a day (this repo is private, 2,000 free minutes a month per earlier docs); Kaggle free GPU/CPU quotas; free sources of "viral" signals; a free AI script writer. Do not promise 5 a day until a measured run shows it fits.
+- Voice: Kokoro (Apache-2.0, `pip install kokoro`, 54 voices) is the free candidate: https://huggingface.co/hexgrad/Kokoro-82M . Its quality on CPU is untested. "Adam" is an ElevenLabs voice; ElevenLabs' billing page says the Free plan is non-commercial with attribution: https://elevenlabs.io/docs/overview/administration/billing .
+
+**R2. Replace the six manual attestations with an automated transformative-content check.**
+
+Owner requirement: every clip must carry AI voiceover commentary and dynamic captions, and the pipeline must run without a person ticking boxes.
+
+Proposed design (thresholds are my proposals, not verified policy):
+1. **Voiceover present:** the rendered file has a commentary audio track covering at least 60% of the clip's duration.
+2. **Dynamic captions present:** word-timed captions burned in for the whole voiceover.
+3. **Script is original:** commentary text is generated per clip, shares no long phrase with the source's own transcript, and adds a stated point (what happened, why it matters).
+4. **Not a re-upload:** source is cropped/re-framed and cut to 30-45 s; a single unmodified segment longer than the commentary is rejected.
+5. **Provenance record:** SHA-256 of source and output, source URL, capture time, check results, stored for every upload (replaces the attestation record).
+6. **Duplicate and daily-cap check** (5/day), channel-ID check and upload readback stay as they are.
+
+**Limits of this check (must stay in the docs).**
+- It measures edit quality, which is what YouTube's monetisation policy asks for: reused content needs significant original commentary or substantive modification (https://support.google.com/youtube/answer/1311392).
+- It does **not** establish permission from the streamer, the game publisher or music owners. Commentary and captions do not turn someone else's footage into yours. The 2026-11-21 D1 rule says the same.
+- Until D13 is closed, `main`'s six-attestation gate stays in force and no route may bypass it.
+
+**D13 (new, owner to decide): what replaces "permission" for the streamer lane?**
+
+| Option | What it means | Effect |
+|---|---|---|
+| a. Permission registry (recommended) | A machine-readable list of streamers/channels who gave written permission, or of material with a licence covering the use. The pipeline clips only from that list, fully automatically. | Unattended and compliant. Needs someone to collect permissions first. Zero entries today. |
+| b. Owner accepts the risk | The owner states in writing that the lane may clip any streamer. The pipeline then runs on any link. | Unattended, but copyright takedowns, strikes or channel termination are possible. I cannot verify how YouTube or Rockstar would treat it. |
+| c. News lane only | Ship 5 news Shorts a day until D13 is settled. | Fully automatable now; no third-party footage. |
+
+
 ## 2. Hard constraints (never violate)
 
 - **₹0 total cost.** No billing, no card, no paid tier, no paid fallback without explicit written approval.
@@ -138,7 +183,10 @@ Worker/D1 metadata prototype, livestream URL registration and OBS/RTMP intake de
 | 2026-11-19 | Owner gave standing permission ("allow always") for routine repo work. | I will not ask before branches, pull requests or research. I will still stop for anything that costs money, anything only the owner can click (YouTube login and permission), and unverified claims. |
 | 2026-11-19 | **D6 decided (niche scope):** the niche is **all of GTA, from the very first game to date**. It covers the whole GTA franchise and the GTA world, old versions included, plus GTA compared with the wider gaming world. | Replaces the "GTA 6 or GTA 5" question. Topics are not limited to one game. |
 | 2026-11-19 | Wikipedia dropped as a source. | Owner: skip it. |
+| 2026-11-28 | **Daily mix decided:** 5 Shorts/day = 2 GTA 6 news + 3 viral streamer highlights, 100% cloud (GitHub Actions + Kaggle), ₹0. | Section 1D. News lane can start first; streamer lane needs D13. |
+| 2026-11-28 | **Owner requested:** replace the six manual attestations with an automated transformative-content check (AI voiceover + dynamic captions). | Recorded as R2. Not implemented. Does not replace rights; see D13. |
 | open | D8 (where it runs for ₹0). | Not decided yet. |
+| open | D13 (permission model for the streamer lane). | Owner to pick a, b or c in section 1D. |
 
 ## 5. Gap table: vision vs. repo (verified 2026-11-19)
 
@@ -177,6 +225,14 @@ workflow** (`cron`/`schedule:` appears in none of the 4 workflows), **no Twitch/
 meter, auto-clipper, Clip Garage and full unattended publishing are **not built**. The current B6 text-only engine is proposed in PR #28; the remaining blockers are integration, durable scheduling/storage, secure OAuth and verified publishing.
 
 ## 6. Proposed build order (cloud-only, ₹0)
+
+_Updated 2026-11-28 for the 2 news + 3 streamer mix:_
+1. Rework PR #28 into the news lane (2/day): add Kokoro voiceover and word-timed captions (reuse PR #21), remove temporary workflows.
+2. Valid YouTube token (owner: publish the consent screen, create a fresh refresh token), then one real upload.
+3. One real FFmpeg render on Kaggle; measure Actions and Kaggle minutes.
+4. Automated transformative-content check (R2) as code with tests, alongside the existing gate.
+5. Close D13, then build the streamer lane (source fetch, peak detection, viral score, commentary).
+
 
 _Updated 2026-11-21: B1 accepts links for preview/metadata; media capture remains eligibility-gated. See current authoritative rule and PR matrix above._
 

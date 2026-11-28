@@ -1,10 +1,21 @@
 # GTA NEXT 6 — Quick Control Tower
 
-_Last checked: 2026-11-21 Asia/Kolkata_
+_Last checked: 2026-11-28 Asia/Kolkata_
 _Main project: `bloodymarry536-svg/youtube-clipping-factory` · branch: `main`_
 
 This is the short, day-to-day dashboard. The detailed evidence and historical audit remain in [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md) and the dedicated [MERGE_AUDIT.md](MERGE_AUDIT.md). Update these records whenever a PR, test, deployment, permission, provider, budget or publishing status changes. Never repeat a passed test without a relevant code/configuration change or failure.
 
+
+## Checkpoint — 2026-11-28 (owner requirements; supersedes the build order below where they differ)
+
+- **Owner requirements recorded:** 5 Shorts/day = 2 GTA 6 news + 3 viral streamer highlights; 100% cloud (GitHub Actions + Kaggle); ₹0; automated transformative-content check (AI voiceover + dynamic captions) in place of the six manual attestations. Full text: TARGET.md section 1D. **Nothing here is built or deployed.**
+- **Gate status:** `main` still enforces the six attestations. The automated check is a quality check, not a rights check. The D1 rule (2026-11-21) stands until the owner closes D13 in TARGET.md. No route may bypass it.
+- **YouTube connection:** secrets `YOUTUBE_OAUTH_CLIENT_ID`, `YOUTUBE_OAUTH_CLIENT_SECRET` and `YOUTUBE_REFRESH_TOKEN` exist, but on 2026-11-20 Google returned `invalid_grant` for the token; the stored value had a space inside it. Needs a fresh token from the owner (and the consent screen set to "In production"). No upload has been made by this pipeline.
+- **PR #28 recommendation: do not merge as-is, do not close.** Keep it as a draft and rework it into the 2-a-day news lane. Reasons: (1) it makes 5 text-only news Shorts, not 2 news + 3 highlights, and has no voiceover or captions; (2) it carries `secret-check.yml` and a temporary push trigger that must be removed; (3) it is stacked on draft PR #23; (4) it does not upload. Its collector, planner, SEO and tests are reusable. CI on head `847201a` passed.
+- **Where rendering and uploading code lives (`app/`):**
+  - On `main`: `rendering.py` (FFmpeg 9:16 render), `pipeline.py` (job flow), `worker.py` (queue runner), `media_intake.py` (intake gate), `youtube_publisher.py` (YouTube upload), `youtube_auth.py` (OAuth helper; prints the token, never run in Actions), `config.py` (settings).
+  - Open PRs: `captions.py` (#21, #24), `creative_renderer.py` and `footage_renderer.py` (#23; `creative_renderer.py` also in #24), `d1_upload_ledger.py` (#22), `app/niche/*.py` (#28).
+- **Unverified:** a real Kaggle render, Actions/Kaggle minutes for 5 videos a day, Twitch downloads from Actions, free AI script writer, Kokoro voice quality.
 
 ## Current authoritative checkpoint — 2026-11-21
 

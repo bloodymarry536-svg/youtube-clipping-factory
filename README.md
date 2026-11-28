@@ -1,6 +1,6 @@
 # GTA NEXT 6 — automated Shorts system
 
-This repository contains the engineering foundation for the user's GTA NEXT 6 YouTube Shorts operation. The target is five high-quality Shorts per day for a primarily US audience, with cloud execution, no daily manual intervention, and a strict ₹0 budget.
+This repository contains the engineering foundation for the user's GTA NEXT 6 YouTube Shorts operation. The target is five Shorts per day (2 GTA 6 news/update + 3 viral streamer highlights) for a primarily US audience, with cloud execution, no daily manual intervention, and a strict ₹0 budget.
 
 **Important: this is not yet an operational autopublishing service.** The repository contains tested components and prototypes, plus an open PR (#28) for a text-only niche Shorts generator. There is still no verified persistent cloud worker, durable media storage, unattended daily scheduler, live YouTube OAuth session, or end-to-end five-per-day publishing pipeline.
 
@@ -12,6 +12,11 @@ This repository contains the engineering foundation for the user's GTA NEXT 6 Yo
 - Accept public YouTube/Twitch URLs for preview and metadata. Capture, clip and publish only owner-created media, creator-authorised feeds, appropriately licensed material, or other media with a documented lawful basis covering the intended use. Check separate game-publisher, music, overlay and third-party asset rights where applicable; a URL or credit is not permission.
 - Public publishing is the owner's target preference, but it remains disabled until rights, channel identity, quality, duplicate protection, quota, secure OAuth and recovery safeguards are proven.
 - Never treat a green CI run, a connected account, or an uploaded secret as proof of deployment or publishing.
+
+## Owner requirements recorded 2026-11-28 (not built)
+
+- 5 Shorts a day: 2 GTA 6 news/update + 3 viral GTA 6 streamer highlights, run in the cloud (GitHub Actions + Kaggle worker) at ₹0.
+- The owner asked to replace the six manual attestations with an automated transformative-content check (AI voiceover commentary + dynamic captions on every clip). `main` still enforces the six attestations. That check judges edit quality, not permission; the streamer lane stays off until the permission decision (D13) is closed. Details: [TARGET.md](TARGET.md) section 1D.
 
 ## What is already in main
 
@@ -30,7 +35,7 @@ PR #28 adds a text-only B6 content engine but is not merged and does not upload.
 - A persistent, genuinely zero-cost cloud host, media store and scheduler.
 - Secure cloud worker handoff and durable distributed job/duplicate ledger.
 - A qualifying rights-cleared GTA source and real media processing run.
-- Cloud transcription, highlight selection, cinematic editing, animated captions and final quality checks.
+- Free AI voiceover, a real Kaggle render, the automated transformative-content check, cloud transcription, highlight selection, cinematic editing, animated captions and final quality checks.
 - Secure YouTube OAuth/token refresh and verified GTA NEXT channel identity.
 - A real end-to-end upload, public autopublishing, restart recovery or sustained five-Shorts/day throughput.
 
