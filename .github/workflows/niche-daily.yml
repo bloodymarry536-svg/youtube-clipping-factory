@@ -19,6 +19,8 @@ jobs:
     timeout-minutes: 75
     env:
       KOKORO_VOICE: am_michael
+      OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+      VICE_CITY_IMAGE_MODEL: gpt-image-1
       YOUTUBE_UPLOAD_ENABLED: "true"
       YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
@@ -102,6 +104,7 @@ jobs:
           echo '### GTA NEXT Vice City cinematic pipeline' >> "$GITHUB_STEP_SUMMARY"
           echo "- Voice: $KOKORO_VOICE" >> "$GITHUB_STEP_SUMMARY"
           echo "- Visibility: $YOUTUBE_DEFAULT_VISIBILITY" >> "$GITHUB_STEP_SUMMARY"
+          echo "- AI story visuals: ${{ secrets.OPENAI_API_KEY != '' && 'enabled when available' || 'off; animated skyline fallback' }}" >> "$GITHUB_STEP_SUMMARY"
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
           import glob, json
           for path in glob.glob("out/niche/manifest_*.json"):
