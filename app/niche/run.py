@@ -14,7 +14,8 @@ from .synthwave import generate_synthwave_loop
 from .lanes import NEWS, evaluate
 from .voice import KokoroVoice, VoiceError
 from .planner import load_ledger, plan_day, record, canonical_url
-from .formats import build_script\nfrom .seo import build_metadata
+from .formats import build_script
+from .seo import build_metadata
 
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
@@ -25,23 +26,22 @@ def _sha256(path: Path) -> str:
 def _fit_voiceover(card, voice, wav: Path) -> tuple[str,float]:
     """Nudge narration into 25-30s using only grounded context; protect hook and CTAs."""
     parts=commentary(card)
+    duration=0.0
     for attempt in range(5):
         spoken=" ".join(parts)
         duration=voice.synth(spoken,wav)
         if 25.0<=duration<=30.0: return spoken,duration
         if duration>30.0:
-            # Trim only the explanatory middle, never the hook, subscribe, debate, or loop.
             middle=next((i for i in range(2,len(parts)-4) if len(parts[i].split())>8),None)
             if middle is None: break
             words=parts[middle].split()
             parts[middle]=" ".join(words[:max(6,len(words)-5)]).rstrip(" ,;:.")+"…"
         else:
-            # Add established franchise context, explicitly not new reporting.
             context=("Leonida is a fictional state inspired by Florida, and Vice City is its central city."
                      if attempt%2==0 else
-                     "That distinction matters: this is established setting context, not confirmation of any new leak.")
+                     "This is established setting context, not confirmation of a new leak.")
             if context not in parts: parts.insert(-3,context)
-            else: parts.insert(-3,"Keep the debate focused on what the published story actually supports.")
+            else: parts.insert(-3,"Judge the report by its published facts, not online speculation.")
     raise VoiceError(f"Could not fit measured narration into 25-30 seconds after adjustment; last duration was {duration:.1f}s.")
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
@@ -51,18 +51,20 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     ledger=load_ledger(ledger_path)
     voice=voice or KokoroVoice()
     items,accepted,rejected=[],[],[]
-    # First pass retains the conservative cross-run topic policy. If it cannot
-    # supply the requested count, a second pass ignores historical topic keys and
-    # raises similarity thresholds. Canonical URL duplicates remain hard-blocked.
-    strict=plan_day(cards,today,ledger,max(count,len(cards)))
-    relaxed=[]
-    if len(strict)<count:
-        strict_urls={canonical_url(c.source_url) for c in strict}
-        relaxed=[c for c in plan_day(cards,today,ledger,max(count,len(cards)),relaxed=True)
-                 if canonical_url(c.source_url) not in strict_urls]
-    candidates=strict+relaxed
-    for card in candidates:
+    # Strict pass keeps conservative cross-run topic deduplication.
+    strict=plan_day(cards,today,ledger,max(count,len(cards)),
+                    max_per_kind=max(count,len(cards)),max_per_domain=2)
+    # Reserve pass relaxes topic history/similarity and source concentration only.
+    # Canonical URL duplicates are still rejected by plan_day, including tracking variants.
+    strict_urls={canonical_url(c.source_url) for c in strict}
+    relaxed=[c for c in plan_day(cards,today,ledger,max(count,len(cards)),relaxed=True,
+                    max_per_kind=max(count,len(cards)),max_per_domain=max(2,len(cards)))
+             if canonical_url(c.source_url) not in strict_urls]
+    candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
+    fallback_used=False
+    for card,selection_pass in candidates:
         if len(accepted)==count: break
+        if selection_pass=="relaxed": fallback_used=True
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         item={"card":card.to_dict(),"lane":"news","voice":voice.name,
               "metadata":build_metadata(card),"video":None,"selection_pass":selection_pass}
@@ -95,7 +97,6 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])
-                # Timed text overlays: 0-2s hook, 14.5-15.8s subscribe, final 3s debate.
                 apply_short_overlays(final,duration=duration,hook="DON'T SCROLL PAST THIS",
                     subscribe="SUBSCRIBE • GTA NEXT",debate=debate_question(card))
                 media=probe(final)
@@ -117,8 +118,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if not ok:
                     rejected.append(item); continue
             else:
-                spoken=" ".join(commentary(card))
-                item["commentary"]=spoken
+                item["commentary"]=" ".join(commentary(card))
             accepted.append(card); items.append(item)
         except (VoiceError,ComposeError,CinematicRenderError,OSError,ValueError,RuntimeError,
                 subprocess.SubprocessError) as exc:
