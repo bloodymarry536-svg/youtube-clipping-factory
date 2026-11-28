@@ -33,8 +33,11 @@ def commentary(card: Card) -> list[str]:
         parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This remains an unconfirmed report, not an official announcement.")
     summary = _sentences(card.summary)
     if summary:
-        # Distil the supplied article summary into the 25-30 second spoken window.
-        # Preserve its opening factual details rather than inventing extra context.
+        # Sample across the entire supplied article summary, then fit the spoken window.
+        # This keeps details from the beginning, middle and end without inventing facts.
+        if len(summary) > 3:
+            picks = sorted({0, len(summary) // 2, len(summary) - 1})
+            summary = [summary[i] for i in picks]
         summary_words = " ".join(summary).split()
         if len(summary_words) > 34:
             summary_words = summary_words[:34]
