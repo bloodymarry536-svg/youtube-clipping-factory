@@ -286,6 +286,7 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
             raise ValueError(f"layout must be one of {sorted(LAYOUTS)}")
         destination = output_dir / f"clip-{index:02d}.mp4"
         partial = output_dir / f"clip-{index:02d}.partial.mp4"
+        caption_count = 0
         try:
             with tempfile.TemporaryDirectory(prefix="short-render-") as temp_dir:
                 work = Path(temp_dir)
@@ -328,6 +329,7 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 if not isinstance(caption_words, list) and narration is not None:
                     caption_words = _transcribe_words(narration, getattr(settings, "whisper_model_path", ""))
                 if isinstance(caption_words, list) and caption_words:
+                    caption_count = len(caption_words)
                     captions = write_word_captions(caption_words, work / "captions.ass",
                                                    width=settings.render_width, height=settings.render_height,
                                                    center_y=settings.render_height // 2)
@@ -353,6 +355,9 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
             "description": clip.get("description", ""), "tags": clip.get("tags", []),
             "layout": layout, "start_seconds": start, "duration_seconds": duration,
             "quality_approved": False, "public_publish_approved": False,
+            "captions_rendered": caption_count > 0, "caption_word_count": caption_count,
+            "music_used": music is not None,
+            **({"story_id": clip["story_id"]} if isinstance(clip.get("story_id"), str) else {}),
         })
     manifest_path = output_dir / "render_manifest.json"
     temporary_manifest = output_dir / "render_manifest.partial.json"
