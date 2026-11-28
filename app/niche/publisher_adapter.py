@@ -50,6 +50,16 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
     for index, item in enumerate(items, 1):
         if not isinstance(item, dict) or item.get("check_passed") is not True:
             raise AdapterError(f"News item {index} has not passed the voiceover/caption quality checks.")
+        checks = item.get("checks")
+        if (item.get("renderer") != "app.rendering.render_clips"
+                or not isinstance(checks, dict)
+                or checks.get("cinematic_visuals") is not True
+                or checks.get("captions_rendered") is not True
+                or int(checks.get("caption_word_count", 0)) < 5
+                or checks.get("music_used") is not True):
+            raise AdapterError(
+                f"News item {index} is not a verified shared-renderer cinematic Short with captions and music."
+            )
         card, metadata = item.get("card"), item.get("metadata")
         if not isinstance(card, dict) or not isinstance(metadata, dict):
             raise AdapterError(f"News item {index} is missing its card or metadata.")
