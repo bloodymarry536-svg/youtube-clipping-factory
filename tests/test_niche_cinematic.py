@@ -47,6 +47,25 @@ def test_commentary_has_short_pg13_hook_and_uses_article_summary():
     assert "handling changes" in " ".join(spoken)
     assert all(word not in " ".join(spoken).lower() for word in ("explicit", "vulgar"))
 
+def test_headline_echo_summary_uses_context_without_repeating_headline():
+    title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
+    item = card(title, "https://news.example/echo", f"{title} - Test Desk")
+    spoken = " ".join(commentary(item))
+    assert spoken.count(title) == 1
+    assert "Leonida" in spoken
+    assert "Lucia and Jason" in spoken
+    assert "social media" in spoken
+    assert "Florida culture" in spoken
+    assert 65 <= len(spoken.split()) <= 115
+
+def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
+    title = "Rockstar confirms Vice City setting"
+    item = card(title, "https://news.example/facts",
+                f"{title} - Test Desk. The report explains how the new district connects to the wider map.")
+    spoken = " ".join(commentary(item))
+    assert spoken.count(title) == 1
+    assert "connects to the wider map" in spoken
+
 def test_script_splits_into_three_to_four_second_cinematic_beats():
     item = card("Rockstar reveals new vehicle details", "https://news.example/a",
                 "The report describes two new vehicle classes. It also explains handling changes.")
