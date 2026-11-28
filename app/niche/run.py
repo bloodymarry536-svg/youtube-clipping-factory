@@ -136,7 +136,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     rejected.append(item)
                     continue
         except (VoiceError, ComposeError, CinematicRenderError, OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
-            item.update(error=f"{type(exc).__name__}: {exc}"[:500])
+            detail = getattr(exc, "stderr", None) or str(exc)
+            item.update(error=f"{type(exc).__name__}: {detail}"[:1000])
             rejected.append(item)
             continue
         accepted.append(card)
