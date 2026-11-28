@@ -53,8 +53,12 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
                 or checks.get("music_used") is not True):
             raise AdapterError(f"News item {index} is not a complete cinematic Vice City Short.")
         duration = checks.get("video_s")
-        if not isinstance(duration, (int, float)) or not 25.0 <= duration <= 32.0:
-            raise AdapterError(f"News item {index} must be a 25-30 second cinematic Short.")
+        voiceover = checks.get("voiceover_s")
+        captions = checks.get("caption_s")
+        if (not isinstance(duration, (int, float)) or not 25.0 <= duration <= 32.0
+                or not isinstance(voiceover, (int, float)) or voiceover < duration * 0.6
+                or not isinstance(captions, (int, float)) or captions < voiceover * 0.9):
+            raise AdapterError(f"News item {index} must be a 25-30 second cinematic Short with voice and caption coverage.")
         card, metadata = item.get("card"), item.get("metadata")
         if not isinstance(card, dict) or not isinstance(metadata, dict):
             raise AdapterError(f"News item {index} is missing its card or metadata.")
