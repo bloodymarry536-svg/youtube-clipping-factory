@@ -1,4 +1,4 @@
-import json
+import json, base64
 from datetime import date
 from pathlib import Path
 
@@ -52,11 +52,21 @@ def test_headline_echo_summary_uses_context_without_repeating_headline():
     item = card(title, "https://news.example/echo", f"{title} - Test Desk")
     spoken = " ".join(commentary(item))
     assert spoken.count(title) == 1
-    assert "Leonida" in spoken
-    assert "Lucia and Jason" in spoken
-    assert "social media" in spoken
-    assert "Florida culture" in spoken
-    assert 65 <= len(spoken.split()) <= 115
+    assert "Leonida" in spoken and "Lucia and Jason" in spoken
+    assert "social media" in spoken and "Florida" in spoken
+    assert 65 <= len(spoken.split()) <= 85
+
+def test_empty_and_google_news_headline_only_summaries_still_get_full_context(tmp_path: Path):
+    from app.niche.voice import ToneVoice
+    title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
+    for summary in ("", f"{title} - Test Desk", f"<a>{title}</a>&nbsp; - Test Desk"):
+        item = card(title, "https://news.example/echo"+str(len(summary)), summary)
+        spoken = " ".join(commentary(item))
+        assert spoken.count(title) == 1
+        assert "Leonida" in spoken and "social media" in spoken
+        assert 65 <= len(spoken.split()) <= 85
+        duration = ToneVoice().synth(spoken, tmp_path/f"echo-{len(summary)}.wav")
+        assert 25.0 <= duration <= 32.0
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
     title = "Rockstar confirms Vice City setting"
@@ -101,6 +111,35 @@ def test_procedural_synthwave_is_valid_non_silent_wav(tmp_path: Path):
         assert abs(audio.getnframes() / audio.getframerate() - 2.0) < 0.01
         frames = audio.readframes(audio.getnframes())
     assert any(byte != 0 for byte in frames)
+
+def test_ai_visual_prompt_is_story_specific_and_no_game_asset_copying():
+    from app.niche.cinematic import _story_prompt
+    prompt = _story_prompt(card("GTA 6 nightclub district reveal", "https://news.example/ai",
+                                "The article discusses a new nightlife district in Vice City."))
+    assert "nightclub district" in prompt
+    assert "not a screenshot" in prompt
+    assert "No text" in prompt
+
+def test_ai_visual_falls_back_when_api_key_missing(tmp_path: Path, monkeypatch):
+    from app.niche.cinematic import generate_story_visual
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert generate_story_visual(card("GTA 6 city news", "https://news.example/ai", ""), tmp_path/"scene.png") is None
+
+def test_ai_visual_generation_decodes_png_and_handles_provider_failure(tmp_path: Path, monkeypatch):
+    import os
+    from app.niche import cinematic
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self,*args): pass
+        def read(self,n): return json.dumps({"data":[{"b64_json":base64.b64encode(b"\x89PNG\r\n\x1a\n"+b"x"*9000).decode()}]}).encode()
+    monkeypatch.setenv("OPENAI_API_KEY","test-key")
+    monkeypatch.setattr(cinematic.urllib.request,"urlopen",lambda *a,**k:Response())
+    target=tmp_path/"story.png"
+    assert cinematic.generate_story_visual(card("GTA 6 city news","https://news.example/ai","Vice City"),target)==target
+    assert target.read_bytes().startswith(b"\x89PNG")
+    monkeypatch.setattr(cinematic.urllib.request,"urlopen",lambda *a,**k:(_ for _ in ()).throw(TimeoutError()))
+    assert cinematic.generate_story_visual(card("GTA 6 city news","https://news.example/ai",""),target) is None
+    assert not target.exists()
 
 def test_news_quality_gate_requires_shared_cinematic_renderer():
     from app.niche.lanes import NEWS, evaluate

@@ -4,7 +4,7 @@ import argparse, hashlib, json, os, subprocess, sys
 from datetime import date
 from pathlib import Path
 from app.rendering import render_clips
-from .cinematic import CinematicRenderError, render_cinematic
+from .cinematic import CinematicRenderError, render_cinematic, generate_story_visual
 from .collect import collect
 from .captions import word_timings
 from .commentary import commentary
@@ -29,14 +29,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     ledger=load_ledger(ledger_path)
     voice=voice or KokoroVoice()
     items,accepted,rejected=[],[],[]
-    # Ask for a larger deduplicated pool so a failed render can be replaced by a different topic.
     candidates=plan_day(cards,today,ledger,count+12)
     for card in candidates:
         if len(accepted)==count: break
-        if not card.summary.strip():
-            rejected.append({"card":card.to_dict(),
-                             "error":"Skipped: source feed item has no article summary for original commentary."})
-            continue
+        # A missing/echo-only RSS description is not a reason to discard a valid story:
+        # commentary() supplies established GTA 6 / Vice City context instead.
         spoken=" ".join(commentary(card))
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         item={"card":card.to_dict(),"lane":"news","voice":voice.name,
@@ -50,8 +47,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script=build_script(card,len(accepted),duration)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
-                background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
-                                            broll_dir=Path("assets/broll"))
+                # Optional per-story AI artwork. Missing key, rate limit, timeout or
+                # provider error returns immediately to the procedural animated skyline.
+                ai_visual=generate_story_visual(card,base.with_suffix(".ai-vice-city.png"))
+                background=render_cinematic(
+                    script_path,base.with_suffix(".visuals.mp4"),
+                    broll_dir=Path("assets/broll"),ai_image_path=ai_visual)
                 custom_music=find_background_music(Path("assets/bgm"))
                 music=custom_music or generate_synthwave_loop(base.with_suffix(".synthwave.wav"),duration)
                 words=[{"word":w,"start":start,"end":end}
@@ -59,7 +60,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 metadata=item["metadata"]
                 rights={
                     "mode":"original_news",
-                    "visuals":"procedural Vice City-inspired vector scene or rights-cleared non-game B-roll",
+                    "visuals":"original AI-generated story scene, procedural Vice City-inspired animation, or rights-cleared non-game B-roll",
                     "audio":"Kokoro voiceover plus procedurally synthesized original synthwave",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,
                                    "source_cited":True,"no_game_footage_or_third_party_music":True},
@@ -85,6 +86,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     (Path("assets/broll/RIGHTS_CONFIRMED.txt").is_file()
                      and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
                              and p.is_file() and not p.is_symlink() for p in Path("assets/broll").glob("*")))
+                    else "ai_generated_story_scene" if ai_visual
                     else "generated_vice_city_skyline")
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],
                        "caption_s":duration,"voiceover_s":duration,"music_used":True,

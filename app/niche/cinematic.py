@@ -1,10 +1,6 @@
-"""Generate moving Vice City-inspired visual plates for the shared cinematic-news compositor.
-
-Optional B-roll is consumed only from an owner-cleared folder. The fallback is a
-procedurally drawn neon skyline/sunset/grid, never a blank or text-only card.
-"""
+"""Generate moving Vice City-inspired plates with an optional original AI story image fallback."""
 from __future__ import annotations
-import json, shutil, subprocess
+import base64, json, os, shutil, subprocess, urllib.request
 from pathlib import Path
 
 class CinematicRenderError(RuntimeError):
@@ -19,6 +15,55 @@ def _assets(directory: Path) -> list[Path]:
     return sorted(p for p in directory.iterdir()
                   if p.is_file() and not p.is_symlink() and p.suffix.lower() in VIDEO_EXTS)
 
+def _story_prompt(card) -> str:
+    title=" ".join(str(card.title).split())[:180]
+    summary=" ".join(str(card.summary).split())[:360]
+    return (
+        "Create one original, premium 9:16 cinematic neon-noir Vice City-inspired environment plate "
+        "for a Grand Theft Auto 6 news Short. It must be a fresh fictional scene, not a screenshot, "
+        "not copied from any game, film, artist, photograph, logo, character likeness, or existing artwork. "
+        "No text, letters, logos, watermarks, UI, recognizable copyrighted characters, or game interface. "
+        "Use a vivid Florida coastal metropolis at dusk, art-deco architecture, palm silhouettes, "
+        "magenta and cyan neon, wet reflective streets, dramatic cinematic lighting, strong depth, "
+        "high visual detail, advertiser-friendly PG-13 atmosphere. Story keywords (for inspiration only): "
+        f"{title}. Article context: {summary}. The image should evoke the story without depicting "
+        "unverified events or presenting rumors as facts."
+    )
+
+def generate_story_visual(card, output_path: Path, *, timeout: int = 35) -> Path | None:
+    """Generate a fresh OpenAI image when configured; return None immediately on unavailable service."""
+    api_key=os.environ.get("OPENAI_API_KEY")
+    if not api_key:
+        return None
+    payload=json.dumps({
+        "model":os.environ.get("VICE_CITY_IMAGE_MODEL","gpt-image-1"),
+        "prompt":_story_prompt(card),
+        "size":"1024x1536",
+        "quality":"medium",
+        "output_format":"png",
+    }).encode("utf-8")
+    request=urllib.request.Request(
+        "https://api.openai.com/v1/images/generations",data=payload,
+        headers={"Authorization":f"Bearer {api_key}","Content-Type":"application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request,timeout=timeout) as response:
+            data=json.loads(response.read(25_000_000).decode("utf-8"))
+        encoded=data["data"][0]["b64_json"]
+        image=base64.b64decode(encoded,validate=True)
+        if not image.startswith(b"\x89PNG\r\n\x1a\n") or len(image)<8192:
+            return None
+        output_path=Path(output_path)
+        output_path.parent.mkdir(parents=True,exist_ok=True)
+        output_path.write_bytes(image)
+        return output_path
+    except Exception:
+        # No provider outage or rate limit should block the render; caller uses the
+        # existing animated procedural skyline without waiting on another service.
+        Path(output_path).unlink(missing_ok=True)
+        return None
+
 def _fallback_input(width: int, height: int, fps: int, duration: float) -> str:
     return f"color=c=0x170b35:s={width}x{height}:r={fps}:d={duration:.3f}"
 
@@ -28,7 +73,6 @@ def _fallback_layers(width: int, height: int, index: int) -> str:
         "geq=r='28+42*(1-Y/H)+18*sin(T*0.35)':g='5+8*(1-Y/H)+5*sin(T*0.25)':b='48+42*(1-X/W)+18*(1-Y/H)'",
         "drawbox=x=0:y=ih*0.53:w=iw:h=ih*0.47:color=0x080b27@0.94:t=fill",
     ]
-    # Striped sunset disk; each band narrows toward the top and bottom.
     sun_y = int(height * 0.37)
     for j, (offset, width_frac) in enumerate([
         (-88,.22),(-72,.31),(-56,.38),(-40,.43),(-24,.47),(-8,.49),
@@ -37,7 +81,6 @@ def _fallback_layers(width: int, height: int, index: int) -> str:
         y = sun_y + offset
         w = int(width * width_frac)
         layers.append(f"drawbox=x=(iw-{w})/2:y={y}:w={w}:h=8:color=0xff4fa3@0.88:t=fill")
-    # Distinct skyline blocks, neon roof edges and illuminated windows.
     buildings = [
         (.00,.12,.26),(.10,.10,.34),(.20,.13,.23),(.32,.09,.39),
         (.42,.11,.29),(.54,.12,.36),(.66,.10,.25),(.75,.13,.33),(.88,.12,.28)
@@ -52,7 +95,6 @@ def _fallback_layers(width: int, height: int, index: int) -> str:
             wy = yy + int(hh*(.18*k))
             layers.append(f"drawbox=x={wx}:y={wy}:w={max(4,int(ww*.13))}:h=9:color=0x00dfff@0.52:t=fill")
             layers.append(f"drawbox=x={xx+int(ww*.62)}:y={wy}:w={max(4,int(ww*.13))}:h=9:color=0xff35c8@0.48:t=fill")
-    # Neon road horizon and perspective grid, animated light streaks.
     layers += [
         "drawbox=x=0:y=ih*0.595:w=iw:h=4:color=0xff39c9@0.9:t=fill",
         "drawgrid=width=90:height=70:thickness=2:color=0xff35c8@0.38",
@@ -63,7 +105,7 @@ def _fallback_layers(width: int, height: int, index: int) -> str:
     return ",".join(layers)
 
 def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = Path("assets/broll"),
-                     ffmpeg: str = "ffmpeg", timeout: int = 1200) -> Path:
+                     ai_image_path: Path | None = None, ffmpeg: str = "ffmpeg", timeout: int = 1200) -> Path:
     if shutil.which(ffmpeg) is None:
         raise CinematicRenderError("FFmpeg is required for the cinematic renderer.")
     try:
@@ -81,6 +123,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
     broll=_assets(Path(broll_dir))
+    ai_image_path=Path(ai_image_path) if ai_image_path and Path(ai_image_path).is_file() else None
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
     cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
@@ -93,11 +136,15 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                          f"crop={width}:{height},setsar=1,fps={fps},"
                          "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
                          "eq=saturation=1.3:contrast=1.08:brightness=0.02")
-            source="rights_cleared_broll"
+        elif ai_image_path:
+            cmd += ["-loop","1","-t",f"{duration:.3f}","-i",str(ai_image_path)]
+            base_filter=(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                         f"crop={width}:{height},setsar=1,fps={fps},"
+                         "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
+                         "eq=saturation=1.35:contrast=1.10:brightness=0.02")
         else:
             cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,duration)]
             base_filter=f"[{i}:v]{_fallback_layers(width,height,i)}"
-            source="generated_vice_city_skyline"
         accent="ff35c8" if i%2==0 else "00eaff"
         filters.append(
             base_filter + ","
