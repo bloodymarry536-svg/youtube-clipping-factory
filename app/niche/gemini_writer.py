@@ -29,6 +29,9 @@ def _valid_script(text: str, hook: str, debate: str) -> list[str] | None:
         return None
     if LIKE_CTA.casefold() not in lower or SHARE_CTA.casefold() not in lower:
         return None
+    cta_position=len(re.findall(r"\\b[\\w’'-]+\\b",joined[:lower.find(LIKE_CTA.casefold())]))
+    if not 28 <= cta_position <= 50:
+        return None
     if debate.casefold() not in lower or "?" not in joined:
         return None
     if not re.search(r"\b(?:or|versus|vs)\b", lower):
@@ -49,8 +52,8 @@ def gemini_script(card: Card, hook: str, timeout: float = 8.0) -> list[str] | No
         "headline and summary; do not invent leaks, confirmations, gameplay, character appearances, "
         "or Rockstar statements. If the source is a rumor, clearly say it is unconfirmed. "
         "Return plain text with one sentence per line and exactly 72-82 spoken words total. "
-        "The first line must begin with this exact 2-second hook: " + hook + " "
-        "Keep the pacing urgent and curiosity-led. Include this exact mid-script CTA: " + LIKE_CTA + " "
+        "The first line must begin with this exact scroll-stopping hook, spoken in about 2 seconds: " + hook + " "
+        "Keep the pacing urgent and curiosity-led. Place this exact Like/Subscribe CTA near the 15-second midpoint: " + LIKE_CTA + " "
         "Include this exact closing A/B debate question: " + debate + " "
         "Include this exact Share CTA: " + SHARE_CTA + " "
         "The final line must repeat the exact opening hook to create a seamless loop. "
