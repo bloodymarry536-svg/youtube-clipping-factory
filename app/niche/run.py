@@ -14,7 +14,7 @@ from .synthwave import generate_synthwave_loop
 from .lanes import NEWS, evaluate
 from .voice import KokoroVoice, VoiceError
 from .planner import load_ledger, plan_day, record, canonical_url
-from .formats import build_script
+from .formats import build_script\nfrom .seo import build_metadata
 
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
@@ -65,13 +65,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         if len(accepted)==count: break
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         item={"card":card.to_dict(),"lane":"news","voice":voice.name,
-              "metadata":__import__("app.niche.seo",fromlist=["build_metadata"]).build_metadata(card),"video":None}
+              "metadata":build_metadata(card),"video":None,"selection_pass":selection_pass}
         try:
             if render:
                 wav=base.with_suffix(".wav")
                 spoken,duration=_fit_voiceover(card,voice,wav)
                 item["commentary"]=spoken
-                script=__import__("app.niche.formats",fromlist=["build_script"]).build_script(card,len(accepted),duration)
+                script=build_script(card,len(accepted),duration)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 ai_visual=generate_story_visual(card,base.with_suffix(".ai-vice-city.png"))
@@ -126,7 +126,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             rejected.append(item); continue
     manifest={"date":today.isoformat(),"lane":"news","requested":count,"produced":len(items),
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
-                           "fallback_used":bool(relaxed),"canonical_url_dedup":"always_on"},
+                           "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
               "sources":status,"items":items,"rejected":rejected}
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     if accepted:
