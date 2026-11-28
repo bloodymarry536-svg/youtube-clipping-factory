@@ -1,5 +1,4 @@
 """Explicitly gated YouTube Data API publisher for reviewed local renders."""
-
 import argparse
 import hashlib
 import json
@@ -95,6 +94,9 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
         raise ValueError("Clip metadata is invalid for YouTube.")
     if rights.get("mode") == "original_news":
         source_url = clip.get("source_url")
+        story_id = clip.get("story_id")
+        if not isinstance(story_id, str) or not story_id.strip():
+            raise ValueError("Original-news clip has no stable story ID for duplicate protection.")
         if not isinstance(source_url, str) or not source_url.startswith("https://"):
             raise ValueError("Original-news clip must retain its HTTPS source citation.")
         if source_url not in description:
@@ -187,11 +189,14 @@ def publish_manifest_clip(
         raise ValueError("OAuth credentials do not resolve to the configured GTA NEXT channel ID.")
 
     quota_day = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
-    clip_key = f"{payload['source_sha256']}:{payload['clip_sha256']}"
+    if manifest.get("rights", {}).get("mode") == "original_news":
+        clip_key = f"news:{clip['story_id']}"
+    else:
+        clip_key = f"{payload['source_sha256']}:{payload['clip_sha256']}"
     if not reserve_youtube_upload(
         clip_key, quota_day, settings.youtube_daily_upload_limit
     ):
-        raise ValueError("Clip is already reserved/uploaded or the local daily upload limit is reached.")
+        raise ValueError("Story/clip is already reserved/uploaded or the local daily upload limit is reached.")
 
     if media_upload_factory is None:
         from googleapiclient.http import MediaFileUpload
