@@ -137,6 +137,7 @@ jobs:
         with:
           path: |
             data/niche_ledger.json
+            data/niche_uploaded_story_ids.json
             data/factory.sqlite3
             data/factory.sqlite3-wal
             data/factory.sqlite3-shm
