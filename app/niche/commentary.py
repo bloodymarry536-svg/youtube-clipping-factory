@@ -48,7 +48,7 @@ def debate_question(card: Card) -> str:
 def commentary(card: Card) -> list[str]:
     headline=clean_title(card.title,card.source_name).rstrip(".!? ")
     parts=["DON'T SCROLL PAST THIS.",f"GTA 6 update: {headline}."]
-    if card.kind=="rumor": parts.append("UNCONFIRMED REPORT. Rockstar has not confirmed this.")
+    if card.kind=="rumor": parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This is an unconfirmed report.")
     summary=_new_summary_facts(card,headline)
     if summary:
         words=" ".join(summary[:3]).split()
@@ -57,7 +57,7 @@ def commentary(card: Card) -> list[str]:
     else:
         parts.append("Leonida is Rockstar's fictional Florida, and Vice City is its neon centerpiece.")
         parts.append("Lucia and Jason lead a story that satirizes social media and viral fame.")
-    parts.append("Subscribe to GTA NEXT for the next update.")
+    parts.append(f"Reported by {card.source_name}, published {human_date(card.published)}.")\n    parts.append("Subscribe to GTA NEXT for the next update.")
     parts.append("Here's the takeaway: this shapes the world players may explore.")
     parts.append(debate_question(card))
     parts.append("Now, don't scroll past this.")
