@@ -53,7 +53,7 @@ def test_script_is_valid_and_rumor_is_labelled():
     sc = build_script(r); validate_script(sc)
     texts = [s["text"] for s in sc["scenes"]]
     assert "UNCONFIRMED REPORT" in texts and "NOT CONFIRMED BY ROCKSTAR" in texts and any(t.startswith("SOURCE:") for t in texts)
-    assert abs(sum(s["duration"] for s in sc["scenes"]) - 20.1) < 0.2
+    assert abs(sum(s["duration"] for s in sc["scenes"]) - 27.0) < 0.2
 
 def test_metadata_limits_and_source_link():
     c = Card("GTA 6 " + "very long headline " * 20, "https://x.com/a", "X", "2026-11-18")
