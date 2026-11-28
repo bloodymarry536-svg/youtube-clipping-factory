@@ -68,6 +68,7 @@ def gemini_script(card: Card, hook: str, timeout: float = 8.0) -> list[str] | No
             data=json.loads(response.read(256_000).decode("utf-8"))
         text=data["candidates"][0]["content"]["parts"][0]["text"]
         return _valid_script(text,hook,debate)
-    except (urllib.error.URLError,urllib.error.HTTPError,TimeoutError,OSError,
-            ValueError,KeyError,IndexError,TypeError):
+    except Exception:
+        # API outages, quotas, malformed payloads, and unexpected client errors
+        # must never take down deterministic script generation.
         return None

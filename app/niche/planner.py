@@ -46,6 +46,8 @@ def viral_topic_score(card: Card, ledger: dict | None = None) -> int:
         if all(name in text for name in group): score += 16
     if any(name in text for name in ("niko bellic","michael de santa","franklin clinton","trevor philips")):
         score += 10
+    if any(name in text for name in ("niko","michael","franklin","trevor")):
+        score += 8
     if any(p in text for p in ("what happens if","what if","can you","does it change")): score += 18
     if any(p in text for p in ("map mystery","hidden location","secret location","underwater","ghost","mystery")): score += 16
     if any(p in text for p in ("easter egg","hidden update","secret update","hidden detail","secret detail")): score += 16
