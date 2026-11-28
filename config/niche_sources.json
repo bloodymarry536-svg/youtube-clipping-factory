@@ -1,0 +1,8 @@
+{"_note": "Feed URLs are unverified until the first Actions run reports per-source status. Wikipedia is excluded by design.",
+ "sources": [
+  {"name": "Google News: GTA 6", "url": "https://news.google.com/rss/search?q=%22GTA+VI%22+OR+%22GTA+6%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
+  {"name": "Google News: Rockstar Games", "url": "https://news.google.com/rss/search?q=%22Rockstar+Games%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
+  {"name": "Google News: GTA Online", "url": "https://news.google.com/rss/search?q=%22GTA+Online%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
+  {"name": "Google News: GTA history", "url": "https://news.google.com/rss/search?q=%22Grand+Theft+Auto%22+anniversary+OR+history+OR+%22San+Andreas%22+OR+%22Vice+City%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
+  {"name": "Google News: GTA leak rumor", "url": "https://news.google.com/rss/search?q=GTA+rumor+OR+leak+OR+reportedly&hl=en-IN&gl=IN&ceid=IN:en", "kind": "rumor"}
+ ]}

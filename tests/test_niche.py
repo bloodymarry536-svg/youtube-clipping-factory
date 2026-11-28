@@ -1,0 +1,101 @@
+import json, shutil, subprocess
+from datetime import date
+import pytest
+from app.niche.cards import Card, CardError, validate_card
+from app.niche.collect import collect, parse_feed
+from app.niche.formats import build_script
+from app.niche.voice import ToneVoice
+from app.niche.compose import probe
+from pathlib import Path
+from app.niche.planner import plan_day, record
+from app.niche.run import run
+from app.niche.seo import build_metadata, TITLE_MAX
+from app.creative_renderer import validate_script
+
+RSS = """<rss><channel>
+<item><title>GTA 6 trailer 3 lands - IGN</title><link>https://news.example.com/a</link><pubDate>Wed, 18 Nov 2026 10:00:00 GMT</pubDate><source url="https://ign.com">IGN</source></item>
+<item><title>Rockstar Games confirms Vice City update</title><link>https://news.example.org/b</link><pubDate>Tue, 17 Nov 2026 10:00:00 GMT</pubDate></item>
+<item><title>Reportedly GTA 6 leak: new city details</title><link>https://leaks.example.net/c</link><pubDate>Tue, 17 Nov 2026 09:00:00 GMT</pubDate></item>
+<item><title>Best pizza recipes of the year</title><link>https://food.example.com/d</link><pubDate>Tue, 17 Nov 2026 09:00:00 GMT</pubDate></item>
+<item><title>GTA 6 wiki page</title><link>https://en.wikipedia.org/wiki/GTA</link><pubDate>Tue, 17 Nov 2026 09:00:00 GMT</pubDate></item>
+<item><title>GTA Online no date item</title><link>https://x.example.com/e</link></item>
+</channel></rss>"""
+TODAY = date(2026, 11, 19)
+
+def test_parse_feed_filters_offtopic_wikipedia_and_undated():
+    cards = parse_feed(RSS, "Feed")
+    assert [c.title for c in cards][:1] == ["GTA 6 trailer 3 lands - IGN"]
+    assert len(cards) == 3 and cards[0].source_name == "IGN"
+    assert all("wikipedia" not in c.source_url for c in cards)
+
+def test_dtd_feed_rejected():
+    with pytest.raises(CardError): parse_feed('<!DOCTYPE x [<!ENTITY a "b">]><rss/>', "F")
+
+@pytest.mark.parametrize("kw", [dict(source_url="http://x.com/a"), dict(published="19-11-2026"), dict(kind="gossip"), dict(title="Pizza"), dict(source_url="https://en.wikipedia.org/wiki/GTA")])
+def test_invalid_cards(kw):
+    base = dict(title="GTA 6 gets a new trailer", source_url="https://x.com/a", source_name="X", published="2026-11-18", kind="news")
+    with pytest.raises(CardError): validate_card(Card(**{**base, **kw}))
+
+def test_planner_dedupes_limits_and_is_deterministic():
+    cards = parse_feed(RSS, "Feed") + [Card("GTA 6 trailer 3 lands again", "https://z.com/1", "Z", "2026-11-18")]
+    a = plan_day(cards, TODAY, {"used": {}}); b = plan_day(list(reversed(cards)), TODAY, {"used": {}})
+    assert [c.id for c in a] == [c.id for c in b]
+    assert not any("again" in c.title for c in a)  # near-duplicate of IGN item
+    led = record({"used": {}}, a, TODAY)
+    assert plan_day(cards, TODAY, led) == []  # nothing repeats the next day
+
+def test_old_cards_skipped():
+    old = Card("GTA 6 old news item here", "https://x.com/o", "X", "2026-01-01")
+    assert plan_day([old], TODAY, {"used": {}}) == []
+
+def test_script_is_valid_and_rumor_is_labelled():
+    r = Card("Reportedly GTA 6 leak: new city details", "https://x.com/r", "X", "2026-11-17", "rumor")
+    sc = build_script(r); validate_script(sc)
+    texts = [s["text"] for s in sc["scenes"]]
+    assert "UNCONFIRMED REPORT" in texts and "NOT CONFIRMED BY ROCKSTAR" in texts and any(t.startswith("SOURCE:") for t in texts)
+    assert abs(sum(s["duration"] for s in sc["scenes"]) - 20.1) < 0.2
+
+def test_metadata_limits_and_source_link():
+    c = Card("GTA 6 " + "very long headline " * 20, "https://x.com/a", "X", "2026-11-18")
+    m = build_metadata(c)
+    assert len(m["title"]) <= TITLE_MAX and m["title"].endswith("#Shorts")
+    assert "https://x.com/a" in m["description"] and len(",".join(m["tags"])) <= 400
+
+def test_collect_reports_failed_sources(tmp_path):
+    src = tmp_path / "s.json"
+    src.write_text(json.dumps({"sources": [{"name": "good", "url": "https://g"}, {"name": "bad", "url": "https://b"}]}))
+    def fetcher(u):
+        if u == "https://b": raise OSError("blocked")
+        return RSS
+    cards, status = collect(src, fetcher)
+    assert len(cards) == 3 and [s["ok"] for s in status] == [True, False] and "blocked" in status[1]["error"]
+
+@pytest.mark.skipif(not shutil.which("ffmpeg"), reason="FFmpeg unavailable")
+def test_end_to_end_voice_captions_and_check(tmp_path):
+    src = tmp_path / "s.json"; src.write_text(json.dumps({"sources": [{"name": "good", "url": "https://g"}]}))
+    m = run(src, tmp_path / "out", tmp_path / "ledger.json", TODAY, count=2, fetcher=lambda u: RSS, voice=ToneVoice())
+    assert m["produced"] == 2 and m["lane"] == "news"
+    for it in m["items"]:
+        assert it["check_passed"] and it["voice"] == "test-tone"
+        pr = probe(Path(it["video"]))
+        assert pr["audio_s"] > 5 and abs(pr["video_s"] - pr["audio_s"]) < 0.6
+    assert len(json.loads((tmp_path / "ledger.json").read_text())["used"]) == 2
+
+def test_default_count_is_two():
+    from app.niche.lanes import NEWS, STREAMER
+    assert NEWS["daily_count"] == 2 and STREAMER["daily_count"] == 3
+
+def test_fetch_retries_transient_503(monkeypatch):
+    import urllib.error, urllib.request
+    from app.niche import collect as c
+    calls = []
+    class R:
+        def __enter__(s): return s
+        def __exit__(s, *a): pass
+        def read(s, n): return b"<rss/>"
+    def fake(req, timeout):
+        calls.append(1)
+        if len(calls) < 3: raise urllib.error.HTTPError("u", 503, "x", {}, None)
+        return R()
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    assert c.fetch("https://x", sleep=lambda s: None) == "<rss/>" and len(calls) == 3

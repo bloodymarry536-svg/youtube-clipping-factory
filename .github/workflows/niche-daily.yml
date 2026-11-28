@@ -1,0 +1,52 @@
+name: niche-daily
+# Scheduled and manual runs build review artifacts only; this workflow never publishes.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * *"
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.event_name != 'schedule' || vars.NICHE_DAILY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install system tools
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng
+      - name: Install Python dependencies
+        run: |
+          pip install --quiet -r requirements.txt
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet kokoro soundfile
+      - uses: actions/cache@v4
+        with:
+          path: data/niche_ledger.json
+          key: niche-ledger-${{ github.run_id }}
+          restore-keys: niche-ledger-
+      - name: Build daily news Shorts
+        run: python -m app.niche.run --out out/niche
+      - name: Summarize generated videos
+        if: always()
+        run: |
+          echo '### News Shorts build' >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          for path in glob.glob("out/niche/manifest_*.json"):
+              data = json.load(open(path, encoding="utf-8"))
+              print(f"- Produced {data.get('produced', 0)} of {data.get('requested', 0)}")
+              for item in data.get('items', []):
+                  print(f"  - {item.get('metadata', {}).get('title', 'Untitled')} | passed={item.get('check_passed')}")
+              for item in data.get('rejected', []):
+                  print(f"  - REJECTED: {item.get('card', {}).get('title', 'Untitled')}: {item.get('error') or item.get('check_failures')}")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: niche-shorts
+          path: out/niche
+          if-no-files-found: warn

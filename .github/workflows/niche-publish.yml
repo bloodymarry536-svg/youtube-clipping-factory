@@ -1,0 +1,81 @@
+name: niche-publish
+# Separate manual gate: review the artifact from niche-daily before triggering uploads.
+on:
+  workflow_dispatch:
+    inputs:
+      source_run_id:
+        description: "Run ID of the niche-daily build whose artifact you reviewed"
+        type: string
+        required: true
+      upload_enabled:
+        description: "Upload the reviewed Shorts to YouTube as unlisted"
+        type: boolean
+        required: true
+        default: false
+      quality_approved:
+        description: "I reviewed the videos in that build artifact and approve every listed clip"
+        type: boolean
+        required: true
+        default: false
+permissions:
+  contents: read
+  actions: read
+jobs:
+  publish:
+    if: inputs.upload_enabled
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Require explicit review approval
+        env:
+          QUALITY_APPROVED: ${{ inputs.quality_approved }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::source_run_id must be numeric"; exit 1; }
+          [[ "$QUALITY_APPROVED" == "true" ]] || { echo "::error::Set quality_approved=true only after reviewing the selected build artifact."; exit 1; }
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install publisher dependencies
+        run: pip install --quiet -r requirements.txt
+      - name: Download the reviewed build artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: niche-shorts
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: out/niche
+      - name: Adapt news manifest for the publisher
+        run: |
+          python - <<'PY'
+          from glob import glob
+          from pathlib import Path
+          from app.niche.publisher_adapter import adapt_news_manifest
+          manifests = glob("out/niche/manifest_*.json")
+          if len(manifests) != 1:
+              raise SystemExit(f"Expected exactly one daily news manifest, found {len(manifests)}")
+          result = adapt_news_manifest(Path(manifests[0]), Path("out/niche/publisher"), quality_approved=True)
+          print(f"Prepared reviewed publisher manifest: {result}")
+          PY
+      - name: Upload reviewed Shorts as unlisted
+        env:
+          YOUTUBE_UPLOAD_ENABLED: ${{ inputs.upload_enabled }}
+          YOUTUBE_DEFAULT_VISIBILITY: unlisted
+          YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+          YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_EXPECTED_CHANNEL_ID: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
+          YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from app.db import init_db
+          from app.youtube_publisher import publish_manifest_clip
+          manifest = Path("out/niche/publisher/render_manifest.json")
+          count = len(json.loads(manifest.read_text(encoding="utf-8"))["clips"])
+          init_db()
+          for index in range(1, count + 1):
+              print(json.dumps(publish_manifest_clip(manifest, index), sort_keys=True))
+          PY

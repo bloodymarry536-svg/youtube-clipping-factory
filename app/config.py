@@ -29,6 +29,7 @@ class Settings(BaseSettings):
     allow_insecure_local: bool = False
     obs_ingest_server_url: str = ""
     public_rtmp_url: str = ""
+    whisper_model_path: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 

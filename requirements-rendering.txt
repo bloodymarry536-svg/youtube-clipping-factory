@@ -1,0 +1,10 @@
+# Optional local rendering extras; install only when these features are needed.
+# OpenCV enables facecam detection; faster-whisper runs word-timestamp ASR locally.
+opencv-python-headless>=4.9,<5
+faster-whisper>=1.0,<2
+# Kokoro is preferred for local TTS. Provision its model weights explicitly.
+kokoro>=0.9,<1
+soundfile>=0.12,<1
+numpy>=1.26,<3
+# Optional compatibility fallback; requires network access to Microsoft's service.
+edge-tts>=6.1,<8
