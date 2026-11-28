@@ -1,5 +1,6 @@
 name: niche-publish
-# Separate manual gate: review the artifact from niche-daily before triggering uploads.
+# Manual recovery path only. Normal scheduled and manual builds now publish in niche-daily.
+# This fallback intentionally remains review-gated and unlisted.
 on:
   workflow_dispatch:
     inputs:
