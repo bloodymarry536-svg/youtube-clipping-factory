@@ -1,4 +1,4 @@
-"""Pick newest GTA stories with stable story IDs and cross-run topic deduplication."""
+"""Pick fresh GTA stories with strict deduplication and a safe relaxed fallback."""
 from __future__ import annotations
 import hashlib, json, re
 from datetime import date, timedelta
@@ -6,11 +6,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from .cards import Card
 
-_STOP={"the","and","for","with","from","this","that","into","about","after","before",
-       "grand","theft","auto","game","games","rockstar","news","update","report","new",
-       "reveals","confirmed","says","will","has","its","his","her","their","are","was",
-       "were","what","when","where","how","why","more","official","latest","today",
-       "video","article","details","following","fans","player","players","could","would"}
+_STOP={"the","and","for","with","from","this","that","into","about","after","before","grand","theft","auto","game","games","rockstar","news","update","report","new","reveals","confirmed","says","will","has","its","his","her","their","are","was","were","what","when","where","how","why","more","official","latest","today","video","article","details","following","fans","player","players","could","would"}
 
 def canonical_url(url: str) -> str:
     p=urlsplit(url.strip())
@@ -19,8 +15,7 @@ def canonical_url(url: str) -> str:
 def _norm(text: str) -> set[str]:
     text=re.sub(r"\bgta\s*(?:vi|6)\b","gta6",text.lower())
     text=re.sub(r"\bgrand theft auto\b","gta6",text)
-    return {w for w in re.findall(r"[a-z0-9]+",text)
-            if (len(w)>2 or w=="gta6") and w not in _STOP}
+    return {w for w in re.findall(r"[a-z0-9]+",text) if (len(w)>2 or w=="gta6") and w not in _STOP}
 
 def topic_key(card: Card) -> str:
     return "|".join(sorted(_norm(f"{card.title} {card.summary}")))
@@ -31,49 +26,48 @@ def stable_story_id(card: Card) -> str:
 def _overlap(a: set[str], b: set[str]) -> float:
     return len(a & b)/min(len(a),len(b)) if a and b else 0.0
 
-def same_topic(a: Card, b: Card) -> bool:
-    if canonical_url(a.source_url)==canonical_url(b.source_url):
-        return True
+def same_topic(a: Card, b: Card, *, title_threshold: float=0.66, story_threshold: float=0.62) -> bool:
+    if canonical_url(a.source_url)==canonical_url(b.source_url): return True
     at,bt=_norm(a.title),_norm(b.title)
-    if _overlap(at,bt)>=0.66 and len(at & bt)>=2:
-        return True
+    if _overlap(at,bt)>=title_threshold and len(at & bt)>=2: return True
     af,bf=_norm(f"{a.title} {a.summary}"),_norm(f"{b.title} {b.summary}")
     shared=len(af & bf)
-    return shared>=3 and _overlap(af,bf)>=0.62
+    return shared>=3 and _overlap(af,bf)>=story_threshold
 
 def load_ledger(path: str | Path) -> dict:
     p=Path(path)
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"used":{}}
 
 def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
-             max_age_days: int=14, max_per_kind: int=3) -> list[Card]:
+             max_age_days: int=14, max_per_kind: int=3, *, relaxed: bool=False) -> list[Card]:
+    """Relax topic similarity only; canonical URL/story duplicates remain hard blocked."""
     used=ledger.get("used",{})
     used_ids={str(v.get("story_id",key)) for key,v in used.items() if isinstance(v,dict)}
-    used_topic_keys={str(v.get("topic_key")) for v in used.values()
-                     if isinstance(v,dict) and v.get("topic_key")}
     used_urls={canonical_url(v.get("source_url","")) for v in used.values()
                if isinstance(v,dict) and v.get("source_url")}
+    used_topic_keys={str(v.get("topic_key")) for v in used.values()
+                     if isinstance(v,dict) and v.get("topic_key")}
     used_cards=[]
     for key,v in used.items():
         if not isinstance(v,dict) or not v.get("title"): continue
         try:
             used_cards.append(Card(v["title"],v.get("source_url","https://ledger.invalid/"),
-                                   "ledger",v.get("published",today.isoformat()),"news",v.get("summary","")))
-        except (TypeError,ValueError):
-            continue
+                "ledger",v.get("published",today.isoformat()),"news",v.get("summary","")))
+        except (TypeError,ValueError): continue
     oldest=(today-timedelta(days=max_age_days)).isoformat()
     pool=sorted((c for c in cards if oldest<=c.published<=today.isoformat()),
                 key=lambda c:(c.published,c.id),reverse=True)
-    chosen=[]; per_kind={}; domains={}; batch_ids=set(); batch_urls=set(); batch_topics=set()
+    chosen=[]; per_kind={}; domains={}; batch_urls=set()
+    title_threshold=0.94 if relaxed else 0.66
+    story_threshold=0.94 if relaxed else 0.62
     for card in pool:
         sid=stable_story_id(card); url=canonical_url(card.source_url); topic=topic_key(card)
-        if (sid in used_ids or url in used_urls or sid in batch_ids or url in batch_urls
-                or (topic and topic in used_topic_keys) or (topic and topic in batch_topics)): continue
+        if sid in used_ids or url in used_urls or url in batch_urls: continue
+        if not relaxed and topic and topic in used_topic_keys: continue
         if card.id in used or per_kind.get(card.kind,0)>=max_per_kind or domains.get(card.domain,0)>=2: continue
-        if any(same_topic(card,old) for old in chosen): continue
-        if any(same_topic(card,old) for old in used_cards): continue
-        chosen.append(card); batch_ids.add(sid); batch_urls.add(url)
-        if topic: batch_topics.add(topic)
+        if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) for old in chosen): continue
+        if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) for old in used_cards): continue
+        chosen.append(card); batch_urls.add(url)
         per_kind[card.kind]=per_kind.get(card.kind,0)+1
         domains[card.domain]=domains.get(card.domain,0)+1
         if len(chosen)==count: break
