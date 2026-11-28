@@ -60,11 +60,8 @@ def _new_summary_facts(card: Card, headline: str) -> list[str]:
 def _vice_city_context() -> list[str]:
     # Stable, publicly established franchise context; not presented as new reporting.
     return [
-        "Zoom out to Leonida, Rockstar's fictional take on Florida, where the neon heart of Vice City anchors the setting.",
-        "The announced story follows Lucia and Jason, a criminal partnership navigating a world built around risk, ambition, and loyalty.",
-        "Rockstar is also satirizing modern social media, viral fame, influencer culture, and the stranger edges of Florida life.",
-        "For players, that context points to a living world where online spectacle and everyday chaos can collide with the story.",
-        "So even when a feed headline gives us no extra details, the bigger picture is clear: Vice City is more than a backdrop; it shapes the tone of the whole adventure.",
+        "Leonida is Rockstar's fictional Florida, with Vice City at its neon center; Lucia and Jason lead the story.",
+        "The setting satirizes social media, viral fame, and Florida culture, giving players a world where online spectacle meets everyday chaos.",
     ]
 
 def commentary(card: Card) -> list[str]:
