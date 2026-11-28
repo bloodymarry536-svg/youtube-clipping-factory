@@ -50,7 +50,7 @@ def refresh_learning(ledger, service=None, now=None):
     for item in trend_items:
         snippet=item.get("snippet",{})
         duration=item.get("contentDetails",{}).get("duration","")
-        parts=re.fullmatch(r"PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?",duration)
+        parts=re.fullmatch(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?",duration)
         if not parts: continue
         seconds=int(parts.group(1) or 0)*3600+int(parts.group(2) or 0)*60+int(parts.group(3) or 0)
         if seconds>180: continue
