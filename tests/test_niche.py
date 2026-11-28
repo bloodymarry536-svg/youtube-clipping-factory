@@ -77,6 +77,11 @@ def test_end_to_end_voice_captions_and_check(tmp_path):
     assert m["produced"] == 2 and m["lane"] == "news"
     for it in m["items"]:
         assert it["check_passed"] and it["voice"] == "test-tone"
+        assert it["checks"]["renderer"] == "app.rendering.cinematic_news"
+        assert it["checks"]["cinematic_visuals"] is True
+        assert it["checks"]["highlighted_word_captions"] is True
+        assert it["checks"]["music_used"] is True
+        assert it["checks"]["music_source"] == "procedural_original"
         pr = probe(Path(it["video"]))
         assert pr["audio_s"] > 5 and abs(pr["video_s"] - pr["audio_s"]) < 0.6
     assert len(json.loads((tmp_path / "ledger.json").read_text())["used"]) == 2
