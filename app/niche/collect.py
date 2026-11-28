@@ -1,6 +1,6 @@
 """Collect cards from RSS/Atom feeds. Nothing is invented: a card is a real feed item (title, link, date)."""
 from __future__ import annotations
-import json, re, urllib.request
+import json, re, time, urllib.error, urllib.request
 import xml.etree.ElementTree as ET
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -39,11 +39,18 @@ def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card
         except CardError: continue
     return out
 
-def fetch(url: str, timeout: int = 20) -> str:
+def fetch(url: str, timeout: int = 20, tries: int = 3, sleep=time.sleep) -> str:
+    """https only. Retries 429/5xx with backoff (the feed returned 503 once from a CI runner)."""
+    if not url.startswith("https://"): raise CardError("Only https feeds.")
     req = urllib.request.Request(url, headers={"User-Agent": UA})
-    with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - https feeds from registry only
-        if not url.startswith("https://"): raise CardError("Only https feeds.")
-        return r.read(2_000_000).decode("utf-8", "replace")
+    for n in range(tries):
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:  # noqa: S310 - https feeds from registry only
+                return r.read(2_000_000).decode("utf-8", "replace")
+        except urllib.error.HTTPError as exc:
+            if exc.code not in (429, 500, 502, 503, 504) or n == tries - 1: raise
+            sleep(5 * (n + 1) ** 2)
+    raise AssertionError("unreachable")
 
 def collect(sources_path: str | Path, fetcher=fetch) -> tuple[list[Card], list[dict]]:
     """Returns (cards, per-source status). Failures are reported, never hidden."""

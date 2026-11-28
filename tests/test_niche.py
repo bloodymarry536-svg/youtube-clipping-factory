@@ -84,3 +84,18 @@ def test_end_to_end_voice_captions_and_check(tmp_path):
 def test_default_count_is_two():
     from app.niche.lanes import NEWS, STREAMER
     assert NEWS["daily_count"] == 2 and STREAMER["daily_count"] == 3
+
+def test_fetch_retries_transient_503(monkeypatch):
+    import urllib.error, urllib.request
+    from app.niche import collect as c
+    calls = []
+    class R:
+        def __enter__(s): return s
+        def __exit__(s, *a): pass
+        def read(s, n): return b"<rss/>"
+    def fake(req, timeout):
+        calls.append(1)
+        if len(calls) < 3: raise urllib.error.HTTPError("u", 503, "x", {}, None)
+        return R()
+    monkeypatch.setattr(urllib.request, "urlopen", fake)
+    assert c.fetch("https://x", sleep=lambda s: None) == "<rss/>" and len(calls) == 3
