@@ -1,26 +1,48 @@
 """Daily GTA NEXT run: source selection -> Kokoro -> cinematic compositor -> quality gate."""
 from __future__ import annotations
-import argparse, hashlib, json, os, subprocess, sys
+import argparse, hashlib, json, subprocess, sys
 from datetime import date
 from pathlib import Path
 from app.rendering import render_clips
 from .cinematic import CinematicRenderError, render_cinematic, generate_story_visual
 from .collect import collect
 from .captions import word_timings
-from .commentary import commentary
+from .commentary import commentary, debate_question
+from .overlays import apply_short_overlays
 from .compose import ComposeError, probe, find_background_music
 from .synthwave import generate_synthwave_loop
 from .lanes import NEWS, evaluate
 from .voice import KokoroVoice, VoiceError
-from .planner import load_ledger, plan_day, record
+from .planner import load_ledger, plan_day, record, canonical_url
 from .formats import build_script
-from .seo import build_metadata
 
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
     with Path(path).open("rb") as f:
         for chunk in iter(lambda:f.read(1024*1024),b""): h.update(chunk)
     return h.hexdigest()
+
+def _fit_voiceover(card, voice, wav: Path) -> tuple[str,float]:
+    """Nudge narration into 25-30s using only grounded context; protect hook and CTAs."""
+    parts=commentary(card)
+    for attempt in range(5):
+        spoken=" ".join(parts)
+        duration=voice.synth(spoken,wav)
+        if 25.0<=duration<=30.0: return spoken,duration
+        if duration>30.0:
+            # Trim only the explanatory middle, never the hook, subscribe, debate, or loop.
+            middle=next((i for i in range(2,len(parts)-4) if len(parts[i].split())>8),None)
+            if middle is None: break
+            words=parts[middle].split()
+            parts[middle]=" ".join(words[:max(6,len(words)-5)]).rstrip(" ,;:.")+"…"
+        else:
+            # Add established franchise context, explicitly not new reporting.
+            context=("Leonida is a fictional state inspired by Florida, and Vice City is its central city."
+                     if attempt%2==0 else
+                     "That distinction matters: this is established setting context, not confirmation of any new leak.")
+            if context not in parts: parts.insert(-3,context)
+            else: parts.insert(-3,"Keep the debate focused on what the published story actually supports.")
+    raise VoiceError(f"Could not fit measured narration into 25-30 seconds after adjustment; last duration was {duration:.1f}s.")
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None) -> dict:
@@ -29,81 +51,82 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     ledger=load_ledger(ledger_path)
     voice=voice or KokoroVoice()
     items,accepted,rejected=[],[],[]
-    candidates=plan_day(cards,today,ledger,count+12)
+    # First pass retains the conservative cross-run topic policy. If it cannot
+    # supply the requested count, a second pass ignores historical topic keys and
+    # raises similarity thresholds. Canonical URL duplicates remain hard-blocked.
+    strict=plan_day(cards,today,ledger,max(count,len(cards)))
+    relaxed=[]
+    if len(strict)<count:
+        strict_urls={canonical_url(c.source_url) for c in strict}
+        relaxed=[c for c in plan_day(cards,today,ledger,max(count,len(cards)),relaxed=True)
+                 if canonical_url(c.source_url) not in strict_urls]
+    candidates=strict+relaxed
     for card in candidates:
         if len(accepted)==count: break
-        # A missing/echo-only RSS description is not a reason to discard a valid story:
-        # commentary() supplies established GTA 6 / Vice City context instead.
-        spoken=" ".join(commentary(card))
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         item={"card":card.to_dict(),"lane":"news","voice":voice.name,
-              "commentary":spoken,"metadata":build_metadata(card),"video":None}
+              "metadata":__import__("app.niche.seo",fromlist=["build_metadata"]).build_metadata(card),"video":None}
         try:
             if render:
                 wav=base.with_suffix(".wav")
-                duration=voice.synth(spoken,wav)
-                if not 25.0<=duration<=32.0:
-                    raise VoiceError(f"Voiceover duration {duration:.1f}s is outside the 25-30 second target tolerance.")
-                script=build_script(card,len(accepted),duration)
+                spoken,duration=_fit_voiceover(card,voice,wav)
+                item["commentary"]=spoken
+                script=__import__("app.niche.formats",fromlist=["build_script"]).build_script(card,len(accepted),duration)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
-                # Optional per-story AI artwork. Missing key, rate limit, timeout or
-                # provider error returns immediately to the procedural animated skyline.
                 ai_visual=generate_story_visual(card,base.with_suffix(".ai-vice-city.png"))
-                background=render_cinematic(
-                    script_path,base.with_suffix(".visuals.mp4"),
+                background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=Path("assets/broll"),ai_image_path=ai_visual)
                 custom_music=find_background_music(Path("assets/bgm"))
                 music=custom_music or generate_synthwave_loop(base.with_suffix(".synthwave.wav"),duration)
-                words=[{"word":w,"start":start,"end":end}
-                       for w,start,end in word_timings(spoken,duration)]
+                words=[{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 metadata=item["metadata"]
-                rights={
-                    "mode":"original_news",
+                rights={"mode":"original_news",
                     "visuals":"original AI-generated story scene, procedural Vice City-inspired animation, or rights-cleared non-game B-roll",
                     "audio":"Kokoro voiceover plus procedurally synthesized original synthwave",
-                    "permissions":{"original_commentary":True,"synthetic_voice":True,
-                                   "source_cited":True,"no_game_footage_or_third_party_music":True},
-                }
-                rendered=render_clips(
-                    background,
-                    [{
-                        "start_seconds":0.0,"end_seconds":duration,
-                        "layout":"cinematic_news","headline":metadata["title"],
-                        "title":metadata["title"],"description":metadata["description"],"tags":metadata["tags"],
-                        "voiceover_path":str(wav),"music_path":str(music),"mute_source_audio":True,
-                        "music_gain":0.35,"music_post_gain":0.43,"music_release_ms":500,
-                        "words":words,
-                    }],
-                    base.with_suffix(".render"),
-                    source_sha256=_sha256(background),rights_record=rights,
-                )
-                if len(rendered)!=1:
-                    raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
+                    "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
+                                   "no_game_footage_or_third_party_music":True}}
+                rendered=render_clips(background,[{
+                    "start_seconds":0.0,"end_seconds":duration,"layout":"cinematic_news",
+                    "headline":metadata["title"],"title":metadata["title"],
+                    "description":metadata["description"],"tags":metadata["tags"],
+                    "voiceover_path":str(wav),"music_path":str(music),"mute_source_audio":True,
+                    "music_gain":0.35,"music_post_gain":0.43,"music_release_ms":500,"words":words,
+                }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
+                if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])
+                # Timed text overlays: 0-2s hook, 14.5-15.8s subscribe, final 3s debate.
+                apply_short_overlays(final,duration=duration,hook="DON'T SCROLL PAST THIS",
+                    subscribe="SUBSCRIBE • GTA NEXT",debate=debate_question(card))
                 media=probe(final)
                 visual_source=("rights_cleared_broll" if
                     (Path("assets/broll/RIGHTS_CONFIRMED.txt").is_file()
-                     and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
-                             and p.is_file() and not p.is_symlink() for p in Path("assets/broll").glob("*")))
-                    else "ai_generated_story_scene" if ai_visual
-                    else "generated_vice_city_skyline")
-                facts={"video_s":media["video_s"],"audio_s":media["audio_s"],
-                       "caption_s":duration,"voiceover_s":duration,"music_used":True,
-                       "music_source":"owner_supplied" if custom_music else "procedural_original",
-                       "visual_source":visual_source,"cinematic_visuals":True,
-                       "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True}
+                     and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file()
+                             and not p.is_symlink() for p in Path("assets/broll").glob("*")))
+                    else "ai_generated_story_scene" if ai_visual else "generated_vice_city_skyline")
+                facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
+                    "voiceover_s":duration,"music_used":True,
+                    "music_source":"owner_supplied" if custom_music else "procedural_original",
+                    "visual_source":visual_source,"cinematic_visuals":True,
+                    "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
+                    "hook_overlay_s":"0-2","subscribe_overlay_s":"14.5-15.8",
+                    "debate_overlay_s":f"{max(0,duration-3):.1f}-{duration:.1f}"}
                 ok,why=evaluate(facts,NEWS["requirements"])
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
                             cinematic_visuals=True,story_id=card.id)
                 if not ok:
                     rejected.append(item); continue
+            else:
+                spoken=" ".join(commentary(card))
+                item["commentary"]=spoken
+            accepted.append(card); items.append(item)
         except (VoiceError,ComposeError,CinematicRenderError,OSError,ValueError,RuntimeError,
                 subprocess.SubprocessError) as exc:
             item.update(error=f"{type(exc).__name__}: {exc}"[:400])
             rejected.append(item); continue
-        accepted.append(card); items.append(item)
     manifest={"date":today.isoformat(),"lane":"news","requested":count,"produced":len(items),
+              "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
+                           "fallback_used":bool(relaxed),"canonical_url_dedup":"always_on"},
               "sources":status,"items":items,"rejected":rejected}
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     if accepted:
@@ -119,7 +142,7 @@ def main(argv=None) -> int:
     parser.add_argument("--count",type=int,default=NEWS["daily_count"])
     args=parser.parse_args(argv)
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count)
-    print(json.dumps({k:manifest[k] for k in ("date","requested","produced","sources")},indent=2))
+    print(json.dumps({k:manifest[k] for k in ("date","requested","produced","selection","sources")},indent=2))
     return 0 if manifest["produced"]>=args.count else 2
 
 if __name__=="__main__":
