@@ -29,7 +29,7 @@ def _valid_script(text: str, hook: str, debate: str) -> list[str] | None:
         return None
     if LIKE_CTA.casefold() not in lower or SHARE_CTA.casefold() not in lower:
         return None
-    cta_position=len(re.findall(r"\\b[\\w’'-]+\\b",joined[:lower.find(LIKE_CTA.casefold())]))
+    cta_position=len(re.findall(r"\b[\w’'-]+\b",joined[:lower.find(LIKE_CTA.casefold())]))
     if not 28 <= cta_position <= 50:
         return None
     if debate.casefold() not in lower or "?" not in joined:
