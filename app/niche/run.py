@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import sys
+import subprocess
 from datetime import date
 from pathlib import Path
 
@@ -134,7 +135,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if not ok:
                     rejected.append(item)
                     continue
-        except (VoiceError, ComposeError, CinematicRenderError, OSError, RuntimeError, ValueError) as exc:
+        except (VoiceError, ComposeError, CinematicRenderError, OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
             item.update(error=f"{type(exc).__name__}: {exc}"[:500])
             rejected.append(item)
             continue
