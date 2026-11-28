@@ -97,8 +97,8 @@ def refresh_learning(ledger, service=None, now=None):
     learning["trends"]={"updated_at":now.isoformat(),"terms":dict(trend_terms.most_common(40)),
         "videos":trend_rows[:30]}
     learning["hook_weights"]=weights
-    learning["own_channel_sampled"]=len(own)
-    return {"enabled":True,"trend_videos":len(trend_items),"own_shorts":len(own),"trend_terms":len(trend_terms)}
+    learning["own_channel_sampled"]=sum(observations.values())
+    return {"enabled":True,"trend_videos":len(trend_items),"own_shorts":sum(observations.values()),"trend_terms":len(trend_terms)}
 
 def trend_score(card, ledger):
     terms=ledger.get("learning",{}).get("trends",{}).get("terms",{})
