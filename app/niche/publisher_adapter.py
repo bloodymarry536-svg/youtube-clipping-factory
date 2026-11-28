@@ -45,6 +45,16 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
     for index, item in enumerate(items, 1):
         if not isinstance(item, dict) or item.get("check_passed") is not True:
             raise AdapterError(f"News item {index} has not passed the voiceover/caption quality checks.")
+        checks = item.get("checks")
+        if (item.get("cinematic_visuals") is not True or not isinstance(checks, dict)
+                or checks.get("cinematic_visuals") is not True
+                or checks.get("renderer") != "app.rendering.cinematic_news"
+                or checks.get("highlighted_word_captions") is not True
+                or checks.get("music_used") is not True):
+            raise AdapterError(f"News item {index} is not a complete cinematic Vice City Short.")
+        duration = checks.get("video_s")
+        if not isinstance(duration, (int, float)) or not 25.0 <= duration <= 32.0:
+            raise AdapterError(f"News item {index} must be a 25-30 second cinematic Short.")
         card, metadata = item.get("card"), item.get("metadata")
         if not isinstance(card, dict) or not isinstance(metadata, dict):
             raise AdapterError(f"News item {index} is missing its card or metadata.")
@@ -88,7 +98,9 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         })
     rights = {
         "mode": "original_news",
-        "evidence_reference": "Generated text-only news summary; source URL retained per clip",
+        "evidence_reference": "Original commentary, procedurally generated Vice City-inspired visuals and original synthwave; source URL retained per clip",
+        "visual_engine": "app.rendering.cinematic_news",
+        "music_engine": "procedural_synthwave_or_owner_supplied_original",
         "voice_engine": "kokoro",
         "permissions": {
             "original_commentary": True, "synthetic_voice": True,
