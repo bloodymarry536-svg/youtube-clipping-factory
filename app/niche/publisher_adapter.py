@@ -91,7 +91,28 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         shutil.copy2(video, destination)
         clip_hash = _sha256(destination)
         digest_parts.append(f"{story_id}:{source_url}:{clip_hash}")
+        season = item.get("season")
+        season_fields = {}
+        if season is not None:
+            if (not isinstance(season, dict)
+                    or not isinstance(season.get("season_number"), int)
+                    or season["season_number"] < 1
+                    or not isinstance(season.get("episode_number"), int)
+                    or not 1 <= season["episode_number"] <= 8
+                    or not isinstance(season.get("story_arc_after"), str)):
+                raise AdapterError(f"News item {index} has invalid season/episode state.")
+            season_fields = {
+                "season_number": season["season_number"],
+                "episode_number": season["episode_number"],
+                "episode_label": str(season.get("episode_label", "")),
+                "episode_beat": str(season.get("episode_beat", "")),
+                "story_arc": str(season.get("story_arc", "")),
+                "story_arc_after": season["story_arc_after"],
+                "next_season_teaser": str(season.get("next_season_teaser", "")),
+                "season_finale": bool(season.get("season_finale", False)),
+            }
         clips.append({
+            **season_fields,
             "story_id": story_id,
             "path": str(destination), "sha256": clip_hash,
             "title": title.strip()[:100], "description": description[:5000],

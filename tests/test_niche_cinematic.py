@@ -82,11 +82,12 @@ def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
     assert spoken.count(title) == 1
     assert "connects to the wider map" in spoken
 
-def test_script_splits_into_three_to_four_second_cinematic_beats():
+def test_script_splits_into_four_seven_second_cinematic_beats():
     item = card("Rockstar reveals new vehicle details", "https://news.example/a",
                 "The report describes two new vehicle classes. It also explains handling changes.")
     script = build_script(item, total=27.0)
-    assert all(2.5 <= scene["duration"] <= 4.2 for scene in script["scenes"])
+    assert len(script["scenes"]) == 4
+    assert all(6.0 <= scene["duration"] <= 7.5 for scene in script["scenes"])
     assert abs(sum(scene["duration"] for scene in script["scenes"]) - 27.0) < 0.01
 
 def test_music_requires_explicit_rights_marker(tmp_path: Path):

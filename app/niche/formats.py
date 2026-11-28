@@ -16,20 +16,14 @@ def clean_title(title: str, source_name: str) -> str:
     t = re.sub(rf"\s*[-|–—]\s*{re.escape(source_name)}\s*$", "", title, flags=re.I)
     return re.sub(r"\s*[-|–—]\s*[^-|–—]{2,40}$", "", t) if t == title and " - " in title else t
 
-def build_script(card: Card, index: int = 0, total: float = 27.0) -> dict:
+def build_script(card: Card, index: int = 0, total: float = 27.0, episode: dict | None = None) -> dict:
     """Split narration into cinematic 3-4 second visual beats."""
     bg, accent = PALETTES[index % len(PALETTES)]
-    words = " ".join(commentary(card)).split()
-    beat_count = max(1, math.ceil(total / 3.7))
-    chunk_size = max(1, math.ceil(len(words) / beat_count))
-    chunks = [" ".join(words[i:i + chunk_size]) for i in range(0, len(words), chunk_size)]
-    # Rebalance to keep every scene within the renderer's 2.5-4.2s guard.
-    while len(chunks) < math.ceil(total / 4.0):
-        longest = max(range(len(chunks)), key=lambda i: len(chunks[i].split()))
-        tokens = chunks.pop(longest).split()
-        mid = max(1, len(tokens) // 2)
-        chunks[longest:longest] = [" ".join(tokens[:mid]), " ".join(tokens[mid:])]
-    count = len(chunks)
+    words = " ".join(commentary(card, episode=episode)).split()
+    # Four matching visual plates, each held for approximately seven seconds.
+    count = 4
+    chunks = [" ".join(words[round(i * len(words) / count):round((i + 1) * len(words) / count)])
+              for i in range(count)]
     durations = [total / count] * count
     durations[-1] = total - sum(durations[:-1])
     scenes = [{"text": _clip(chunk, 120), "duration": round(durations[i], 3),

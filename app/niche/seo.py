@@ -6,13 +6,20 @@ from .formats import clean_title, _LABEL
 TITLE_MAX, DESC_MAX, TAGS_MAX = 95, 4000, 400
 BASE_TAGS = ["GTA", "GTA 6", "GTA VI", "Grand Theft Auto", "Rockstar Games", "GTA news", "GTA Online", "Shorts"]
 
-def build_metadata(card: Card) -> dict:
+def build_metadata(card: Card, episode: dict | None = None) -> dict:
     head = clean_title(card.title, card.source_name)
     suffix = " #Shorts"
-    room = TITLE_MAX - len(suffix)
+    episode_prefix = f"{episode['episode_label']} | " if episode else ""
+    room = TITLE_MAX - len(suffix) - len(episode_prefix)
     if len(head) > room: head = head[:room - 1].rsplit(" ", 1)[0].rstrip(",.;:- ") + "…"
-    title = head + suffix
-    desc = (f"{_LABEL[card.kind]}: {clean_title(card.title, card.source_name)}\n\n"
+    title = episode_prefix + head + suffix
+    season_description = (
+        f"{episode['episode_label']} • VICE CITY FILES — Season {episode['season_number']} "
+        f"(GTA 6 Drama)\nEpisode beat: {episode['episode_beat']}\n"
+        f"Story arc: {episode['story_arc']}\n\n"
+        if episode else ""
+    )
+    desc = (season_description + f"{_LABEL[card.kind]}: {clean_title(card.title, card.source_name)}\n\n"
             f"Source: {card.source_name} ({card.published})\n{card.source_url}\n\n"
             + ("This is an unconfirmed report, not an official Rockstar announcement.\n\n" if card.kind == "rumor" else "")
             + "Daily GTA news, history and GTA-vs-gaming. Text-only summary; no game footage or music used.\n"
