@@ -13,9 +13,9 @@ from app.niche.seo import build_metadata, TITLE_MAX
 from app.creative_renderer import validate_script
 
 RSS = """<rss><channel>
-<item><title>GTA 6 trailer 3 lands - IGN</title><link>https://news.example.com/a</link><pubDate>Wed, 18 Nov 2026 10:00:00 GMT</pubDate><source url="https://ign.com">IGN</source></item>
-<item><title>Rockstar Games confirms Vice City update</title><link>https://news.example.org/b</link><pubDate>Tue, 17 Nov 2026 10:00:00 GMT</pubDate></item>
-<item><title>Reportedly GTA 6 leak: new city details</title><link>https://leaks.example.net/c</link><pubDate>Tue, 17 Nov 2026 09:00:00 GMT</pubDate></item>
+<item><title>GTA 6 trailer 3 lands - IGN</title><link>https://news.example.com/a</link><pubDate>Wed, 18 Nov 2026 10:00:00 GMT</pubDate><source url="https://ign.com">IGN</source><description>Rockstar has released fresh trailer footage. The report details new vehicles, city districts, and changes to the open world experience. It also explains how several locations connect, what the latest footage confirms, and which details remain unclear to fans following the announcement.</description></item>
+<item><title>Rockstar Games confirms Vice City update</title><link>https://news.example.org/b</link><pubDate>Tue, 17 Nov 2026 10:00:00 GMT</pubDate><description>The update adds a new Vice City district and expands several locations. Developers also detail changes to vehicle handling and missions. The article explains where the new district fits into the wider map, how the mission structure changes, and what players should watch for next.</description></item>
+<item><title>Reportedly GTA 6 leak: new city details</title><link>https://leaks.example.net/c</link><pubDate>Tue, 17 Nov 2026 09:00:00 GMT</pubDate><description>The report claims several new city locations may appear in the next trailer. These details remain unverified and have not been confirmed by Rockstar. It describes the alleged map areas and the source of the claim, while making clear that no official confirmation has been published.</description></item>
 <item><title>Best pizza recipes of the year</title><link>https://food.example.com/d</link><pubDate>Tue, 17 Nov 2026 09:00:00 GMT</pubDate></item>
 <item><title>GTA 6 wiki page</title><link>https://en.wikipedia.org/wiki/GTA</link><pubDate>Tue, 17 Nov 2026 09:00:00 GMT</pubDate></item>
 <item><title>GTA Online no date item</title><link>https://x.example.com/e</link></item>
@@ -51,9 +51,9 @@ def test_old_cards_skipped():
 def test_script_is_valid_and_rumor_is_labelled():
     r = Card("Reportedly GTA 6 leak: new city details", "https://x.com/r", "X", "2026-11-17", "rumor")
     sc = build_script(r); validate_script(sc)
-    texts = [s["text"] for s in sc["scenes"]]
-    assert "UNCONFIRMED REPORT" in texts and "NOT CONFIRMED BY ROCKSTAR" in texts and any(t.startswith("SOURCE:") for t in texts)
-    assert abs(sum(s["duration"] for s in sc["scenes"]) - 20.1) < 0.2
+    texts = " ".join(s["text"] for s in sc["scenes"])
+    assert "UNCONFIRMED REPORT" in texts and "NOT CONFIRMED BY ROCKSTAR" in texts and "Reported by X" in texts
+    assert abs(sum(s["duration"] for s in sc["scenes"]) - 27.0) < 0.2
 
 def test_metadata_limits_and_source_link():
     c = Card("GTA 6 " + "very long headline " * 20, "https://x.com/a", "X", "2026-11-18")
