@@ -180,7 +180,8 @@ def test_viral_commentary_contains_hook_midroll_debate_and_loop():
     spoken = commentary(item)
     joined = " ".join(spoken)
     assert spoken[0] == "DON'T SCROLL PAST THIS."
-    assert any("Subscribe to GTA NEXT" in part for part in spoken)
+    assert any("Hit like and subscribe so you don't miss the next Vice City drop." == part for part in spoken)
+    assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
     assert debate_question(item) in spoken
     assert spoken[-1].lower().endswith("scroll past this.")
     assert "Lucia or Jason" in spoken[-2]
@@ -193,6 +194,6 @@ def test_overlay_helper_places_hook_subscribe_and_debate_in_required_windows(tmp
         Path(command[-1]).write_bytes(b"x" * 2048)
     monkeypatch.setattr(overlays.subprocess, "run", fake_run)
     overlays.apply_short_overlays(source, duration=27.0, hook="DON'T SCROLL PAST THIS",
-                                  subscribe="SUBSCRIBE", debate="A or B?")
+                                  subscribe="HIT LIKE + SUBSCRIBE", debate="A or B?", share="SEND THIS TO YOUR GTA SQUAD")
     assert source.read_bytes() != b"input"
     assert not source.with_name(source.stem + ".overlays").exists()
