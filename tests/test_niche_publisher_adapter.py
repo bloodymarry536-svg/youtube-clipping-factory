@@ -72,6 +72,7 @@ def test_publisher_dry_run_is_unlisted_and_never_contacts_youtube(monkeypatch, t
 
 
 def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
     from app import youtube_publisher as publisher
 
     monkeypatch.setattr(settings, "youtube_default_visibility", "unlisted")
@@ -127,6 +128,9 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
         media_upload_factory=lambda path: path,
     )
     assert result["status"] == "uploaded"
+    uploaded_ledger = json.loads(Path("data/niche_uploaded_story_ids.json").read_text(encoding="utf-8"))
+    assert len(uploaded_ledger["uploaded"]) == 1
+    assert next(iter(uploaded_ledger["uploaded"].values()))["story_id"] == "story-a1"
 
     second_source = make_bundle(tmp_path / "second")
     source_data = json.loads(second_source.read_text(encoding="utf-8"))
@@ -142,3 +146,16 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
             second_manifest, 1, service_factory=Service,
             media_upload_factory=lambda path: path,
         )
+
+
+def test_adapter_rejects_duplicate_topic_in_same_upload_manifest(tmp_path):
+    source = make_bundle(tmp_path)
+    data = json.loads(source.read_text(encoding="utf-8"))
+    second = json.loads(json.dumps(data["items"][0]))
+    second["card"]["id"] = "story-b2"
+    second["card"]["source_url"] = "https://another.example/same-story"
+    data["items"].append(second)
+    data["produced"] = 2
+    source.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(AdapterError, match="repeats a topic"):
+        adapt_news_manifest(source, tmp_path / "publisher", quality_approved=True)
