@@ -33,6 +33,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     candidates=plan_day(cards,today,ledger,count+12)
     for card in candidates:
         if len(accepted)==count: break
+        if not card.summary.strip():
+            rejected.append({"card":card.to_dict(),
+                             "error":"Skipped: source feed item has no article summary for original commentary."})
+            continue
         spoken=" ".join(commentary(card))
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         item={"card":card.to_dict(),"lane":"news","voice":voice.name,
