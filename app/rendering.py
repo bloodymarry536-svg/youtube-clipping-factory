@@ -207,7 +207,7 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
         if headline:
             headline_file = _text_file(headline, work, "headline.txt")
             filters.append(
-                f"drawtext=textfile='{headline_file.as_posix()}':fontcolor=white:fontsize=58:"
+                f"drawtext=textfile='{headline_file.as_posix()}':expansion=none:fontcolor=white:fontsize=58:"
                 f"line_spacing=12:box=1:boxcolor=0x10051f@0.46:boxborderw=24:x=(w-text_w)/2:y=h*0.11:"
                 "borderw=2:bordercolor=0xff35c8@0.65"
             )
