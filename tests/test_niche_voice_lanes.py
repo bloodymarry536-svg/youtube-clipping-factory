@@ -28,8 +28,8 @@ def test_kokoro_missing_raises_clean_error(monkeypatch, tmp_path):
     monkeypatch.setattr(builtins, "__import__", lambda n, *a, **k: (_ for _ in ()).throw(ImportError("no")) if n in ("kokoro", "soundfile") else real(n, *a, **k))
     with pytest.raises(VoiceError): KokoroVoice().synth("hi", tmp_path / "a.wav")
 
-def test_default_voice_is_adam_and_overridable(monkeypatch):
-    monkeypatch.delenv("KOKORO_VOICE", raising=False); assert KokoroVoice().voice == "am_adam"
+def test_default_voice_is_michael_and_overridable(monkeypatch):
+    monkeypatch.delenv("KOKORO_VOICE", raising=False); assert KokoroVoice().voice == "am_michael"
     monkeypatch.setenv("KOKORO_VOICE", "am_fenrir"); assert KokoroVoice().voice == "am_fenrir"
 
 def test_transformative_check_rules():
@@ -46,7 +46,7 @@ def test_streamer_lane_locked_until_d13(tmp_path):
     assert not streamer_lane_status(reg, {})[0]
     assert not streamer_lane_status(reg, {"STREAMER_LANE_ENABLED": "true"})[0]
     assert streamer_lane_status(reg, {"STREAMER_LANE_ENABLED": "true", "D13_DECISION": "a"})[1] == "permission registry is empty"
-    assert streamer_lane_status(reg, {"STREAMER_LANE_ENABLED": "true", "D13_DECISION": "b"})[0]
+    assert not streamer_lane_status(reg, {"STREAMER_LANE_ENABLED": "true", "D13_DECISION": "b"})[0]
     reg.write_text('{"permitted": [{"name": "x"}]}')
     assert streamer_lane_status(reg, {"STREAMER_LANE_ENABLED": "true", "D13_DECISION": "a"})[0]
 
