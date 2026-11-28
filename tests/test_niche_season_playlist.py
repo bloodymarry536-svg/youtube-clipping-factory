@@ -31,6 +31,7 @@ def test_episode_eight_has_finale_and_next_season_teaser():
     assert episode["season_finale"] is True
     assert "resolve" in episode["beat_instruction"].lower()
     assert "Season 2" in episode["next_season_teaser"]
+    assert "Season 2 opens" in episode["narration_line"]
     next_state = advance_season_state(state, episode)
     assert next_state["season_number"] == 2 and next_state["episode_number"] == 1
 

@@ -1,6 +1,6 @@
 """Generate moving Vice City-inspired plates with an optional original AI story image fallback."""
 from __future__ import annotations
-import base64, json, os, re, shutil, subprocess, urllib.request
+import base64, json, os, re, shutil, subprocess, textwrap, urllib.request
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
@@ -306,7 +306,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"setpts=PTS-STARTPTS,format=yuv420p[v{i}]"
         )
         caption_path=output_path.parent / (output_path.stem + ".scene-" + str(i) + ".txt")
-        caption_path.write_text(str(scenes[i].get("text", ""))[:120], encoding="utf-8")
+        caption_path.write_text(textwrap.fill(str(scenes[i].get("text", "")), width=28), encoding="utf-8")
         caption_files.append(caption_path)
         labels.append(f"[v{i}]")
     filters.append("".join(labels)+f"concat=n={len(scenes)}:v=1:a=0[vout]")

@@ -26,7 +26,7 @@ def build_script(card: Card, index: int = 0, total: float = 27.0, episode: dict 
               for i in range(count)]
     durations = [total / count] * count
     durations[-1] = total - sum(durations[:-1])
-    scenes = [{"text": _clip(chunk, 120), "duration": round(durations[i], 3),
+    scenes = [{"text": chunk, "duration": round(durations[i], 3),
                "background": bg, "accent": accent, "beat": i}
               for i, chunk in enumerate(chunks)]
     scenes[-1]["duration"] = round(total - sum(s["duration"] for s in scenes[:-1]), 3)

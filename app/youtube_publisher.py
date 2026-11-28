@@ -327,18 +327,22 @@ def publish_manifest_clip(
         )
         # Publishing the video consumes its episode even if playlist scope is unavailable.
         advance_uploaded_episode(season_episode, state_path)
-    return {
+    result = {
         "status": "uploaded",
         "video_id": video_id,
         "channel_id": snippet.get("channelId"),
         "visibility": status.get("privacyStatus"),
         "upload_status": status.get("uploadStatus"),
         "processing_status": processing.get("processingStatus", "unknown"),
-        "playlist": playlist_result,
-        "season": ({"season_number": clip["season_number"],
-                    "episode_number": clip["episode_number"]} if season_episode else None),
         "url": f"https://www.youtube.com/shorts/{video_id}",
     }
+    if season_episode:
+        result["playlist"] = playlist_result
+        result["season"] = {
+            "season_number": clip["season_number"],
+            "episode_number": clip["episode_number"],
+        }
+    return result
 
 
 def main() -> int:

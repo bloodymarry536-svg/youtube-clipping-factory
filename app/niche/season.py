@@ -7,8 +7,9 @@ from typing import Any
 
 DEFAULT_SEASON_LEDGER = Path("data/season_ledger.json")
 DEFAULT_STORY_ARC = (
-    "An original speculative Vice City crime-and-mystery drama: two recurring leads "
-    "follow a Leonida mystery while trust, loyalty, and hidden connections shift. "
+    "An original speculative GTA 6 Vice City crime-and-mystery drama centered on "
+    "Lucia and Jason in Leonida, with returning-character lore included only when "
+    "supported by published source facts. Trust, loyalty, and hidden connections shift. "
     "This is fan-fiction framing, not official GTA canon or a confirmed leak."
 )
 EPISODE_BEATS = (
@@ -73,13 +74,16 @@ def episode_context(state: dict[str, Any], card, offset: int = 0) -> dict[str, A
     )
     before = str(state.get("story_arc") or DEFAULT_STORY_ARC)
     after = (f"{before} S{season_number} Ep.{episode_number}: {card.title}. {narration}")[-1200:]
+    narration_line = f"Season {season_number}, episode {episode_number}: {narration}"
+    if episode_number == 8:
+        narration_line += f" Season {season_number + 1} opens a new Leonida mystery."
     return {
         "season_number": season_number,
         "episode_number": episode_number,
         "episode_label": f"S{season_number} Ep.{episode_number}",
         "episode_beat": beat,
         "beat_instruction": instruction,
-        "narration_line": f"Season {season_number}, episode {episode_number}: {narration}",
+        "narration_line": narration_line,
         "story_arc": before,
         "story_arc_after": after,
         "next_season_teaser": teaser,

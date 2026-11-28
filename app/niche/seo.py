@@ -13,10 +13,14 @@ def build_metadata(card: Card, episode: dict | None = None) -> dict:
     room = TITLE_MAX - len(suffix) - len(episode_prefix)
     if len(head) > room: head = head[:room - 1].rsplit(" ", 1)[0].rstrip(",.;:- ") + "…"
     title = episode_prefix + head + suffix
+    season_teaser = (
+        f"Season {episode['season_number'] + 1} teaser: {episode['next_season_teaser']}\n"
+        if episode and episode.get("season_finale") else ""
+    )
     season_description = (
         f"{episode['episode_label']} • VICE CITY FILES — Season {episode['season_number']} "
         f"(GTA 6 Drama)\nEpisode beat: {episode['episode_beat']}\n"
-        f"Story arc: {episode['story_arc']}\n\n"
+        + season_teaser + f"Story arc: {episode['story_arc']}\n\n"
         if episode else ""
     )
     desc = (season_description + f"{_LABEL[card.kind]}: {clean_title(card.title, card.source_name)}\n\n"
