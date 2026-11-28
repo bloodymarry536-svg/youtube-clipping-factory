@@ -72,7 +72,10 @@ def test_collect_reports_failed_sources(tmp_path):
     assert len(cards) == 3 and [s["ok"] for s in status] == [True, False] and "blocked" in status[1]["error"]
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="FFmpeg unavailable")
-def test_end_to_end_voice_captions_and_check(tmp_path):
+def test_end_to_end_voice_captions_and_check(tmp_path, monkeypatch):
+    from app.config import settings
+    monkeypatch.setattr(settings, "render_width", 360)
+    monkeypatch.setattr(settings, "render_height", 640)
     src = tmp_path / "s.json"; src.write_text(json.dumps({"sources": [{"name": "good", "url": "https://g"}]}))
     m = run(src, tmp_path / "out", tmp_path / "ledger.json", TODAY, count=2, fetcher=lambda u: RSS, voice=ToneVoice())
     assert m["produced"] == 2 and m["lane"] == "news"
