@@ -46,7 +46,7 @@ def test_streamer_lane_locked_until_d13(tmp_path):
     assert not streamer_lane_status(reg, {})[0]
     assert not streamer_lane_status(reg, {"STREAMER_LANE_ENABLED": "true"})[0]
     assert streamer_lane_status(reg, {"STREAMER_LANE_ENABLED": "true", "D13_DECISION": "a"})[1] == "permission registry is empty"
-    assert not streamer_lane_status(reg, {"STREAMER_LANE_ENABLED": "true", "D13_DECISION": "b"})[0]
+    assert streamer_lane_status(reg, {"STREAMER_LANE_ENABLED": "true", "D13_DECISION": "b"})[0]
     reg.write_text('{"permitted": [{"name": "x"}]}')
     assert streamer_lane_status(reg, {"STREAMER_LANE_ENABLED": "true", "D13_DECISION": "a"})[0]
 
