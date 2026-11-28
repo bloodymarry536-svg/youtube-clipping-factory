@@ -6,6 +6,7 @@ from app.niche.publisher_adapter import AdapterError, adapt_news_manifest
 from app.youtube_publisher import publish_manifest_clip
 
 def make_bundle(tmp_path: Path) -> Path:
+    tmp_path.mkdir(parents=True, exist_ok=True)
     video = tmp_path / "news.mp4"
     video.write_bytes(b"test-video")
     manifest = tmp_path / "manifest.json"
@@ -68,3 +69,76 @@ def test_publisher_dry_run_is_unlisted_and_never_contacts_youtube(monkeypatch, t
     result = publish_manifest_clip(manifest, 1, dry_run=True,
         service_factory=lambda: pytest.fail("dry run must not contact YouTube"))
     assert result["request"]["visibility"] == "unlisted"
+
+
+def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch, tmp_path):
+    from app import youtube_publisher as publisher
+
+    monkeypatch.setattr(settings, "youtube_default_visibility", "unlisted")
+    monkeypatch.setattr(settings, "youtube_upload_enabled", True)
+    monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
+    monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
+    reserved = set()
+
+    def reserve(key, day, limit):
+        if key in reserved:
+            return False
+        reserved.add(key)
+        return True
+
+    monkeypatch.setattr(publisher, "reserve_youtube_upload", reserve)
+    monkeypatch.setattr(publisher, "complete_youtube_upload", lambda key, video_id: True)
+
+    class Request:
+        def next_chunk(self):
+            return None, {"id": "video-123"}
+
+    class Resource:
+        def __init__(self, kind):
+            self.kind = kind
+
+        def list(self, **kwargs):
+            if self.kind == "channels":
+                result = {"items": [{"id": "UC-GTA-NEXT"}]}
+            else:
+                result = {"items": [{
+                    "snippet": {"channelId": "UC-GTA-NEXT"},
+                    "status": {"privacyStatus": "unlisted", "uploadStatus": "processed"},
+                    "processingDetails": {"processingStatus": "succeeded"},
+                }]}
+            return type("Response", (), {"execute": lambda _self: result})()
+
+        def insert(self, **kwargs):
+            return Request()
+
+    class Service:
+        def channels(self):
+            return Resource("channels")
+
+        def videos(self):
+            return Resource("videos")
+
+    first_source = make_bundle(tmp_path / "first")
+    first_manifest = adapt_news_manifest(
+        first_source, tmp_path / "first-publisher", quality_approved=True,
+    )
+    result = publish_manifest_clip(
+        first_manifest, 1, service_factory=Service,
+        media_upload_factory=lambda path: path,
+    )
+    assert result["status"] == "uploaded"
+
+    second_source = make_bundle(tmp_path / "second")
+    source_data = json.loads(second_source.read_text(encoding="utf-8"))
+    source_data["items"][0]["card"]["id"] = "story-renamed"
+    source_data["items"][0]["video"] = str(tmp_path / "second" / "news.mp4")
+    (tmp_path / "second" / "news.mp4").write_bytes(b"a different render")
+    second_source.write_text(json.dumps(source_data), encoding="utf-8")
+    second_manifest = adapt_news_manifest(
+        second_source, tmp_path / "second-publisher", quality_approved=True,
+    )
+    with pytest.raises(ValueError, match="already reserved/uploaded"):
+        publish_manifest_clip(
+            second_manifest, 1, service_factory=Service,
+            media_upload_factory=lambda path: path,
+        )
