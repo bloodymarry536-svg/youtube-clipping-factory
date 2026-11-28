@@ -18,7 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      KOKORO_VOICE: ${{ vars.KOKORO_VOICE || 'am_michael' }}
+      KOKORO_VOICE: am_michael
       YOUTUBE_UPLOAD_ENABLED: "true"
       YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
