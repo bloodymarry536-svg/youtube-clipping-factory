@@ -43,10 +43,10 @@ def fetch_article_visual(card, output_path: Path, *, timeout: int = 12) -> Path 
             if urlparse(response.geturl()).scheme != "https":
                 return None
             page = response.read(1500000).decode("utf-8", "replace")
-        tags = re.findall(r"<meta\\b[^>]*>", page, re.I)
+        tags = re.findall(r"<meta\b[^>]*>", page, re.I)
         for tag in tags:
-            prop = re.search(r"""(?:property|name)\\s*=\\s*["'](?:og:image:secure_url|og:image|twitter:image:src|twitter:image)["']""", tag, re.I)
-            content = re.search(r"""content\\s*=\\s*["']([^"']+)["']""", tag, re.I)
+            prop = re.search(r"""(?:property|name)\s*=\s*["'](?:og:image:secure_url|og:image|twitter:image:src|twitter:image)["']""", tag, re.I)
+            content = re.search(r"""content\s*=\s*["']([^"']+)["']""", tag, re.I)
             if not prop or not content:
                 continue
             image_url = urljoin(page_url, content.group(1).strip())
@@ -62,7 +62,7 @@ def fetch_article_visual(card, output_path: Path, *, timeout: int = 12) -> Path 
                 data = response.read(12000001)
             if len(data) > 12000000:
                 continue
-            valid = data.startswith(b"\\xff\\xd8\\xff") or data.startswith(b"\\x89PNG\\r\\n\\x1a\\n") or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
+            valid = data.startswith(b"\xff\xd8\xff") or data.startswith(b"\x89PNG\r\\n\x1a\\n") or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
             if not valid:
                 continue
             target = Path(output_path)
