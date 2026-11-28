@@ -112,7 +112,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=Path("assets/broll"),ai_image_path=ai_visual)
                 custom_music=find_background_music(Path("assets/bgm"))
-                music=custom_music or generate_synthwave_loop(base.with_suffix(".synthwave.wav"),duration)
+                music=custom_music or generate_synthwave_loop(base.with_suffix(".phonk.wav"),duration,seed=card.id)
                 words=[{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
@@ -125,7 +125,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),"mute_source_audio":True,
-                    "music_gain":0.35,"music_post_gain":0.43,"music_release_ms":500,"words":words,
+                    "music_gain":0.35,"music_post_gain":0.43,"music_release_ms":500,
+                    "music_cta_swell_start":max(0.0,duration-3.0),"music_cta_swell":1.20,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])
