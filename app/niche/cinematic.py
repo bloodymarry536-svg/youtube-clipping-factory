@@ -1,7 +1,8 @@
 """Generate moving Vice City-inspired plates with an optional original AI story image fallback."""
 from __future__ import annotations
-import base64, json, os, shutil, subprocess, urllib.request
+import base64, json, os, re, shutil, subprocess, urllib.request
 from pathlib import Path
+from urllib.parse import urljoin, urlparse
 
 class CinematicRenderError(RuntimeError):
     pass
@@ -29,6 +30,48 @@ def _story_prompt(card) -> str:
         f"{title}. Article context: {summary}. The image should evoke the story without depicting "
         "unverified events or presenting rumors as facts."
     )
+
+
+def fetch_article_visual(card, output_path: Path, *, timeout: int = 12) -> Path | None:
+    """Download a publisher og:image/twitter:image preview, with strict size/type checks."""
+    page_url = str(card.source_url)
+    if urlparse(page_url).scheme != "https" or not urlparse(page_url).hostname:
+        return None
+    try:
+        request = urllib.request.Request(page_url, headers={"User-Agent": "Mozilla/5.0 GTA-NEXT", "Accept": "text/html"})
+        with urllib.request.urlopen(request, timeout=timeout) as response:
+            if urlparse(response.geturl()).scheme != "https":
+                return None
+            page = response.read(1500000).decode("utf-8", "replace")
+        tags = re.findall(r"<meta\b[^>]*>", page, re.I)
+        for tag in tags:
+            prop = re.search(r"""(?:property|name)\s*=\s*["'](?:og:image:secure_url|og:image|twitter:image:src|twitter:image)["']""", tag, re.I)
+            content = re.search(r"""content\s*=\s*["']([^"']+)["']""", tag, re.I)
+            if not prop or not content:
+                continue
+            image_url = urljoin(page_url, content.group(1).strip())
+            if urlparse(image_url).scheme != "https":
+                continue
+            req = urllib.request.Request(image_url, headers={"User-Agent": "Mozilla/5.0", "Accept": "image/*"})
+            with urllib.request.urlopen(req, timeout=timeout) as response:
+                if urlparse(response.geturl()).scheme != "https":
+                    continue
+                kind = response.headers.get("Content-Type", "").split(";")[0].lower()
+                if kind not in {"image/jpeg", "image/png", "image/webp"}:
+                    continue
+                data = response.read(12000001)
+            if len(data) > 12000000:
+                continue
+            valid = data.startswith(b"\xff\xd8\xff") or data.startswith(b"\x89PNG\r\n\x1a\n") or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
+            if not valid:
+                continue
+            target = Path(output_path)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+            return target
+    except Exception:
+        return None
+    return None
 
 def generate_story_visual(card, output_path: Path, *, timeout: int = 35) -> Path | None:
     """Generate a fresh OpenAI image when configured; return None immediately on unavailable service."""

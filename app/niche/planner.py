@@ -34,6 +34,11 @@ def same_topic(a: Card, b: Card, *, title_threshold: float=0.66, story_threshold
     shared=len(af & bf)
     return shared>=3 and _overlap(af,bf)>=story_threshold
 
+def _trend_score(card: Card, ledger: dict) -> int:
+    terms=ledger.get('learning',{}).get('trends',{}).get('terms',{})
+    tokens=_norm(f'{card.title} {card.summary}')
+    return sum(min(5,int(terms.get(token,0))) for token in tokens)
+
 def load_ledger(path: str | Path) -> dict:
     p=Path(path)
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"used":{}}
@@ -57,6 +62,7 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
     oldest=(today-timedelta(days=max_age_days)).isoformat()
     pool=sorted((c for c in cards if oldest<=c.published<=today.isoformat()),
                 key=lambda c:(c.published,c.id),reverse=True)
+    pool.sort(key=lambda c:_trend_score(c,ledger),reverse=True)
     chosen=[]; per_kind={}; domains={}; batch_urls=set()
     title_threshold=1.01 if relaxed else 0.66
     story_threshold=1.01 if relaxed else 0.62
