@@ -246,11 +246,11 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         filters.append("[0:a]aresample=48000,asetpts=PTS-STARTPTS[src]")
         labels.append("[src]")
     if narration is not None and narration_input is not None:
-        filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0[voice]")
+        filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0,asplit=2[voice][voice_side]")
         labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
-            filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[music];[music][voice]"
+            filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[music];[music][voice_side]"
                            "sidechaincompress=threshold=0.020:ratio=12:attack=15:release=500:makeup=1[ducked]")
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
