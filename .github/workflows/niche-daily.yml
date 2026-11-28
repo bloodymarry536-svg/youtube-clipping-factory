@@ -1,0 +1,42 @@
+name: niche-daily
+# News lane: 2 GTA Shorts/day with Kokoro voiceover + dynamic captions + metadata manifest. Does NOT upload to YouTube.
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * *"                       # only runs when NICHE_DAILY_ENABLED=true (see job if)
+permissions:
+  contents: read
+jobs:
+  build:
+    if: github.event_name != 'schedule' || vars.NICHE_DAILY_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng
+      - run: pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu && pip install --quiet kokoro soundfile
+      - uses: actions/cache@v4
+        with:
+          path: data/niche_ledger.json
+          key: niche-ledger-${{ github.run_id }}
+          restore-keys: niche-ledger-
+      - name: Build Shorts
+        run: python -m app.niche.run --out out/niche
+      - name: Summary
+        if: always()
+        run: |
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import glob, json
+          for f in glob.glob("out/niche/manifest_*.json"):
+              m = json.load(open(f)); print("produced", m["produced"], "of", m["requested"])
+              for s in m["sources"]: print(("OK  " if s["ok"] else "FAIL"), s["name"], s.get("cards", s.get("error")))
+              for i in m["items"]: print("-", i["voice"], i.get("checks"), i["metadata"]["title"], "|", i["card"]["source_url"])
+              for i in m["rejected"]: print("REJECTED", i["card"]["title"], i.get("error") or i.get("check_failures"))
+          PY
+          echo '```' >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: {name: niche-shorts, path: out/niche, if-no-files-found: warn}

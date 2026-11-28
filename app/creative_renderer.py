@@ -1,6 +1,6 @@
 "Standalone source-independent cinematic Shorts renderer."
 from __future__ import annotations
-import json, math, shutil, subprocess
+import json, math, shutil, subprocess, tempfile, textwrap
 from pathlib import Path
 from typing import Any
 
@@ -12,6 +12,34 @@ def _escape(value: str) -> str:
             .replace("'", r"\\'").replace("%", r"\%")
             .replace(",", r"\,").replace("[", r"\[").replace("]", r"\]")
             .replace("\n", " "))
+
+# Conservative average glyph advance (in em) for DejaVu Sans Bold capitals.
+_GLYPH_EM = 0.78
+_MAX_LINES = 4
+
+def fit_text(text: str, width: int, base_size: int, *, min_size: int | None = None,
+             max_lines: int = _MAX_LINES) -> tuple[list[str], int]:
+    """Wrap text and shrink the font so every line stays inside the safe area.
+
+    Explicit newlines are kept as line breaks. Returns (lines, font_size).
+    """
+    min_size = min_size or max(10, width // 38)
+    usable = width * 0.80
+    paragraphs = [p.strip() for p in text.replace("\r", "").split("\n") if p.strip()]
+    if not paragraphs:
+        raise CreativeRenderError("Scene text is empty.")
+    size = max(base_size, min_size)
+    step = max(2, width // 270)
+    while True:
+        max_chars = max(1, int(usable // (size * _GLYPH_EM)))
+        lines: list[str] = []
+        for para in paragraphs:
+            lines.extend(textwrap.wrap(para, width=max_chars, break_long_words=True) or [para])
+        if len(lines) <= max_lines:
+            return lines, size
+        if size - step < min_size:
+            raise CreativeRenderError("Scene text is too long to fit on screen.")
+        size -= step
 
 def validate_script(data: dict[str, Any]):
     if not isinstance(data, dict) or not isinstance(data.get("scenes"), list):
@@ -53,10 +81,12 @@ def render_script(script_path, output_path, *, ffmpeg="ffmpeg", timeout=900):
     if data.get("audio_authorized") is True and not audio:
         raise CreativeRenderError("audio_authorized=true requires audio_path.")
     if audio and not Path(audio).is_file(): raise CreativeRenderError("Supplied authorised audio file does not exist.")
+    fitted=[fit_text(sc['text'],width,max(12,width//12)) for sc in scenes]  # fails early if text cannot fit
     output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
     cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
     filters=[]; labels=[]
+    tmpdir=Path(tempfile.mkdtemp(prefix='creative_'))
     font=Path("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf")
     for i,s in enumerate(scenes):
         d=s["duration"]
@@ -65,12 +95,25 @@ def render_script(script_path, output_path, *, ffmpeg="ffmpeg", timeout=900):
         # Keep the filter graph deliberately conservative: some hosted FFmpeg
         # builds segfault on temporal noise/vignette and animated expression chains.
         # Use robust drawbox/drawtext overlays plus fades for a deterministic MP4.
-        base_size=max(24,width//12)
+        lines,size=fitted[i]
+        line_h=int(size*1.18)
+        block_h=line_h*len(lines)
+        layer_parts=[]
+        for k,line in enumerate(lines):
+            # Text goes through a file so apostrophes, quotes, %, ':' and ',' need no escaping.
+            tf=tmpdir/f"s{i}_{k}.txt"
+            tf.write_text(line,encoding="utf-8")
+            layer_parts.append(
+                f"drawtext={fontopt}textfile='{tf}':expansion=none:fontcolor=white:"
+                f"fontsize={size}:x=(w-text_w)/2:y={int((height-block_h)/2)+k*line_h}:"
+                f"shadowcolor=0x{s['accent']}@0.95:shadowx=2:shadowy=2:"
+                f"borderw=2:bordercolor=black@0.65,")
+        text_layers=''.join(layer_parts)
         filters.append(
             # Static HUD geometry only: robust drawbox primitives, no temporal
             # expressions or filter chains that destabilised hosted FFmpeg.
             f"[{i}:v]drawbox=x=0:y=0:w=iw:h=ih:color=white@0.28:t=fill:enable='lt(t,0.08)',"
-            f"[{i}:v]drawbox=x=0:y=ih*0.075:w=iw:h=3:color=0x{s['accent']}@0.95:t=fill,"
+            f"drawbox=x=0:y=ih*0.075:w=iw:h=3:color=0x{s['accent']}@0.95:t=fill,"
             f"drawbox=x=0:y=ih*0.90:w=iw:h=3:color=0x{s['accent']}@0.65:t=fill,"
             f"drawbox=x=iw*0.055:y=ih*0.18:w=2:h=ih*0.64:color=0x{s['accent']}@0.55:t=fill,"
             f"drawbox=x=iw*0.94:y=ih*0.18:w=2:h=ih*0.64:color=0x{s['accent']}@0.55:t=fill,"
@@ -83,10 +126,7 @@ def render_script(script_path, output_path, *, ffmpeg="ffmpeg", timeout=900):
             f"drawtext={fontopt}text='TRANSMISSION // {i+1:02d}':fontcolor=0x{s['accent']}:"
             f"fontsize={max(12,width//42)}:x=w*0.075:y=h*0.115:"
             f"shadowcolor=black@0.8:shadowx=1:shadowy=1,"
-            f"drawtext={fontopt}text='{_escape(s['text'])}':fontcolor=white:"
-            f"fontsize={base_size}:x=(w-text_w)/2:y=(h-text_h)/2:"
-            f"shadowcolor=0x{s['accent']}@0.95:shadowx=2:shadowy=2:"
-            f"borderw=2:bordercolor=black@0.65,"
+            f"{text_layers}"
             f"drawtext={fontopt}text='GTA NEXT':fontcolor=0x{s['accent']}:"
             f"fontsize={max(16,width//28)}:x=(w-text_w)/2:y=h*0.82:"
             f"shadowcolor=black@0.8:shadowx=1:shadowy=1,"
@@ -103,7 +143,10 @@ def render_script(script_path, output_path, *, ffmpeg="ffmpeg", timeout=900):
     cmd += ["-c:v","libx264","-preset","veryfast","-crf","22","-pix_fmt","yuv420p",
             "-r",str(fps),"-movflags","+faststart","-t",f"{total:.3f}","-f","mp4",str(partial)]
     try:
-        subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=timeout)
+        try:
+            subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=timeout)
+        finally:
+            shutil.rmtree(tmpdir,ignore_errors=True)
         if not partial.is_file() or partial.stat().st_size<1024:
             raise CreativeRenderError("FFmpeg did not produce a valid MP4.")
         partial.replace(output_path)
