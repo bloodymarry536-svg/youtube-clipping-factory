@@ -10,5 +10,5 @@ _TTS_PRONUNCIATIONS = {
 
 def tts_text(text: str) -> str:
     for canonical, spoken in _TTS_PRONUNCIATIONS.items():
-        text=re.sub(r"\\b"+re.escape(canonical)+r"\\b",spoken,text,flags=re.IGNORECASE)
+        text=re.sub(r"\b"+re.escape(canonical)+r"\b",spoken,text,flags=re.IGNORECASE)
     return text

@@ -15,11 +15,11 @@ SHARE_CTA = "Send this to your GTA squad—and drop your take in the comments."
 
 
 def _valid_script(text: str, hook: str, debate: str) -> list[str] | None:
-    lines=[re.sub(r"\\s+"," ",line).strip(" -•") for line in text.splitlines() if line.strip()]
+    lines=[re.sub(r"\s+"," ",line).strip(" -•") for line in text.splitlines() if line.strip()]
     if not lines:
-        lines=[re.sub(r"\\s+"," ",text).strip()]
+        lines=[re.sub(r"\s+"," ",text).strip()]
     joined=" ".join(lines)
-    words=re.findall(r"\\b[\\w’'-]+\\b",joined)
+    words=re.findall(r"\b[\w’'-]+\b",joined)
     lower=joined.casefold()
     if not 72 <= len(words) <= 82:
         return None
@@ -31,9 +31,9 @@ def _valid_script(text: str, hook: str, debate: str) -> list[str] | None:
         return None
     if debate.casefold() not in lower or "?" not in joined:
         return None
-    if not re.search(r"\\b(?:or|versus|vs)\\b", lower):
+    if not re.search(r"\b(?:or|versus|vs)\b", lower):
         return None
-    if len(re.findall(r"\\b(?:like|subscribe)\\b",lower)) < 2:
+    if len(re.findall(r"\b(?:like|subscribe)\b",lower)) < 2:
         return None
     return lines
 
@@ -54,8 +54,8 @@ def gemini_script(card: Card, hook: str, timeout: float = 8.0) -> list[str] | No
         "Include this exact closing A/B debate question: " + debate + " "
         "Include this exact Share CTA: " + SHARE_CTA + " "
         "The final line must repeat the exact opening hook to create a seamless loop. "
-        "No headings, markdown, word counts, or extra commentary.\\n"
-        f"HEADLINE: {card.title}\\nSUMMARY: {card.summary}\\nSOURCE: {card.source_name}"
+        "No headings, markdown, word counts, or extra commentary.\n"
+        f"HEADLINE: {card.title}\nSUMMARY: {card.summary}\nSOURCE: {card.source_name}"
     )
     url=("https://generativelanguage.googleapis.com/v1beta/models/"
          "gemini-2.5-flash:generateContent?"+urllib.parse.urlencode({"key":api_key}))

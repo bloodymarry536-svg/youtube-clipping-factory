@@ -10,10 +10,10 @@ CARD=Card("GTA 6 reveals a hidden Leonida map mystery involving Lucia and Jason"
 HOOK="DON'T SCROLL PAST THIS."
 
 def good_script():
-    return "\\n".join([
-        HOOK+" A tiny Leonida detail could change how fans read the map.",
-        "The source describes a possible connection between two locations, but it does not confirm a secret mission.",
-        "Look closely at the route and the surrounding clues before treating speculation as fact.",
+    return "\n".join([
+        HOOK+" A hidden Leonida clue may connect two map locations.",
+        "The source hints at a route, not a confirmed secret mission.",
+        "Check the clues before treating fan theories as fact.",
         LIKE_CTA,
         debate_question(CARD),
         SHARE_CTA,
