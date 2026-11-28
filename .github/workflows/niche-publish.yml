@@ -1,6 +1,6 @@
 name: niche-publish
 # Manual recovery path only. Normal scheduled and manual builds now publish in niche-daily.
-# This fallback intentionally remains review-gated and unlisted.
+# This fallback remains review-gated; visibility follows AUTO_PUBLISH_VISIBILITY (default unlisted).
 on:
   workflow_dispatch:
     inputs:
@@ -9,7 +9,7 @@ on:
         type: string
         required: true
       upload_enabled:
-        description: "Upload the reviewed Shorts to YouTube as unlisted"
+        description: "Upload the reviewed Shorts using AUTO_PUBLISH_VISIBILITY (default unlisted)"
         type: boolean
         required: true
         default: false
