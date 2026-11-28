@@ -38,8 +38,11 @@ def _fit_voiceover(card, voice, wav: Path) -> tuple[str,float]:
         if duration>30.0:
             # Remove explanatory padding in larger, measured steps; never touch
             # the opening hook, Like/Subscribe, debate, Share, or loop close.
+            required_context=("Leonida","social media")
             eligible=[i for i in range(2,len(parts)) if parts[i] not in protected
-                      and not parts[i].startswith("Hit like and subscribe")]
+                      and not parts[i].startswith("Hit like and subscribe")
+                      and not any(term.casefold() in parts[i].casefold()
+                                  for term in required_context)]
             middle=max(eligible,key=lambda i:len(parts[i].split()),default=None)
             if middle is None: break
             words=parts[middle].split()
