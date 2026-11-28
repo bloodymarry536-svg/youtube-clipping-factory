@@ -39,7 +39,7 @@ def load_ledger(path: str | Path) -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"used":{}}
 
 def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
-             max_age_days: int=14, max_per_kind: int=3, *, relaxed: bool=False) -> list[Card]:
+             max_age_days: int=14, max_per_kind: int=3, *, relaxed: bool=False, max_per_domain: int=2) -> list[Card]:
     """Relax topic similarity only; canonical URL/story duplicates remain hard blocked."""
     used=ledger.get("used",{})
     used_ids={str(v.get("story_id",key)) for key,v in used.items() if isinstance(v,dict)}
@@ -64,7 +64,7 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
         sid=stable_story_id(card); url=canonical_url(card.source_url); topic=topic_key(card)
         if sid in used_ids or url in used_urls or url in batch_urls: continue
         if not relaxed and topic and topic in used_topic_keys: continue
-        if card.id in used or per_kind.get(card.kind,0)>=max_per_kind or domains.get(card.domain,0)>=2: continue
+        if card.id in used or per_kind.get(card.kind,0)>=max_per_kind or domains.get(card.domain,0)>=max_per_domain: continue
         if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) for old in chosen): continue
         if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) for old in used_cards): continue
         chosen.append(card); batch_urls.add(url)
