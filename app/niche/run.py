@@ -24,24 +24,29 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 def _fit_voiceover(card, voice, wav: Path) -> tuple[str,float]:
-    """Nudge narration into 25-30s using only grounded context; protect hook and CTAs."""
+    """Fit narration to 25-30s while keeping the hook and every engagement CTA intact."""
     parts=commentary(card)
     duration=0.0
-    for attempt in range(10):
+    protected={"DON'T SCROLL PAST THIS.",debate_question(card),
+               "Hit like and subscribe so you don't miss the next Vice City drop.",
+               "Send this to your GTA squad—and drop your take in the comments!",
+               "Now, don't scroll past this."}
+    for attempt in range(16):
         spoken=" ".join(parts)
         duration=voice.synth(spoken,wav)
         if 25.0<=duration<=30.0: return spoken,duration
         if duration>30.0:
-            protected={"DON'T SCROLL PAST THIS.",debate_question(card),
-                       "Send this to your GTA squad—and drop your take in the comments!",
-                       "Now, don't scroll past this."}
+            # Remove explanatory padding in larger, measured steps; never touch
+            # the opening hook, Like/Subscribe, debate, Share, or loop close.
             eligible=[i for i in range(2,len(parts)) if parts[i] not in protected
                       and not parts[i].startswith("Hit like and subscribe")]
             middle=max(eligible,key=lambda i:len(parts[i].split()),default=None)
-            if middle is not None and len(parts[middle].split())<=6: middle=None
             if middle is None: break
             words=parts[middle].split()
-            parts[middle]=" ".join(words[:max(6,len(words)-5)]).rstrip(" ,;:.")+"…"
+            if len(words)<=8:
+                parts.pop(middle)
+            else:
+                parts[middle]=" ".join(words[:max(5,len(words)-8)]).rstrip(" ,;:.")+"…"
         else:
             context=("Leonida is a fictional state inspired by Florida, and Vice City is its central city."
                      if attempt%2==0 else
