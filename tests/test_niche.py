@@ -189,3 +189,14 @@ def test_shared_renderer_ducks_music_under_voice():
     assert "volume=0.15[music]" in graph
     assert "sidechaincompress=" in graph
     assert "amix=inputs=2" in graph
+
+
+def test_shared_word_captions_highlight_active_word_in_neon_magenta(tmp_path):
+    from app.rendering import write_word_captions
+    captions = write_word_captions(
+        [{"word": "VICE", "start": 0.0, "end": 0.4}],
+        tmp_path / "captions.ass",
+    )
+    text = captions.read_text(encoding="utf-8")
+    assert r"\c&HFF00FF&" in text
+    assert "VICE" in text
