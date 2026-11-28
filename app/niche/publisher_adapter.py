@@ -113,6 +113,9 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             }
         clips.append({
             **season_fields,
+            "playlist_lane": str(metadata.get("playlist_lane") or item.get("playlist_lane") or ""),
+            "content_lane": str(item.get("lane") or data.get("lane") or ""),
+            "kind": str(card.get("kind") or ""),
             "story_id": story_id,
             "path": str(destination), "sha256": clip_hash,
             "title": title.strip()[:100], "description": description[:5000],

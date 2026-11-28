@@ -18,7 +18,7 @@ from .lanes import NEWS, evaluate
 from .voice import KokoroVoice, VoiceError
 from .planner import load_ledger, plan_day, record, canonical_url
 from .formats import build_script
-from .seo import build_metadata
+from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
 
 def _sha256(path: Path) -> str:
@@ -115,7 +115,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         episode=episode_context(season_state,card)
         item={"card":card.to_dict(),"lane":"news","voice":voice.name,
-              "metadata":build_metadata(card,episode),"video":None,"selection_pass":selection_pass,
+              "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
+              "video":None,"selection_pass":selection_pass,
               "season":episode}
         try:
             if render:
