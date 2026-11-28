@@ -62,7 +62,7 @@ def fetch_article_visual(card, output_path: Path, *, timeout: int = 12) -> Path 
                 data = response.read(12000001)
             if len(data) > 12000000:
                 continue
-            valid = data.startswith(b"\xff\xd8\xff") or data.startswith(b"\x89PNG\r\\n\x1a\\n") or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
+            valid = data.startswith(b"\xff\xd8\xff") or data.startswith(b"\x89PNG\r\n\x1a\n") or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
             if not valid:
                 continue
             target = Path(output_path)
