@@ -78,7 +78,7 @@ def test_end_to_end_voice_captions_and_check(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "render_height", 640)
     src = tmp_path / "s.json"; src.write_text(json.dumps({"sources": [{"name": "good", "url": "https://g"}]}))
     m = run(src, tmp_path / "out", tmp_path / "ledger.json", TODAY, count=2, fetcher=lambda u: RSS, voice=ToneVoice())
-    assert m["produced"] == 2 and m["lane"] == "news", m.get("rejected")
+    assert m["produced"] == 2 and m["lane"] == "news", [item.get("error") or item.get("check_failures") for item in m.get("rejected", [])]
     for it in m["items"]:
         assert it["check_passed"] and it["voice"] == "test-tone"
         assert it["renderer"] == "app.rendering.render_clips"
