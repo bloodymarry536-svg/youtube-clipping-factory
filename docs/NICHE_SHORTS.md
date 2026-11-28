@@ -1,20 +1,26 @@
-# Daily niche Shorts engine (B6)
+# Daily GTA NEXT news Shorts engine
 
-Builds up to 5 vertical GTA Shorts per day from **real feed items**; nothing is invented.
+The news lane selects source-backed GTA stories, creates PG-13 original commentary, synthesizes Kokoro narration, renders a cinematic Vice City visual plate, burns highlighted word captions, mixes original synthwave, and writes a publisher-ready manifest.
 
-Flow: `config/niche_sources.json` → `app/niche/collect.py` (RSS/Atom, Wikipedia blocked, DTD rejected) → `planner.py` (≤14 days old, near-duplicate + ledger dedupe, max 3 per kind, max 2 per publisher, deterministic) → `formats.py` (text-only script) → `app/creative_renderer.py` → `seo.py` (title ≤95, description ≤4000, tags ≤400 chars; source link in description) → `out/niche/manifest_DATE.json`.
+## Production path
 
-Rules enforced in code/tests: https source + date required; rumors are labelled "UNCONFIRMED REPORT / NOT CONFIRMED BY ROCKSTAR"; no game footage, no music (see GTA_SOURCE_RIGHTS_AUDIT.md: no footage is cleared); failed sources are reported, never hidden.
+`config/niche_sources.json` → RSS/Atom collection → stable canonical story IDs and cross-run topic deduplication → 25–30 second hook/script → Kokoro `am_michael` → moving neon skyline or rights-cleared non-game B-roll → `app.rendering.render_clips(layout="cinematic_news")` → highlighted word captions + sidechain-ducked music → voice/caption/visual quality gate → `app/niche/publisher_adapter.py` → `app/youtube_publisher.py`.
 
-## Voice and captions
-Kokoro (Apache-2.0) via `app/niche/voice.py`; default voice `am_adam` (owner request), override with env `KOKORO_VOICE`. Kokoro's own VOICES.md grades am_adam F+ and am_fenrir, am_michael, am_puck C+. Captions: 3-word groups with the spoken word highlighted; word timing is estimated from character counts, not forced-aligned.
+## Quality and rights
+
+- Every news Short must identify `app.rendering.cinematic_news`, include cinematic visuals, highlighted word captions, background music, and a 25–32 second measured output. The publisher adapter rejects old plain text-card artifacts.
+- The default visual fallback is a generated Vice City-inspired neon skyline/sunset/grid; optional `assets/broll/` footage requires `RIGHTS_CONFIRMED.txt` and must be cleared non-game footage. No GTA gameplay or Rockstar trailer clips are used in this original-news lane.
+- The default soundtrack is a sample-free procedural synthwave loop. Optional `assets/bgm/` tracks require a rights marker and must be original/commissioned for the channel; third-party music is not used.
+- Rumors retain the exact disclaimer `UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR.`
+- Every story keeps its HTTPS source citation in the YouTube description.
+
+## Automation
+
+- `niche-daily` runs twice daily at 01:00 and 04:00 UTC, builds two Shorts per run and publishes through `app/youtube_publisher.py`.
+- `AUTO_PUBLISH_VISIBILITY` controls visibility; when unset, the workflow defaults to `unlisted`. Change it to `public` only after reviewing the first cinematic test outputs.
+- `niche-publish` remains a manual, explicit-review recovery path. It downloads the same `vice-city-cinematic-shorts` artifact and rejects legacy/non-cinematic items.
+- Story history and the YouTube upload/quota database are restored and saved through GitHub Actions cache; workflows share a concurrency group to serialize writes. Cache eviction remains a possible recovery concern, so preserve the run artifacts and summaries during rollout.
 
 ## Lanes
-News lane = 2/day. Streamer lane = 3/day, **locked** (`app/niche/lanes.py`): needs `STREAMER_LANE_ENABLED=true`, `D13_DECISION` a or b, and (for a) a non-empty `config/streamer_sources.json`. Its layout is a 50/50 split screen (`splitscreen.py`: source top, facecam or voice waveform bottom). No downloader exists for it.
 
-## Not done / honest limits
-- **No upload.** Publishing is a separate gated step (B5, PR #22 ledger, daily cap 5). Nothing here touches YouTube.
-- **Feed URLs unverified** until a live Actions run reports per-source status (check the run summary).
-- **Plain text-on-colour visuals** (voice-over now added).** Headline-only videos may be judged mass-produced/low-value for monetisation (YouTube policy); original commentary would be needed. Not verified how reach is affected.
-- Ledger persists via Actions cache only (can be evicted → possible repeats). Durable ledger planned via PR #22.
-- Cron runs only when repo variable `NICHE_DAILY_ENABLED` is `true`.
+News lane = 2 per scheduled run. The streamer lane remains separately locked by its existing explicit D13 permission decision and source registry.
