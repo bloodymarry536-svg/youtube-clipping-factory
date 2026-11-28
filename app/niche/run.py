@@ -123,7 +123,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 words=[{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
-                    "visuals":"original AI-generated story scene, procedural Vice City-inspired animation, or rights-cleared non-game B-roll",
+                    "visuals":"article social preview for source-led news commentary, original AI-generated scene, procedural Vice City-inspired animation, or rights-cleared non-game B-roll",
                     "audio":"Kokoro voiceover plus procedurally synthesized original synthwave",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
@@ -137,7 +137,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])
-                apply_short_overlays(final,duration=duration,hook="DON'T SCROLL PAST THIS",
+                apply_short_overlays(final,duration=duration,hook=hook_text,
                     subscribe="HIT LIKE + SUBSCRIBE • NEXT VICE CITY DROP",debate=debate_question(card), share="SEND THIS TO YOUR GTA SQUAD • DROP YOUR TAKE!")
                 media=probe(final)
                 visual_source=("rights_cleared_broll" if
