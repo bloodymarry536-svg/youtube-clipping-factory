@@ -135,3 +135,16 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
         publish_manifest_clip(
             manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
         )
+
+
+def test_unlisted_visibility_is_accepted_for_dry_run(monkeypatch, tmp_path):
+    monkeypatch.setattr(settings, "youtube_default_visibility", "unlisted")
+    monkeypatch.setattr(settings, "youtube_upload_enabled", False)
+    manifest = write_review_bundle(tmp_path)
+    result = publish_manifest_clip(
+        manifest, 1, dry_run=True,
+        service_factory=lambda: pytest.fail("dry run must not contact YouTube"),
+    )
+    assert result["status"] == "dry_run"
+    assert result["request"]["visibility"] == "unlisted"
+    assert result["request"]["status"]["privacyStatus"] == "unlisted"
