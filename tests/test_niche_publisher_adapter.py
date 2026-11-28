@@ -16,7 +16,7 @@ def make_bundle(tmp_path: Path) -> Path:
             "check_passed": True,
             "cinematic_visuals": True,
             "checks": {"cinematic_visuals": True, "renderer": "app.rendering.cinematic_news",
-                       "highlighted_word_captions": True, "music_used": True, "video_s": 27.0},
+                       "highlighted_word_captions": True, "music_used": True, "video_s": 27.0, "voiceover_s": 27.0, "caption_s": 27.0},
             "card": {"id": "story-a1", "source_url": "https://news.example/story"},
             "metadata": {"title": "GTA update #Shorts",
                          "description": "Source: https://news.example/story",
