@@ -48,7 +48,7 @@ def load_season_state(path: str | Path = DEFAULT_SEASON_LEDGER) -> dict[str, Any
         "episode_number": episode,
         "story_arc": arc.strip()[:1200] if isinstance(arc, str) and arc.strip() else DEFAULT_STORY_ARC,
         "playlist_ids": {str(k): str(v) for k, v in playlists.items()
-                         if str(k).isdigit() and isinstance(v, str) and v.strip()}
+                         if isinstance(v, str) and v.strip()}
                          if isinstance(playlists, dict) else {},
     }
 
@@ -118,12 +118,14 @@ def advance_uploaded_episode(episode: dict[str, Any], path: str | Path = DEFAULT
     return True
 
 
-def cached_playlist_id(season_number: int, path: str | Path = DEFAULT_SEASON_LEDGER) -> str | None:
-    return load_season_state(path)["playlist_ids"].get(str(int(season_number)))
+def cached_playlist_id(playlist_key: int | str, path: str | Path = DEFAULT_SEASON_LEDGER) -> str | None:
+    key = str(int(playlist_key)) if isinstance(playlist_key, int) else str(playlist_key)
+    return load_season_state(path)["playlist_ids"].get(key)
 
 
-def store_playlist_id(season_number: int, playlist_id: str,
+def store_playlist_id(playlist_key: int | str, playlist_id: str,
                       path: str | Path = DEFAULT_SEASON_LEDGER) -> None:
     state = load_season_state(path)
-    state["playlist_ids"][str(int(season_number))] = str(playlist_id)
+    key = str(int(playlist_key)) if isinstance(playlist_key, int) else str(playlist_key)
+    state["playlist_ids"][key] = str(playlist_id)
     save_season_state(state, path)

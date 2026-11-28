@@ -156,13 +156,12 @@ def _season_playlist_title(season_number: int) -> str:
     return f"VICE CITY FILES — Season {int(season_number)} (GTA 6 Drama)"
 
 
-def _ensure_season_playlist(service, season_number: int,
+def _ensure_cached_playlist(service, cache_key: str, title: str, description: str,
                             ledger_path: str | Path = DEFAULT_SEASON_LEDGER) -> str:
-    """Find or create the public season playlist, caching its ID in the season ledger."""
-    cached = cached_playlist_id(season_number, ledger_path)
+    """Find or create a public playlist using the shared persistent playlist-ID cache."""
+    cached = cached_playlist_id(cache_key, ledger_path)
     if cached:
         return cached
-    title = _season_playlist_title(season_number)
     page_token = None
     while True:
         response = service.playlists().list(
@@ -178,47 +177,95 @@ def _ensure_season_playlist(service, season_number: int,
                         body={"id": playlist_id, "snippet": snippet,
                               "status": {"privacyStatus": "public"}},
                     ).execute()
-                store_playlist_id(season_number, playlist_id, ledger_path)
+                store_playlist_id(cache_key, playlist_id, ledger_path)
                 return playlist_id
         page_token = response.get("nextPageToken")
         if not page_token:
             break
     created = service.playlists().insert(
         part="snippet,status",
-        body={
-            "snippet": {
-                "title": title,
-                "description": (
-                    f"All eight episodes of VICE CITY FILES — Season {season_number}. "
-                    "An original speculative GTA 6 / Leonida crime-and-mystery drama."
-                ),
-            },
-            "status": {"privacyStatus": "public"},
-        },
+        body={"snippet": {"title": title, "description": description},
+              "status": {"privacyStatus": "public"}},
     ).execute()
     playlist_id = created.get("id") if isinstance(created, dict) else None
     if not isinstance(playlist_id, str) or not playlist_id:
         raise RuntimeError("YouTube did not return a playlist ID.")
-    store_playlist_id(season_number, playlist_id, ledger_path)
+    store_playlist_id(cache_key, playlist_id, ledger_path)
     return playlist_id
+
+
+def _season_playlist_title(season_number: int) -> str:
+    return f"VICE CITY FILES — Season {int(season_number)} (GTA 6 Drama)"
+
+
+def _ensure_season_playlist(service, season_number: int,
+                            ledger_path: str | Path = DEFAULT_SEASON_LEDGER) -> str:
+    title = _season_playlist_title(season_number)
+    return _ensure_cached_playlist(
+        service, str(int(season_number)), title,
+        f"All eight episodes of VICE CITY FILES — Season {season_number}. "
+        "An original speculative GTA 6 / Leonida crime-and-mystery drama.",
+        ledger_path,
+    )
+
+
+def _add_to_named_playlist(service, video_id: str, cache_key: str, title: str,
+                           description: str, ledger_path: str | Path = DEFAULT_SEASON_LEDGER) -> dict[str, Any]:
+    try:
+        playlist_id = _ensure_cached_playlist(service, cache_key, title, description, ledger_path)
+        service.playlistItems().insert(
+            part="snippet",
+            body={"snippet": {"playlistId": playlist_id,
+                              "resourceId": {"kind": "youtube#video", "videoId": video_id}}},
+        ).execute()
+        return {"status": "added", "playlist_id": playlist_id, "title": title}
+    except Exception as exc:
+        return {"status": "skipped", "reason": f"{type(exc).__name__}: {str(exc)[:180]}"}
 
 
 def _add_to_season_playlist(service, video_id: str, season_number: int,
                             ledger_path: str | Path = DEFAULT_SEASON_LEDGER) -> dict[str, Any]:
-    """Playlist scope/API failures are non-blocking after a successful video upload."""
-    try:
-        playlist_id = _ensure_season_playlist(service, season_number, ledger_path)
-        service.playlistItems().insert(
-            part="snippet",
-            body={"snippet": {
-                "playlistId": playlist_id,
-                "resourceId": {"kind": "youtube#video", "videoId": video_id},
-            }},
-        ).execute()
-        return {"status": "added", "playlist_id": playlist_id,
-                "title": _season_playlist_title(season_number)}
-    except Exception as exc:
-        return {"status": "skipped", "reason": f"{type(exc).__name__}: {str(exc)[:180]}"}
+    return _add_to_named_playlist(
+        service, video_id, str(int(season_number)), _season_playlist_title(season_number),
+        f"All eight episodes of VICE CITY FILES — Season {season_number}. "
+        "An original speculative GTA 6 / Leonida crime-and-mystery drama.",
+        ledger_path,
+    )
+
+
+def _playlist_route_for_clip(clip: dict[str, Any]) -> tuple[str, str, str] | None:
+    """Season episodes take the season lane; other Shorts route by explicit/topic lane."""
+    season = clip.get("season_number")
+    episode = clip.get("episode_number")
+    if isinstance(season, int) and season >= 1 and isinstance(episode, int) and 1 <= episode <= 8:
+        return ("season", str(season), _season_playlist_title(season))
+    hint = " ".join(str(clip.get(key, "")) for key in
+                    ("playlist_lane", "content_lane", "lane", "kind", "category", "title", "description"))
+    hint = hint.casefold()
+    if any(term in hint for term in ("mystery", "easter egg", "easter-egg", "secret", "hidden", "clue", "unsolved")):
+        return ("mystery", "lane:mystery", "GTA 6 Secrets, Mysteries & Easter Eggs")
+    if any(term in hint for term in ("news", "update", "breaking", "trailer", "rockstar")):
+        return ("news", "lane:news", "GTA 6 Breaking News & Updates")
+    return None
+
+
+def _add_to_routed_playlist(service, video_id: str, clip: dict[str, Any],
+                            ledger_path: str | Path = DEFAULT_SEASON_LEDGER) -> dict[str, Any] | None:
+    route = _playlist_route_for_clip(clip)
+    if route is None:
+        return None
+    lane, cache_key, title = route
+    description = {
+        "season": f"All episodes of {title}. Original speculative GTA 6 / Leonida crime-and-mystery drama.",
+        "news": "Breaking Grand Theft Auto 6 news, official Rockstar Games updates, Vice City and Leonida coverage.",
+        "mystery": "GTA 6 secrets, mysteries, map clues and Easter eggs, with confirmed facts separated from fan theories.",
+    }[lane]
+    return _add_to_named_playlist(service, video_id, cache_key, title, description, ledger_path)
+
+
+def _add_to_season_playlist_legacy(service, video_id: str, season_number: int,
+                                   ledger_path: str | Path = DEFAULT_SEASON_LEDGER) -> dict[str, Any]:
+    return _add_to_season_playlist(service, video_id, season_number, ledger_path)
 
 def publish_manifest_clip(
     manifest_path: str | Path,
@@ -310,7 +357,10 @@ def publish_manifest_clip(
         raise RuntimeError("YouTube read-back did not match the requested channel, visibility, or processing state.")
     if not complete_youtube_upload(clip_key, video_id):
         raise RuntimeError("Upload succeeded but local quota ledger could not be completed.")
-    playlist_result = None
+    playlist_result = _add_to_routed_playlist(
+        service, video_id, clip, Path(season_ledger_path or __import__("os").environ.get(
+            "VICE_CITY_SEASON_LEDGER", str(DEFAULT_SEASON_LEDGER)))
+    )
     season_episode = None
     if isinstance(clip.get("season_number"), int) and isinstance(clip.get("episode_number"), int):
         import os
@@ -322,9 +372,6 @@ def publish_manifest_clip(
             "story_arc_after": clip.get("story_arc_after", clip.get("story_arc", "")),
             "next_season_teaser": clip.get("next_season_teaser", ""),
         }
-        playlist_result = _add_to_season_playlist(
-            service, video_id, clip["season_number"], state_path
-        )
         # Publishing the video consumes its episode even if playlist scope is unavailable.
         advance_uploaded_episode(season_episode, state_path)
     result = {
@@ -336,8 +383,9 @@ def publish_manifest_clip(
         "processing_status": processing.get("processingStatus", "unknown"),
         "url": f"https://www.youtube.com/shorts/{video_id}",
     }
-    if season_episode:
+    if playlist_result:
         result["playlist"] = playlist_result
+    if season_episode:
         result["season"] = {
             "season_number": clip["season_number"],
             "episode_number": clip["episode_number"],

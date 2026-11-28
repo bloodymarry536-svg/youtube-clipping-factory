@@ -111,7 +111,8 @@ def test_season_metadata_labels_title_and_description():
     from app.niche.seo import build_metadata
     episode = episode_context(load_season_state("unused-ledger.json"), CARD)
     metadata = build_metadata(CARD, episode)
-    assert metadata["title"].startswith("S1 Ep.1 | ")
+    assert metadata["title"].startswith("GTA 6")
+    assert "| S1E1 #Shorts" in metadata["title"]
     assert "S1 Ep.1" in metadata["description"]
     assert "VICE CITY FILES — Season 1 (GTA 6 Drama)" in metadata["description"]
 
