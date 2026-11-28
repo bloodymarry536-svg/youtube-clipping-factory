@@ -60,6 +60,19 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         parsed = urlparse(source_url if isinstance(source_url, str) else "")
         if parsed.scheme != "https" or not parsed.netloc:
             raise AdapterError(f"News item {index} has no valid HTTPS source URL.")
+        source_key = canonical_url(source_url)
+        if story_id in seen_story_ids or source_key in seen_source_urls:
+            raise AdapterError(f"News item {index} duplicates a story ID or canonical source URL.")
+        candidate_story = Card(
+            str(card.get("title") or metadata.get("title") or ""),
+            source_url,
+            str(card.get("source_name") or "Source"),
+            str(card.get("published") or "1970-01-01"),
+            str(card.get("kind") or "news"),
+            str(card.get("summary") or ""),
+        )
+        if any(same_topic(candidate_story, previous) for previous in seen_topics):
+            raise AdapterError(f"News item {index} repeats a topic already present in this publish batch.")
         raw_video = item.get("video")
         if not isinstance(raw_video, str) or not raw_video:
             raise AdapterError(f"News item {index} has no rendered video.")
