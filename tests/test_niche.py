@@ -28,6 +28,20 @@ def test_parse_feed_filters_offtopic_wikipedia_and_undated():
     assert len(cards) == 3 and cards[0].source_name == "IGN"
     assert all("wikipedia" not in c.source_url for c in cards)
 
+def test_rss_html_entities_tags_and_whitespace_are_cleaned():
+    feed = """<rss><channel><item>
+      <title>GTA 6 &amp;nbsp; Vice City &amp;amp; Lucia</title>
+      <link>https://news.example.com/entities</link>
+      <pubDate>Wed, 18 Nov 2026 10:00:00 GMT</pubDate>
+      <description><![CDATA[<p>Leonida&nbsp; brings <b>Vice City</b> into focus.</p>
+      <p>Lucia &amp; Jason headline the announced story.</p>]]></description>
+    </item></channel></rss>"""
+    card = parse_feed(feed, "Newswire")[0]
+    assert card.title == "GTA 6 Vice City & Lucia"
+    assert card.summary == "Leonida brings Vice City into focus. Lucia & Jason headline the announced story."
+    assert "&nbsp;" not in card.title + card.summary
+    assert "<" not in card.title + card.summary
+
 def test_dtd_feed_rejected():
     with pytest.raises(CardError): parse_feed('<!DOCTYPE x [<!ENTITY a "b">]><rss/>', "F")
 
@@ -40,9 +54,9 @@ def test_planner_dedupes_limits_and_is_deterministic():
     cards = parse_feed(RSS, "Feed") + [Card("GTA 6 trailer 3 lands again", "https://z.com/1", "Z", "2026-11-18")]
     a = plan_day(cards, TODAY, {"used": {}}); b = plan_day(list(reversed(cards)), TODAY, {"used": {}})
     assert [c.id for c in a] == [c.id for c in b]
-    assert not any("again" in c.title for c in a)  # near-duplicate of IGN item
+    assert not any("again" in c.title for c in a)
     led = record({"used": {}}, a, TODAY)
-    assert plan_day(cards, TODAY, led) == []  # nothing repeats the next day
+    assert plan_day(cards, TODAY, led) == []
 
 def test_old_cards_skipped():
     old = Card("GTA 6 old news item here", "https://x.com/o", "X", "2026-01-01")
