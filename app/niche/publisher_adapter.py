@@ -49,7 +49,10 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             raise AdapterError(f"News item {index} has no rendered video.")
         candidate = Path(raw_video)
         if not candidate.is_absolute():
-            candidate = root / candidate
+            # The build manifest stores repo-root-relative paths such as out/niche/clip.mp4.
+            # After artifact download those paths exist from the checked-out repo root.
+            # Also accept paths relative to the manifest directory for standalone use.
+            candidate = candidate.resolve() if candidate.is_file() else root / candidate
         if candidate.is_symlink():
             raise AdapterError(f"News item {index} video cannot be a symlink.")
         video = candidate.resolve(strict=True)
