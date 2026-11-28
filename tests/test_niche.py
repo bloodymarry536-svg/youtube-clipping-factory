@@ -7,7 +7,8 @@ from app.niche.formats import build_script
 from app.niche.voice import ToneVoice
 from app.niche.compose import probe
 from pathlib import Path
-from app.niche.planner import plan_day, record
+from app.niche.planner import plan_day, record, load_ledger
+from app.niche.music import synthesize_synthwave
 from app.niche.run import run
 from app.niche.seo import build_metadata, TITLE_MAX
 from app.creative_renderer import validate_script
@@ -77,6 +78,11 @@ def test_end_to_end_voice_captions_and_check(tmp_path):
     assert m["produced"] == 2 and m["lane"] == "news"
     for it in m["items"]:
         assert it["check_passed"] and it["voice"] == "test-tone"
+        assert it["renderer"] == "app.rendering.render_clips"
+        assert it["checks"]["cinematic_visuals"] is True
+        assert it["checks"]["captions_rendered"] is True
+        assert it["checks"]["caption_word_count"] >= 5
+        assert it["checks"]["music_used"] is True
         pr = probe(Path(it["video"]))
         assert pr["audio_s"] > 5 and abs(pr["video_s"] - pr["audio_s"]) < 0.6
     assert len(json.loads((tmp_path / "ledger.json").read_text())["used"]) == 2
@@ -99,3 +105,62 @@ def test_fetch_retries_transient_503(monkeypatch):
         return R()
     monkeypatch.setattr(urllib.request, "urlopen", fake)
     assert c.fetch("https://x", sleep=lambda s: None) == "<rss/>" and len(calls) == 3
+
+
+def test_planner_rejects_paraphrased_duplicate_story_in_same_run():
+    first = Card(
+        "GTA 6 trailer 3 lands with new footage",
+        "https://one.example/story?utm_source=rss",
+        "One", "2026-11-18", "news",
+        "Rockstar has released the third GTA 6 trailer with new footage showing vehicles and Vice City locations.",
+    )
+    duplicate = Card(
+        "New details from the GTA 6 third trailer revealed",
+        "https://two.example/another-report",
+        "Two", "2026-11-18", "news",
+        "The third trailer for GTA 6 from Rockstar shows new vehicles and locations around Vice City.",
+    )
+    unrelated = Card(
+        "GTA Online winter event brings new rewards",
+        "https://three.example/winter",
+        "Three", "2026-11-18", "news",
+        "The GTA Online winter event introduces seasonal rewards and limited-time activities.",
+    )
+    picked = plan_day([first, duplicate, unrelated], TODAY, {"used": {}}, count=3)
+    assert len(picked) == 2
+    assert not (first in picked and duplicate in picked)
+
+
+def test_uploaded_story_ledger_is_merged_into_next_run(tmp_path):
+    from app.niche.story_ledger import record_uploaded_story
+    record_uploaded_story({
+        "story_id": "stable-story-1",
+        "source_url": "https://news.example/story?utm_campaign=one",
+        "story_title": "GTA 6 trailer reveals new Vice City map details",
+        "story_summary": "The latest trailer reveals new Vice City map districts and locations.",
+        "story_published": "2026-11-18",
+        "story_topic_key": "map districts locations vice city",
+    }, "youtube-video-1", tmp_path / "niche_uploaded_story_ids.json")
+    ledger = load_ledger(tmp_path / "niche_ledger.json")
+    repeated = Card(
+        "More Vice City map districts revealed in GTA 6",
+        "https://another.example/report",
+        "Another", "2026-11-18", "news",
+        "The new GTA 6 report discusses map districts and locations in Vice City.",
+    )
+    fresh = Card(
+        "GTA Online winter event brings new rewards",
+        "https://fresh.example/winter",
+        "Fresh", "2026-11-18", "news",
+        "The GTA Online winter event introduces seasonal rewards and limited-time activities.",
+    )
+    assert plan_day([repeated, fresh], TODAY, ledger, count=2) == [fresh]
+
+
+def test_synthwave_fallback_creates_valid_original_wav(tmp_path):
+    import wave
+    track = synthesize_synthwave(tmp_path / "generated.wav", 2.0)
+    with wave.open(str(track), "rb") as audio:
+        assert audio.getnchannels() == 2
+        assert audio.getframerate() == 24000
+        assert abs(audio.getnframes() / audio.getframerate() - 2.0) < 0.01
