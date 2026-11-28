@@ -2,8 +2,6 @@ name: niche-daily
 # News lane: 2 GTA Shorts/day with Kokoro voiceover + dynamic captions + metadata manifest. Does NOT upload to YouTube.
 on:
   workflow_dispatch:
-  push:
-    branches: [feature/niche-shorts-engine]   # TEMPORARY: live source check; remove before merge
   schedule:
     - cron: "30 3 * * *"                       # only runs when NICHE_DAILY_ENABLED=true (see job if)
 permissions:
