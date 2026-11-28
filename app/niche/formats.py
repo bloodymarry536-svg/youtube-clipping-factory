@@ -16,16 +16,14 @@ def clean_title(title: str, source_name: str) -> str:
     t = re.sub(rf"\s*[-|–—]\s*{re.escape(source_name)}\s*$", "", title, flags=re.I)
     return re.sub(r"\s*[-|–—]\s*[^-|–—]{2,40}$", "", t) if t == title and " - " in title else t
 
-def build_script(card: Card, index: int = 0) -> dict:
+def build_script(card: Card, index: int = 0, total: float = 20.0) -> dict:
+    """Scene text over a colour background; scene lengths are scaled to the voiceover length `total`."""
     bg, accent = PALETTES[index % len(PALETTES)]
     headline = _clip(clean_title(card.title, card.source_name), 110)
-    scenes = [
-        {"text": _LABEL[card.kind], "duration": 1.5},
-        {"text": headline, "duration": 6},
-    ]
-    if card.kind == "rumor":
-        scenes.append({"text": "NOT CONFIRMED BY ROCKSTAR", "duration": 2.5})
-    scenes.append({"text": _clip(f"SOURCE: {card.source_name}", 60), "duration": 2.5})
-    scenes.append({"text": "FOLLOW GTA NEXT FOR DAILY GTA", "duration": 2})
-    for s in scenes: s.update(background=bg, accent=accent)
+    parts = [(_LABEL[card.kind], 0.14), (headline, 0.52)]
+    if card.kind == "rumor": parts.append(("NOT CONFIRMED BY ROCKSTAR", 0.10))
+    parts += [(_clip(f"SOURCE: {card.source_name}", 60), 0.2), ("FOLLOW GTA NEXT FOR DAILY GTA", 0.14)]
+    k = total / sum(w for _, w in parts)
+    scenes = [{"text": t, "duration": round(w * k, 2), "background": bg, "accent": accent} for t, w in parts]
+    scenes[-1]["duration"] = round(scenes[-1]["duration"] + 0.1, 2)
     return {"width": 1080, "height": 1920, "fps": 30, "scenes": scenes}

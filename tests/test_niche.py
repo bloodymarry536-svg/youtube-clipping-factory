@@ -4,6 +4,9 @@ import pytest
 from app.niche.cards import Card, CardError, validate_card
 from app.niche.collect import collect, parse_feed
 from app.niche.formats import build_script
+from app.niche.voice import ToneVoice
+from app.niche.compose import probe
+from pathlib import Path
 from app.niche.planner import plan_day, record
 from app.niche.run import run
 from app.niche.seo import build_metadata, TITLE_MAX
@@ -50,7 +53,7 @@ def test_script_is_valid_and_rumor_is_labelled():
     sc = build_script(r); validate_script(sc)
     texts = [s["text"] for s in sc["scenes"]]
     assert "UNCONFIRMED REPORT" in texts and "NOT CONFIRMED BY ROCKSTAR" in texts and any(t.startswith("SOURCE:") for t in texts)
-    assert sum(s["duration"] for s in sc["scenes"]) <= 60
+    assert abs(sum(s["duration"] for s in sc["scenes"]) - 20.1) < 0.2
 
 def test_metadata_limits_and_source_link():
     c = Card("GTA 6 " + "very long headline " * 20, "https://x.com/a", "X", "2026-11-18")
@@ -68,11 +71,16 @@ def test_collect_reports_failed_sources(tmp_path):
     assert len(cards) == 3 and [s["ok"] for s in status] == [True, False] and "blocked" in status[1]["error"]
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="FFmpeg unavailable")
-def test_end_to_end_renders_videos_and_updates_ledger(tmp_path):
+def test_end_to_end_voice_captions_and_check(tmp_path):
     src = tmp_path / "s.json"; src.write_text(json.dumps({"sources": [{"name": "good", "url": "https://g"}]}))
-    m = run(src, tmp_path / "out", tmp_path / "ledger.json", TODAY, count=3, fetcher=lambda u: RSS)
-    assert m["produced"] == 2 or m["produced"] == 3
+    m = run(src, tmp_path / "out", tmp_path / "ledger.json", TODAY, count=2, fetcher=lambda u: RSS, voice=ToneVoice())
+    assert m["produced"] == 2 and m["lane"] == "news"
     for it in m["items"]:
-        r = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "json", it["video"]], capture_output=True, text=True, check=True)
-        assert float(json.loads(r.stdout)["format"]["duration"]) > 10
-    assert json.loads((tmp_path / "ledger.json").read_text())["used"]
+        assert it["check_passed"] and it["voice"] == "test-tone"
+        pr = probe(Path(it["video"]))
+        assert pr["audio_s"] > 5 and abs(pr["video_s"] - pr["audio_s"]) < 0.6
+    assert len(json.loads((tmp_path / "ledger.json").read_text())["used"]) == 2
+
+def test_default_count_is_two():
+    from app.niche.lanes import NEWS, STREAMER
+    assert NEWS["daily_count"] == 2 and STREAMER["daily_count"] == 3

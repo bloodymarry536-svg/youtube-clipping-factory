@@ -1,5 +1,5 @@
 name: niche-daily
-# Builds up to 5 text-only GTA Shorts + metadata manifest. Does NOT upload to YouTube.
+# News lane: 2 GTA Shorts/day with Kokoro voiceover + dynamic captions + metadata manifest. Does NOT upload to YouTube.
 on:
   workflow_dispatch:
   push:
@@ -17,7 +17,8 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: {python-version: "3.12"}
-      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng
+      - run: pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu && pip install --quiet kokoro soundfile
       - uses: actions/cache@v4
         with:
           path: data/niche_ledger.json
@@ -34,7 +35,8 @@ jobs:
           for f in glob.glob("out/niche/manifest_*.json"):
               m = json.load(open(f)); print("produced", m["produced"], "of", m["requested"])
               for s in m["sources"]: print(("OK  " if s["ok"] else "FAIL"), s["name"], s.get("cards", s.get("error")))
-              for i in m["items"]: print("-", i["metadata"]["title"], "|", i["card"]["source_url"])
+              for i in m["items"]: print("-", i["voice"], i.get("checks"), i["metadata"]["title"], "|", i["card"]["source_url"])
+              for i in m["rejected"]: print("REJECTED", i["card"]["title"], i.get("error") or i.get("check_failures"))
           PY
           echo '```' >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
