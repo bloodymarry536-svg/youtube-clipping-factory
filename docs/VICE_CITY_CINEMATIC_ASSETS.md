@@ -9,4 +9,4 @@ The daily news lane first creates scene visuals, then sends the background, exis
 - Successfully uploaded story IDs, canonical source URLs, titles, and summaries are written to `data/niche_uploaded_story_ids.json` and carried between scheduled runs with the Actions cache. The planner merges that upload ledger before selecting stories.
 - No assets are downloaded by the pipeline. Repository Actions artifacts contain rendered outputs, not a persistent media host.
 - The default YouTube visibility is `unlisted` when `AUTO_PUBLISH_VISIBILITY` is unset. Set repository variable `AUTO_PUBLISH_VISIBILITY=public` only after reviewing test Shorts; `private` is also supported.
-- Default Kokoro voice is `am_michael`; override with repository variable `KOKORO_VOICE=af_heart` for a more dramatic read.
+- The scheduled workflow pins Kokoro to `am_michael`; the local runner also defaults to `am_michael`.
