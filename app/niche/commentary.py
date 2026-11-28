@@ -21,12 +21,12 @@ def clean_title(title: str, source_name: str) -> str:
 
 def _hook(card: Card) -> str:
     hooks=(
-        "Neon nights. Big money. One Vice City secret.",
-        "Vice City never sleeps—and tonight, it has news.",
-        "Luxury lights. Hidden moves. A GTA twist.",
-        "The Vice City skyline is hiding a new story.",
-        "Palm trees, pink skies, and a major GTA reveal.",
-        "This is the kind of news Vice City whispers about.",
+        "Neon nights. One explosive reveal.",
+        "Vice City just raised the stakes.",
+        "Luxury lights. A dangerous twist.",
+        "Pink skies. Big GTA secrets.",
+        "Vice City hides a million-dollar secret.",
+        "Neon nights. Big GTA energy.",
     )
     return hooks[int(card.id[:2],16)%len(hooks)]
 
