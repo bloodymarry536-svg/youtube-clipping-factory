@@ -14,6 +14,11 @@ def make_bundle(tmp_path: Path) -> Path:
         "lane": "news", "produced": 1,
         "items": [{
             "check_passed": True,
+            "renderer": "app.rendering.render_clips",
+            "checks": {
+                "cinematic_visuals": True, "captions_rendered": True,
+                "caption_word_count": 58, "music_used": True,
+            },
             "card": {"id": "story-a1", "source_url": "https://news.example/story"},
             "metadata": {"title": "GTA update #Shorts",
                          "description": "Source: https://news.example/story",
@@ -158,4 +163,14 @@ def test_adapter_rejects_duplicate_topic_in_same_upload_manifest(tmp_path):
     data["produced"] = 2
     source.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(AdapterError, match="repeats a topic"):
+        adapt_news_manifest(source, tmp_path / "publisher", quality_approved=True)
+
+
+def test_adapter_rejects_legacy_text_card_render(tmp_path):
+    source = make_bundle(tmp_path)
+    data = json.loads(source.read_text(encoding="utf-8"))
+    data["items"][0].pop("renderer")
+    data["items"][0].pop("checks")
+    source.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(AdapterError, match="shared-renderer cinematic Short"):
         adapt_news_manifest(source, tmp_path / "publisher", quality_approved=True)
