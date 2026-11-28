@@ -50,13 +50,12 @@ def generate_synthwave_loop(path: Path, duration: float, sample_rate: int = _RAT
     step_phase = f"mod(t*{bpm}/30,1)"
     beat_phase = f"mod(t*{bpm}/60,1)"
     hat_phase = f"mod(t*{bpm}/15,1)"
-    hit = f"if(lt({step_phase},0.02),1,0)"
     # Two inharmonic partials create a metallic cowbell; the low sine sweep is
     # the punchy kick, with a sustained tuned sub underneath.
-    bell = (f"({hit}*exp(-{step_phase}*9)*"
+    bell = (f"(exp(-{step_phase}*5)*"
             f"(0.19*sin(2*PI*{bell_hz}*t)+0.09*sin(2*PI*({bell_hz}*1.48)*t)))")
     kick = (f"(if(lt({beat_phase},0.22),exp(-{beat_phase}*25)*"
-            f"0.72*sin(2*PI*(48*t-7*(1-exp(-{beat_phase}*30)))),0))")
+            f"0.72*cos(2*PI*(48*t-7*(1-exp(-{beat_phase}*30)))),0))")
     sub = f"(0.24*sin(2*PI*{root_hz:.6f}*t)*(0.72+0.28*exp(-{beat_phase}*5)))"
     hat = (f"(if(lt({hat_phase},0.12),0.075*exp(-{hat_phase}*35)*"
            f"(0.65+0.35*sin(2*PI*8100*t)),0))")
