@@ -54,7 +54,7 @@ def test_headline_echo_summary_uses_context_without_repeating_headline():
     assert spoken.count(title) == 1
     assert "Leonida" in spoken and "Lucia and Jason" in spoken
     assert "social media" in spoken and "Florida" in spoken
-    assert 80 <= len(spoken.split()) <= 140
+    assert 65 <= len(spoken.split()) <= 85
 
 def test_empty_and_google_news_headline_only_summaries_still_get_full_context():
     title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
@@ -63,7 +63,7 @@ def test_empty_and_google_news_headline_only_summaries_still_get_full_context():
         spoken = " ".join(commentary(item))
         assert spoken.count(title) == 1
         assert "Leonida" in spoken and "social media" in spoken
-        assert 80 <= len(spoken.split()) <= 140
+        assert 65 <= len(spoken.split()) <= 85
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
     title = "Rockstar confirms Vice City setting"
