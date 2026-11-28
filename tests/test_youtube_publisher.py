@@ -4,7 +4,10 @@ import json
 import pytest
 
 from app.config import settings
-from app.youtube_publisher import publish_manifest_clip
+from app.youtube_publisher import (
+    _refresh_with_upload_scope_fallback,
+    publish_manifest_clip,
+)
 
 
 def write_review_bundle(tmp_path, *, quality_approved=True, public_approved=False):
@@ -129,6 +132,7 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
         "upload_status": "processed",
         "processing_status": "succeeded",
         "url": "https://www.youtube.com/shorts/yt-video-123",
+        "channel_verification": "verified",
     }
 
     with pytest.raises(ValueError, match="already reserved/uploaded"):
@@ -148,3 +152,89 @@ def test_unlisted_visibility_is_accepted_for_dry_run(monkeypatch, tmp_path):
     assert result["status"] == "dry_run"
     assert result["request"]["visibility"] == "unlisted"
     assert result["request"]["status"]["privacyStatus"] == "unlisted"
+
+
+def test_invalid_scope_refresh_falls_back_to_upload_only_scope():
+    from google.auth.exceptions import RefreshError
+
+    class FakeCredentials:
+        def __init__(self, error=None):
+            self.error = error
+            self.refreshed = False
+
+        def refresh(self, request):
+            self.refreshed = True
+            if self.error:
+                raise self.error
+
+    full_scope = FakeCredentials(RefreshError("invalid_scope: Bad Request"))
+    upload_scope = FakeCredentials()
+    result = _refresh_with_upload_scope_fallback(
+        full_scope,
+        upload_credentials_factory=lambda: upload_scope,
+        request=object(),
+    )
+    assert result is upload_scope
+    assert full_scope.refreshed is True
+    assert upload_scope.refreshed is True
+
+
+def test_upload_only_scope_keeps_upload_and_skips_playlist_routing(
+    monkeypatch, tmp_path
+):
+    from app.db import init_db
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "upload-only.sqlite3"))
+    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_upload_enabled", True)
+    monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
+    monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
+    init_db()
+    manifest = write_review_bundle(tmp_path)
+    bundle = json.loads(manifest.read_text(encoding="utf-8"))
+    bundle["clips"][0]["title"] = "GTA 6 breaking news update"
+    manifest.write_text(json.dumps(bundle), encoding="utf-8")
+
+    class Request:
+        def next_chunk(self):
+            return None, {"id": "yt-upload-only-123"}
+
+    class ScopeError(Exception):
+        pass
+
+    class Resource:
+        def __init__(self, kind):
+            self.kind = kind
+
+        def list(self, **kwargs):
+            if self.kind in {"channels", "videos", "playlists"}:
+                raise ScopeError("insufficientPermissions: insufficient authentication scopes")
+            raise AssertionError("unexpected list call")
+
+        def insert(self, **kwargs):
+            if self.kind == "videos":
+                return Request()
+            raise AssertionError("playlist insertion must be skipped")
+
+    class Service:
+        def channels(self):
+            return Resource("channels")
+
+        def videos(self):
+            return Resource("videos")
+
+        def playlists(self):
+            return Resource("playlists")
+
+        def playlistItems(self):
+            raise AssertionError("playlist insertion must be skipped")
+
+    result = publish_manifest_clip(
+        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
+    )
+    assert result["status"] == "uploaded"
+    assert result["video_id"] == "yt-upload-only-123"
+    assert result["channel_verification"] == "unavailable_upload_only_scope"
+    assert result["upload_status"] == "accepted_unverified"
+    assert result["playlist"]["status"] == "skipped"
+    assert "insufficientPermissions" in result["playlist"]["reason"]
