@@ -24,7 +24,7 @@ def test_caption_text_is_escaped():
 def test_music_ducking_uses_voice_as_sidechain(tmp_path):
     graph, label = _audio_graph({}, False, tmp_path / "voice.wav", tmp_path / "music.mp3", 1, 2)
     assert "sidechaincompress" in graph
-    assert "[voice]" in graph
+    assert "[voice_sc]" in graph and "[voice_out]" in graph
     assert label == "[aout]"
 
 
