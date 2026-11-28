@@ -21,44 +21,50 @@ def clean_title(title: str, source_name: str) -> str:
     return re.sub(r"\s*[-|–—]\s*[^-|–—]{2,40}$","",title) if title==original and " - " in original else title
 
 def _hook(card: Card) -> str:
-    hooks=(
-        "Neon nights. One explosive reveal.",
-        "Vice City just raised the stakes.",
-        "Luxury lights. A dangerous twist.",
-        "Pink skies. Big GTA secrets.",
-        "Vice City hides a million-dollar secret.",
-        "Neon nights. Big GTA energy.",
-    )
+    hooks=("Neon nights. One explosive reveal.","Vice City just raised the stakes.",
+           "Luxury lights. A dangerous twist.","Pink skies. Big GTA secrets.",
+           "Vice City hides a million-dollar secret.","Neon nights. Big GTA energy.")
     return hooks[int(card.id[:2],16)%len(hooks)]
 
 def _normal_words(text: str) -> str:
     return " ".join(re.findall(r"[a-z0-9]+", text.casefold()))
 
 def _new_summary_facts(card: Card, headline: str) -> list[str]:
-    """Drop a syndicated title/publisher echo; keep only sentences with added reporting."""
+    """Discard Google News headline/publisher echoes, but retain independent reporting."""
     summary=clean_feed_text(card.summary)
     if not summary:
         return []
     summary=re.sub(rf"\s*[-|–—]\s*{re.escape(card.source_name)}\s*$","",summary,flags=re.I)
-    headline_key=_normal_words(headline)
+    h=_normal_words(headline)
+    if not h:
+        return _sentences(summary)
     kept=[]
     for sentence in _sentences(summary):
-        sentence_key=_normal_words(sentence)
-        if not sentence_key:
+        s=_normal_words(sentence)
+        if not s:
             continue
-        if headline_key and (sentence_key == headline_key or headline_key in sentence_key):
-            remainder=sentence_key.replace(headline_key," ").strip()
-            if len(remainder.split()) < 5:
+        # Exact title, title followed by a publisher, or title embedded in a short
+        # syndicated snippet is not independent reporting.
+        if s == h or h in s:
+            remainder=s.replace(h," ").strip()
+            if len(remainder.split()) < 8:
                 continue
+        # A short summary that is almost entirely the headline is also an echo.
+        hset=set(h.split()); sset=set(s.split())
+        overlap=len(hset & sset)/max(1,len(hset))
+        if overlap >= 0.8 and len(sset-hset) < 8:
+            continue
         kept.append(sentence)
     return kept
 
 def _vice_city_context() -> list[str]:
-    # Established franchise/official premise context; never invent leak details.
+    # Stable, publicly established franchise context; not presented as new reporting.
     return [
-        "Grand Theft Auto Six is set in Leonida, Rockstar's fictional take on Florida, with Vice City at its center.",
-        "Lucia and Jason lead the story, against a backdrop of modern social media and Florida culture satire.",
-        "For players, expect a world shaped by online fame, spectacle, and unpredictable stories.",
+        "Zoom out to Leonida, Rockstar's fictional take on Florida, where the neon heart of Vice City anchors the setting.",
+        "The announced story follows Lucia and Jason, a criminal partnership navigating a world built around risk, ambition, and loyalty.",
+        "Rockstar is also satirizing modern social media, viral fame, influencer culture, and the stranger edges of Florida life.",
+        "For players, that context points to a living world where online spectacle and everyday chaos can collide with the story.",
+        "So even when a feed headline gives us no extra details, the bigger picture is clear: Vice City is more than a backdrop; it shapes the tone of the whole adventure.",
     ]
 
 def commentary(card: Card) -> list[str]:
