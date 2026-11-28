@@ -258,10 +258,11 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
             cta_swell = float(clip.get("music_cta_swell", 1.20))
             if not 1.0 <= cta_swell <= 1.5:
                 raise ValueError("Music CTA swell must be between 1.0 and 1.5.")
-            filters.append(f"[{music_input}:a]aresample=48000,volume={music_gain:.3f}[music];"
+            filters.append(f"[{music_input}:a]aresample=48000,volume={music_gain:g}[music];"
                            "[music][voice_sc]sidechaincompress=threshold=0.025:ratio=12:"
-                           f"attack=15:release={music_release_ms}:makeup=1,"
-                           f"volume='{music_post_gain:.3f}*if(gte(t,{cta_swell_at:.3f}),{cta_swell:.3f},1)'[ducked]")
+                           f"attack=15:release={music_release_ms}:makeup=1[compressed];"
+                           f"[compressed]volume={music_post_gain:g}[postgain];"
+                           f"[postgain]volume='if(gte(t,{cta_swell_at:.3f}),{cta_swell:.3f},1)'[ducked]")
             labels.append("[ducked]")
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
