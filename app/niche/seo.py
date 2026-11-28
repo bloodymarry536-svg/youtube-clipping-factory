@@ -21,7 +21,7 @@ def classify_playlist_lane(card: Card) -> str:
     text = " ".join((str(card.title), str(card.summary), str(card.kind))).casefold()
     mystery_terms = (
         "mystery", "mysterious", "easter egg", "easter-egg", "secret",
-        "hidden", " загад", "unsolved", "clue", "conspiracy", "theory",
+        "hidden", "unsolved", "clue", "conspiracy", "theory",
     )
     if any(term in text for term in mystery_terms):
         return "mystery"

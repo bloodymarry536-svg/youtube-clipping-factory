@@ -241,7 +241,6 @@ def _playlist_route_for_clip(clip: dict[str, Any]) -> tuple[str, str, str] | Non
         return ("season", str(season), _season_playlist_title(season))
     hint = " ".join(str(clip.get(key, "")) for key in
                     ("playlist_lane", "content_lane", "lane", "kind", "category", "title", "description"))
-    hint += " " + " ".join(str(tag) for tag in clip.get("tags", []) if isinstance(tag, str))
     hint = hint.casefold()
     if any(term in hint for term in ("mystery", "easter egg", "easter-egg", "secret", "hidden", "clue", "unsolved")):
         return ("mystery", "lane:mystery", "GTA 6 Secrets, Mysteries & Easter Eggs")
