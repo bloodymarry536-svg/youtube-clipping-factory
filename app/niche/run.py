@@ -33,9 +33,9 @@ def _compact_required_context(sentence: str) -> str:
         return "Lucia and Jason's story satirizes social media."
     return sentence
 
-def _fit_voiceover(card, voice, wav: Path) -> tuple[str,float]:
+def _fit_voiceover(card, voice, wav: Path, hook: str | None = None) -> tuple[str,float]:
     """Fit narration to 25-30s while preserving the hook, context phrases, and CTAs."""
-    parts=commentary(card)
+    parts=commentary(card,hook=hook)
     duration=0.0
     protected={"DON'T SCROLL PAST THIS.",debate_question(card),
                "Hit like and subscribe so you don't miss the next Vice City drop.",
@@ -109,10 +109,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         try:
             if render:
                 wav=base.with_suffix(".wav")
-                spoken,duration=_fit_voiceover(card,voice,wav)
-                if spoken.startswith("DON'T SCROLL PAST THIS."):
-                    spoken=hook_text+spoken[len("DON'T SCROLL PAST THIS."):]
-                    duration=voice.synth(spoken,wav)
+                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text)
                 item["commentary"]=spoken
                 script=build_script(card,len(accepted),duration)
                 script_path=base.with_suffix(".json")
