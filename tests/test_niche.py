@@ -71,7 +71,17 @@ def test_collect_reports_failed_sources(tmp_path):
     assert len(cards) == 3 and [s["ok"] for s in status] == [True, False] and "blocked" in status[1]["error"]
 
 @pytest.mark.skipif(not shutil.which("ffmpeg"), reason="FFmpeg unavailable")
-def test_end_to_end_voice_captions_and_check(tmp_path):
+def test_end_to_end_voice_captions_and_check(tmp_path, monkeypatch):
+    from app.config import settings
+    import app.niche.run as niche_run
+    monkeypatch.setattr(settings, "render_width", 360)
+    monkeypatch.setattr(settings, "render_height", 640)
+    original_build_script = niche_run.build_script
+    def small_script(*args, **kwargs):
+        script = original_build_script(*args, **kwargs)
+        script["width"], script["height"] = 360, 640
+        return script
+    monkeypatch.setattr(niche_run, "build_script", small_script)
     src = tmp_path / "s.json"; src.write_text(json.dumps({"sources": [{"name": "good", "url": "https://g"}]}))
     m = run(src, tmp_path / "out", tmp_path / "ledger.json", TODAY, count=2, fetcher=lambda u: RSS, voice=ToneVoice())
     assert m["produced"] == 2 and m["lane"] == "news", json.dumps(m["rejected"], indent=2)
