@@ -54,19 +54,25 @@ def test_headline_echo_summary_uses_context_without_repeating_headline():
     assert spoken.count(title) == 1
     assert "Leonida" in spoken and "Lucia and Jason" in spoken
     assert "social media" in spoken and "Florida" in spoken
-    assert 65 <= len(spoken.split()) <= 85
+    assert "Hit like and subscribe so you don't miss the next Vice City drop." in spoken
+    assert "Lucia or Jason—who first? Comment L or J!" in spoken
+    assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
+    assert "Now, don't scroll past this." in spoken
 
 def test_empty_and_google_news_headline_only_summaries_still_get_full_context(tmp_path: Path):
     from app.niche.voice import ToneVoice
     title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
     for summary in ("", f"{title} - Test Desk", f"<a>{title}</a>&nbsp; - Test Desk"):
         item = card(title, "https://news.example/echo"+str(len(summary)), summary)
-        spoken = " ".join(commentary(item))
+        from app.niche.run import _fit_voiceover
+        spoken, duration = _fit_voiceover(item, ToneVoice(), tmp_path/f"echo-{len(summary)}.wav")
         assert spoken.count(title) == 1
         assert "Leonida" in spoken and "social media" in spoken
-        assert 65 <= len(spoken.split()) <= 85
-        duration = ToneVoice().synth(spoken, tmp_path/f"echo-{len(summary)}.wav")
-        assert 25.0 <= duration <= 32.0
+        assert "Hit like and subscribe so you don't miss the next Vice City drop." in spoken
+        assert "Lucia or Jason—who first? Comment L or J!" in spoken
+        assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
+        assert "Now, don't scroll past this." in spoken
+        assert 25.0 <= duration <= 30.0
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
     title = "Rockstar confirms Vice City setting"
@@ -159,3 +165,41 @@ def test_shared_compositor_uses_voice_sidechain_and_mutes_source_audio():
     assert "sidechaincompress" in graph
     assert "volume=0.35" in graph and "volume=0.43" in graph
     assert output == "[aout]"
+
+
+def test_relaxed_planner_recovers_fresh_related_story_but_never_reuses_canonical_url():
+    old = card("GTA 6 trailer reveals Vice City map districts",
+               "https://one.example/old", "The trailer reveals new Vice City map districts and locations.")
+    ledger = record({"used": {}}, [old], TODAY)
+    fresh = card("GTA 6 trailer reveals Vice City map locations",
+                 "https://two.example/fresh", "Fresh footage describes additional districts near the Leonida coastline.")
+    same_url = card("A different headline about the same report",
+                    "https://one.example/old?utm_source=rss", "A fresh syndicated summary.")
+    assert plan_day([fresh], TODAY, ledger, count=1) == []
+    relaxed = plan_day([fresh, same_url], TODAY, ledger, count=1, relaxed=True)
+    assert [x.source_url for x in relaxed] == [fresh.source_url]
+
+def test_viral_commentary_contains_hook_midroll_debate_and_loop():
+    from app.niche.commentary import debate_question
+    item = card("GTA 6 trailer shows Lucia and Jason in Vice City",
+                "https://news.example/loop", "")
+    spoken = commentary(item)
+    joined = " ".join(spoken)
+    assert spoken[0] == "DON'T SCROLL PAST THIS."
+    assert any("Hit like and subscribe so you don't miss the next Vice City drop." == part for part in spoken)
+    assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
+    assert debate_question(item) in spoken
+    assert spoken[-1].lower().endswith("scroll past this.")
+    assert any("Lucia or Jason" in part for part in spoken)
+
+def test_overlay_helper_places_hook_subscribe_and_debate_in_required_windows(tmp_path, monkeypatch):
+    from app.niche import overlays
+    source = tmp_path / "short.mp4"
+    source.write_bytes(b"input")
+    def fake_run(command, **kwargs):
+        Path(command[-1]).write_bytes(b"x" * 2048)
+    monkeypatch.setattr(overlays.subprocess, "run", fake_run)
+    overlays.apply_short_overlays(source, duration=27.0, hook="DON'T SCROLL PAST THIS",
+                                  subscribe="HIT LIKE + SUBSCRIBE", debate="A or B?", share="SEND THIS TO YOUR GTA SQUAD")
+    assert source.read_bytes() != b"input"
+    assert not source.with_name(source.stem + ".overlays").exists()
