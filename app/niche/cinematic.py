@@ -49,12 +49,14 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             cmd += ["-f", "lavfi", "-i",
                     f"color=c=0x10051f:s={width}x{height}:r={fps}:d={duration:.3f}"]
         accent = "ff2bd6" if i % 2 == 0 else "00e5ff"
+        fallback_gradient = ("geq=r='20+35*X/W':g='4+10*Y/H':b='40+50*(1-X/W)'," if not broll else "")
         filters.append(
             f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
             f"crop={width}:{height},setsar=1,fps={fps},"
             f"zoompan=z='min(zoom+0.0007,1.055)':"
             f"x='iw/2-(iw/zoom/2)+sin(on/5)*2':y='ih/2-(ih/zoom/2)+cos(on/7)*2':"
             f"d=1:s={width}x{height}:fps={fps},"
+            f"{fallback_gradient}"
             "colorbalance=rs=0.07:gs=-0.025:bs=0.11,"
             "eq=saturation=1.28:contrast=1.08:brightness=0.015,"
             f"drawbox=x='mod(t*230,iw)':y=ih*0.19:w=iw*0.22:h=7:color=0x{accent}@0.72:t=fill,"
