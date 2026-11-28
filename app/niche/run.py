@@ -9,6 +9,8 @@ from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
 from .captions import word_timings
 from .commentary import commentary, debate_question
+from .gemini_writer import gemini_script, LIKE_CTA, SHARE_CTA
+from .tts_pronunciation import tts_text
 from .overlays import apply_short_overlays
 from .compose import ComposeError, probe, find_background_music
 from .synthwave import generate_synthwave_loop
@@ -34,19 +36,20 @@ def _compact_required_context(sentence: str) -> str:
     return sentence
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None) -> tuple[str,float]:
-    """Fit narration to 25-30s while preserving the hook, context phrases, and CTAs."""
-    parts=commentary(card,hook=hook)
+    """Fit narration to 25-29s; Gemini is optional and captions retain canonical spelling."""
+    parts=gemini_script(card,hook or "DON'T SCROLL PAST THIS.") or commentary(card,hook=hook)
     duration=0.0
-    protected={"DON'T SCROLL PAST THIS.",debate_question(card),
+    protected={"DON'T SCROLL PAST THIS.",hook or "DON'T SCROLL PAST THIS.",
+               debate_question(card),LIKE_CTA,SHARE_CTA,
                "Hit like and subscribe so you don't miss the next Vice City drop.",
                "Send this to your GTA squad—and drop your take in the comments!",
                "Now, don't scroll past this."}
     required_context=("Leonida","social media")
     for attempt in range(24):
         spoken=" ".join(parts)
-        duration=voice.synth(spoken,wav)
-        if 25.0<=duration<=30.0: return spoken,duration
-        if duration>30.0:
+        duration=voice.synth(tts_text(spoken),wav)
+        if 25.0<=duration<=29.0: return spoken,duration
+        if duration>29.0:
             # First compact the context sentences themselves. Their key phrases
             # remain intact; only redundant wording around those phrases is removed.
             compacted=False
@@ -76,7 +79,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None) -> tuple[str
                      "This is established setting context, not confirmation of a new leak.")
             if context not in parts: parts.insert(-3,context)
             else: parts.insert(-3,"Judge the report by its published facts, not online speculation.")
-    raise VoiceError(f"Could not fit measured narration into 25-30 seconds after adjustment; last duration was {duration:.1f}s.")
+    raise VoiceError(f"Could not fit measured narration into 25-29 seconds after adjustment; last duration was {duration:.1f}s.")
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None) -> dict:
     out_dir.mkdir(parents=True,exist_ok=True)

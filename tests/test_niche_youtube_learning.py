@@ -30,3 +30,20 @@ def test_hook_learner_explores_a_new_template_on_exploration_days():
             assert key in HOOKS
             return
     raise AssertionError("Expected deterministic exploration day")
+
+def test_viral_character_and_mystery_angles_beat_corporate_headlines():
+    from app.niche.planner import viral_topic_score
+    mystery = Card("What happens if Lucia and Jason find a hidden Leonida map mystery?",
+                   "https://one.example/mystery", "Desk", "2026-11-28")
+    corporate = Card("Take-Two quarterly financial results and investor update",
+                     "https://two.example/finance", "Desk", "2026-11-28")
+    assert viral_topic_score(mystery,{}) > viral_topic_score(corporate,{})
+    assert viral_topic_score(mystery,{}) >= 30
+
+def test_returning_gta_characters_get_curiosity_boost():
+    from app.niche.planner import viral_topic_score
+    returning = Card("Could Niko Bellic, Michael, Franklin and Trevor return in GTA 6?",
+                     "https://one.example/returns", "Desk", "2026-11-28")
+    ordinary = Card("Rockstar shares a routine GTA 6 development update",
+                    "https://two.example/update", "Desk", "2026-11-28")
+    assert viral_topic_score(returning,{}) > viral_topic_score(ordinary,{})

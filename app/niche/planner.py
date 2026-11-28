@@ -34,10 +34,41 @@ def same_topic(a: Card, b: Card, *, title_threshold: float=0.66, story_threshold
     shared=len(af & bf)
     return shared>=3 and _overlap(af,bf)>=story_threshold
 
+def viral_topic_score(card: Card, ledger: dict | None = None) -> int:
+    """Prioritize curiosity-led GTA angles over low-curiosity corporate headlines."""
+    text=f"{card.title} {card.summary}".casefold()
+    score=0
+    character_groups=(
+        ("lucia","jason"), ("niko","bellic"), ("michael","de santa"),
+        ("franklin","clinton"), ("trevor","philips"),
+    )
+    for group in character_groups:
+        if all(name in text for name in group): score += 16
+    if any(name in text for name in ("niko bellic","michael de santa","franklin clinton","trevor philips")):
+        score += 10
+    if any(name in text for name in ("niko","michael","franklin","trevor")):
+        score += 8
+    if any(p in text for p in ("what happens if","what if","can you","does it change")): score += 18
+    if any(p in text for p in ("map mystery","hidden location","secret location","underwater","ghost","mystery")): score += 16
+    if any(p in text for p in ("easter egg","hidden update","secret update","hidden detail","secret detail")): score += 16
+    if any(p in text for p in ("secret","hidden","mystery","uncovered","finally found","nobody noticed")): score += 8
+    if any(p in text for p in ("leonida","vice city","liberty city","los santos")): score += 4
+    if any(p in text for p in ("quarterly","earnings","investor","corporate","financial results","take-two stock")): score -= 12
+    learning=(ledger or {}).get("learning",{}).get("trends",{})
+    terms=learning.get("terms",{})
+    tokens=_norm(text)
+    score += sum(min(3,int(terms.get(token,0))) for token in tokens)
+    for row in learning.get("videos",[]):
+        title=str(row.get("title","")).casefold()
+        if int(row.get("views",0) or 0) >= 100_000 and any(token in title for token in tokens if len(token)>3):
+            score += 5
+            break
+    return score
+
 def _trend_score(card: Card, ledger: dict) -> int:
     terms=ledger.get('learning',{}).get('trends',{}).get('terms',{})
     tokens=_norm(f'{card.title} {card.summary}')
-    return sum(min(5,int(terms.get(token,0))) for token in tokens)
+    return sum(min(5,int(terms.get(token,0))) for token in tokens) + viral_topic_score(card,ledger)*10
 
 def load_ledger(path: str | Path) -> dict:
     p=Path(path)
@@ -62,7 +93,7 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
     oldest=(today-timedelta(days=max_age_days)).isoformat()
     pool=sorted((c for c in cards if oldest<=c.published<=today.isoformat()),
                 key=lambda c:(c.published,c.id),reverse=True)
-    pool.sort(key=lambda c:_trend_score(c,ledger),reverse=True)
+    pool.sort(key=lambda c:(_trend_score(c,ledger),c.published,c.id),reverse=True)
     chosen=[]; per_kind={}; domains={}; batch_urls=set()
     title_threshold=1.01 if relaxed else 0.66
     story_threshold=1.01 if relaxed else 0.62

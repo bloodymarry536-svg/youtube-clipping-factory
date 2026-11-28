@@ -60,3 +60,11 @@ def test_split_screen_is_1080x1920_with_audio(tmp_path):
     out = render_split(src, wav, build_ass(word_timings("one two three four five six seven eight", d), 1080, 1920), tmp_path / "o.mp4", d)
     r = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "csv=p=0", str(out)], capture_output=True, text=True, check=True)
     assert r.stdout.strip() == "1080,1920" and probe(out)["audio_s"] > 2
+
+def test_tts_pronunciation_changes_only_spoken_text():
+    from app.niche.tts_pronunciation import tts_text
+    canonical = "Leonida is the setting, and Port Gellhorn is nearby."
+    spoken = tts_text(canonical)
+    assert "Lee-uh-nye-duh" in spoken
+    assert "Port Gel-horn" in spoken
+    assert "Leonida" in canonical and "Port Gellhorn" in canonical
