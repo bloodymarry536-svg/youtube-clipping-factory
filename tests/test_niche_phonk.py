@@ -45,5 +45,6 @@ def test_shared_renderer_keeps_music_low_under_voice_and_swell_at_close():
         False, Path("voice.wav"), Path("music.wav"), 1, 2,
     )
     assert "sidechaincompress" in graph
-    assert "0.43*if(gte(t,24.000),1.200,1)" in graph
+    assert "volume=0.43" in graph
+    assert "volume='if(gte(t,24.000),1.200,1)'" in graph
     assert output == "[aout]"
