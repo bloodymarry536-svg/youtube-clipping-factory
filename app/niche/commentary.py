@@ -10,32 +10,34 @@ def human_date(iso: str) -> str:
 
 def _sentences(text: str) -> list[str]:
     text = re.sub(r"<[^>]+>", " ", text or "")
-    text = re.sub(r"https?://\S+", "", text)
-    return [re.sub(r"\s+", " ", s).strip(" -•") for s in re.split(r"(?<=[.!?])\s+|\n+", text) if len(s.strip()) > 18]
+    text = re.sub(r"https?://\\S+", "", text)
+    return [re.sub(r"\\s+", " ", s).strip(" -•") for s in re.split(r"(?<=[.!?])\\s+|\\n+", text) if len(s.strip()) > 18]
 
 def _hook(card: Card) -> str:
-    subject = clean_title(card.title, card.source_name).rstrip(".!? ")
     hooks = [
-        f"Vice City after dark—and {subject} just changed the game.",
-        f"Neon lights, big moves: here's what GTA fans need to know.",
-        f"Something is shifting in the Vice City story. Look closer.",
-        f"One headline. Big Vice City energy. Here's the detail hiding underneath.",
+        "Vice City just got louder.",
+        "Neon nights. Bigger GTA moves.",
+        "A new Vice City twist.",
+        "This GTA story hits different.",
     ]
-    # Deterministic hook variation, without adding claims to the story.
     return hooks[int(card.id[:2], 16) % len(hooks)]
 
 def commentary(card: Card) -> list[str]:
     head = clean_title(card.title, card.source_name).rstrip(".!? ")
-    parts = [_hook(card)]
+    parts = [_hook(card), f"Here's the headline: {head}."]
     if card.kind == "rumor":
-        parts.append("Quick reality check: this is an unconfirmed report, not an official Rockstar announcement.")
+        parts.append("Reality check: this remains an unconfirmed report, not an official Rockstar announcement.")
     summary = _sentences(card.summary)
     if summary:
-        # Preserve the full feed summary in narration, split into speakable factual sentences.
-        parts.extend(summary[:5])
+        # Distil the supplied article summary into the 25-30 second spoken window.
+        # Preserve its opening factual details rather than inventing extra context.
+        summary_words = " ".join(summary).split()
+        if len(summary_words) > 34:
+            summary_words = summary_words[:34]
+        if summary_words:
+            parts.append(" ".join(summary_words).rstrip(" ,;") + ".")
     else:
-        parts.append(f"The reported headline is: {head}.")
-    parts.append(f"The report comes from {card.source_name}, published {human_date(card.published)}.")
-    parts.append("The key detail is in the source—check it before drawing conclusions.")
-    parts.append("Follow GTA NEXT for the next signal from Vice City.")
+        parts.append("The source headline is the available detail; no extra claims are added.")
+    parts.append(f"Reported by {card.source_name}, published {human_date(card.published)}.")
+    parts.append("Check the source. Follow GTA NEXT for the next Vice City signal.")
     return parts
