@@ -15,11 +15,8 @@ from .niche.season import (
     store_playlist_id,
 )
 
-YOUTUBE_SCOPES = [
-    "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube.readonly",
-    "https://www.googleapis.com/auth/youtube",
-]
+YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube"
+YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
 REQUIRED_RIGHTS = (
     "download",
     "edit",
@@ -127,6 +124,30 @@ def _visibility_for(clip: dict[str, Any]) -> str:
     return visibility
 
 
+def _refresh_with_upload_scope_fallback(credentials, *, upload_credentials_factory,
+                                         request):
+    """Refresh full YouTube credentials, falling back only for invalid_scope."""
+    from google.auth.exceptions import RefreshError
+
+    try:
+        credentials.refresh(request)
+        return credentials
+    except RefreshError as exc:
+        if "invalid_scope" not in str(exc).casefold():
+            raise
+        upload_credentials = upload_credentials_factory()
+        upload_credentials.refresh(request)
+        return upload_credentials
+
+
+def _is_scope_error(exc: Exception) -> bool:
+    message = str(exc).casefold()
+    return any(marker in message for marker in (
+        "insufficientpermissions", "insufficient authentication scopes",
+        "insufficient_scope", "insufficient permission", "forbidden",
+    ))
+
+
 def _new_youtube_service():
     if not all((
         settings.youtube_oauth_client_id,
@@ -137,16 +158,24 @@ def _new_youtube_service():
         raise ValueError(
             "YouTube credentials are incomplete; set the documented YOUTUBE_* environment variables."
         )
+    from google.auth.transport.requests import Request
     from google.oauth2.credentials import Credentials
     from googleapiclient.discovery import build
 
-    credentials = Credentials(
-        token=None,
-        refresh_token=settings.youtube_refresh_token,
-        token_uri="https://oauth2.googleapis.com/token",
-        client_id=settings.youtube_oauth_client_id,
-        client_secret=settings.youtube_oauth_client_secret,
-        scopes=YOUTUBE_SCOPES,
+    def credentials_for(scope):
+        return Credentials(
+            token=None,
+            refresh_token=settings.youtube_refresh_token,
+            token_uri="https://oauth2.googleapis.com/token",
+            client_id=settings.youtube_oauth_client_id,
+            client_secret=settings.youtube_oauth_client_secret,
+            scopes=[scope],
+        )
+
+    credentials = _refresh_with_upload_scope_fallback(
+        credentials_for(YOUTUBE_SCOPE),
+        upload_credentials_factory=lambda: credentials_for(YOUTUBE_UPLOAD_SCOPE),
+        request=Request(),
     )
     return build("youtube", "v3", credentials=credentials, cache_discovery=False)
 
@@ -301,14 +330,22 @@ def publish_manifest_clip(
         raise ValueError("YOUTUBE_DAILY_UPLOAD_LIMIT must be between 1 and 5.")
 
     service = (service_factory or _new_youtube_service)()
-    channel_result = service.channels().list(part="id", mine=True).execute()
-    channel_ids = {
-        item.get("id")
-        for item in channel_result.get("items", [])
-        if isinstance(item, dict) and isinstance(item.get("id"), str)
-    }
-    if settings.youtube_expected_channel_id not in channel_ids:
-        raise ValueError("OAuth credentials do not resolve to the configured GTA NEXT channel ID.")
+    channel_verified = True
+    try:
+        channel_result = service.channels().list(part="id", mine=True).execute()
+        channel_ids = {
+            item.get("id")
+            for item in channel_result.get("items", [])
+            if isinstance(item, dict) and isinstance(item.get("id"), str)
+        }
+        if settings.youtube_expected_channel_id not in channel_ids:
+            raise ValueError("OAuth credentials do not resolve to the configured GTA NEXT channel ID.")
+    except Exception as exc:
+        if not _is_scope_error(exc):
+            raise
+        # youtube.upload is sufficient for videos.insert but not channel discovery.
+        # Continue transparently; the upload response cannot prove channel identity.
+        channel_verified = False
 
     quota_day = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
     if manifest.get("rights", {}).get("mode") == "original_news":
@@ -340,20 +377,27 @@ def publish_manifest_clip(
     if not isinstance(video_id, str) or not video_id:
         raise RuntimeError("YouTube upload returned no video ID; reservation remains pending for reconciliation.")
 
-    readback = service.videos().list(
-        part="snippet,status,processingDetails", id=video_id
-    ).execute()
-    items = readback.get("items", [])
-    if not items or not isinstance(items[0], dict):
+    try:
+        readback = service.videos().list(
+            part="snippet,status,processingDetails", id=video_id
+        ).execute()
+    except Exception as exc:
+        if not (not channel_verified and _is_scope_error(exc)):
+            raise
+        readback = None
+    items = readback.get("items", []) if readback is not None else []
+    if readback is not None and (not items or not isinstance(items[0], dict)):
         raise RuntimeError("YouTube upload could not be read back; reservation remains pending.")
-    uploaded = items[0]
+    uploaded = items[0] if items else {}
     snippet = uploaded.get("snippet", {})
     status = uploaded.get("status", {})
     processing = uploaded.get("processingDetails", {})
-    if (snippet.get("channelId") != settings.youtube_expected_channel_id
-            or status.get("privacyStatus") != visibility
-            or status.get("uploadStatus") in {"failed", "rejected", "deleted"}
-            or processing.get("processingStatus") == "failed"):
+    if uploaded and (
+        snippet.get("channelId") != settings.youtube_expected_channel_id
+        or status.get("privacyStatus") != visibility
+        or status.get("uploadStatus") in {"failed", "rejected", "deleted"}
+        or processing.get("processingStatus") == "failed"
+    ):
         raise RuntimeError("YouTube read-back did not match the requested channel, visibility, or processing state.")
     if not complete_youtube_upload(clip_key, video_id):
         raise RuntimeError("Upload succeeded but local quota ledger could not be completed.")
@@ -378,8 +422,9 @@ def publish_manifest_clip(
         "status": "uploaded",
         "video_id": video_id,
         "channel_id": snippet.get("channelId"),
-        "visibility": status.get("privacyStatus"),
-        "upload_status": status.get("uploadStatus"),
+        "channel_verification": "verified" if channel_verified and uploaded else "unavailable_upload_only_scope",
+        "visibility": status.get("privacyStatus", visibility),
+        "upload_status": status.get("uploadStatus", "accepted_unverified"),
         "processing_status": processing.get("processingStatus", "unknown"),
         "url": f"https://www.youtube.com/shorts/{video_id}",
     }
