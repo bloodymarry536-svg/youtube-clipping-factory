@@ -58,8 +58,8 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
     pool=sorted((c for c in cards if oldest<=c.published<=today.isoformat()),
                 key=lambda c:(c.published,c.id),reverse=True)
     chosen=[]; per_kind={}; domains={}; batch_urls=set()
-    title_threshold=0.94 if relaxed else 0.66
-    story_threshold=0.94 if relaxed else 0.62
+    title_threshold=1.01 if relaxed else 0.66
+    story_threshold=1.01 if relaxed else 0.62
     for card in pool:
         sid=stable_story_id(card); url=canonical_url(card.source_url); topic=topic_key(card)
         if sid in used_ids or url in used_urls or url in batch_urls: continue
