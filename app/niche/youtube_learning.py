@@ -64,12 +64,24 @@ def refresh_learning(ledger, service=None, now=None):
     weights=ledger.setdefault("learning",{}).setdefault("hook_weights",{k:1.0 for k in HOOKS})
     observations=Counter(); totals=Counter()
     for item in own:
-        stats=item.get("statistics",{}); title=item.get("snippet",{}).get("title","")
+        stats=item.get("statistics",{}); snippet=item.get("snippet",{})
+        title=snippet.get("title","")
+        duration=item.get("contentDetails",{}).get("duration","")
+        parts=re.fullmatch(r"PT(?:(\\d+)H)?(?:(\\d+)M)?(?:(\\d+)S)?",duration)
+        if not parts: continue
+        seconds=int(parts.group(1) or 0)*3600+int(parts.group(2) or 0)*60+int(parts.group(3) or 0)
+        if seconds>60: continue
+        try:
+            published=datetime.fromisoformat(snippet.get("publishedAt","").replace("Z","+00:00"))
+            age_hours=max(1.0,(now-published).total_seconds()/3600)
+        except (TypeError,ValueError):
+            continue
+        if age_hours>30*24: continue
         views=int(stats.get("viewCount",0)); likes=int(stats.get("likeCount",0))
         lower=title.lower()
         archetype=("question" if "?" in title else "reveal" if any(w in lower for w in ("reveal","secret","detail")) else "challenge" if any(w in lower for w in ("fans","look","think")) else "urgency")
         observations[archetype]+=1
-        totals[archetype]+=views + 20*likes
+        totals[archetype]+=(views + 20*likes)/age_hours
     if totals:
         max_score=max(totals.values()) or 1
         for key in HOOKS:
