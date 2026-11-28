@@ -190,7 +190,9 @@ def publish_manifest_clip(
 
     quota_day = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
     if manifest.get("rights", {}).get("mode") == "original_news":
-        clip_key = f"news:{clip['story_id']}"
+        canonical_url = clip["source_url"].split("#", 1)[0].split("?", 1)[0].rstrip("/")
+        story_key = hashlib.sha256(canonical_url.encode("utf-8")).hexdigest()
+        clip_key = f"news-url:{story_key}"
     else:
         clip_key = f"{payload['source_sha256']}:{payload['clip_sha256']}"
     if not reserve_youtube_upload(
