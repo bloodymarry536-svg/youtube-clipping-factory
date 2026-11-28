@@ -166,7 +166,7 @@ def test_relaxed_planner_recovers_fresh_related_story_but_never_reuses_canonical
                "https://one.example/old", "The trailer reveals new Vice City map districts and locations.")
     ledger = record({"used": {}}, [old], TODAY)
     fresh = card("GTA 6 trailer reveals Vice City map locations",
-                 "https://two.example/fresh", "The trailer reveals new Vice City map locations and districts.")
+                 "https://two.example/fresh", "Fresh footage describes additional districts near the Leonida coastline.")
     same_url = card("A different headline about the same report",
                     "https://one.example/old?utm_source=rss", "A fresh syndicated summary.")
     assert plan_day([fresh], TODAY, ledger, count=1) == []
