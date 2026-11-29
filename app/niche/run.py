@@ -36,7 +36,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     """Synthesize a normalized four-beat 78-98 word story lasting 30-38 seconds."""
     if archetype == "gta_showdown_rank":
         from .story_archetypes import build_gta_showdown_rank
-        entries=[x.strip() for x in re.split(r"[;\\n]+|(?<=[.!?])\\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
+        entries=[x.strip() for x in re.split(r"[;\\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
         if len(entries)>=4:
             try:
                 parts=build_gta_showdown_rank(entries[:4])
@@ -120,7 +120,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["script_status"]=get_script_status()
                 item["voice"]=voice.name
                 item["commentary"]=spoken
-                story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\\s+",spoken.strip()) if part.strip()]
+                story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
                 if len(story_beats)==4:
                     item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
                 else:

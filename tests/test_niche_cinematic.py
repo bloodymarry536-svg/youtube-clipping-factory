@@ -63,7 +63,7 @@ def test_headline_only_sources_get_cautious_four_beat_fallback(tmp_path: Path, m
         item = card(title, "https://news.example/echo"+str(len(summary)), summary)
         spoken, duration = niche_run._fit_voiceover(item, FixedVoice(), tmp_path/f"echo-{len(summary)}.wav")
         assert 78 <= len(spoken.split()) <= 98
-        assert len([x for x in re.split(r"(?<=[.!?])\\s+",spoken) if x.strip()]) == 4
+        assert len([x for x in re.split(r"(?<=[.!?])\s+",spoken) if x.strip()]) == 4
         assert duration == 34.0
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
