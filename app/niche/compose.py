@@ -227,9 +227,9 @@ def contextual_sfx_schedule(text: str, duration: float,
         tokens=re.findall(r"\$|[a-z0-9']+",str(text).casefold())
         step=duration/max(1,len(tokens))
         timed=[(word,index*step) for index,word in enumerate(tokens)]
-    money={"million","cash","money","empire","heist","dollar","dollars","rich","bank"}
-    shock={"caught","stolen","slap","busted","wasted","insane","betrayal","betrayed"}
-    mystery={"secret","hidden","wait","nobody","noticed","changes","everything","twist"}
+    money={"million","cash","money","empire","heist","dollar","dollars","rich","bank","reveal","revealed","reveals"}
+    shock={"caught","stolen","slap","busted","wasted","insane","betrayal","betrayed","until","flips","reverses"}
+    mystery={"secret","hidden","wait","nobody","noticed","changes","everything","twist","assumes","assumed","obvious"}
     cues=[]
     for index,(word,start) in enumerate(timed):
         if word=="rank" and index+1<len(timed) and timed[index+1][0] in {"1","2","3","4"}:

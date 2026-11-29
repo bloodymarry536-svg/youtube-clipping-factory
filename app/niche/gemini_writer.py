@@ -3,7 +3,7 @@ from __future__ import annotations
 import json, os, re, urllib.request, urllib.parse
 from .cards import Card
 from .production_quality import strip_spoken_ctas, normalize_title
-from .story_quality import deterministic_story_script, normalize_story_beats, is_non_repetitive, hook_explanation_overlap
+from .story_quality import deterministic_story_script, normalize_story_beats, casino_structure_valid
 
 _WORD_RE = re.compile(r"\b[\w'-]+\b")
 _SCRIPT_STATUS = {"provider": "fallback", "http_status": None}
@@ -40,54 +40,17 @@ def _sentences(text: str) -> list[str]:
     return [re.sub(r"\s+", " ", x).strip(" -•") for x in re.split(r"(?<=[.!?])\s+|\n+", text) if x.strip()]
 
 def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") -> list[str] | None:
-    """Require four source-backed beats, a viral hook, But/Therefore escalation, debate and loop."""
+    """Accept only four casino-retention beats with a source-grounded contrast."""
     cleaned=strip_spoken_ctas(text)
     lines=_sentences(cleaned)
-    normalized_beats=[re.sub(r"[^a-z0-9]+"," ",line.casefold()).strip() for line in lines]
-    if len(lines)!=4 or len(set(normalized_beats))!=4 or not is_non_repetitive(" ".join(lines)): return None
-    words=_WORD_RE.findall(" ".join(lines))
-    long_form = 78 <= len(words) <= 98
-    legacy_form = 62 <= len(words) <= 75
-    if not long_form and not legacy_form and not 45 <= len(words) <= 55: return None
-    counts=[len(_WORD_RE.findall(line)) for line in lines]
-    if not 4<=counts[0]<=12: return None
-    if long_form:
-        if not 18<=counts[1]<=38 or not 18<=counts[2]<=35 or not 14<=counts[3]<=28: return None
-    elif legacy_form:
-        if not 12<=counts[1]<=30 or not 12<=counts[2]<=30 or not 10<=counts[3]<=24: return None
-    elif not 9<=counts[1]<=20 or not 8<=counts[2]<=18 or not 8<=counts[3]<=18: return None
-    if not lines[1].casefold().startswith("but "): return None
-    if long_form and hook_explanation_overlap(lines[0], lines[1]) >= 0.20: return None
-    if not re.match(r"^therefore\b",lines[2],re.I): return None
-    if not lines[3].endswith("?") or not re.search(r",\s*(?:or|versus|vs\.?)\s+",lines[3],re.I): return None
-    if _PASSIVE_OPEN.search(lines[0]): return None
-    first=lines[0]
-    if not any(pattern.search(first) for pattern in (_DIRECT_HOOK,_HIDDEN_HOOK,_RECORD_HOOK)): return None
-    if re.search(r"\b(?:don't\s+scroll\s+past|stay\s+tuned|subscribe|hit\s+like|leave\s+a\s+like|share\s+(?:this|the)|send\s+this\s+to\s+your)\b", " ".join(lines), re.I): return None
-
+    if len(lines)!=4: return None
+    lines=[line.strip() for line in lines]
+    if not casino_structure_valid(lines): return None
     source_tokens=_tokens(source_text)
-    first_tokens=_tokens(first)
+    contrast_tokens=_tokens(lines[2])
     source_specific=source_tokens-_STOP
-    hook_facts=first_tokens & source_specific
-    if not hook_facts: return None
-
-    # Require at least one source-backed numeric detail in the twist or payoff.
-    source_numbers=_number_values(source_text)
-    beat_numbers=_number_values(" ".join(lines[1:3]))
-    if long_form and (_number_values(" ".join(lines[1:3])) - source_numbers): return None
-    if not long_form and (not source_numbers or not (source_numbers & beat_numbers)): return None
-    hook_numeric_text=re.sub(r"\b(?:GTA|Grand Theft Auto)\s+6\b","GTA",first,flags=re.I)
-    if _number_values(hook_numeric_text) - source_numbers: return None
-
-    # The twist/payoff must carry source-specific detail; the debate loops back to the hook.
-    body_tokens=_tokens(" ".join(lines[1:3]))
-    if len(body_tokens & source_specific)<3: return None
-    loop_tokens=hook_facts & _tokens(lines[3])
-    if not loop_tokens: return None
-
-    headline=normalize_title(hook)
-    if len(headline.split())>=5 and headline in normalize_title(first): return None
-    if debate and len(normalize_title(debate).split())>=5 and normalize_title(debate) in normalize_title(lines[3]): return None
+    if len(contrast_tokens & source_specific)<1: return None
+    if re.search(r"\b(?:don't\s+scroll|subscribe|hit\s+like|share\s+this|follow)\b"," ".join(lines),re.I): return None
     return lines
 
 def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
@@ -151,22 +114,15 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         angle_guidance += "CREATOR ARCHETYPE: " + archetype_instructions(archetype) + " "
 
     prompt=(angle_guidance+
-      "Write one source-faithful GTA 6 / Vice City / Leonida micro-story or practical secret/money-making guide for a 30-38 second finished Short. "
-      "Use only supplied source facts; never invent numbers, dates, specs, records, creator names, quotes, prices, money amounts, or implications. "
-      "Return exactly FOUR distinct sentences and 78-98 spoken words, one sentence per beat, with zero repeated sentences and no generic filler. "
-      "BEAT 1 HOOK: 4-9 words, under two seconds, choose exactly one archetype: "
-      "(A) direct stakes, e.g. 'Your console isn't ready for Vice City's three regions.' "
-      "(B) hidden detail/secret, e.g. 'This Vice City detail changes everything.' "
-      "(C) record/disbelief, e.g. 'It took [named creator] [exact source number] to break GTA's record.' "
-      "The hook must contain a concrete source entity/detail. Never claim '99%' or another audience statistic unless the source proves it. "
-      "Never open with 'In today's news', 'According to a report', 'A new article says', 'Don't scroll past this', or passive news attribution. "
-      "BEAT 2 TWIST: start with the word 'But'; reveal a surprising obstacle, hidden spec, or complication and include an exact source-backed number. "
-      "BEAT 3 PAYOFF: start with 'Therefore'; explain what that fact changes for players or fans, without speculation presented as fact. "
-      "BEAT 4 DEBATE + LOOP: end with a sharp either/or question; invite disagreement, and repeat a meaningful source detail from the hook so the final words naturally loop back to the opening. "
-      "Use a specific number in the story, but only if it appears in the source. "
-      "No clickbait filler, no headings, no timestamps, no markdown, and zero spoken CTAs (like, subscribe, share, follow). "
-      "Do not use 'according to', 'reports say', 'article', or 'update' in the first sentence. "
-      "If the source cannot support all four beats and a real number, output exactly INSUFFICIENT_SOURCE.\n"
+      "Write a source-faithful GTA 6 / Vice City / Leonida Short designed for 30-38 seconds. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
+      "Return exactly FOUR distinct sentences, one sentence per beat, and 78-98 spoken words total. "
+      "CASINO DOPAMINE RETENTION STRUCTURE — follow this sequence exactly: "
+      "STEP 1 / BEAT 1 (0-4s, STAKE THREE CHIPS): open immediately with exactly three distinct high-stakes GTA 6 / Vice City elements, clues, angles, or possible outcomes. Name all three in the first sentence; use a clear three-item list and make the stakes concrete. "
+      "STEP 2 / BEAT 2 (4-10s, THE BIG QUESTION): ask one open curiosity question such as 'By the end of this clip, figure out which one actually changes GTA 6...' The sentence must begin 'By the end' or 'By the final card', end with a question mark, and have under 20% meaningful word overlap with Beat 1. Do not answer it yet. "
+      "STEP 3 / BEAT 3 (10-24s, HEAD-FAKE / CONTRAST): begin 'Everyone assumes ... until ...' Build the obvious assumption, then pivot 180 degrees with a specific, source-backed counter-detail. Include an explicit contrast verb such as 'flips' or 'reverses'. This beat is the suspense_riser / slap_hit moment. "
+      "STEP 4 / BEAT 4 (24-32s, INSTANT RE-HOOK): deliver the source-backed reveal, then immediately ask a cliffhanger question that refers back to one of the three opening chips so the ending loops naturally into Beat 1. This is the cash_ching / bass_boom reveal moment. "
+      "Keep the four sentences punchy and speakable. No headings, timestamps, markdown, filler, generic spoken CTA, or extra sentences. The narration target is 78-98 words and must time to 30-38 seconds after TTS calibration; the existing 3-second full-volume music outro remains after narration. "
+      "If the source cannot support a meaningful contrast, return exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {card.title}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     generated = _gemini_direct(prompt, timeout=timeout)
