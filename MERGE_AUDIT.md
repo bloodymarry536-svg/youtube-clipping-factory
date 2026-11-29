@@ -227,3 +227,48 @@ The current beta rule for link intake is explicit: arbitrary YouTube/Twitch URLs
 Live open PR inventory at this checkpoint: #28, #27, #24, #23, #22, #21, #18, #16 and #15. PR #28 CI passed on head `847201a10e2f72f76af03c89ec54ef0b41810faa` (run [44679370307](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/44679370307)); it is a text-only B6 generator, not a publisher, and its temporary push and secret-check workflows must be removed before merge. #24 reports a dirty merge state. #27 is documentation-only but its D1 text requires reconciliation. #15/#16 are legacy caption branches; #21 is the current integrated caption candidate. #22's D1 adapter is not provisioned or connected. #23 is a draft renderer base for #28. #18 is design-only.
 
 No PR was merged, closed, approved or modified in this audit. No workflow was dispatched, no OAuth secret was read, and no cloud resource or billing setting was changed. See `GTA_NEXT_CONTROL_TOWER.md` for the current review matrix and build order.
+
+## 13. PR history #31–#64 and open PR matrix — 2026-11-30
+
+Read live from the GitHub API on 2026-11-30. All listed PRs target `main` unless noted. Earlier rows (#28, #30, #32) were stacked/docs PRs: #28 merged into `feature/gta-next-creative-renderer` (not `main`); #30 and #32 are docs.
+
+| PR | Title | State |
+|---|---|---|
+| #31 | Support unlisted YouTube test uploads | Merged 2026-11-28 |
+| #32 | docs: status for reworked PR #28 (news lane) and locked streamer lane | Merged 2026-11-28 |
+| #33 | Integrate GTA news, vertical renderer, and reviewed unlisted publishing | Merged 2026-11-28 |
+| #34 | Automate daily GTA NEXT Shorts publishing | Merged 2026-11-28 |
+| #35 | Upgrade GTA NEXT Shorts to cinematic Vice City style | Merged 2026-11-28 |
+| #36 | Wire GTA NEXT news Shorts through cinematic Vice City renderer | Merged 2026-11-28 |
+| #37 | Wire niche Shorts into shared Vice City cinematic renderer | open |
+| #38 | Keep headline-only Google News stories and add optional AI Vice City visuals | Merged 2026-11-28 |
+| #39 | Prevent GTA NEXT candidate starvation and upgrade Shorts hooks | Merged 2026-11-28 |
+| #40 | Add seeded CPU-only Phonk audio engine for Shorts | Merged 2026-11-28 |
+| #41 | Add high-retention visuals, YouTube niche radar, and peak slot | Merged 2026-11-28 |
+| #42 | Build multi-agent GTA viral Shorts factory | Merged 2026-11-28 |
+| #43 | Add FLUX photorealistic story frames and cinematic grading | Merged 2026-11-28 |
+| #44 | Build 8-episode Vice City drama and auto-playlist engine | Merged 2026-11-28 |
+| #45 | Add Tier-1 YouTube Shorts SEO and multi-playlist routing | Merged 2026-11-28 |
+| #46 | Handle upload-only YouTube OAuth tokens safely | Merged 2026-11-28 |
+| #47 | Fix GTA Shorts captions, storytelling, voice and music | Merged 2026-11-29 |
+| #48 | Upgrade niche-daily factual scripts and CTA outro | Merged 2026-11-29 |
+| #49 | Add GTA creator and streamer stories to niche-daily | Merged 2026-11-29 |
+| #50 | Upgrade GTA Shorts with viral hooks and seamless four-beat loops | Merged 2026-11-29 |
+| #51 | Fix niche-daily Gemini 404 and optional CTA failures | Merged 2026-11-29 |
+| #52 | Build free-tier 1080p60 Shorts Studio with quota failover | Merged 2026-11-29 |
+| #53 | Enable public niche autopilot and story-first Shorts | Merged 2026-11-29 |
+| #54 | Add fresh Pollinations visuals and audible dark-trap sound design | Merged 2026-11-29 |
+| #55 | Add automatic safety checkpoints and weekly ₹0 repo scout | Merged 2026-11-29 |
+| #56 | Replace procedural audio with FluidSynth studio MIDI and CC0 SFX | Merged 2026-11-29 |
+| #57 | Add modular Shorts recipe router and five-archetype gamer storyteller | Merged 2026-11-29 |
+| #58 | Fix GTA Shorts narration gate and Edge Neural prosody | Merged 2026-11-29 |
+| #59 | Fix Edge TTS plain-text synthesis and Kokoro fallback | Merged 2026-11-29 |
+| #60 | Bound niche-daily rendering and upgrade story pacing + contextual SFX | Merged 2026-11-29 |
+| #61 | Fix publisher duration gate and niche-daily scorecard syntax | Merged 2026-11-29 |
+| #62 | Steady music bed, dramatic fallback stories, and Gemini scorecard | Merged 2026-11-29 |
+| #63 | Add daily 4-in 4-out silent B-roll studio | Merged 2026-11-29 |
+| #64 | Upgrade GTA Shorts writer to casino four-beat retention | Merged 2026-11-29 |
+
+Open PRs: #21, #22, #23, #24 (all conflicting with `main`) and #37. Recommendations are in the Control Tower 2026-11-30 checkpoint. Nothing was closed or merged by this audit.
+
+Anti-rebuild notes: the cinematic renderer, niche pipeline, voice/captions/music, provider routing, season/playlist engine, SEO limits, trend learner, publisher adapter and B-roll studio already exist in `main`. Do not rebuild them from PRs #21–#24 or #37.

@@ -1,12 +1,62 @@
 # GTA NEXT 6 — Quick Control Tower
 
-_Last checked: 2026-11-28 Asia/Kolkata_
+_Last checked: 2026-11-30 Asia/Kolkata_
 _Main project: `bloodymarry536-svg/youtube-clipping-factory` · branch: `main`_
 
 This is the short, day-to-day dashboard. The detailed evidence and historical audit remain in [PROJECT_CONTROL_TOWER.md](PROJECT_CONTROL_TOWER.md) and the dedicated [MERGE_AUDIT.md](MERGE_AUDIT.md). Update these records whenever a PR, test, deployment, permission, provider, budget or publishing status changes. Never repeat a passed test without a relevant code/configuration change or failure.
 
 
-## Checkpoint — 2026-11-28 (owner requirements; supersedes the build order below where they differ)
+## Checkpoint — 2026-11-30 (docs synchronised with `main`; supersedes everything below where they differ)
+
+Evidence was read live from GitHub on 2026-11-30: PR list, workflow files, run logs. Anything I could not open (YouTube pages, Actions secrets/variables) is marked unverified.
+
+### What changed since 2026-11-28
+- PRs #31 and #33–#64 merged to `main` (197 commits since 2026-11-28; CI on `main` success at 2026-11-29 16:54Z; about 235 test functions). Full table: [MERGE_AUDIT.md](MERGE_AUDIT.md) section 13.
+- **`niche-daily` is a live scheduled pipeline**: cron `0 1,4,17 * * *` UTC, 2 Shorts per run, **public** visibility (hard-coded in the workflow), `YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED=true`, `YOUTUBE_DAILY_UPLOAD_LIMIT=5`, max 2 uploads per run.
+- **Real uploads happened**: run [46287818670](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/46287818670) (2026-11-29 17:07Z) returned two public Shorts, `rRAxdlIozLg` and `3tsvY8EyEMY`; run [46272417477](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/46272417477) (14:21Z) also uploaded two. Upload status is `accepted_unverified`; channel check is `unavailable_upload_only_scope`. **I cannot verify that these videos are live or on the intended channel.**
+- The YouTube token problem from 2026-11-20 (`invalid_grant`) is evidently resolved: the token now works for uploads. It is upload-only, so channel readback and playlist calls fail with 403 (playlist step is skipped).
+- Voice default changed: Edge Neural Andrew/Christopher first, Kokoro `am_fenrir` fallback (workflow env `KOKORO_VOICE=am_fenrir`). `docs/NICHE_SHORTS.md` previously said `am_michael`; corrected.
+- The 2026-11-28 reworked PR #28 (voice, captions, streamer split-screen) was merged into the `feature/gta-next-creative-renderer` branch, not directly into `main`. `main`'s `app/niche/` is the later, much larger implementation. My unmerged follow-up work (registry-validated D13 lane, fixed ducking graph, `publish.py`) was **not** pushed and is superseded; it is kept only as a local backup.
+
+### Status of the owner's 2026-11-28 requirements
+| Requirement | Status |
+|---|---|
+| 2 news Shorts per run, cloud, ₹0 | Running. Cost safety not proven (see risks). |
+| 3 streamer-highlight Shorts | **Not built.** Only `stream_highlight_standby.py` (metadata ranking, no media access) exists. |
+| Automated transformative check replacing six attestations | Built for the news lane (`lanes.py` + `publisher_adapter.py`). It does not cover rights. Third-party media intake still needs the six attestations. |
+| Voiceover + dynamic captions + music | Built: Edge/Kokoro voice, highlighted word captions, FluidSynth/synthwave music, CC0 SFX. |
+| Private first, then public | Skipped: `niche-daily` publishes **public** (PR #53). `niche-publish` is the manual path and defaults to unlisted. |
+| Streamer layout top facecam / bottom gameplay, auto-ducked music | Layout: `app/rendering.py` has `streamer_split` (OpenCV facecam top, gameplay bottom). Ducking: **not present on `main`**. `main` uses a steady music bed with a fixed gain and an outro swell (see `_audio_graph` in `app/rendering.py`; PR #62 is titled "Steady music bed…"). The earlier sidechain-ducking graph from the Copilot branch was invalid in FFmpeg (checked 2026-11-28). No streamer media can reach this layout yet (no source fetcher). |
+
+### Risks and inconsistencies (owner/engineer to resolve)
+1. **6 uploads/day vs limit 5.** 3 runs × 2 uploads exceed the ledger cap; the 6th would be refused and may fail the run. Not observed. Fix: lower cron to 2 runs or `MAX_NICHE_UPLOADS_PER_RUN`/count to fit 5.
+2. **Docs vs workflow:** `docs/NICHE_SHORTS.md` said twice daily and unlisted by default; the workflow runs three times daily and public. Corrected.
+3. **D13 gate is inconsistent.** `lanes.py` accepts `D13_DECISION` a or b (registry only checked for a); `stream_highlight_standby.py` accepts only a and a different file (`data/streamer_permissions.json`). The owner's 2026-11-28 instruction was "b" (CC / explicitly permitted / fair-use commentary). Not reconciled; the lane has no media fetcher, so nothing happens either way.
+4. **Public autopublish with no channel readback.** The upload-only token cannot confirm which channel or whether processing succeeded.
+5. **State in the Actions cache** (dedupe, season, provider quota, upload ledger): eviction can cause repeats or a reset daily count.
+6. **Reliability:** niche-daily has 15 successes and 14 failures among its 29 listed runs. On 2026-11-29, runs 46282445019 and 46261182455 failed at the build step and 46270295791 at the publish-adapter/scorecard step (run 46255575528 also failed; step not checked). Root causes not determined. The failed logs contain Gemini 2.5/2.0 flash 404 errors (the pipeline is built to fall back), so those errors may be noise or a cause: unverified.
+7. **Monetisation:** news Shorts built from headlines may be judged low-value/mass-produced (YouTube policy). Unverified how this affects the channel.
+8. **Rights:** the news lane uses no game footage and no third-party music (per docs). The generated visuals are "Vice City-inspired" originals; whether that is clear of Rockstar's IP is not something I can verify.
+
+### Open PRs (live 2026-11-30)
+All four old PRs conflict with `main` (mergeable state `dirty`).
+| PR | What | Recommendation |
+|---|---|---|
+| #23 | Standalone cinematic renderer | Superseded: its files (`app/creative_renderer.py`, `footage_renderer.py`, `niche/*`) are already in `main`. Close. |
+| #21 | Reuse-first captions for the rights-gated intake pipeline | Adds `app/captions.py` (not in `main`). `main`'s niche pipeline has its own captions; only needed for the intake route. Decide whether the intake route is still wanted; likely close. |
+| #22 | Upload-ledger inspection/recovery + D1 adapter | Not in `main`. Useful against the cache-eviction risk. Keep; rebase. |
+| #24 | Motion-graphics queue + GTA VI release-day facts | Docs/scenes not in `main`. Keep only if wanted; stacked on #21. |
+| #37 | Niche cinematic renderer integration (`music.py`, `story_ledger.py`) | Probably superseded by #53–#64. Review then close. |
+I closed nothing; these are recommendations.
+
+### Next steps (in order)
+1. Resolve risk 1 (6 vs 5 uploads) and confirm in YouTube Studio that the two uploaded videos are live (owner can open https://www.youtube.com/shorts/rRAxdlIozLg and https://www.youtube.com/shorts/3tsvY8EyEMY).
+2. Decide whether public autopublish stays on (D4) now that uploads are real.
+3. Add a token with `youtube.readonly` scope (or a separate read check) so channel identity and processing can be verified.
+4. Close D13 (a or b) and fix the two inconsistent gates before any streamer media is touched.
+5. Make dedupe/ledger durable (PR #22 or Cloudflare D1) and measure Actions minutes.
+
+## Checkpoint — 2026-11-28 (owner requirements) — SUPERSEDED by the 2026-11-30 checkpoint above where they differ
 
 - **Owner requirements recorded:** 5 Shorts/day = 2 GTA 6 news + 3 viral streamer highlights; 100% cloud (GitHub Actions + Kaggle); ₹0; automated transformative-content check (AI voiceover + dynamic captions) in place of the six manual attestations. Full text: TARGET.md section 1D. **Nothing here is built or deployed.**
 - **Gate status:** `main` still enforces the six attestations. The automated check is a quality check, not a rights check. The D1 rule (2026-11-21) stands until the owner closes D13 in TARGET.md. No route may bypass it.
