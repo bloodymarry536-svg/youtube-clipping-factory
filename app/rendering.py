@@ -197,7 +197,7 @@ def _generate_voiceover(text: str, destination: Path, *, provider: str, voice: s
 
 def _text_file(text: str, directory: Path, name: str) -> Path:
     file = directory / name
-    file.write_text(text.replace("\x00", "")[:500], encoding="utf-8")
+    file.write_text(sanitize_overlay_text(text.replace("\x00", ""))[:500], encoding="utf-8")
     return file
 
 
