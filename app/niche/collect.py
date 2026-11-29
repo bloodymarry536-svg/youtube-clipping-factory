@@ -35,12 +35,12 @@ def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card
             n = _local(ch.tag)
             if n == "link": f.setdefault("link", ch.get("href") or (ch.text or ""))
             elif n == "source": f.setdefault("publisher", clean_feed_text(ch.text))
-            elif n in ("title", "description", "summary", "pubDate", "published", "updated"):
+            elif n in ("title", "description", "summary", "content", "encoded", "pubDate", "published", "updated"):
                 # RSS content may contain encoded HTML (including &amp;nbsp;) or CDATA markup.
                 f.setdefault(n, clean_feed_text(ch.text))
         date = _date(f.get("pubDate") or f.get("published") or f.get("updated"))
         title = clean_feed_text(f.get("title"))
-        summary = clean_feed_text(f.get("description") or f.get("summary"))
+        summary = clean_feed_text(" ".join(dict.fromkeys(f.get(k, "") for k in ("description", "summary", "content", "encoded") if f.get(k))))
         if not date or not f.get("link") or not title: continue
         if not _on_topic(title, summary): continue
         try:
