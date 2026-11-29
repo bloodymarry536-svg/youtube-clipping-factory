@@ -172,8 +172,8 @@ def build_transition_midis(seed: str | int = "vice-city-sfx") -> tuple[bytes, by
     """Return separate GM timpani/sub-impact and crash-cymbal MIDI stems."""
     digest = hashlib.sha256(str(seed).encode()).digest()
     impact, riser = [], []
-    impact.append((0, 0, bytes((0xC0, 47)))  # orchestral timpani
-    impact.append((0, 0, bytes((0xC1, 38)))  # synth bass sub-drop
+    impact.append((0, 0, bytes((0xC0, 47))))  # orchestral timpani
+    impact.append((0, 0, bytes((0xC1, 38))))  # synth bass sub-drop
     _note(impact, 0, 36 + digest[0] % 5, 0, 720, 112)
     _note(impact, 1, 24 + digest[1] % 5, 0, 900, 118)
     # GM channel-10 crash cymbal is rendered forward then reversed into a rising wash.
