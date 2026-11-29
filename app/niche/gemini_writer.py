@@ -18,7 +18,7 @@ SHARE_CTA = "Send this to your GTA squad—and drop your take in the comments."
 def _valid_script(text: str, hook: str, debate: str) -> list[str] | None:
     lines = deduplicate_lines([re.sub(r"\s+", " ", x).strip(" -•") for x in text.splitlines() if x.strip()])
     if not lines:
-        lines = deduplicate_lines([re.sub(r"\\s+", " ", text).strip()])
+        lines = deduplicate_lines([re.sub(r"\s+", " ", text).strip()])
     joined = " ".join(lines)
     words = re.findall(r"\b[\w’'-]+\b", joined)
     lower = joined.casefold()
