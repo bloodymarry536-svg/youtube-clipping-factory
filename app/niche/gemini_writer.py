@@ -110,33 +110,21 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "If the source cannot support all four beats and a real number, output exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {card.title}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
-    # Gemini 2.5 Flash generation access is restricted for projects without prior
-    # usage; a visible model-list entry can still return HTTP 404 on generateContent.
-    # Prefer the current low-cost model, then a current stable Flash fallback.
-    configured=os.environ.get("GEMINI_MODEL","gemini-3.5-flash-lite").strip()
-    models=list(dict.fromkeys([configured,"gemini-3.8-flash"]))
-    payload={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"temperature":0.45,"maxOutputTokens":220}}
-    import logging
-    logger=logging.getLogger(__name__)
-    for model in models:
-        url="https://generativelanguage.googleapis.com/v1beta/models/"+urllib.parse.quote(model,safe="-._")+":generateContent?"+urllib.parse.urlencode({"key":api_key})
-        req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json","Accept":"application/json"},method="POST")
-        try:
-            with urllib.request.urlopen(req,timeout=timeout) as response: data=json.loads(response.read(256000).decode())
-            generated=data["candidates"][0]["content"]["parts"][0]["text"].strip()
-            if generated.upper()=="INSUFFICIENT_SOURCE": return None
-            result=_valid_script(generated,card.title,"",card.title+" "+source)
-            if result is None:
-                logger.warning("Gemini script rejected by four-beat viral hook quality gate (model=%s)",model)
-            return result
-        except urllib.error.HTTPError as exc:
-            detail=exc.read(1200).decode("utf-8","replace").replace(api_key,"[redacted]")
-            logger.warning("Gemini API error (model=%s, status=%s): %s",model,exc.code,detail[:500])
-            if exc.code==404 and model!=models[-1]:
-                logger.warning("Gemini model unavailable; retrying with configured fallback model %s",models[-1])
-                continue
-            return None
-        except Exception as exc:
-            logger.warning("Gemini API error (model=%s): %s: %s",model,type(exc).__name__,exc)
-            return None
-    return None
+    from .provider_router import generate_with_failover
+    routed = generate_with_failover(prompt, timeout=timeout)
+    if not routed.text:
+        import logging
+        logging.getLogger(__name__).warning(
+            "All free-tier script providers unavailable; keeping deterministic RSS source fallback (%s)",
+            routed.detail[:240])
+        return None
+    generated = routed.text.strip()
+    if generated.upper() == "INSUFFICIENT_SOURCE":
+        return None
+    result = _valid_script(generated, card.title, "", card.title + " " + source)
+    if result is None:
+        import logging
+        logging.getLogger(__name__).warning(
+            "Free-tier script rejected by four-beat viral hook quality gate (provider=%s, model=%s)",
+            routed.provider, routed.model)
+    return result
