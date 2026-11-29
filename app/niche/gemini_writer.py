@@ -3,7 +3,7 @@ from __future__ import annotations
 import json, os, re, urllib.request, urllib.parse
 from .cards import Card
 from .production_quality import strip_spoken_ctas, normalize_title
-from .story_quality import deterministic_story_script, normalize_story_beats, casino_structure_valid
+from .story_quality import deterministic_story_script, normalize_story_beats, casino_structure_valid, casino_structure_rejection_reason
 
 _WORD_RE = re.compile(r"\b[\w'-]+\b")
 _SCRIPT_STATUS = {"provider": "fallback", "http_status": None}
@@ -143,6 +143,11 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         return deterministic_story_script(card, source_text=source)
     result = _valid_script(generated, card.title, "", card.title + " " + source)
     if result is None:
+        import logging
+        logger=logging.getLogger(__name__)
+        lines=_sentences(strip_spoken_ctas(generated))
+        reason=casino_structure_rejection_reason(lines) if len(lines)==4 else f"expected 4 beats; parsed {len(lines)}"
+        logger.warning("Gemini story candidate rejected; reason=%s; using deterministic fallback",reason)
         _SCRIPT_STATUS["provider"] = "fallback"
         return deterministic_story_script(card, source_text=source)
     return normalize_story_beats(result, card, source_text=source)

@@ -64,3 +64,41 @@ def test_deterministic_fallback_follows_all_four_steps():
     assert beats[2].startswith("Everyone assumes") and "until" in beats[2]
     assert "reveal" in beats[3].casefold() and beats[3].endswith("?")
     assert 78<=len(" ".join(beats).split())<=98
+
+def test_twenty_messy_live_rss_headlines_all_pass_deterministic_four_beat_gate(monkeypatch):
+    import app.niche.gemini_writer as writer
+    headlines = [
+        'GTA 6: "Vice City" Map Details — 2027 Update, 3 Huge Changes?!',
+        "Rockstar's GTA 6 Trailer 2: Lucia, Jason & the $1 Billion Question",
+        "GTA 6 News!!! What the Latest Google News Roundup Says About Leonida",
+        'GTA 6 "Gameplay" Leak? 10 Things Fans Think They Spotted',
+        "Grand Theft Auto VI: Vice City, Leonida, and 99+ Map Rumors Explained",
+        "GTA 6: 5 Hidden Details in the New Trailer — What Rockstar Didn't Show",
+        'GTA 6 Update: "Lucia and Jason" — 2026 Release Date Rumors',
+        "GTA 6, GTA 6, GTA 6: Repeated Headlines and the Vice City Economy",
+        "Rockstar Games — GTA 6: 3 Regions, 2 Leads, One Massive Map?",
+        "GTA 6: $500M Budget? New Report Quotes Analysts on Development Costs",
+        "GTA 6 Vice City: Police AI, Wanted Stars & 12-Minute Gameplay Claims",
+        "GTA 6: Is Leonida Bigger Than Expected? 4 Map Clues Compared",
+        "GTA 6 Trailer Breakdown: 'Jason Story' — 7 Details You May Have Missed",
+        "GTA 6 Online? Rockstar's Next Move, Five Features and a Big Question",
+        "Grand Theft Auto 6: 2027, 2028, or Later? Conflicting Release-Date Claims",
+        "GTA 6: Wildlife, Wetlands, and Weather — 3 Leonida Details in One Report",
+        'GTA 6 News: New "Vice City" Screenshots, 8 Locations and Fan Theories',
+        "GTA 6: Rockstar's HUGE Map Reveal!!! What 100+ Google News Stories Miss",
+        "GTA 6 — Lucia & Jason: 6 Character Details, Quotes, and Story Speculation",
+        'GTA 6: "Vice City" vs. Leonida — 3 Map Questions, 2026 Update'
+    ]
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(writer, "_gemini_direct", lambda *_a, **_k: None)
+    monkeypatch.setattr(writer, "generate_with_failover",
+        lambda *_a, **_k: type("Route", (), {"text": "", "detail": "offline"})())
+    for index, headline in enumerate(headlines):
+        card=Card(headline, f"https://rss.example/messy-{index}", "Google News", "2026-11-29",
+            summary=("The report discusses announced vehicle handling, coastal roads, "
+                     "wetland environments, character missions, and the playable Leonida region."))
+        beats=writer.gemini_script(card, source_text=card.summary)
+        assert len(beats)==4, headline
+        assert casino_structure_valid(beats), (headline, beats)
+        assert 78<=len(" ".join(beats).split())<=98, headline
+        assert hook_explanation_overlap(beats[0],beats[1])<0.20, headline

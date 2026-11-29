@@ -1,6 +1,7 @@
 """Casino-style four-beat narration with source-grounded fallback and anti-repetition checks."""
 from __future__ import annotations
 import re
+import html
 from collections import Counter
 _WORD = re.compile(r"\b[\w'-]+\b")
 _CONTENT = re.compile(r"\b[a-z][a-z'-]{3,}\b", re.I)
@@ -57,12 +58,22 @@ def casino_structure_valid(beats, *, min_words=78, max_words=98):
     return is_non_repetitive(text)
 
 def _source_fact(source, title):
-    text=" ".join(x for x in (source or "",title or "") if x)
-    match=re.search(r"\b(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+(?:distinct\s+|playable\s+|confirmed\s+)?[a-z][a-z-]{2,}",text,re.I)
-    if match: return match.group(0).casefold()
-    words=re.findall(r"[A-Za-z][A-Za-z'-]+",text)
-    meaningful=[w for w in words if w.casefold() not in {"rockstar","games","grand","theft","auto","gta","six","vice","city","the","and","for","with","from","this","that"}]
-    return " ".join(meaningful[:3]) if len(meaningful)>=2 else "the headline's central clue"
+    """Extract a short, sanitized, source-grounded phrase from noisy RSS metadata."""
+    raw=html.unescape(" ".join(x for x in (source or "",title or "") if x))
+    raw=re.sub(r"<[^>]+>", " ", raw)
+    raw=re.sub(r"https?://\\S+", " ", raw)
+    raw=re.sub(r"""["'“”‘’]""", " ", raw)
+    raw=re.sub(r"\\b(?:breaking|exclusive|watch|video|update|latest|report|reports|gta|grand|theft|auto|rockstar|games?)\\b", " ", raw, flags=re.I)
+    raw=re.sub(r"\\b\\d{1,4}\\b", " ", raw)
+    raw=re.sub(r"[^A-Za-z'-]+", " ", raw)
+    stop={"about","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason"}
+    words=[]
+    for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
+        key=word.casefold()
+        if key not in stop and key not in {w.casefold() for w in words}:
+            words.append(key)
+        if len(words)==3: break
+    return " ".join(words) if len(words)>=2 else (" ".join(words)+" central clue" if words else "headline central clue")
 
 def deterministic_story_script(card, source_text=None):
     """Create four distinct retention beats; generic stakes are framed as angles, not asserted facts."""
