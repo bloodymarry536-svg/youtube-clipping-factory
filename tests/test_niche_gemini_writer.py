@@ -13,7 +13,7 @@ def good_script():
     return "\n".join([
         HOOK+" A hidden Leonida clue may connect two map locations.",
         "The source hints at a route, not a confirmed secret mission.",
-        "Check the clues carefully before treating fan theories as fact. Think twice.",
+        "Check the clues before treating theories as confirmed.",
         LIKE_CTA,
         debate_question(CARD),
         SHARE_CTA,
