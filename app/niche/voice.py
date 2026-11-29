@@ -58,3 +58,40 @@ class ToneVoice:
             w.setnchannels(1); w.setsampwidth(2); w.setframerate(rate)
             w.writeframes(b"".join(struct.pack("<h", int(3000 * math.sin(2 * math.pi * 220 * i / rate))) for i in range(int(rate * dur))))
         return wav_duration(out_wav)
+
+
+class StudioVoice:
+    """Edge Neural voice first; fall back locally to Kokoro am_fenrir on any outage."""
+    def __init__(self, voices: list[str] | None = None, kokoro_voice: str = "am_fenrir",
+                 speed: float = 1.06):
+        self.voices = voices or ["en-US-AndrewNeural", "en-US-ChristopherNeural"]
+        self.kokoro = KokoroVoice(voice=kokoro_voice, speed=speed)
+        self.speed = speed
+        self.name = "edge-tts:" + self.voices[0]
+
+    def synth(self, text: str, out_wav: Path) -> float:
+        import asyncio
+        import subprocess
+        import tempfile
+        try:
+            import edge_tts
+            for voice in self.voices:
+                with tempfile.TemporaryDirectory(prefix="edge-tts-") as tmp:
+                    mp3 = Path(tmp) / "voice.mp3"
+                    rate = f"{int((self.speed - 1.0) * 100):+d}%"
+                    try:
+                        asyncio.run(edge_tts.Communicate(text, voice, rate=rate).save(str(mp3)))
+                        subprocess.run(
+                            ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+                             "-i", str(mp3), "-ac", "1", "-ar", "24000", str(out_wav)],
+                            check=True, capture_output=True, timeout=90)
+                        self.name = "edge-tts:" + voice
+                        return wav_duration(out_wav)
+                    except Exception:
+                        continue
+        except ImportError:
+            pass
+        duration = self.kokoro.synth(text, out_wav)
+        self.name = self.kokoro.name
+        self.kokoro.speed = self.speed
+        return duration
