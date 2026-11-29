@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, feature/gta-creator-story-lane]
   pull_request:
   workflow_dispatch:
 jobs:
