@@ -5,8 +5,9 @@ from dataclasses import dataclass, asdict
 from urllib.parse import urlparse, urlsplit, urlunsplit
 
 KINDS = ("news", "fact", "rumor", "versus")
+STORY_TAGS = ("OFFICIAL_NEWS", "CREATOR_STORY")
 BLOCKED_DOMAINS = ("wikipedia.org", "wikimedia.org", "fandom.com")
-GTA_RE = re.compile(r"grand theft auto|\bgta\b|gta ?(?:v|vi|iv|iii|online|6|5)\b|rockstar|vice city|leonida|liberty city|san andreas|los santos|take-two", re.I)
+GTA_RE = re.compile(r"grand theft auto|\bgta\b|rockstar|vice city|leonida|nopixel|gta\s*rp|gta\s*online", re.I)
 _TAG = re.compile(r"<[^>]*>")
 
 def clean_feed_text(value: str | None) -> str:
@@ -25,6 +26,7 @@ class Card:
     published: str
     kind: str = "news"
     summary: str = ""
+    story_tag: str = "OFFICIAL_NEWS"
 
     @property
     def id(self) -> str:
@@ -43,6 +45,7 @@ class Card:
 
 def validate_card(c: Card) -> Card:
     if c.kind not in KINDS: raise CardError(f"Unknown kind: {c.kind}")
+    if c.story_tag not in STORY_TAGS: raise CardError(f"Unknown story tag: {c.story_tag}")
     u = urlparse(c.source_url)
     if u.scheme != "https" or not u.hostname: raise CardError("Source must be an https URL.")
     host = u.hostname.lower()
@@ -53,4 +56,4 @@ def validate_card(c: Card) -> Card:
     if not 8 <= len(t) <= 200: raise CardError("Title must be 8-200 characters.")
     if not c.source_name.strip(): raise CardError("Source name required.")
     if not GTA_RE.search(f"{t} {summary}"): raise CardError("Card is not about GTA.")
-    return Card(t, c.source_url, clean_feed_text(c.source_name), c.published, c.kind, summary)
+    return Card(t, c.source_url, clean_feed_text(c.source_name), c.published, c.kind, summary, c.story_tag)
