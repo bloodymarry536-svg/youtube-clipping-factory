@@ -53,6 +53,9 @@ jobs:
           path: |
             data/niche_ledger.json
             data/season_ledger.json
+            data/factory.sqlite3
+            data/factory.sqlite3-wal
+            data/factory.sqlite3-shm
             data/provider_quota.sqlite3
             data/provider_quota.sqlite3-wal
             data/provider_quota.sqlite3-shm
