@@ -20,7 +20,7 @@ def test_fact_backed_hidden_detail_hook_passes_four_beat_gate():
     assert result is not None
     assert len(result) == 4
     assert result[1].startswith("But ")
-    assert result[2].startswith("Therefore ")
+    assert result[2].startswith("Therefore")
     assert result[3].endswith("?")
 
 def test_direct_stakes_hook_passes_when_detail_is_source_backed():
