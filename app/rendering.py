@@ -247,7 +247,7 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
                            "asplit=2[voice_sc][voice_out]")
             labels.append("[voice_out]")
         else:
-            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,volume=1.0[voice]")
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,loudnorm=I=-14:TP=-1.0:LRA=11,volume=1.0[voice]")
             labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
@@ -279,7 +279,7 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
     if not labels:
         return "", None
     filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:dropout_transition=2,"
-                   "alimiter=limit=0.95[aout]")
+                   "alimiter=limit=0.95,loudnorm=I=-14:TP=-1.0:LRA=11[aout]")
     return ";".join(filters), "[aout]"
 
 
