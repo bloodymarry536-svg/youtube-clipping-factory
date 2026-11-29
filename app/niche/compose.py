@@ -314,3 +314,9 @@ def generate_contextual_sfx(path: Path, text: str, duration: float,
             stems[cue]=stem
         effects=[(stems[name],start) for name,start in schedule if name in stems]
         return _mix_timed_effects(path,duration,effects,48000)
+
+
+def generate_showdown_music(path: Path, duration: float, sample_rate: int = 24000) -> Path:
+    """Create the four-era GTA Showdown bed; FluidSynth's silent fallback stays render-safe."""
+    from .synthwave import generate_showdown_loop
+    return generate_showdown_loop(Path(path),duration,sample_rate=sample_rate,seed="gta-showdown-era-switch")

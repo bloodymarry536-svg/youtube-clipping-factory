@@ -13,7 +13,7 @@ from .commentary import commentary, debate_question
 from .gemini_writer import gemini_script
 from .tts_pronunciation import tts_text
 from .production_quality import strip_spoken_ctas, strip_publisher_names
-from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_transition_sfx, generate_contextual_sfx
+from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_showdown_music, generate_transition_sfx, generate_contextual_sfx
 from .lanes import NEWS, evaluate
 from .voice import StudioVoice, VoiceError
 from .planner import load_ledger, plan_day, record, canonical_url
@@ -148,7 +148,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),
                         cut_seconds=2.0)
                 custom_music=find_background_music(Path("assets/music"))
-                music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
+                music=custom_music or (
+                    generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),duration + 3.5)
+                    if archetype == "gta_showdown_rank"
+                    else generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
+                )
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=clip_word_timings(timed_words,duration)
                 transition_sfx=generate_contextual_sfx(

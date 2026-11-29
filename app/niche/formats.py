@@ -17,7 +17,7 @@ def clean_title(title: str, source_name: str) -> str:
     t = re.sub(rf"\s*[-|–—]\s*{re.escape(source_name)}\s*$", "", title, flags=re.I)
     return re.sub(r"\s*[-|–—]\s*[^-|–—]{2,40}$", "", t) if t == title and " - " in title else t
 
-def build_script(card: Card, index: int = 0, total: float = 21.0, episode: dict | None = None, format_name: str | None = None) -> dict:
+def build_script(card: Card, index: int = 0, total: float = 34.0, episode: dict | None = None, format_name: str | None = None) -> dict:
     """Build four story-aware visual beats for a 30-38 second, 1080p60 Short."""
     bg, accent = PALETTES[index % len(PALETTES)]
     headline = clean_title(card.title, card.source_name)

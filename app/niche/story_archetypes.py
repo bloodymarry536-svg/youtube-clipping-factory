@@ -29,8 +29,6 @@ class GamerStory:
 def choose_archetype(card: Card, rotation: int = 0) -> str:
     """Stable rotation spreads formats; topic signals can select a better-fit archetype."""
     text = f"{card.title} {card.summary}".casefold()
-    if any(x in text for x in ("showdown", "top 4", "top four", "rank 1", "versus", " vs ", "compare four")):
-        return "gta_showdown_rank"
     if getattr(card, "kind", "") == "versus" or any(x in text for x in ("showdown", "top 4", "top four", "rank 1", "versus", " vs ", " vs. ", "compare four")):
         return "gta_showdown_rank"
     if any(x in text for x in ("streamer", "creator", "twitch", "youtube", "speedrun", "nopixel")):

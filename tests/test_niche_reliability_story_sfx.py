@@ -108,3 +108,17 @@ def test_showdown_scene_plan_marks_bold_rank_labels_and_era_switches():
     assert all(scene["label_bold"] for scene in script["scenes"])
     assert [scene["era_switch"] for scene in script["scenes"]]==[
         "classic_synth","modern_trap","bass_impact","final_switch"]
+
+
+def test_showdown_music_has_four_real_instrument_switches_and_safe_fallback(tmp_path,monkeypatch):
+    from app.niche import synthwave
+    import wave
+    midi,bpm=synthwave.build_gta_showdown_midi(34.0)
+    assert bpm==136
+    for channel,program in enumerate((0,81,38,89)):
+        assert bytes((0xC0|channel,program)) in midi
+    monkeypatch.setattr(synthwave.shutil,"which",lambda _name:None)
+    output=synthwave.generate_showdown_loop(tmp_path/"showdown.wav",2.0)
+    with wave.open(str(output),"rb") as audio:
+        assert audio.getnchannels()==2 and audio.getframerate()==24000
+        assert abs(audio.getnframes()/audio.getframerate()-2.0)<0.01
