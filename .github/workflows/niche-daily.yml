@@ -38,6 +38,19 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Restore story, provider quota and deduplication state
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            data/niche_ledger.json
+            data/season_ledger.json
+            data/provider_quota.sqlite3
+            data/provider_quota.sqlite3-wal
+            data/provider_quota.sqlite3-shm
+            data/free-llm-home/state.json
+          key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            niche-state-
       - name: Install system tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng
       - name: Start attached Free-LLM Router (free models only)
@@ -48,14 +61,14 @@ jobs:
           router_key="$(python -c 'import secrets; print(secrets.token_urlsafe(40))')"
           echo "FREE_LLM_API_KEY=$router_key" >> "$GITHUB_ENV"
           docker build -t free-llm-router vendor/free-llm
-          mkdir -p "$RUNNER_TEMP/free-llm-home"
+          mkdir -p data/free-llm-home
           docker run -d --name free-llm-router \
             -p 127.0.0.1:4000:4000 \
             -e FREE_LLM_HOME=/data -e FREE_LLM_HOST=0.0.0.0 \
             -e FREE_LLM_PORT=4000 -e FREE_LLM_API_KEY="$router_key" \
             -e GEMINI_API_KEY="$GEMINI_API_KEY" -e GROQ_API_KEY="$GROQ_API_KEY" \
             -e OPENROUTER_API_KEY="$OPENROUTER_API_KEY" \
-            -v "$RUNNER_TEMP/free-llm-home:/data" free-llm-router
+            -v "$GITHUB_WORKSPACE/data/free-llm-home:/data" free-llm-router
           for attempt in {1..30}; do
             if curl -fsS http://127.0.0.1:4000/health >/dev/null; then
               echo "Free-LLM Router is healthy; Python provider circuit-breaker remains the outer safety layer."
@@ -69,18 +82,6 @@ jobs:
           pip install --quiet -r requirements.txt
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet kokoro soundfile edge-tts
-      - name: Restore story, provider quota and deduplication state
-        uses: actions/cache/restore@v4
-        with:
-          path: |
-            data/niche_ledger.json
-            data/season_ledger.json
-            data/provider_quota.sqlite3
-            data/provider_quota.sqlite3-wal
-            data/provider_quota.sqlite3-shm
-          key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}
-          restore-keys: |
-            niche-state-
       - name: Prepare optional media folders
         run: mkdir -p assets/broll assets/bgm assets/wan21
       - name: Build review-only 1080p60 Shorts
@@ -119,4 +120,5 @@ jobs:
             data/provider_quota.sqlite3
             data/provider_quota.sqlite3-wal
             data/provider_quota.sqlite3-shm
+            data/free-llm-home/state.json
           key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}
