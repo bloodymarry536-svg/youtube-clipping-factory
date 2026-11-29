@@ -114,6 +114,16 @@ def _escape_ass(text: str) -> str:
     return sanitize_overlay_text(text).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", " ")
 
 
+
+def build_cta_overlay_filtergraph(cta_input: int, narration_end: float, width: int, height: int,
+                                  base_label: str = "[v]") -> str:
+    """Chroma-key a green-screen CTA and reveal it only after narration/captions end."""
+    if narration_end < 0 or width <= 0 or height <= 0:
+        raise ValueError("CTA overlay timing and dimensions must be positive.")
+    return (f"[{cta_input}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,"
+            f"colorkey=0x00FF00:0.22:0.10,format=rgba,setpts=PTS-STARTPTS+{narration_end:.3f}/TB[cta_key];"
+            f"{base_label}[cta_key]overlay=(W-w)/2:(H-h)/2:enable='gte(t,{narration_end:.3f})'[vout]")
+
 def _ass_time(seconds: float) -> str:
     centiseconds = max(0, round(seconds * 100))
     hours, remainder = divmod(centiseconds, 360000)
@@ -363,9 +373,8 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                     escaped = captions.as_posix().replace(":", r"\\:").replace("'", r"\\'")
                     graph_parts[0] = graph_parts[0].replace("[v]", f"[rawv];[rawv]subtitles='{escaped}'[v]")
                 if cta_input is not None:
-                    cta_graph=(f"[{cta_input}:v]scale={settings.render_width}:{settings.render_height}:force_original_aspect_ratio=decrease,"
-                               f"colorkey=0x00FF00:0.22:0.10,format=rgba,setpts=PTS-STARTPTS+{narration_end:.3f}/TB[cta_key];"
-                               f"{video_label}[cta_key]overlay=(W-w)/2:(H-h)/2:enable='gte(t,{narration_end:.3f})'[vout]")
+                    cta_graph=build_cta_overlay_filtergraph(cta_input,narration_end,
+                        settings.render_width,settings.render_height,video_label)
                     graph_parts.append(cta_graph)
                     video_label="[vout]"
                 command += ["-filter_complex", ";".join(graph_parts), "-map", video_label]
