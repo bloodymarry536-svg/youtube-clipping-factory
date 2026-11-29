@@ -88,8 +88,15 @@ def _ssml_segments(ssml: str):
 def _clean_edge_text(text: str) -> str:
     """Return speakable text only; edge-tts must never receive raw SSML/XML."""
     from html import unescape
-    cleaned = unescape(str(text or ""))
-    # Remove XML/SSML tags, including tags that arrived HTML-escaped.
+    cleaned = str(text or "")
+    # Feeds may contain raw tags, escaped tags, or entities escaped more than once.
+    for _ in range(3):
+        decoded = unescape(cleaned)
+        if decoded == cleaned:
+            break
+        cleaned = decoded
+    # Remove comments and processing instructions before ordinary XML/SSML tags.
+    cleaned = re.sub(r"<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>", " ", cleaned)
     cleaned = re.sub(r"<\\s*/?\\s*[A-Za-z][^>]*>", " ", cleaned)
     cleaned = re.sub(r"\\s+", " ", cleaned).strip()
     return cleaned
