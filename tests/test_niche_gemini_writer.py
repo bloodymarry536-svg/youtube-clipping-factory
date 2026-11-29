@@ -3,7 +3,7 @@ import json
 import urllib.error
 import pytest
 from app.niche.cards import Card
-from app.niche.gemini_writer import _valid_script, gemini_script, deterministic_story_script
+from app.niche.gemini_writer import _valid_script, gemini_script, deterministic_story_script, get_script_status
 
 SOURCE = (
     "Rockstar confirmed 3 regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
@@ -100,6 +100,9 @@ def test_prompt_requires_four_beat_viral_structure(monkeypatch):
     assert "BEAT 4 DEBATE + LOOP" in prompt
     assert "Never open with 'In today's news'" in prompt
     assert "zero spoken CTAs" in prompt
+    status = get_script_status()
+    assert status["provider"] == "fallback"
+    assert status["http_status"] == 200
 
 def test_unsupported_99_percent_hook_statistic_is_rejected():
     script = HIDDEN_HOOK.replace(
@@ -151,11 +154,16 @@ def test_deterministic_fallback_produces_story_first_78_to_98_word_script():
     assert result is not None
     assert len(result) == 4
     assert 78 <= len(" ".join(result).split()) <= 98
-    assert result[0].startswith("This overlooked")
+    assert result[0].startswith("This hidden")
     assert result[1].startswith("But ")
     assert result[2].startswith("Therefore")
     assert result[3].endswith("?")
     assert len({line.casefold() for line in result}) == 4
+    script = " ".join(result).casefold()
+    assert "unverified" not in script
+    assert "documented detail from assumptions" not in script
+    from app.niche.story_quality import hook_explanation_overlap
+    assert hook_explanation_overlap(result[0], result[1]) < 0.20
 
 def test_all_free_providers_capped_uses_deterministic_story(monkeypatch):
     for key in ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY",

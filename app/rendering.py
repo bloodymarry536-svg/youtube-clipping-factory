@@ -241,37 +241,31 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         labels.append("[src]")
     if narration is not None and narration_input is not None:
         if music is not None and music_input is not None:
-            # The voice must be split: one branch drives the compressor and one
-            # remains full-level for the final mix.
-            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,volume=1.0,"
-                           "asplit=2[voice_sc][voice_out]")
-            labels.append("[voice_out]")
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,loudnorm=I=-14:TP=-1.0:LRA=11,volume=1.0[voice]")
+            labels.append("[voice]")
         else:
             filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,loudnorm=I=-14:TP=-1.0:LRA=11,volume=1.0[voice]")
             labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
-            music_gain = float(clip.get("music_gain", 0.60))
+            music_gain = float(clip.get("music_gain", 0.1995))
             music_post_gain = float(clip.get("music_post_gain", 1.0))
-            music_release_ms = int(clip.get("music_release_ms", 350))
-            if not (0.0 <= music_gain <= 2.0 and 0.0 <= music_post_gain <= 2.0
-                    and 50 <= music_release_ms <= 3000):
-                raise ValueError("Music gain/release settings are outside safe bounds.")
-            cta_swell_at = max(0.0, float(clip.get("music_cta_swell_start", 0.0)))
-            cta_swell = float(clip.get("music_cta_swell", 1.20))
-            if not 1.0 <= cta_swell <= 1.5:
-                raise ValueError("Music CTA swell must be between 1.0 and 1.5.")
-            filters.append(f"[{music_input}:a]aresample=48000,volume={music_gain:g}[music];"
-                           "[music][voice_sc]sidechaincompress=threshold=0.025:ratio=12:"
-                           f"attack=15:release={music_release_ms}:makeup=1[compressed];"
-                           f"[compressed]volume={music_post_gain:g}[postgain];"
-                           f"[postgain]volume='if(gte(t,{cta_swell_at:.3f}),{cta_swell:.3f},1)'[ducked]")
-            labels.append("[ducked]")
+            swell_at = max(0.0, float(clip.get("narration_end_seconds", narration_end or 0.0)))
+            swell_seconds = float(clip.get("music_outro_swell_seconds", 3.0))
+            if not (0.0 < music_gain <= 1.0 and 0.0 < music_post_gain <= 2.0
+                    and 2.5 <= swell_seconds <= 3.5):
+                raise ValueError("Music bed gain or outro swell is outside safe bounds.")
+            bed_gain = music_gain * music_post_gain
+            ramp_multiplier = (1.0 / bed_gain - 1.0) / swell_seconds
+            peak_multiplier = 1.0 / bed_gain - 1.0
+            filters.append(f"[{music_input}:a]aresample=48000,volume={bed_gain:.6f}[musicbase];"
+                           f"[musicbase]volume='1+min(max(t-{swell_at:.3f},0)*{ramp_multiplier:.6f},{peak_multiplier:.6f})'[musicbed]")
+            labels.append("[musicbed]")
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
             labels.append("[musicquiet]")
     if transition_input is not None:
-        filters.append(f"[{transition_input}:a]aresample=48000,volume=0.3162[transition]")
+        filters.append(f"[{transition_input}:a]aresample=48000,volume=0.3548[transition]")
         labels.append("[transition]")
     if cta_audio_input is not None and narration_end is not None:
         delay=max(0,round(float(narration_end)*1000))

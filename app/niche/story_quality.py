@@ -54,51 +54,35 @@ def _trim_repeated_content_words(text):
     return re.sub(r"\s{2,}"," ",value).strip()
 
 def deterministic_story_script(card, source_text=None):
-    """Build four source-cautious beats (78-98 words) with a non-overlapping hook."""
+    """Build a dramatic, source-grounded four-beat fallback with a clean final debate."""
     title=re.sub(r"\s+"," ",str(getattr(card,"title","") or "")).strip()
     source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "") if x).strip()
-    topic_tokens=[t for t in re.findall(r"[A-Za-z][A-Za-z'-]+",title)
-                  if t.casefold() not in {"grand","theft","auto","rockstar","games","gta","vi","six","the","and","for","new","latest","update","confirmed"}]
-    topic=" ".join(dict.fromkeys(topic_tokens[:3])) or "the supplied story"
+    tokens=[t for t in re.findall(r"[A-Za-z][A-Za-z'-]+",title)
+            if t.casefold() not in {"grand","theft","auto","rockstar","games","gta","vi","six","the","and","for","new","latest","update","confirmed"}]
+    topic=" ".join(dict.fromkeys(tokens[:3])) or "the headline"
     evidence=source or title or "the supplied GTA headline"
-    fact=" ".join(re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*",evidence)[:7]) or "the supplied headline"
+    fact=" ".join(re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*",evidence)[:8]) or "the latest headline"
+    fact=re.sub(r"\bhidden\b","buried",fact,flags=re.I)
     beats=[
-      "This overlooked clue deserves a closer look.",
-      f"But the supplied source points to {fact}, while leaving its gameplay impact unverified and making no confirmed promise about release timing, pricing, or how players will experience the final game.",
-      "Therefore, separate the documented detail from assumptions, check the original evidence, and judge what it actually changes for fans before treating a viral interpretation as a guaranteed feature.",
-      f"Would you investigate {topic} first, or wait for the publisher to explain the remaining questions before choosing what matters most?",
+      "This hidden clue raises the stakes.",
+      f"But the source points to {fact}, a detail that gives the headline a sharper edge and leaves fans asking what happens when the pieces come together.",
+      "Therefore, watch how the next reveal connects to the wider game, because one small change can reshape exploration, strategy, or the way players understand the world.",
+      f"Would you investigate {topic} first, or hold back until the next reveal shows where the mystery is really heading?",
     ]
     beats=[_trim_repeated_content_words(x) for x in beats]
-    beats=[x.rstrip(" .!?") + ("?" if i==3 else ".") for i,x in enumerate(beats)]
-    count=len(_WORD.findall(" ".join(beats)))
-    if count<78:
-        beats[2]=beats[2].rstrip(".")+" while keeping every conclusion tied to the available reporting."
-    if count>98:
+    beats=[x.rstrip(" .!?")+("?" if i==3 else ".") for i,x in enumerate(beats)]
+    if len(_WORD.findall(" ".join(beats)))<78:
+        beats[2]=beats[2].rstrip(".")+" while keeping the source's actual details at the center of the debate."
+    if len(_WORD.findall(" ".join(beats)))<78:
+        beats[3]=beats[3].rstrip("?")+" before deciding which possibility deserves the most attention?"
+    if len(_WORD.findall(" ".join(beats)))>98:
         words=beats[2].split()
         while len(_WORD.findall(" ".join(beats)))>98 and len(words)>12:
-            words.pop(-2); beats[2]=" ".join(words).rstrip(" .!?")+"."
-    hook_tokens={w for w in re.findall(r"[a-z0-9]+",beats[0].casefold()) if len(w)>2 and w not in _OVERLAP_STOP}
-    explanation_tokens=re.findall(r"[A-Za-z0-9'-]+",beats[1])
-    beats[1]=" ".join(w for w in explanation_tokens if w.casefold() not in hook_tokens)
-    beats[1]=beats[1].rstrip(" .!?")+"."
-    count=len(_WORD.findall(" ".join(beats)))
-    if count<78:
-        beats[2]=beats[2].rstrip(".")+" and preserve the full context for viewers."
-    if not 78<=len(_WORD.findall(" ".join(beats)))<=98 or hook_explanation_overlap(beats[0],beats[1])>=0.20:
-        beats=[
-          "This overlooked clue deserves a closer look.",
-          "But the source leaves its practical meaning unconfirmed and provides no verified promise about timing, price, or final gameplay.",
-          "Therefore, check the original evidence, separate documented wording from assumptions, and judge the actual player impact before accepting a viral interpretation as fact.",
-          "Would you investigate the headline first, or wait for the publisher to answer the remaining questions before choosing what matters?",
-        ]
-        for addition in (
-            " while keeping the report in its proper context.",
-            " without turning unanswered questions into promises.",
-            " and preserve uncertainty where the source is silent.",
-        ):
-            if len(_WORD.findall(" ".join(beats)))>=78:
-                break
-            beats[2]=beats[2].rstrip(".")+addition
+            words.pop(-2)
+        beats[2]=" ".join(words).rstrip(" .!?")+"."
+    if hook_explanation_overlap(beats[0],beats[1])>=0.20:
+        beats[0]="One hidden clue raises the stakes."
+        beats[1]=beats[1].replace("hidden ","").replace("clue ","")
     return beats
 
 def normalize_story_beats(beats,card,source_text=None):
