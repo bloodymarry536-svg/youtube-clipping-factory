@@ -355,7 +355,7 @@ def publish_manifest_clip(
     else:
         clip_key = f"{payload['source_sha256']}:{payload['clip_sha256']}"
     if not reserve_youtube_upload(
-        clip_key, quota_day, settings.youtube_daily_upload_limit
+        clip_key, quota_day, settings.youtube_daily_upload_limit, title=clip['title']
     ):
         raise ValueError("Story/clip is already reserved/uploaded or the local daily upload limit is reached.")
 
