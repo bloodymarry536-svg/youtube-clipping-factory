@@ -221,12 +221,12 @@ def quota_scorecard(path: Path = DEFAULT_LEDGER, *, now: datetime | None = None,
             rows.append(f"| Free-LLM/{provider} | {calls} tracked | {'COOLDOWN' if cooling else 'ACTIVE'} | upstream state.json |")
     except (OSError, ValueError, TypeError, AttributeError):
         pass
-    return ("### Routing, Quota & $0.00 Cost Scorecard\\n"
-            "| Provider | Calls / daily cap | State | Exhausted until (UTC) |\\n"
-            "|---|---:|---|---|\\n" + "\\n".join(rows) +
-            "\\n| Local RSS | 0 | deterministic source-only fallback | n/a |\\n"
-            "\\n- Paid-model fallback: **disabled**. No paid API is called by this router.\\n"
-            "- Provider free-tier availability and account billing configuration are external; keep provider billing disabled to preserve a hard $0 ceiling.\\n")
+    return ("### Routing, Quota & $0.00 Cost Scorecard\n"
+            "| Provider | Calls / daily cap | State | Exhausted until (UTC) |\n"
+            "|---|---:|---|---|\n" + "\n".join(rows) +
+            "\n| Local RSS | 0 | deterministic source-only fallback | n/a |\n"
+            "\n- Paid-model fallback: **disabled**. No paid API is called by this router.\n"
+            "- Provider free-tier availability and account billing configuration are external; keep provider billing disabled to preserve a hard $0 ceiling.\n")
 
 
 def record_kaggle_minutes(minutes: int, path: Path = DEFAULT_LEDGER,
