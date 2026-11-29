@@ -143,7 +143,7 @@ def test_gemini_404_falls_back_from_restricted_legacy_model(monkeypatch):
     assert "gemini-3.5-flash-lite" in calls[1]
 
 
-def test_deterministic_fallback_produces_story_first_65_to_78_word_script():
+def test_deterministic_fallback_produces_story_first_62_to_75_word_script():
     card = Card("GTA 6 Vice City map details", "https://stories.example/map", "Newswire", "2026-11-29", summary=SOURCE)
     result = deterministic_story_script(card, source_text=SOURCE)
     assert result is not None
