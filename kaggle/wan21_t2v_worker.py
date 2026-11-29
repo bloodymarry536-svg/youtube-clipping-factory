@@ -28,9 +28,15 @@ def main() -> int:
     if not os.environ.get("KAGGLE_KERNEL_RUN_TYPE") or not Path("/kaggle/working").exists():
         raise SystemExit("Wan2.1 generation is restricted to an explicitly started Kaggle notebook.")
     import torch
-    if not torch.cuda.is_available():
+    from app.niche.video_backend import select_video_backend
+    backend = select_video_backend(
+        kaggle_enabled=True,
+        kaggle_session=bool(os.environ.get("KAGGLE_KERNEL_RUN_TYPE")),
+        cuda_available=torch.cuda.is_available(),
+    )
+    if backend != "wan21":
         (output / "worker_status.json").write_text(json.dumps({
-            "status": "cpu_fallback", "reason": "CUDA GPU unavailable; use existing B-roll/procedural visuals."
+            "status": "cpu_fallback", "reason": "Kaggle CUDA GPU unavailable; use existing B-roll/procedural visuals."
         }, indent=2))
         return 0
 
