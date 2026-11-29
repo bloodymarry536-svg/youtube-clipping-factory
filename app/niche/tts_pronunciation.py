@@ -8,5 +8,5 @@ _TTS_PRONUNCIATIONS={"Leonida":"Lee-uh-nye-duh","Port Gellhorn":"Port Gel-horn"}
 def tts_text(text: str) -> str:
     value=normalize_tts_text(text)
     for canonical,spoken in _TTS_PRONUNCIATIONS.items():
-        value=re.sub(r"\\b"+re.escape(canonical)+r"\\b",spoken,value,flags=re.I)
+        value=re.sub(r"\b"+re.escape(canonical)+r"\b",spoken,value,flags=re.I)
     return value
