@@ -60,7 +60,7 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     # Require at least one source-backed numeric detail in the twist or payoff.
     source_numbers=_number_values(source_text)
     beat_numbers=_number_values(" ".join(lines[1:3]))
-    if not source_numbers or not (source_numbers & beat_numbers): return None
+    if not source_numbers or not (source_numbers & beat_numbers): return None\n    if _number_values(first) - source_numbers: return None
 
     # The twist/payoff must carry source-specific detail; the debate loops back to the hook.
     body_tokens=_tokens(" ".join(lines[1:3]))
