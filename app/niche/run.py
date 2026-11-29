@@ -37,22 +37,22 @@ def _compact_required_context(sentence: str) -> str:
     return sentence
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None) -> tuple[str,float]:
-    """Fit narration to 25-29s; Gemini is optional and captions retain canonical spelling."""
-    parts=(gemini_script(card,hook or "DON'T SCROLL PAST THIS.",season_context=episode)
+    """Fit narration to 25-28s; Gemini is optional and captions retain canonical spelling."""
+    parts=(gemini_script(card,hook or "GTA FANS, THIS DETAIL MATTERS.",season_context=episode)
            or commentary(card,hook=hook,episode=episode))
     duration=0.0
-    protected={"DON'T SCROLL PAST THIS.",hook or "DON'T SCROLL PAST THIS.",
+    protected={hook or "GTA FANS, THIS DETAIL MATTERS.",
                debate_question(card),LIKE_CTA,SHARE_CTA,
                "Hit like and subscribe so you don't miss the next Vice City drop.",
                "Send this to your GTA squad—and drop your take in the comments!",
-               "Now, don't scroll past this."}
+               }
     if episode and episode.get("narration_line"):
         protected.add(episode["narration_line"])
     required_context=("Leonida","social media")
     for attempt in range(24):
         spoken=" ".join(parts)
         duration=voice.synth(tts_text(spoken),wav)
-        if 25.0<=duration<=29.0: return spoken,duration
+        if 25.0<=duration<=28.0: return spoken,duration
         if duration>29.0:
             # First compact the context sentences themselves. Their key phrases
             # remain intact; only redundant wording around those phrases is removed.
@@ -83,7 +83,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
                      "This is established setting context, not confirmation of a new leak.")
             if context not in parts: parts.insert(-3,context)
             else: parts.insert(-3,"Judge the report by its published facts, not online speculation.")
-    raise VoiceError(f"Could not fit measured narration into 25-29 seconds after adjustment; last duration was {duration:.1f}s.")
+    raise VoiceError(f"Could not fit measured narration into 25-28 seconds after adjustment; last duration was {duration:.1f}s.")
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
         season_ledger_path: Path=DEFAULT_SEASON_LEDGER) -> dict:
