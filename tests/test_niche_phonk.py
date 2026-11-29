@@ -66,3 +66,19 @@ def test_voice_music_and_transition_gains_are_audible_and_sidechained():
         transition_input=3)
     assert "volume=0.1778" in graph and "sidechaincompress" in graph
     assert "volume=0.2512" in graph and output == "[aout]"
+
+
+
+def test_transition_sfx_has_audible_whoosh_and_sub_hit(tmp_path):
+    import struct
+    from app.niche.compose import generate_transition_sfx
+    path = generate_transition_sfx(tmp_path / "cuts.wav", 4.2)
+    with wave.open(str(path), "rb") as audio:
+        assert audio.getnchannels() == 1
+        assert audio.getframerate() == 48000
+        frames = audio.readframes(audio.getnframes())
+    values = struct.unpack("<" + "h" * (len(frames) // 2), frames)
+    assert max(abs(value) for value in values) > 12000
+    # The first whoosh/sub-hit is placed at the first 2-second visual cut.
+    start = int(2.0 * 48000)
+    assert any(values[start:start + 3000])

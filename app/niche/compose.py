@@ -99,7 +99,9 @@ def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2
             progress = offset / max(1, len(noise) - 1)
             envelope = (1.0 - progress) ** 2
             tone = math.sin(2 * math.pi * (900 - 650 * progress) * offset / sample_rate)
-            samples[index] += (0.035 * value + 0.018 * tone) * envelope
+            sub = math.sin(2 * math.pi * (78 - 30 * progress) * offset / sample_rate)
+            # Strong but short broadband sweep plus a rounded descending sub hit.
+            samples[index] += (0.28 * value + 0.20 * tone + 0.58 * sub) * envelope
     with wave.open(str(path), "wb") as audio:
         audio.setnchannels(1)
         audio.setsampwidth(2)
