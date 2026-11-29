@@ -145,7 +145,7 @@ def write_word_captions(words: list[dict[str, Any]], path: Path, *, width: int =
         if not text or not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
             continue
         # Hormozi-inspired legibility: bold white with a thick dark outline and yellow emphasis.
-        caption = f"{{\\c&H00C4FF&}}{_escape_ass(text.upper())}{{\\c&H00C4FF&}}"
+        caption = f"{{\\c&H00C4FF&\\fscx82\\fscy82\\bord8\\shad2\\t(0,110,\\fscx122\\fscy122)\\t(110,210,\\fscx100\\fscy100)}}{_escape_ass(text.upper())}"
         events.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Word,,0,0,0,,{caption}")
     header = f"""[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Arial,84,&H0000C4FF,&H0000C4FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,7,2,5,60,60,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"""
     path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
