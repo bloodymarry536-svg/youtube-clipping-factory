@@ -22,12 +22,12 @@ SEARCH_TERMS = ("text-to-video", "kokoro-tts", "edge-tts", "shorts-automation")
 ALLOWED_LICENSES = {"MIT", "Apache-2.0"}
 API = "https://api.github.com"
 
-# These phrases are strong evidence of a paid-only hosted dependency. Generic
-# mentions of APIs, cloud, or credits are deliberately not enough to reject OSS.
+# Strong signals of a paid-only hosted dependency. Generic API/cloud mentions
+# alone do not disqualify an otherwise self-hostable open-source project.
 PAID_ONLY = re.compile(
-    r"\b(paid[- ]only|subscription required|paid plan required|"
-    r"requires? a paid (api|account|subscription|plan)|"
-    r"commercial (api|service) required|credits required to use|"
+    r"\b(paid[- ]only|subscription (?:is )?required|requires? a subscription|"
+    r"paid plan required|requires? a paid (?:api|account|subscription|plan)|"
+    r"commercial (?:api|service) required|credits required to use|"
     r"purchase credits|no free tier|proprietary hosted service)\b",
     re.IGNORECASE,
 )
@@ -41,18 +41,15 @@ SAAS_WRAPPER = re.compile(
 def is_free_repo(repo: dict, readme: str = "") -> bool:
     """Return True only for active MIT/Apache projects without paid SaaS signals."""
     license_info = repo.get("license") or {}
-    spdx = license_info.get("spdx_id")
-    if spdx not in ALLOWED_LICENSES or repo.get("archived") is True:
+    if license_info.get("spdx_id") not in ALLOWED_LICENSES or repo.get("archived") is True:
         return False
-    description = repo.get("description") or ""
-    homepage = repo.get("homepage") or ""
-    topics = " ".join(repo.get("topics") or [])
-    name = repo.get("name") or ""
-    metadata = " ".join((name, description, homepage, topics))
+    metadata = " ".join((
+        repo.get("name") or "", repo.get("description") or "",
+        repo.get("homepage") or "", " ".join(repo.get("topics") or []),
+    ))
     if PAID_ONLY.search(metadata) or PAID_ONLY.search(readme):
         return False
-    # A wrapper/client is rejected when it targets a paid/hosted product, rather
-    # than excluding useful self-hostable projects that merely expose an API.
+    # Reject thin clients when they target a paid/hosted commercial product.
     if SAAS_WRAPPER.search(metadata) and re.search(
         r"\b(paid|commercial|hosted|subscription|proprietary|cloud api)\b",
         metadata + " " + readme, re.IGNORECASE,
@@ -79,9 +76,8 @@ def _request(url: str, token: str, method: str = "GET", body: dict | None = None
 def _readme(full_name: str, token: str) -> str:
     try:
         data = _request(f"{API}/repos/{full_name}/readme", token)
-        content = data.get("content", "")
         if data.get("encoding") == "base64":
-            return base64.b64decode(content).decode("utf-8", "replace")[:50000]
+            return base64.b64decode(data.get("content", "")).decode("utf-8", "replace")[:50000]
     except (urllib.error.HTTPError, KeyError, ValueError):
         pass
     return ""
@@ -110,28 +106,27 @@ def search_candidates(token: str) -> list[dict]:
 def build_issue_body(repos: list[dict], now: datetime | None = None) -> str:
     now = now or datetime.now(timezone.utc)
     lines = [
-        f"Automated weekly scan — {now.strftime('%Y-%m-%d %H:%M UTC')}.",
-        "",
+        f"Automated weekly scan — {now.strftime('%Y-%m-%d %H:%M UTC')}.", "",
         "Only active repositories with an MIT or Apache-2.0 SPDX license are considered. "
         "Paid-only hosted products and commercial-service wrappers are filtered out. "
         "Stars are a discovery signal, not an endorsement; review maintenance, dependencies, "
-        "hardware needs, and actual operating cost before adoption.",
-        "",
+        "hardware needs, and actual operating cost before adoption.", "",
     ]
     if not repos:
-        lines += ["No repositories passed the conservative free/open-source filter this week."]
+        lines.append("No repositories passed the conservative free/open-source filter this week.")
     for index, repo in enumerate(repos, 1):
         full_name = repo["full_name"]
         description = repo.get("description") or "No repository description provided."
         topics = set(repo.get("topics") or [])
         readme = repo.get("_scout_readme", "").lower()
-        if "kokoro" in full_name.lower() or "kokoro" in description.lower() or "kokoro" in topics:
+        combined = (full_name + " " + description + " " + " ".join(topics)).lower()
+        if "kokoro" in combined:
             benefit = "Evaluate as a local Kokoro voice/runtime option; benchmark naturalness, speed, and CPU/RAM against am_fenrir."
-        elif "edge-tts" in full_name.lower() or "edge-tts" in description.lower() or "edge-tts" in topics:
+        elif "edge-tts" in combined:
             benefit = "Evaluate as a zero-cost TTS adapter/fallback; verify service terms, voice availability, and resilience before production use."
-        elif any(word in (full_name + description).lower() for word in ("short", "vertical", "clip", "video")):
+        elif any(word in combined for word in ("short", "vertical", "clip", "video")):
             benefit = "Assess reusable vertical-video automation, captioning, orchestration, or render components that could simplify our Shorts pipeline."
-        elif any(word in (full_name + description + readme[:5000]).lower() for word in ("text-to-video", "diffusion", "video generation")):
+        elif any(word in (combined + readme[:5000]) for word in ("text-to-video", "diffusion", "video generation")):
             benefit = "Prototype as a self-hosted text-to-video/render backend; check GPU/RAM requirements and whether inference is genuinely local/free."
         else:
             benefit = "Inspect for reusable pipeline components; map its capabilities to our rendering, voice, or automation stages before integrating."
@@ -140,8 +135,7 @@ def build_issue_body(repos: list[dict], now: datetime | None = None) -> str:
             f"- **Description:** {description}",
             f"- **License:** {((repo.get('license') or {}).get('spdx_id') or 'Unknown')}",
             f"- **Stars:** {repo.get('stargazers_count', 0):,} · **Updated:** {repo.get('updated_at', 'unknown')}",
-            f"- **Potential pipeline value:** {benefit}",
-            "",
+            f"- **Potential pipeline value:** {benefit}", "",
         ]
     lines += [
         "---",
