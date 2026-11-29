@@ -102,7 +102,7 @@ def deterministic_story_script(card: Card, source_text: str|None=None) -> list[s
         f"Would you investigate {entity} first, or wait for Rockstar to confirm the next major GTA 6 reveal?",
     ]
     if len(_WORD_RE.findall(" ".join(lines)))<65:
-        lines[2]=lines[2].replace("fan speculation.", "fan speculation. The source makes that detail worth tracking as the wider Vice City picture develops.")
+        lines[2]=lines[2].replace("fan speculation.", "fan speculation, giving players a concrete detail to track as the wider Vice City picture develops.")
     if len(_WORD_RE.findall(" ".join(lines)))>78:
         lines[2]=f"Therefore, {second}. That distinction matters when separating confirmed details from speculation."
     return lines if 65<=len(_WORD_RE.findall(" ".join(lines)))<=78 else None
