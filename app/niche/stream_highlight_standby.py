@@ -27,7 +27,9 @@ def standby_ready(*, permission_registry: Path = Path("data/streamer_permissions
     if not isinstance(data, list) or not data:
         return False, "permission registry has no approved sources"
     required = {"download", "edit", "reupload", "monetize"}
-    if any(not isinstance(item, dict) or not required.issubset(item.get("permissions", {}))
+    if any(not isinstance(item, dict)
+           or not isinstance(item.get("permissions"), dict)
+           or not required.issubset(item["permissions"])
            or not all(item["permissions"].get(key) is True for key in required)
            for item in data):
         return False, "each source must explicitly authorize download/edit/reupload/monetize"
