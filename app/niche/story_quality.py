@@ -87,14 +87,14 @@ def _source_fact(source, title):
     raw=re.sub(r"\b(?:breaking|exclusive|watch|video|update|latest|report|reports|gta|grand|theft|auto|rockstar|games?)\b", " ", raw, flags=re.I)
     raw=re.sub(r"\b\d{1,4}\b", " ", raw)
     raw=re.sub(r"[^A-Za-z'-]+", " ", raw)
-    stop={"a","an","the","source","discusses","announced","about","report","reports","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason"}
+    stop={"a","an","the","source","discusses","announced","about","report","reports","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason","vehicle","choices","character","loyalties","angles","players","notice","first","opening","clues","detail","expectation","changes","meaning","read","final","card","game","chip","real","another","waiting","corner","central","headline","material","reported","map"}
     words=[]
     for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
         key=word.casefold()
         if key not in stop and key not in {w.casefold() for w in words}:
             words.append(key)
         if len(words)==3: break
-    return " ".join(words) if len(words)>=2 else (" ".join(words)+" central clue" if words else "headline central clue")
+    return " ".join(words) if len(words)>=2 else (" ".join(words)+" reported material" if words else "reported material")
 
 def deterministic_story_script(card, source_text=None):
     """Create four distinct retention beats; generic stakes are framed as angles, not asserted facts."""
