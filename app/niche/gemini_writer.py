@@ -78,11 +78,39 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     if debate and len(normalize_title(debate).split())>=5 and normalize_title(debate) in normalize_title(lines[3]): return None
     return lines
 
+def deterministic_story_script(card: Card, source_text: str|None=None) -> list[str]|None:
+    """Build a cohesive 65-78 word fallback from explicit source facts only."""
+    source=" ".join(x for x in (card.summary,source_text or "") if x).strip()
+    facts=_sentences(source)
+    if len(facts)<2:
+        facts=[part.strip() for part in re.split(r";\\s*",source) if len(part.split())>=8]
+    if len(facts)<2:
+        return None
+    match=re.search(r"Vice City|Leonida|Grassrivers|Lucia|Jason|NoPixel|Rockstar",
+                    card.title+" "+source,re.I)
+    entity=match.group(0) if match else "GTA 6"
+    def bounded(value: str, limit: int=20) -> str:
+        words=value.strip().rstrip(".!?").split()
+        return " ".join(words[:limit]).rstrip(",;:") + ("…" if len(words)>limit else "")
+    first,second=bounded(facts[0]),bounded(facts[1])
+    if min(len(first.split()),len(second.split()))<8:
+        return None
+    lines=[
+        f"This {entity} detail changes everything.",
+        f"But {first}.",
+        f"Therefore, {second}. That distinction separates confirmed information from fan speculation.",
+        f"Would you investigate {entity} first, or wait for Rockstar to confirm the next major GTA 6 reveal?",
+    ]
+    if len(_WORD_RE.findall(" ".join(lines)))<65:
+        lines[2]=lines[2].replace("fan speculation.", "fan speculation. The source makes that detail worth tracking as the wider Vice City picture develops.")
+    if len(_WORD_RE.findall(" ".join(lines)))>78:
+        lines[2]=f"Therefore, {second}. That distinction matters when separating confirmed details from speculation."
+    return lines if 65<=len(_WORD_RE.findall(" ".join(lines)))<=78 else None
+
+
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None) -> list[str]|None:
-    """Generate a 45-55 word, 19-21 second four-beat script; fail closed."""
-    api_key=os.environ.get("GEMINI_API_KEY","").strip()
-    if not api_key: return None
+    """Generate a source-grounded 65-78 word story; fail over to local deterministic writing."""
     source=" ".join(x for x in (card.summary,source_text or "") if x).strip()[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return None
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
