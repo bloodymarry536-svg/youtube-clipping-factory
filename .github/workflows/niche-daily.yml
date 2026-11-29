@@ -1,5 +1,5 @@
 name: niche-daily
-# Review-only Shorts Studio. Free APIs and scheduled runs are opt-in; uploads are disabled.
+# Public autopilot: quality-gated Shorts publish to YouTube; free-tier routing is enabled by default.
 on:
   workflow_dispatch:
   schedule:
@@ -14,22 +14,31 @@ permissions:
 
 jobs:
   pipeline:
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.FREE_AUTORUN_ENABLED == 'true')
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
       KOKORO_VOICE: am_fenrir
-      GEMINI_API_KEY: ${{ vars.FREE_TIER_APIS_ENABLED == 'true' && secrets.GEMINI_API_KEY || '' }}
-      GROQ_API_KEY: ${{ vars.FREE_TIER_APIS_ENABLED == 'true' && secrets.GROQ_API_KEY || '' }}
-      OPENROUTER_API_KEY: ${{ vars.FREE_TIER_APIS_ENABLED == 'true' && secrets.OPENROUTER_API_KEY || '' }}
+      FREE_TIER_APIS_ENABLED: "true"
+      FREE_AUTORUN_ENABLED: "true"
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      YOUTUBE_UPLOAD_ENABLED: "true"
+      YOUTUBE_DEFAULT_VISIBILITY: public
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
+      YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
+      MAX_NICHE_UPLOADS_PER_RUN: "2"
+      YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+      YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_EXPECTED_CHANNEL_ID: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
       PROVIDER_QUOTA_LEDGER: data/provider_quota.sqlite3
       FREE_GEMINI_DAILY_CAP: "20"
       FREE_GROQ_DAILY_CAP: "20"
       FREE_OPENROUTER_DAILY_CAP: "20"
       FREE_ROUTER_DAILY_CAP: "20"
       FREE_LLM_ROUTER_URL: http://127.0.0.1:4000/v1
-      YOUTUBE_UPLOAD_ENABLED: "false"
-      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
       VICE_CITY_SEASON_LEDGER: data/season_ledger.json
     steps:
       - uses: actions/checkout@v4
@@ -54,7 +63,7 @@ jobs:
       - name: Install system tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng
       - name: Start attached Free-LLM Router (free models only)
-        if: vars.FREE_TIER_APIS_ENABLED == 'true'
+        if: env.FREE_TIER_APIS_ENABLED == 'true'
         continue-on-error: true
         shell: bash
         run: |
@@ -85,8 +94,50 @@ jobs:
           pip install --quiet kokoro soundfile edge-tts
       - name: Prepare optional media folders
         run: mkdir -p assets/broll assets/bgm assets/wan21
-      - name: Build review-only 1080p60 Shorts
+      - name: Build quality-gated 1080p60 Shorts
         run: python -m app.niche.run --out out/niche --count 2
+      - name: Validate public YouTube autopublish credentials
+        shell: bash
+        run: |
+          for name in YOUTUBE_OAUTH_CLIENT_ID YOUTUBE_OAUTH_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN YOUTUBE_EXPECTED_CHANNEL_ID; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Required YouTube Actions secret is missing: $name"
+              exit 1
+            fi
+          done
+          test "$YOUTUBE_DEFAULT_VISIBILITY" = "public"
+          test "$YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED" = "true"
+      - name: Adapt quality-passed Shorts for public publishing
+        run: |
+          python - <<'PY'
+          from glob import glob
+          from pathlib import Path
+          from app.niche.publisher_adapter import adapt_news_manifest
+          manifests = glob("out/niche/manifest_*.json")
+          if len(manifests) != 1:
+              raise SystemExit(f"Expected exactly one daily news manifest, found {len(manifests)}")
+          result = adapt_news_manifest(Path(manifests[0]), Path("out/niche/publisher"),
+              quality_approved=True, public_publish_approved=True)
+          print(f"Prepared public publisher manifest: {result}")
+          PY
+      - name: Publish quality-passed Shorts to YouTube
+        run: |
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          from app.db import init_db
+          from app.youtube_publisher import publish_manifest_clip
+          manifest = Path("out/niche/publisher/render_manifest.json")
+          clips = json.loads(manifest.read_text(encoding="utf-8"))["clips"]
+          limit = max(0, min(2, int(os.environ.get("MAX_NICHE_UPLOADS_PER_RUN", "2"))))
+          init_db()
+          published = 0
+          for index in range(1, min(len(clips), limit) + 1):
+              result = publish_manifest_clip(manifest, index)
+              print(json.dumps(result, sort_keys=True))
+              published += 1
+          print(f"Public YouTube uploads started: {published}/{limit}")
+          PY
       - name: Routing, quota and cost scorecard
         if: always()
         run: |
@@ -97,7 +148,7 @@ jobs:
           print("\n### Shorts Studio output")
           print("- Render target: 1080x1920 @ 60fps")
           print("- TTS: Edge Neural Andrew/Christopher, local Kokoro am_fenrir fallback")
-          print("- YouTube upload: DISABLED (review-only)")
+          print("- YouTube upload: PUBLIC, quality-gated, maximum 2 per run")
           print("- Wan2.1 Kaggle GPU: manual Kaggle-only worker; not run by GitHub Actions")
           print("- Free API calls enabled:", bool(__import__("os").environ.get("GEMINI_API_KEY") or __import__("os").environ.get("GROQ_API_KEY") or __import__("os").environ.get("OPENROUTER_API_KEY")))
           for path in Path("out/niche").glob("manifest_*.json"):
@@ -108,7 +159,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: vice-city-shorts-studio-review
+          name: vice-city-public-shorts-studio
           path: out/niche
           if-no-files-found: warn
       - name: Save story and provider quota ledger
