@@ -1,6 +1,6 @@
 """Daily GTA NEXT run: source selection -> Kokoro -> cinematic compositor -> quality gate."""
 from __future__ import annotations
-import argparse, hashlib, json, subprocess, sys
+import argparse, hashlib, json, re, subprocess, sys
 from datetime import date
 from pathlib import Path
 from app.config import settings
@@ -31,16 +31,16 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
-                   source_text: str | None = None) -> tuple[str,float]:
+                   source_text: str | None = None, archetype: str | None = None) -> tuple[str,float]:
     """Synthesize a source-backed 65-78 word story for a 24-27 second finished Short."""
     from .gemini_writer import deterministic_story_script
-    parts=gemini_script(card,hook=hook,source_text=source_text)
+    parts=gemini_script(card,hook=hook,source_text=source_text,archetype=archetype)
     if not parts:
         parts=deterministic_story_script(card,source_text=source_text) or []
     spoken=strip_publisher_names(strip_spoken_ctas(" ".join(parts)), getattr(card,"source_name",None))
     count=len(spoken.split())
-    if not 65<=count<=78:
-        raise VoiceError(f"Source-backed narration must contain 65-78 words; got {count}.")
+    if not 62<=count<=75:
+        raise VoiceError(f"Source-backed narration must contain 62-75 words; got {count}.")
     duration=0.0
     for attempt in range(4):
         duration=voice.synth(tts_text(spoken),wav)
@@ -94,10 +94,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             if render:
                 wav=base.with_suffix(".wav")
                 article_text=fetch_article_text(card)
-                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text)
+                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype)
                 item["voice"]=voice.name
                 item["commentary"]=spoken
-                item["scene_prompts"]=list(build_scene_prompts(card, [spoken, spoken, spoken, spoken]))
+                story_beats=re.split(r"(?<=[.!?])\\s+",spoken.strip())\n                if len(story_beats)==4:\n                    item["scene_prompts"]=list(build_scene_prompts(card,story_beats))\n                else:\n                    raise VoiceError("Archetype storyteller must return exactly four distinct scene beats.")
                 script=build_script(card,len(accepted),duration,episode=episode)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
