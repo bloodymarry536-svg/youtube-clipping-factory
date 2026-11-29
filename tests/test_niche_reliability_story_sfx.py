@@ -46,25 +46,26 @@ def test_long_form_story_has_78_to_98_words_and_low_hook_explanation_overlap():
     assert "until" in beats[2].casefold() and beats[3].endswith("?")
     assert "that distinction separates confirmed information" not in spoken.lower()
 
-def test_contextual_sfx_keyword_cues_use_exact_word_timestamps():
-    words=[{"word":"cash","start":2.4},{"word":"stolen","start":5.2},
-           {"word":"secret","start":8.1},{"word":"vault","start":8.5}]
-    cues=contextual_sfx_schedule("cash was stolen; a secret vault",12.0,words)
-    assert ("cash_ching",2.4) in cues
-    assert ("slap_hit",5.2) in cues
-    assert ("suspense_riser",7.75) in cues
-    assert ("bass_boom",8.1) in cues
-    assert ("whoosh",3.0) in cues and ("whoosh",6.0) in cues
-    casino=contextual_sfx_schedule("Everyone assumes this map is final until players noticed the reveal",12.0,
-        [{"word":"assumes","start":1.0},{"word":"until","start":4.0},{"word":"noticed","start":5.0},{"word":"reveal","start":9.0}])
-    assert ("suspense_riser",0.65) in casino and ("slap_hit",4.0) in casino
-    assert ("cash_ching",9.0) in casino and ("bass_boom",9.0) in casino
-    rank_cues=contextual_sfx_schedule("Rank 1 Rank 2 Rank 3 Rank 4",12.0,
-        [{"word":"Rank","start":0.0},{"word":"1","start":0.1},
-         {"word":"Rank","start":3.0},{"word":"2","start":3.1},
-         {"word":"Rank","start":6.0},{"word":"3","start":6.1},
-         {"word":"Rank","start":9.0},{"word":"4","start":9.1}])
-    assert sum(1 for cue,_ in rank_cues if cue=="bass_boom") == 4
+def test_contextual_sfx_schedule_caps_three_story_hits_with_4_5s_cooldown():
+    words=[
+        {"word":"chips","start":0.2},
+        {"word":"until","start":15.0},
+        {"word":"flips","start":15.2},
+        {"word":"reveal","start":27.0},
+    ]
+    cues=contextual_sfx_schedule(
+        "Three chips hit the table until the head fake flips and the final reveal lands",
+        32.0,words)
+    assert cues==[("bass_boom",0.0),("slap_hit",15.0),("cash_ching",27.0)]
+    assert len(cues)<=3
+    assert all(right[1]-left[1]>=4.5 for left,right in zip(cues,cues[1:]))
+
+def test_contextual_sfx_short_story_never_emits_back_to_back_hits():
+    cues=contextual_sfx_schedule("cash until reveal",10.0,
+        [{"word":"cash","start":0.5},{"word":"until","start":2.0},{"word":"reveal","start":8.0}])
+    assert len(cues)<=3
+    assert all(right[1]-left[1]>=4.5 for left,right in zip(cues,cues[1:]))
+
 
 def test_gta_showdown_rank_is_ordered_and_has_numbered_comment_close():
     beats=build_gta_showdown_rank(["Vice City","San Andreas","Liberty City","Los Santos"])
@@ -127,3 +128,10 @@ def test_showdown_music_has_four_real_instrument_switches_and_safe_fallback(tmp_
     with wave.open(str(output),"rb") as audio:
         assert audio.getnchannels()==2 and audio.getframerate()==24000
         assert abs(audio.getnframes()/audio.getframerate()-2.0)<0.01
+
+def test_deterministic_gamer_phrasing_is_complete_and_not_robotic():
+    from app.niche.story_quality import deterministic_story_script
+    story=" ".join(deterministic_story_script(_card(),_card().summary))
+    assert "the source's detail about" not in story.casefold()
+    assert "until the report's focus on" in story.casefold()
+    assert "The reveal changes the board:" in story

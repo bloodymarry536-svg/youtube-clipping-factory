@@ -66,14 +66,14 @@ def generate_sub_pad(path: Path, duration: float, sample_rate: int = 24000) -> P
 
 
 def _music_graph(duration: float, outro_seconds: float = 3.0) -> str:
-    """Hold music at -14 dB under VO, then ramp to full level after speech ends."""
+    """Hold music at -9.5 dB under VO, then ramp to unity over the final three seconds."""
     if not 2.5 <= float(outro_seconds) <= 3.5:
         raise ValueError("Music outro swell must be 2.5-3.5 seconds.")
-    bed = 0.1995
+    bed = 0.334965
     ramp_multiplier = (1.0 / bed - 1.0) / float(outro_seconds)
     peak_multiplier = 1.0 / bed - 1.0
     return ("[1:a]aresample=48000,asetpts=PTS-STARTPTS[voice];"
-            f"[2:a]aresample=48000,volume={bed:.4f}[musicbase];"
+            f"[2:a]aresample=48000,volume={bed:.6f}[musicbase];"
             f"[musicbase]volume='1+min(max(t-{float(duration):.3f},0)*{ramp_multiplier:.6f},{peak_multiplier:.6f})'[musicbed];"
             "[voice][musicbed]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
             "alimiter=limit=0.95,loudnorm=I=-14:TP=-1.0:LRA=11[aout]")
@@ -210,7 +210,7 @@ def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2
 
 def contextual_sfx_schedule(text: str, duration: float,
                             word_timings: list[dict] | None = None) -> list[tuple[str, float]]:
-    """Return deterministic cue names and narration-relative timestamps."""
+    """Schedule at most three creator hits: hook, head-fake, reveal; 4.5s minimum spacing."""
     import re
     if duration <= 0:
         raise ValueError("SFX duration must be positive.")
@@ -227,27 +227,22 @@ def contextual_sfx_schedule(text: str, duration: float,
         tokens=re.findall(r"\$|[a-z0-9']+",str(text).casefold())
         step=duration/max(1,len(tokens))
         timed=[(word,index*step) for index,word in enumerate(tokens)]
-    money={"million","cash","money","empire","heist","dollar","dollars","rich","bank","reveal","revealed","reveals"}
-    shock={"caught","stolen","slap","busted","wasted","insane","betrayal","betrayed","until","flips","reverses"}
-    mystery={"secret","hidden","wait","nobody","noticed","changes","everything","twist","assumes","assumed","obvious","reveal","revealed","reveals"}
-    cues=[]
-    for index,(word,start) in enumerate(timed):
-        if word=="rank" and index+1<len(timed) and timed[index+1][0] in {"1","2","3","4"}:
-            cues.append(("bass_boom",start))
-        if word=="$" or word in money:
-            cues.append(("cash_ching",start))
-        if word in shock:
-            cues.append(("slap_hit",start))
-        if word in mystery:
-            cues.append(("suspense_riser",max(0.0,start-0.35)))
-            cues.append(("bass_boom",start))
-        if word in {"rank1","rank2","rank3","rank4"}:
-            cues.append(("bass_boom",start))
-    for fraction in (0.25,0.50,0.75):
-        cues.append(("whoosh",duration*fraction))
-    unique={(name,round(max(0.0,min(duration-0.05,float(start))),3))
-            for name,start in cues}
-    return sorted(unique,key=lambda item:(item[1],item[0]))
+    timed.sort(key=lambda item:item[1])
+    pivot_words={"until","flips","flip","reverses","reverse","turns","twist","betrays","betrayal"}
+    reveal_words={"reveal","revealed","reveals","final","secret","hidden","cash","million","billion"}
+    pivot=next((start for word,start in timed
+                if word in pivot_words and 0.25*duration <= start <= 0.75*duration),
+               duration*0.50)
+    reveal=next((start for word,start in reversed(timed)
+                 if word in reveal_words and start >= 0.55*duration),
+                duration*0.82)
+    candidates=[("bass_boom",0.0),("slap_hit",pivot),("cash_ching",reveal)]
+    selected=[]
+    for name,start in candidates:
+        start=round(max(0.0,min(duration-0.05,float(start))),3)
+        if all(abs(start-previous)>=4.5 for _,previous in selected):
+            selected.append((name,start))
+    return selected[:3]
 
 
 def generate_contextual_sfx(path: Path, text: str, duration: float,

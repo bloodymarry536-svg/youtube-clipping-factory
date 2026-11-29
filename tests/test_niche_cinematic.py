@@ -207,7 +207,13 @@ def test_scene_script_has_no_paragraph_text_overlay_content():
     source = inspect.getsource(render_cinematic)
     assert ".scene-" not in source
     assert "textwrap.fill" not in source
-    assert "drawtext=" not in source
+    assert "chapter_badge_filter(beat_index)" in source
+    assert "split_scenes_into_visual_shots(scenes,2.0)" in source
+    assert "drawtext=" in inspect.getsource(__import__("app.niche.cinematic", fromlist=["chapter_badge_filter"]).chapter_badge_filter)
+    assert "zoompan=z=" in source
+    from app.niche.cinematic import xfade_filter_chain
+    chain,_=xfade_filter_chain(["[v0]","[v1]"],[8.5,8.5])
+    assert "xfade=transition=wipeleft" in chain[0]
 
 
 
@@ -244,3 +250,60 @@ def test_pollinations_timeout_cleans_partial_frames(tmp_path, monkeypatch):
         card("GTA 6 city news", "https://news.example/timeout", "Vice City changes."),
         tmp_path / "frames") is None
     assert list((tmp_path / "frames").glob("pollinations-flux-*")) == []
+
+def test_pro_retention_xfade_chain_has_directional_wipes_and_zoom_dissolve():
+    from app.niche.cinematic import xfade_filter_chain
+    filters,final=xfade_filter_chain(["[v0]","[v1]","[v2]","[v3]"],[8.5]*4,0.18)
+    graph=";".join(filters)
+    assert "transition=wipeleft:duration=0.180:offset=8.500" in graph
+    assert "transition=wiperight:duration=0.180:offset=17.000" in graph
+    assert "transition=zoomin:duration=0.180:offset=25.500" in graph
+    assert final=="[xfade3]"
+
+def test_beat_punch_zoom_is_tempo_synced_and_reaches_1_14x():
+    from app.niche.cinematic import beat_punch_zoom_expression
+    expression=beat_punch_zoom_expression(60,136)
+    assert "0.07*(1-cos(2*PI*mod(on/" in expression
+    assert "105.8824" in expression
+
+def test_top_chapter_badges_stay_in_safe_zone_and_use_four_story_labels():
+    from app.niche.cinematic import chapter_badge_filter
+    labels=("3 CHIPS ON TABLE","THE BIG QUESTION","THE HEAD-FAKE","FINAL CARD")
+    for index,label in enumerate(labels):
+        graph=chapter_badge_filter(index)
+        assert f"text='{label}'" in graph
+        assert ":y=180" in graph
+        assert "box=1" in graph
+
+def test_fresh_broll_plan_prioritizes_newest_assets_at_70_30_ratio(tmp_path):
+    import os
+    from app.niche.cinematic import fresh_broll_plan
+    old=tmp_path/"old-generated.mp4"; old.write_bytes(b"old")
+    newest=tmp_path/"new-generated.mp4"; newest.write_bytes(b"new")
+    os.utime(old,(100,100)); os.utime(newest,(200,200))
+    flux=[tmp_path/"flux-1.png",tmp_path/"flux-2.png"]
+    for path in flux: path.write_bytes(b"flux")
+    veo=[tmp_path/"veo-1.mp4",tmp_path/"veo-2.mp4"]
+    for path in veo: path.write_bytes(b"veo")
+    plan=fresh_broll_plan(4,[old,newest],flux,veo)
+    assert len(plan)==4
+    assert sum(kind!="veo" for kind,_ in plan)==3
+    assert sum(kind=="veo" for kind,_ in plan)==1
+    generated=[path for kind,path in plan if kind=="generated_broll"]
+    assert generated[0]==newest
+
+def test_four_beats_expand_to_two_second_shots_with_true_70_30_visual_mix(tmp_path):
+    from app.niche.cinematic import split_scenes_into_visual_shots, fresh_broll_plan
+    scenes=[{"duration":8.5} for _ in range(4)]
+    shots=split_scenes_into_visual_shots(scenes,2.0)
+    assert len(shots)==17
+    assert abs(sum(shot["duration"] for shot in shots)-34.0)<0.001
+    assert max(shot["duration"] for shot in shots)<=2.13
+    generated=[tmp_path/f"daily-{i}.mp4" for i in range(3)]
+    flux=[tmp_path/f"flux-{i}.png" for i in range(2)]
+    veo=[tmp_path/"veo.mp4"]
+    for path in generated+flux+veo: path.write_bytes(b"asset")
+    plan=fresh_broll_plan(len(shots),generated,flux,veo)
+    assert len(plan)==17
+    assert sum(kind!="veo" for kind,_ in plan)==12
+    assert sum(kind=="veo" for kind,_ in plan)==5
