@@ -35,10 +35,16 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     count=len(spoken.split())
     if not 50<=count<=60:
         raise VoiceError(f"Source-backed narration must contain 50-60 words; got {count}.")
-    duration=voice.synth(tts_text(spoken),wav)
-    if not 20.0<=duration<=22.0:
-        raise VoiceError(f"Measured narration must be 20-22 seconds; got {duration:.1f}s.")
-    return spoken,duration
+    duration=0.0
+    for attempt in range(4):
+        duration=voice.synth(tts_text(spoken),wav)
+        if 20.0<=duration<=22.0:
+            return spoken,duration
+        if not hasattr(voice,"speed"):
+            break
+        # Kokoro speed is adjusted from the measured duration, not guessed from word count.
+        voice.speed=max(0.80,min(1.30,float(voice.speed)*duration/21.0))
+    raise VoiceError(f"Measured narration must be 20-22 seconds after TTS speed calibration; got {duration:.1f}s.")
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
