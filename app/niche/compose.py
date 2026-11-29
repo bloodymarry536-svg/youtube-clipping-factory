@@ -83,3 +83,47 @@ def probe(path: Path) -> dict:
     d = {s["codec_type"]: float(s.get("duration") or j["format"]["duration"]) for s in j["streams"]}
     return {"video_s": d.get("video", 0.0), "audio_s": d.get("audio", 0.0),
             "format_s": float(j["format"]["duration"])}
+
+
+def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2.0,
+                            sample_rate: int = 48000) -> Path:
+    """Create subtle deterministic transition whooshes locally; no downloaded sound assets."""
+    import random
+    if duration <= 0 or not 1.8 <= cut_interval <= 2.2:
+        raise ValueError("Transition duration must be positive and cut interval 1.8-2.2 seconds.")
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    total = int(duration * sample_rate)
+    events = [int(t * sample_rate) for t in _frange(cut_interval, duration, cut_interval)]
+    rng = random.Random(2026)
+    noise = [rng.uniform(-1.0, 1.0) for _ in range(int(0.18 * sample_rate))]
+    samples = [0.0] * total
+    for start in events:
+        for offset, value in enumerate(noise):
+            index = start + offset
+            if index >= total:
+                break
+            progress = offset / max(1, len(noise) - 1)
+            envelope = (1.0 - progress) ** 2
+            tone = math.sin(2 * math.pi * (900 - 650 * progress) * offset / sample_rate)
+            samples[index] += (0.035 * value + 0.018 * tone) * envelope
+    with wave.open(str(path), "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(sample_rate)
+        block = bytearray()
+        for sample in samples:
+            block.extend(struct.pack("<h", int(max(-1.0, min(1.0, sample)) * 32767)))
+            if len(block) >= 96000:
+                audio.writeframes(block)
+                block.clear()
+        if block:
+            audio.writeframes(block)
+    return path
+
+
+def _frange(start: float, stop: float, step: float):
+    value = start
+    while value < stop:
+        yield value
+        value += step
