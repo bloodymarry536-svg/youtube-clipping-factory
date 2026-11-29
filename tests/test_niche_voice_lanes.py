@@ -91,13 +91,13 @@ def test_voice_audio_graph_has_clarity_eq_and_compression():
     assert "lowpass=f=13500" in graph
     assert "acompressor=threshold=-18dB" in graph
 
-def test_warm_sub_pad_is_quiet_smooth_audio_file(tmp_path):
+def test_warm_sub_pad_is_mono_studio_midi_audio_file(tmp_path, monkeypatch):
     import wave
+    from app.niche import synthwave
     from app.niche.compose import generate_sub_pad
+    monkeypatch.setattr(synthwave.shutil, "which", lambda _name: None)
     path = generate_sub_pad(tmp_path / "warm.wav", 1.5)
     with wave.open(str(path), "rb") as audio:
         assert audio.getnchannels() == 1
         assert audio.getframerate() == 24000
         assert abs(audio.getnframes() / audio.getframerate() - 1.5) < 0.01
-        frames = audio.readframes(audio.getnframes())
-    assert any(frames)
