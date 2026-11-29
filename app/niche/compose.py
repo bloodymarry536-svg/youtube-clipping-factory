@@ -128,7 +128,7 @@ def _silent_mono(path: Path, duration: float, sample_rate: int = 48000) -> Path:
 
 def _mix_timed_effects(path: Path, duration: float, effects: list[tuple[Path, float]],
                        sample_rate: int = 48000) -> Path:
-    """Place short effects on cut points, mixed at -10 dB with no clipping."""
+    """Place short effects on cut points; the final video mixer applies the -10 dB gain."""
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg or not effects:
         return _silent_mono(path, duration, sample_rate)
@@ -139,7 +139,7 @@ def _mix_timed_effects(path: Path, duration: float, effects: list[tuple[Path, fl
     for index, (_, start) in enumerate(effects):
         delay = max(0, round(start * 1000))
         label = f"fx{index}"
-        filters.append(f"[{index}:a]aresample={sample_rate},volume=0.3162,adelay={delay}|{delay},"
+        filters.append(f"[{index}:a]aresample={sample_rate},adelay={delay}|{delay},
                        f"atrim=duration={duration:.3f}[{label}]")
         labels.append(f"[{label}]")
     filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0,"
@@ -174,9 +174,9 @@ def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2
     event_cuts = [0.0, *cuts]
     licensed = find_cc0_sfx(sfx_dir)
     if licensed:
-        sample = licensed[0]
-        return _mix_timed_effects(path, duration,
-                                  [(sample, cut) for cut in event_cuts], sample_rate)
+        timed_assets = [(licensed[index % len(licensed)], cut)
+                        for index, cut in enumerate(event_cuts)]
+        return _mix_timed_effects(path, duration, timed_assets, sample_rate)
 
     from .synthwave import build_transition_midis
     impact_midi, cymbal_midi = build_transition_midis()
