@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import settings
+from .niche.production_quality import sanitize_overlay_text
 
 LAYOUTS = {"streamer_split", "cinematic_news", "center_crop"}
 CORNERS = {"top_left", "top_right", "bottom_left", "bottom_right"}
@@ -110,8 +111,18 @@ def _safe_media_path(value: str | Path | None, *, base: Path | None = None) -> P
 
 
 def _escape_ass(text: str) -> str:
-    return text.replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", " ")
+    return sanitize_overlay_text(text).replace("\\", "\\\\").replace("{", "\\{").replace("}", "\\}").replace("\n", " ")
 
+
+
+def build_cta_overlay_filtergraph(cta_input: int, narration_end: float, width: int, height: int,
+                                  base_label: str = "[v]") -> str:
+    """Chroma-key a green-screen CTA and reveal it only after narration/captions end."""
+    if narration_end < 0 or width <= 0 or height <= 0:
+        raise ValueError("CTA overlay timing and dimensions must be positive.")
+    return (f"[{cta_input}:v]scale={width}:{height}:force_original_aspect_ratio=decrease,"
+            f"colorkey=0x00FF00:0.22:0.10,format=rgba,setpts=PTS-STARTPTS+{narration_end:.3f}/TB[cta_key];"
+            f"{base_label}[cta_key]overlay=(W-w)/2:(H-h)/2:enable='gte(t,{narration_end:.3f})'[vout]")
 
 def _ass_time(seconds: float) -> str:
     centiseconds = max(0, round(seconds * 100))
@@ -186,7 +197,7 @@ def _generate_voiceover(text: str, destination: Path, *, provider: str, voice: s
 
 def _text_file(text: str, directory: Path, name: str) -> Path:
     file = directory / name
-    file.write_text(text.replace("\x00", "")[:500], encoding="utf-8")
+    file.write_text(sanitize_overlay_text(text.replace("\x00", ""))[:500], encoding="utf-8")
     return file
 
 
@@ -220,7 +231,8 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
 
 
 def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path | None,
-                 music: Path | None, narration_input: int | None, music_input: int | None) -> tuple[str, str | None]:
+                 music: Path | None, narration_input: int | None, music_input: int | None,
+                 cta_audio_input: int | None = None, narration_end: float | None = None) -> tuple[str, str | None]:
     filters: list[str] = []
     labels: list[str] = []
     if source_has_audio and not clip.get("mute_source_audio", False):
@@ -257,6 +269,10 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
             labels.append("[musicquiet]")
+    if cta_audio_input is not None and narration_end is not None:
+        delay=max(0,round(float(narration_end)*1000))
+        filters.append(f"[{cta_audio_input}:a]aresample=48000,asetpts=PTS-STARTPTS,adelay={delay}|{delay}[cta_audio]")
+        labels.append("[cta_audio]")
     if len(labels) == 1:
         return ";".join(filters), labels[0]
     if not labels:
@@ -317,14 +333,31 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 if music:
                     command += ["-stream_loop", "-1", "-i", str(music)]
                     music_input = next_input
+                    next_input += 1
+                narration_end=float(clip.get("narration_end_seconds",duration))
+                tail=max(0.0,duration-narration_end)
+                cta_asset=Path(str(clip.get("cta_asset_path","assets/cta_greenscreen.mp4")))
+                if not cta_asset.is_file():
+                    cta_asset=None
+                cta_input=None
+                cta_audio_input=None
+                if cta_asset is not None and tail>0:
+                    cta_asset=_safe_media_path(cta_asset)
+                    command += ["-stream_loop","-1","-t",f"{tail:.3f}","-i",str(cta_asset)]
+                    cta_input=next_input
+                    if any(s.get("codec_type")=="audio" for s in _probe(cta_asset).get("streams",[])):
+                        cta_audio_input=next_input
+                    next_input += 1
                 source_streams = _probe(source_path).get("streams", [])
                 source_has_audio = (not clip.get("mute_source_audio", False)
                                      and any(s.get("codec_type") == "audio" for s in source_streams))
                 video_graph, video_label, _ = _build_video_filter(layout, settings.render_width,
                                                                     settings.render_height, clip,
                                                                     source_path, facecam, work)
+                if tail>0:
+                    video_graph=video_graph.rsplit("[v]",1)[0]+f",tpad=stop_mode=clone:stop_duration={tail:.3f}[v]"
                 audio_graph, audio_label = _audio_graph(clip, source_has_audio, narration, music,
-                                                         narration_input, music_input)
+                                                         narration_input, music_input, cta_audio_input, narration_end)
                 graph_parts = [video_graph]
                 if audio_graph:
                     graph_parts.append(audio_graph)
@@ -332,11 +365,18 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 if not isinstance(caption_words, list) and narration is not None:
                     caption_words = _transcribe_words(narration, getattr(settings, "whisper_model_path", ""))
                 if isinstance(caption_words, list) and caption_words:
+                    caption_words=[dict(w,start=float(w.get("start",0)),end=min(narration_end,float(w.get("end",0))))
+                                   for w in caption_words if float(w.get("start",0))<narration_end and float(w.get("end",0))>float(w.get("start",0))]
                     captions = write_word_captions(caption_words, work / "captions.ass",
                                                    width=settings.render_width, height=settings.render_height,
                                                    center_y=settings.render_height // 2)
                     escaped = captions.as_posix().replace(":", r"\\:").replace("'", r"\\'")
                     graph_parts[0] = graph_parts[0].replace("[v]", f"[rawv];[rawv]subtitles='{escaped}'[v]")
+                if cta_input is not None:
+                    cta_graph=build_cta_overlay_filtergraph(cta_input,narration_end,
+                        settings.render_width,settings.render_height,video_label)
+                    graph_parts.append(cta_graph)
+                    video_label="[vout]"
                 command += ["-filter_complex", ";".join(graph_parts), "-map", video_label]
                 if audio_label:
                     command += ["-map", audio_label]

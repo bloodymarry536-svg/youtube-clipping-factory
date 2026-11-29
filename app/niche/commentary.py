@@ -47,22 +47,12 @@ def debate_question(card: Card) -> str:
     return "Bigger world or deeper story? Comment WORLD or STORY!"
 
 def commentary(card: Card, hook: str | None = None, episode: dict | None = None) -> list[str]:
+    """Source-only fallback; never invent facts or add spoken CTAs."""
     headline=clean_title(card.title,card.source_name).rstrip(".!? ")
-    parts=[hook or "GTA fans, this detail matters.",f"GTA 6 update: {headline}."]
-    if card.kind=="rumor": parts.append("This is an unconfirmed report, not a Rockstar confirmation.")
-    summary=_new_summary_facts(card,headline)
-    if summary:
-        words=" ".join(summary[:3]).split()
-        if len(words)>22: words=words[:22]
-        if words: parts.append(" ".join(words).rstrip(" ,;:")+".")
-    else:
-        parts.append("Leonida is Rockstar's fictional Florida, and Vice City is its neon centerpiece.")
-        parts.append("Lucia and Jason lead a story that satirizes social media and viral fame.")
-    parts.append(f"Reported by {card.source_name}, published {human_date(card.published)}.")
-    parts.append("Hit like and subscribe so you don't miss the next Vice City drop.")
-    parts.append(episode["narration_line"] if episode else
-                 "Here's the takeaway: this shapes the world players may explore.")
-    parts.append(debate_question(card))
-    parts.append("Send this to your GTA squad—and drop your take in the comments!")
-    parts.append("And that detail is exactly why the next reveal matters.")
-    return deduplicate_lines(parts)
+    facts=_new_summary_facts(card,headline)
+    if not facts:
+        if card.kind == "rumor":
+            return [f"unconfirmed report: {headline}.", f"Published by {card.source_name} on {human_date(card.published)}.", "What evidence would confirm this claim?"]
+        return []
+    question=debate_question(card).split(" Comment ")[0].rstrip("!? ")+"?"
+    return deduplicate_lines([" ".join(facts[:3]),f"According to {card.source_name}, these are the reported details.",question])

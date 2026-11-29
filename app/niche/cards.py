@@ -49,7 +49,7 @@ def validate_card(c: Card) -> Card:
     if any(host == d or host.endswith("." + d) for d in BLOCKED_DOMAINS): raise CardError(f"Blocked source domain: {host}")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", c.published): raise CardError("Published must be YYYY-MM-DD.")
     t = clean_feed_text(c.title)
-    summary = clean_feed_text(c.summary)[:1200]
+    summary = clean_feed_text(c.summary)[:4000]
     if not 8 <= len(t) <= 200: raise CardError("Title must be 8-200 characters.")
     if not c.source_name.strip(): raise CardError("Source name required.")
     if not GTA_RE.search(f"{t} {summary}"): raise CardError("Card is not about GTA.")

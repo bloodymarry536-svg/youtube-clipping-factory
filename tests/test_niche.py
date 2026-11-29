@@ -68,7 +68,7 @@ def test_script_is_valid_and_rumor_is_labelled():
     sc = build_script(r); validate_script(sc)
     texts = " ".join(s["text"] for s in sc["scenes"])
     assert "UNCONFIRMED REPORT" in texts and "NOT CONFIRMED BY ROCKSTAR" in texts and "Reported by X" in texts
-    assert abs(sum(s["duration"] for s in sc["scenes"]) - 27.0) < 0.2
+    assert abs(sum(s["duration"] for s in sc["scenes"]) - 21.0) < 0.2
 
 def test_metadata_limits_and_source_link():
     c = Card("GTA 6 " + "very long headline " * 20, "https://x.com/a", "X", "2026-11-18")
@@ -98,4 +98,4 @@ def test_daily_run_does_not_reject_empty_or_headline_only_summaries_before_conte
     src=tmp_path/"sources.json"; src.write_text(json.dumps({"sources":[{"name":"Google News","url":"https://news.example/feed"}]}))
     manifest=run(src,tmp_path/"out",tmp_path/"ledger.json",TODAY,count=1,render=False,fetcher=lambda _:feed,voice=ToneVoice())
     assert manifest["produced"]==1
-    assert "Leonida" in manifest["items"][0]["commentary"]
+    assert manifest["items"][0]["commentary"] == ""  # headline-only RSS must not be embellished with invented facts

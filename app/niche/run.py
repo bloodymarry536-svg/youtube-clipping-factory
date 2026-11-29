@@ -4,14 +4,14 @@ import argparse, hashlib, json, subprocess, sys
 from datetime import date
 from pathlib import Path
 from app.rendering import render_clips
-from .cinematic import CinematicRenderError, render_cinematic, generate_story_visuals, fetch_article_visual
+from .cinematic import CinematicRenderError, render_cinematic, generate_story_visuals, fetch_article_visual, fetch_article_text
 from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
 from .captions import word_timings
 from .commentary import commentary, debate_question
-from .gemini_writer import gemini_script, LIKE_CTA, SHARE_CTA
+from .gemini_writer import gemini_script
 from .tts_pronunciation import tts_text
-from .overlays import apply_short_overlays
+from .production_quality import strip_spoken_ctas
 from .compose import ComposeError, probe, find_background_music, generate_sub_pad
 from .lanes import NEWS, evaluate
 from .voice import KokoroVoice, VoiceError
@@ -26,63 +26,25 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda:f.read(1024*1024),b""): h.update(chunk)
     return h.hexdigest()
 
-def _compact_required_context(sentence: str) -> str:
-    """Shorten setting-context sentences without dropping their required phrases."""
-    lower=sentence.casefold()
-    if "leonida" in lower and "florida" in lower:
-        return "Leonida is fictional Florida; Vice City is central."
-    if "social media" in lower and "lucia" in lower and "jason" in lower:
-        return "Lucia and Jason's story satirizes social media."
-    return sentence
-
-def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None) -> tuple[str,float]:
-    """Fit narration to 25-28s; Gemini is optional and captions retain canonical spelling."""
-    parts=(gemini_script(card,hook or "GTA FANS, THIS DETAIL MATTERS.",season_context=episode)
-           or commentary(card,hook=hook,episode=episode))
+def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
+                   source_text: str | None = None) -> tuple[str,float]:
+    """Synthesize only a validated 50-60 word, source-backed 20-22 second script."""
+    parts=gemini_script(card,hook=hook,source_text=source_text) or []
+    spoken=strip_spoken_ctas(" ".join(parts))
+    count=len(spoken.split())
+    if not 50<=count<=60:
+        raise VoiceError(f"Source-backed narration must contain 50-60 words; got {count}.")
     duration=0.0
-    protected={hook or "GTA FANS, THIS DETAIL MATTERS.",
-               debate_question(card),LIKE_CTA,SHARE_CTA,
-               "Hit like and subscribe so you don't miss the next Vice City drop.",
-               "Send this to your GTA squad—and drop your take in the comments!",
-               }
-    if episode and episode.get("narration_line"):
-        protected.add(episode["narration_line"])
-    required_context=("Leonida","social media")
-    for attempt in range(24):
-        spoken=" ".join(parts)
+    for attempt in range(4):
         duration=voice.synth(tts_text(spoken),wav)
-        if 25.0<=duration<=28.0: return spoken,duration
-        if duration>28.0:
-            # First compact the context sentences themselves. Their key phrases
-            # remain intact; only redundant wording around those phrases is removed.
-            compacted=False
-            for i in range(2,len(parts)):
-                shorter=_compact_required_context(parts[i])
-                if shorter != parts[i]:
-                    parts[i]=shorter
-                    compacted=True
-                    break
-            if compacted: continue
-            # Context phrases are now concise anchors, not whole frozen sentences.
-            # Trim other explanatory filler in measured chunks while retaining them.
-            eligible=[i for i in range(2,len(parts)) if parts[i] not in protected
-                      and not parts[i].startswith("Hit like and subscribe")
-                      and not any(term.casefold() in parts[i].casefold()
-                                  for term in required_context)]
-            middle=max(eligible,key=lambda i:len(parts[i].split()),default=None)
-            if middle is None: break
-            words=parts[middle].split()
-            if len(words)<=8:
-                parts.pop(middle)
-            else:
-                parts[middle]=" ".join(words[:max(5,len(words)-8)]).rstrip(" ,;:.")+"…"
-        else:
-            context=("Leonida is a fictional state inspired by Florida, and Vice City is its central city."
-                     if attempt%2==0 else
-                     "This is established setting context, not confirmation of a new leak.")
-            if context not in parts: parts.insert(-3,context)
-            else: parts.insert(-3,"Judge the report by its published facts, not online speculation.")
-    raise VoiceError(f"Could not fit measured narration into 25-28 seconds after adjustment; last duration was {duration:.1f}s.")
+        if 20.0<=duration<=22.0:
+            return spoken,duration
+        if not hasattr(voice,"speed"):
+            break
+        # Kokoro speed is adjusted from the measured duration, not guessed from word count.
+        voice.speed=max(0.80,min(1.30,float(voice.speed)*duration/21.0))
+    raise VoiceError(f"Measured narration must be 20-22 seconds after TTS speed calibration; got {duration:.1f}s.")
+
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
         season_ledger_path: Path=DEFAULT_SEASON_LEDGER) -> dict:
@@ -120,7 +82,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         try:
             if render:
                 wav=base.with_suffix(".wav")
-                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode)
+                article_text=fetch_article_text(card)
+                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text)
                 item["commentary"]=spoken
                 script=build_script(card,len(accepted),duration,episode=episode)
                 script_path=base.with_suffix(".json")
@@ -131,7 +94,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     broll_dir=Path("assets/broll"),ai_image_path=ai_visuals,
                     article_image_path=article_visual)
                 custom_music=find_background_music(Path("assets/music"))
-                music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration)
+                music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
                 words=[{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
@@ -140,17 +103,16 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
-                    "start_seconds":0.0,"end_seconds":duration,"layout":"cinematic_news",
+                    "start_seconds":0.0,"end_seconds":duration + 3.5,"narration_end_seconds":duration,"cta_outro_seconds":3.5,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),"mute_source_audio":True,
                     "music_gain":0.0631,"music_post_gain":1.0,"music_release_ms":500,
-                    "music_cta_swell_start":max(0.0,duration-3.0),"music_cta_swell":1.20,"words":words,
+                    "music_cta_swell_start":duration,"music_cta_swell":1.20,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])
-                apply_short_overlays(final,duration=duration,hook=hook_text,
-                    subscribe="HIT LIKE + SUBSCRIBE • NEXT VICE CITY DROP",debate=debate_question(card), share="SEND THIS TO YOUR GTA SQUAD • DROP YOUR TAKE!")
+
                 media=probe(final)
                 visual_source=("hf_flux_story_frames" if ai_visuals else
                     "rights_cleared_broll" if

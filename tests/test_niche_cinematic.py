@@ -1,4 +1,4 @@
-import json, base64
+import json, base64, pytest
 from datetime import date
 from pathlib import Path
 
@@ -38,57 +38,43 @@ def test_persisted_ledger_blocks_story_and_topic_across_runs():
     picked = plan_day([repeated_topic, unrelated], TODAY, ledger, count=2)
     assert [x.source_url for x in picked] == [unrelated.source_url]
 
-def test_commentary_has_short_pg13_hook_and_uses_article_summary():
+def test_commentary_uses_source_facts_without_cta():
     item = card("Rockstar reveals new vehicle details", "https://news.example/a",
                 "The report describes two new vehicle classes. It also explains handling changes.")
-    spoken = commentary(item)
-    assert len(spoken[0].split()) <= 6
-    assert "vehicle classes" in " ".join(spoken)
-    assert "handling changes" in " ".join(spoken)
-    assert all(word not in " ".join(spoken).lower() for word in ("explicit", "vulgar"))
+    spoken = " ".join(commentary(item))
+    assert "vehicle classes" in spoken and "handling changes" in spoken
+    assert "subscribe" not in spoken.lower() and "share this" not in spoken.lower()
 
-def test_headline_echo_summary_uses_context_without_repeating_headline():
+def test_headline_echo_summary_does_not_invent_missing_facts():
     title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
     item = card(title, "https://news.example/echo", f"{title} - Test Desk")
-    spoken = " ".join(commentary(item))
-    assert spoken.count(title) == 1
-    assert "Leonida" in spoken and "Lucia and Jason" in spoken
-    assert "social media" in spoken and "Florida" in spoken
-    assert "Hit like and subscribe so you don't miss the next Vice City drop." in spoken
-    assert "Lucia or Jason—who first? Comment L or J!" in spoken
-    assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
-    assert "don't scroll past this" not in spoken.lower()
+    assert commentary(item) == []
 
-def test_empty_and_google_news_headline_only_summaries_still_get_full_context(tmp_path: Path):
-    from app.niche.voice import ToneVoice
+def test_headline_only_sources_fail_closed_instead_of_fabricating_narration(tmp_path: Path, monkeypatch):
+    from app.niche import run as niche_run
+    from app.niche.voice import ToneVoice, VoiceError
+    monkeypatch.setattr(niche_run, "gemini_script", lambda *a, **k: None)
     title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
     for summary in ("", f"{title} - Test Desk", f"<a>{title}</a>&nbsp; - Test Desk"):
         item = card(title, "https://news.example/echo"+str(len(summary)), summary)
-        from app.niche.run import _fit_voiceover
-        spoken, duration = _fit_voiceover(item, ToneVoice(), tmp_path/f"echo-{len(summary)}.wav")
-        assert spoken.count(title) == 1
-        assert "Leonida" in spoken and "social media" in spoken
-        assert "Hit like and subscribe so you don't miss the next Vice City drop." in spoken
-        assert "Lucia or Jason—who first? Comment L or J!" in spoken
-        assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
-        assert "don't scroll past this" not in spoken.lower()
-        assert 25.0 <= duration <= 28.0
+        with pytest.raises(VoiceError, match="50-60 words"):
+            niche_run._fit_voiceover(item, ToneVoice(), tmp_path/f"echo-{len(summary)}.wav")
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
     title = "Rockstar confirms Vice City setting"
     item = card(title, "https://news.example/facts",
                 f"{title} - Test Desk. The report explains how the new district connects to the wider map.")
     spoken = " ".join(commentary(item))
-    assert spoken.count(title) == 1
     assert "connects to the wider map" in spoken
+    assert title not in spoken
 
-def test_script_splits_into_four_seven_second_cinematic_beats():
+def test_script_splits_into_four_five_second_cinematic_beats():
     item = card("Rockstar reveals new vehicle details", "https://news.example/a",
                 "The report describes two new vehicle classes. It also explains handling changes.")
-    script = build_script(item, total=27.0)
+    script = build_script(item, total=21.0)
     assert len(script["scenes"]) == 4
-    assert all(6.0 <= scene["duration"] <= 7.5 for scene in script["scenes"])
-    assert abs(sum(scene["duration"] for scene in script["scenes"]) - 27.0) < 0.01
+    assert all(5.0 <= scene["duration"] <= 6.0 for scene in script["scenes"])
+    assert abs(sum(scene["duration"] for scene in script["scenes"]) - 21.0) < 0.01
 
 def test_music_requires_explicit_rights_marker(tmp_path: Path):
     bgm = tmp_path / "bgm"; bgm.mkdir()
@@ -180,18 +166,10 @@ def test_relaxed_planner_recovers_fresh_related_story_but_never_reuses_canonical
     relaxed = plan_day([fresh, same_url], TODAY, ledger, count=1, relaxed=True)
     assert [x.source_url for x in relaxed] == [fresh.source_url]
 
-def test_viral_commentary_contains_hook_midroll_debate_and_loop():
-    from app.niche.commentary import debate_question
+def test_fallback_commentary_never_adds_spoken_ctas_or_generic_hooks():
     item = card("GTA 6 trailer shows Lucia and Jason in Vice City",
                 "https://news.example/loop", "")
-    spoken = commentary(item)
-    joined = " ".join(spoken)
-    assert spoken[0] == "GTA fans, this detail matters."
-    assert any("Hit like and subscribe so you don't miss the next Vice City drop." == part for part in spoken)
-    assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
-    assert debate_question(item) in spoken
-    assert "don't scroll past this" not in joined.lower() and spoken[-1] != spoken[0]
-    assert any("Lucia or Jason" in part for part in spoken)
+    assert commentary(item) == []
 
 def test_overlay_helper_places_hook_subscribe_and_debate_in_required_windows(tmp_path, monkeypatch):
     from app.niche import overlays

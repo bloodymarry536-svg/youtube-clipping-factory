@@ -1,97 +1,67 @@
-"""Optional Gemini 2.5 Flash scriptwriter with a deterministic fail-safe fallback."""
+"""Source-grounded Gemini scripts for concise GTA news Shorts."""
 from __future__ import annotations
-import json
-import os
-import re
-import urllib.error
-import urllib.parse
-import urllib.request
-
+import json, os, re, urllib.request, urllib.parse
 from .cards import Card
-from .commentary import debate_question
 from .script_quality import deduplicate_lines
+from .production_quality import strip_spoken_ctas, normalize_title
 
-LIKE_CTA = "Hit like and subscribe so you don't miss the next Vice City drop."
-SHARE_CTA = "Send this to your GTA squad—and drop your take in the comments."
-
-
-def _valid_script(text: str, hook: str, debate: str, source_text: str = "") -> list[str] | None:
-    lines = deduplicate_lines([re.sub(r"\s+", " ", x).strip(" -•") for x in text.splitlines() if x.strip()])
-    if not lines:
-        lines = deduplicate_lines([re.sub(r"\s+", " ", text).strip()])
-    joined = " ".join(lines)
-    words = re.findall(r"\b[\w’'-]+\b", joined)
-    lower = joined.casefold()
-    if not 62 <= len(words) <= 82 or not lines:
-        return None
-    if not lines[0].casefold().startswith(hook.casefold()):
-        return None
-    if any(x in lower for x in ("don't scroll past this", "boyfriend", "euronext", "stock market")):
-        return None
-    if LIKE_CTA.casefold() not in lower or SHARE_CTA.casefold() not in lower:
-        return None
-    if debate.casefold() not in lower or "?" not in joined:
-        return None
-    story = " ".join([lines[0][len(hook):]] + lines[1:3]).casefold()
-    if len(set(re.findall(r"[a-z0-9]+", story))) < 8:
-        return None
-    source_terms = {w for w in re.findall(r"[a-z0-9]+", source_text.casefold())
-                    if len(w) > 3 and w not in {"this", "that", "with", "from", "about", "report", "source"}}
-    story_terms = set(re.findall(r"[a-z0-9]+", story))
-    if source_terms and len(source_terms & story_terms) < 2:
-        return None
-    if any(x in story for x in ("someone's loyalty becomes", "biggest unanswered question")):
-        return None
+def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") -> list[str] | None:
+    cleaned=strip_spoken_ctas(text)
+    lines=deduplicate_lines([re.sub(r"\s+"," ",x).strip(" -•") for x in re.split(r"(?<=[.!?])\s+|\n+",cleaned) if x.strip()])
+    if len(lines)!=3: return None
+    joined=" ".join(lines); words=re.findall(r"\b[\w'-]+\b",joined)
+    if not 50<=len(words)<=60 or not lines[-1].rstrip().endswith("?"): return None
+    beat_counts=[len(re.findall(r"\b[\w'-]+\b",line)) for line in lines]
+    if not (8<=beat_counts[0]<=12 and 30<=beat_counts[1]<=40 and 5<=beat_counts[2]<=9): return None
+    lower=joined.casefold()
+    if any(x in lower for x in ("don't scroll past","stay tuned","subscribe","share this","send this to your","like and")): return None
+    first_lower=lines[0].casefold()
+    if any(x in first_lower for x in ("gta fans, this detail matters","you won't believe","here's what you need to know","big news for gta fans")): return None
+    headline=normalize_title(hook)
+    if len(headline.split())>=5 and headline in normalize_title(lines[0]): return None
+    first_tokens=re.findall(r"[a-z0-9]+",first_lower)
+    last_tokens=re.findall(r"[a-z0-9]+",lines[-1].casefold())
+    if len(first_tokens)>=4 and last_tokens[:6]==first_tokens[:6]: return None
+    src={w for w in re.findall(r"[a-z0-9]+",source_text.casefold()) if len(w)>3 and w not in {"this","that","with","from","about","report","source","which","their","there"}}
+    headline_terms=set(normalize_title(hook).split())
+    first_terms=set(re.findall(r"[a-z0-9]+",lines[0].casefold()))
+    substance_terms=set(re.findall(r"[a-z0-9]+",lines[1].casefold()))
+    source_specific=src-headline_terms
+    question_terms=set(re.findall(r"[a-z0-9]+",lines[-1].casefold()))
+    if len(first_terms & src)<2 or len(substance_terms & source_specific)<3: return None
+    if len(question_terms & source_specific)<1: return None
+    if len(substance_terms-headline_terms)<8: return None
     return lines
 
-
-def gemini_script(card: Card, hook: str, timeout: float = 8.0, season_context: dict | None = None) -> list[str] | None:
-    """Return a validated 72-82 word script, or None on any API/configuration failure."""
+def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
+                  season_context: dict|None=None, source_text: str|None=None) -> list[str]|None:
+    """Generate a 50-60 word, 20-22 second source-faithful script; fail closed."""
     api_key=os.environ.get("GEMINI_API_KEY","").strip()
-    if not api_key:
-        return None
-    debate=debate_question(card)
-    season_prompt = ""
-    if season_context:
-        season_prompt = (
-            f" This is {season_context['episode_label']} of an eight-episode original Vice City "
-            f"crime/mystery drama season. Episode beat: {season_context['episode_beat']}. "
-            f"Story direction: {season_context['beat_instruction']}. "
-            f"Rolling story-arc summary so far: {season_context['story_arc']}. "
-            f"After Ep.8 resolve this season's mystery and tease: {season_context['next_season_teaser']}. "
-            "This is clearly speculative fan-drama framing, not official canon or a confirmed leak. "
-            "Use the episode beat as narrative framing without inventing article facts."
-        )
-    prompt=(
-        "Write a source-faithful GTA 6 vertical Short voiceover. Use ONLY the facts in the supplied "
-        "headline and summary; do not invent leaks, confirmations, gameplay, character appearances, "
-        "or Rockstar statements. If the source is a rumor, clearly say it is unconfirmed. "
-        "Return plain text with one sentence per line and about 65-80 spoken words total. "
-        "The first line must begin with this exact scroll-stopping hook, spoken in about 2 seconds: " + hook + " "
-        "Immediately after the hook, explain a specific fact from the source, then give a useful implication or insight; never pad with generic mystery filler. Keep the pacing urgent and curiosity-led. Place this exact Like/Subscribe CTA near the 15-second midpoint: " + LIKE_CTA + " "
-        "Include this exact closing A/B debate question: " + debate + " "
-        "Include this exact Share CTA: " + SHARE_CTA + " "
-        "End with a fresh, forward-pointing line that flows back to the opening without repeating it. "
-        + season_prompt +
-        " No headings, markdown, word counts, or extra commentary.\n"
-        f"HEADLINE: {card.title}\nSUMMARY: {card.summary}\nSOURCE: {card.source_name}"
-    )
-    url=("https://generativelanguage.googleapis.com/v1beta/models/"
-         "gemini-2.5-flash:generateContent?"+urllib.parse.urlencode({"key":api_key}))
-    payload={"contents":[{"parts":[{"text":prompt}]}],
-             "generationConfig":{"temperature":0.75,"maxOutputTokens":220}}
-    req=urllib.request.Request(url,data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type":"application/json","Accept":"application/json"},method="POST")
+    if not api_key: return None
+    source=" ".join(x for x in (card.summary,source_text or "") if x).strip()[:6500]
+    if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return None
+    prompt=("Write one source-faithful 20-22 second GTA/Rockstar news Short. Use only supplied source facts; "
+      "never invent dates, numbers, specifications, quotes, confirmations, characters or implications. "
+      "Do not repeat the headline verbatim. Return exactly three sentences and 50-60 spoken words: hook 8-12 words, substance 30-40 words, final question 5-9 words. "
+      "0:00-0:04 direct story-specific hook naming the actual news/mystery. "
+      "0:04-0:18 substance with 2-3 concrete facts, numbers, specs or details from source. "
+      "0:18-0:22 one short natural question directly about the story. "
+      "No generic hook, filler, headings, timestamps or markdown. Ban all spoken CTAs and phrases: subscribe, "
+      "like and, share this, send this to your, don't scroll past, stay tuned. Do not repeat the opening hook at the end. "
+      "If there are not enough facts, output exactly INSUFFICIENT_SOURCE.\n"
+      f"HEADLINE: {card.title}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
+      f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
+    url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?"+urllib.parse.urlencode({"key":api_key})
+    payload={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"temperature":0.35,"maxOutputTokens":180}}
+    req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json","Accept":"application/json"},method="POST")
     try:
-        with urllib.request.urlopen(req,timeout=timeout) as response:
-            data=json.loads(response.read(256_000).decode("utf-8"))
-        text=data["candidates"][0]["content"]["parts"][0]["text"]
-        validated = _valid_script(text,hook,debate,card.title + " " + card.summary)
-        if validated is None:
-            import logging
-            logging.getLogger(__name__).warning("Gemini 2.5 Flash validation fallback: output failed story/uniqueness/length checks")
-        return validated
+        with urllib.request.urlopen(req,timeout=timeout) as response: data=json.loads(response.read(256000).decode())
+        generated=data["candidates"][0]["content"]["parts"][0]["text"].strip()
+        if generated.upper()=="INSUFFICIENT_SOURCE": return None
+        result=_valid_script(generated,card.title,"",card.title+" "+source)
+        if result is None:
+            import logging; logging.getLogger(__name__).warning("Gemini script rejected by factual 50-60 word validator")
+        return result
     except Exception as exc:
-        import logging
-        logging.getLogger(__name__).warning("Gemini 2.5 Flash API fallback: %s: %s", type(exc).__name__, exc)
+        import logging; logging.getLogger(__name__).warning("Gemini API fallback: %s: %s",type(exc).__name__,exc)
         return None

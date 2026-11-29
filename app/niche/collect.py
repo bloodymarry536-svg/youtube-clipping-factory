@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from .cards import Card, CardError, clean_feed_text, validate_card
+from .production_quality import is_gta_relevant
 
 UA = "Mozilla/5.0 (compatible; GTA-NEXT-niche-bot)"
 
@@ -19,12 +20,9 @@ def _date(text: str | None) -> str | None:
     try: return datetime.fromisoformat(text.replace("Z", "+00:00")).strftime("%Y-%m-%d")
     except ValueError: return None
 
-_OFF_TOPIC = re.compile(r"\b(?:boyfriend|euronext|stock market|stock-market|forex|dating advice)\b", re.I)
-_GTA_VALUE = re.compile(r"\b(?:vice city|leonida|gameplay|mission|map|heist|vehicle|money making|game economy|lore)\b", re.I)
-
 def _on_topic(title: str, summary: str) -> bool:
-    text = f"{title} {summary}"
-    return not _OFF_TOPIC.search(text) or bool(_GTA_VALUE.search(text))
+    # Require an explicit GTA/Rockstar keyword in the title or feed summary.
+    return is_gta_relevant(title, summary)
 
 def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card]:
     if re.search(r"<!DOCTYPE|<!ENTITY", xml_text, re.I): raise CardError("Feed with DTD/entities rejected.")
@@ -37,12 +35,12 @@ def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card
             n = _local(ch.tag)
             if n == "link": f.setdefault("link", ch.get("href") or (ch.text or ""))
             elif n == "source": f.setdefault("publisher", clean_feed_text(ch.text))
-            elif n in ("title", "description", "summary", "pubDate", "published", "updated"):
+            elif n in ("title", "description", "summary", "content", "encoded", "pubDate", "published", "updated"):
                 # RSS content may contain encoded HTML (including &amp;nbsp;) or CDATA markup.
                 f.setdefault(n, clean_feed_text(ch.text))
         date = _date(f.get("pubDate") or f.get("published") or f.get("updated"))
         title = clean_feed_text(f.get("title"))
-        summary = clean_feed_text(f.get("description") or f.get("summary"))
+        summary = clean_feed_text(" ".join(dict.fromkeys(f.get(k, "") for k in ("description", "summary", "content", "encoded") if f.get(k))))
         if not date or not f.get("link") or not title: continue
         if not _on_topic(title, summary): continue
         try:

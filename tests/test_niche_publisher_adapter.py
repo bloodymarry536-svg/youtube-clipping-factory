@@ -83,7 +83,7 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
     monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
     reserved = set()
 
-    def reserve(key, day, limit):
+    def reserve(key, day, limit, title=None):
         if key in reserved:
             return False
         reserved.add(key)
