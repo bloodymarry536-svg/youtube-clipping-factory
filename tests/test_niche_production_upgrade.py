@@ -1,0 +1,64 @@
+from datetime import date
+import json
+
+from app.niche.cards import Card
+from app.niche.collect import parse_feed
+from app.niche.gemini_writer import _valid_script
+from app.niche.planner import plan_day, record
+from app.niche.production_quality import (
+    normalize_tts_text, sanitize_overlay_text, strip_spoken_ctas, title_fingerprint,
+)
+from app.rendering import build_cta_overlay_filtergraph
+
+TODAY=date(2026,11,29)
+
+def make_card(title, url="https://news.example/story", summary="Rockstar confirms three playable regions. Vice City and the Leonida wetlands are included. The trailer runs for two minutes and thirty seconds. Fall 2027 remains the release window."):
+    return Card(title,url,"Newswire",TODAY.isoformat(),"news",summary)
+
+def test_pre_tts_normalizes_roman_numerals_and_removes_metadata_tokens():
+    result=normalize_tts_text("GTA VI, GTA V and GTA IV #Shorts S1E3 https://example.com/news — café…")
+    assert "GTA 6" in result and "GTA 5" in result and "GTA 4" in result
+    assert "#Shorts" not in result and "S1E3" not in result and "https://" not in result
+    assert "cafe" in result and "…" not in result
+
+def test_cta_stripping_and_repeated_opening_hook():
+    text="The GTA update confirms three regions. Hit like and subscribe now. The GTA update confirms three regions."
+    result=strip_spoken_ctas(text)
+    assert "subscribe" not in result.lower()
+    assert result=="The GTA update confirms three regions."
+
+def test_case_insensitive_title_duplicate_is_blocked_across_ledger():
+    first=make_card("Grand Theft Auto VI Draws Rave Reviews After Trailer Reveal")
+    second=make_card("grand theft auto vi draws rave reviews after trailer reveal", "https://another.example/syndicated")
+    assert title_fingerprint(first.title)==title_fingerprint(second.title)
+    ledger=record({"used":{}},[first],TODAY)
+    assert plan_day([second],TODAY,ledger,count=1)==[]
+
+def test_overlay_text_sanitizes_smart_quotes_dashes_ellipsis_and_tofu():
+    value=sanitize_overlay_text("“Vice City”—café… ▯")
+    assert value=='"Vice City"-cafe...'
+
+def test_rss_rejects_non_gta_streamer_drama_but_keeps_explicit_rockstar_item():
+    feed="""<rss><channel>
+    <item><title>Streamer drama explodes after live broadcast</title><link>https://x.example/a</link><pubDate>Sat, 28 Nov 2026 10:00:00 GMT</pubDate><description>Gaming creator controversy.</description></item>
+    <item><title>Rockstar confirms GTA Online winter event</title><link>https://x.example/b</link><pubDate>Sat, 28 Nov 2026 10:00:00 GMT</pubDate><description>New GTA Online event details.</description></item>
+    </channel></rss>"""
+    cards=parse_feed(feed,"Newswire")
+    assert len(cards)==1 and "Rockstar" in cards[0].title
+
+def test_cta_filtergraph_starts_strictly_after_narration_end():
+    graph=build_cta_overlay_filtergraph(3,20.75,1080,1920)
+    assert "setpts=PTS-STARTPTS+20.750/TB" in graph
+    assert "enable='gte(t,20.750)'" in graph
+    assert "colorkey=0x00FF00" in graph
+
+def test_gemini_validator_rejects_spoken_ctas_and_requires_factual_word_count():
+    source=("Rockstar confirms three playable regions including Vice City and the Leonida wetlands. "
+            "The trailer lasts two minutes and thirty seconds. Fall 2027 remains the release window.")
+    script=("Rockstar's latest Grand Theft Auto VI trailer confirms three playable regions, including Vice City, "
+            "the Leonida wetlands, and Grassrivers, a rural wetland area. The footage runs for two minutes and "
+            "thirty seconds, with coastal roads, new vehicle classes, and a fall 2027 release window. "
+            "Which region deserves the next gameplay reveal?")
+    accepted=_valid_script(script,source_text=source+" coastal roads, vehicle classes, Grassrivers")
+    assert accepted and 50<=len(" ".join(accepted).split())<=60
+    assert _valid_script(script+" Subscribe now.",source_text=source) is not None
