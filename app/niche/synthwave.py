@@ -73,7 +73,7 @@ def build_dark_trap_midi(seed: str | int | None = None, duration: float = 32.0) 
     bass, pad, lead, drums = [], [], [], []
     for events, channel, program in ((bass, 0, 38), (pad, 1, 89), (lead, 2, 81)):
         events.append((0, 0, bytes((0xC0 | channel, program))))
-    bass_pattern = (0, 0, 7, 3, 0, 5, 7, 3)
+    bass_pattern = (0, 0, 6, 3, 0, 5, 6, 3)
     for bar in range(bars):
         base = bar * 1920
         for step, degree in enumerate(bass_pattern):
