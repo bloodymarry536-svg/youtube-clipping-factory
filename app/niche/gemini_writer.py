@@ -32,7 +32,7 @@ def _valid_script(text: str, hook: str, debate: str, source_text: str = "") -> l
         return None
     if debate.casefold() not in lower or "?" not in joined:
         return None
-    story = " ".join(lines[1:4]).casefold()
+    story = " ".join([lines[0][len(hook):]] + lines[1:3]).casefold()
     if len(set(re.findall(r"[a-z0-9]+", story))) < 8:
         return None
     source_terms = {w for w in re.findall(r"[a-z0-9]+", source_text.casefold())
