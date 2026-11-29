@@ -191,7 +191,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "fresh_daily_broll" if generated_broll_dir.is_dir() and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} for p in generated_broll_dir.glob("*")) else
                     "rights_cleared_broll" if
                     any(folder.is_dir() and (folder / "RIGHTS_CONFIRMED.txt").is_file()
-                     and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file() and not p.is_symlink() for p in folder.glob("*")) for folder in (broll_dir,generated_broll_dir))
+                     and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file() and not p.is_symlink() for p in folder.glob("*")) for folder in broll_dir)
                     else "article_social_preview" if article_visual else "generated_vice_city_skyline")
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "voiceover_s":duration,"music_used":True,

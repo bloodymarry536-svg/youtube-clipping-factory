@@ -107,7 +107,7 @@ def deterministic_story_script(card, source_text=None):
       "Three chips hit the table: the map, vehicle choices, and character loyalties—three different GTA 6 angles that could change what players notice first in Vice City.",
       "By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects?",
       f"Everyone assumes the map tells the whole story until the report's focus on {fact} flips the obvious answer.",
-      f"The reveal changes the board: {fact} now matters. Does the opening map chip still win, or is another clue waiting around the corner?",
+      f"The reveal changes the board: that detail now matters, but does the opening map chip still win, or is another angle waiting around the corner?",
     ]
     while len(_WORD.findall(" ".join(beats)))>98:
         beats[2]=beats[2].replace(" and changes what the opening clues mean","")
