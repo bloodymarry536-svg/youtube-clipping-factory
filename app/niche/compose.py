@@ -66,10 +66,10 @@ def generate_sub_pad(path: Path, duration: float, sample_rate: int = 24000) -> P
 
 
 def _music_graph(duration: float, outro_seconds: float = 3.0) -> str:
-    """Hold music at -14 dB under VO, then ramp to full level after speech ends."""
+    """Hold music at -9.5 dB under VO, then ramp to unity over the final three seconds."""
     if not 2.5 <= float(outro_seconds) <= 3.5:
         raise ValueError("Music outro swell must be 2.5-3.5 seconds.")
-    bed = 0.1995
+    bed = 0.334965
     ramp_multiplier = (1.0 / bed - 1.0) / float(outro_seconds)
     peak_multiplier = 1.0 / bed - 1.0
     return ("[1:a]aresample=48000,asetpts=PTS-STARTPTS[voice];"
