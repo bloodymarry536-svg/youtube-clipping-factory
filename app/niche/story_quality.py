@@ -42,7 +42,7 @@ def deterministic_story_script(card, source_text=None):
     """Four-beat conservative narration; headline-only candidates never require invented facts."""
     title=re.sub(r"\s+"," ",str(getattr(card,"title","") or "")).strip()
     source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "") if x).strip()
-    if re.search(r"\\bVice\\s+City\\b",title,re.I):
+    if re.search(r"\bVice\s+City\b",title,re.I):
         topic="Vice City"
     else:
         generic={"grand","theft","auto","rockstar","games","gta","vi","six","map","details","detail","story","reveals","reveal","includes","include","three","regions","region","new","latest","update","confirmed","confirms"}

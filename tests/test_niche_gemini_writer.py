@@ -114,7 +114,7 @@ def test_gta_6_entity_in_stakes_hook_is_not_mistaken_for_an_unsupported_stat():
         "Your console isn't ready for GTA 6's three regions.",
     ).replace(
         "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?",
-        "Would you explore GTA 6 first, or wait for more map details?",
+        "Would you explore GTA 6's map first, or wait for more details?",
     )
     assert _valid_script(script, source_text=SOURCE) is not None
 

@@ -50,15 +50,21 @@ def test_headline_echo_summary_does_not_invent_missing_facts():
     item = card(title, "https://news.example/echo", f"{title} - Test Desk")
     assert commentary(item) == []
 
-def test_headline_only_sources_fail_closed_instead_of_fabricating_narration(tmp_path: Path, monkeypatch):
+def test_headline_only_sources_get_cautious_four_beat_fallback(tmp_path: Path, monkeypatch):
     from app.niche import run as niche_run
-    from app.niche.voice import ToneVoice, VoiceError
     monkeypatch.setattr(niche_run, "gemini_script", lambda *a, **k: None)
+    class FixedVoice:
+        name = "fixed-duration"
+        def synth(self, text, wav):
+            wav.write_bytes(b"test-wav")
+            return 22.5
     title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
     for summary in ("", f"{title} - Test Desk", f"<a>{title}</a>&nbsp; - Test Desk"):
         item = card(title, "https://news.example/echo"+str(len(summary)), summary)
-        with pytest.raises(VoiceError, match="62-75 words"):
-            niche_run._fit_voiceover(item, ToneVoice(), tmp_path/f"echo-{len(summary)}.wav")
+        spoken, duration = niche_run._fit_voiceover(item, FixedVoice(), tmp_path/f"echo-{len(summary)}.wav")
+        assert 62 <= len(spoken.split()) <= 75
+        assert len([x for x in spoken.split(". ") if x.strip()]) == 4
+        assert duration == 22.5
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
     title = "Rockstar confirms Vice City setting"
