@@ -27,7 +27,7 @@ def build_ass(words: list[tuple[str, float, float]], width: int, height: int, ac
             "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
             "Style: Cap,%s,%d,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,%d,2,2,%d,%d,%d,1\n\n"
             "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
-            ) % (width, height, font, size, max(3, size // 12), width // 10, width // 10, int(height * 0.24))
+            ) % (width, height, font, size, max(3, size // 12), width // 10, width // 10, 0)
     hi = _bgr(accent); lines = []
     for g in range(0, len(words), group):
         chunk = words[g:g + group]
