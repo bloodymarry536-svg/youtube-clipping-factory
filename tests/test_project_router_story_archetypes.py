@@ -34,7 +34,7 @@ def test_execute_recipe_calls_only_active_handlers():
     assert called == list(outputs)
     assert not ({"five_archetype_scriptwriter", "edge_neural_voice",
                  "whisper_word_alignment"} & set(called))
-    assert score.skipped_overhead_ms == 0.0
+    assert score.as_dict()["skipped_overhead_ms"] == 0.0
 
 def test_unknown_profile_fails_clearly():
     with pytest.raises(ValueError):
