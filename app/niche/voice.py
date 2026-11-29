@@ -1,4 +1,4 @@
-"""Free text-to-speech via Kokoro (Apache-2.0). Default voice: am_michael."""
+"""Free text-to-speech via Kokoro (Apache-2.0). Default voice: am_fenrir."""
 from __future__ import annotations
 import os, wave
 from pathlib import Path
@@ -18,8 +18,8 @@ def wav_duration(path: Path) -> float:
 class KokoroVoice:
     """Needs `pip install kokoro soundfile` and espeak-ng. Imports are lazy so tests run without them."""
     sample_rate = 24000
-    def __init__(self, voice: str | None = None, speed: float = 1.0):
-        self.voice = voice or os.environ.get("KOKORO_VOICE", "am_michael")
+    def __init__(self, voice: str | None = None, speed: float = 1.06):
+        self.voice = voice or os.environ.get("KOKORO_VOICE", "am_fenrir")
         self.speed = speed
         self.name = f"kokoro:{self.voice}"
         self._pipe = None
@@ -31,8 +31,20 @@ class KokoroVoice:
         except ImportError as exc:
             raise VoiceError(f"Kokoro not installed: {exc}") from exc
         if self._pipe is None: self._pipe = KPipeline(lang_code="a")
-        chunks = [np.asarray(audio, dtype="float32") for _, _, audio in self._pipe(text, voice=self.voice, speed=self.speed) if audio is not None]
-        if not chunks: raise VoiceError("Kokoro returned no audio.")
+        chunks = []
+        voices = [self.voice] if self.voice != "am_fenrir" else ["am_fenrir", "af_heart", "am_michael"]
+        last_error = None
+        for candidate in voices:
+            try:
+                chunks = [np.asarray(audio, dtype="float32") for _, _, audio in self._pipe(text, voice=candidate, speed=self.speed) if audio is not None]
+                if chunks:
+                    self.voice = candidate
+                    self.name = f"kokoro:{candidate}"
+                    break
+            except Exception as exc:
+                last_error = exc
+        if not chunks:
+            raise VoiceError(f"Kokoro produced no audio for configured/fallback voices: {last_error or 'voice unavailable'}")
         sf.write(str(out_wav), np.concatenate(chunks), self.sample_rate)
         return wav_duration(out_wav)
 
