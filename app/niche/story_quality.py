@@ -70,14 +70,35 @@ def deterministic_story_script(card, source_text=None):
                 words.pop(-2 if i==3 else -1); beats[i]=" ".join(words)
                 count=len(_WORD.findall(" ".join(beats)))
     if not 62<=count<=75 or not is_non_repetitive(" ".join(beats)):
+        # Stable, source-cautious four-beat fallback. Keep the source fragment literal;
+        # do not invent a date, price, gameplay feature, or numeric claim.
         beats=[
-          "This GTA story deserves a closer look today.",
-          "But the feed supplies a headline, not verified gameplay, pricing, timing, or a confirmed release promise.",
-          "Therefore, keep the reported claim separate from assumptions until an official primary source publishes checkable evidence for the community.",
-          "Would you inspect the original announcement first, or wait for a documented explanation before deciding what matters?",
+          f"This {topic} clue deserves a closer look right now.",
+          f"But the supplied feed identifies {fact}, while leaving wider gameplay details unconfirmed and offering no verified timing, price, or complete explanation.",
+          "Therefore, keep each named detail tied to the source, separate confirmed wording from assumptions, and wait for primary evidence before drawing conclusions.",
+          f"Would you explore {topic} first, or investigate the supplied report before choosing your route?",
         ]
-        while len(_WORD.findall(" ".join(beats)))<62:
-            beats[2]=beats[2].rstrip(".")+" before drawing conclusions."
+        beats=[_trim_repeated_content_words(x) for x in beats]
+        beats=[x.rstrip(" .!?") + ("?" if i==3 else ".") for i,x in enumerate(beats)]
+        count=len(_WORD.findall(" ".join(beats)))
+        if count<62:
+            beats[2]=beats[2].rstrip(".")+" while preserving context for careful readers."
+            count=len(_WORD.findall(" ".join(beats)))
+        if count>75:
+            words=beats[2].split()
+            while count>75 and len(words)>8:
+                words.pop(-2)
+                beats[2]=" ".join(words).rstrip(" .!?")+"."
+                count=len(_WORD.findall(" ".join(beats)))
+        if not 62<=count<=75 or not is_non_repetitive(" ".join(beats)):
+            beats=[
+              "This supplied GTA headline deserves a closer look right now.",
+              "But the available source leaves important gameplay details unconfirmed and offers no verified timing, price, or complete explanation.",
+              "Therefore, keep the published claim separate from assumptions, check primary material carefully, and avoid presenting unanswered questions as facts.",
+              "Would you inspect the original announcement first, or wait for stronger evidence before choosing what matters?",
+            ]
+            while len(_WORD.findall(" ".join(beats)))<62:
+                beats[2]=beats[2].rstrip(".")+" with care."
     return beats
 def normalize_story_beats(beats,card,source_text=None):
     if isinstance(beats,str): candidate=_sentences(beats)
