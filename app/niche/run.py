@@ -20,6 +20,7 @@ from .planner import load_ledger, plan_day, record, canonical_url
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
+from .video_backend import build_fast_cut_reel
 
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
@@ -94,6 +95,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=Path("assets/broll"),ai_image_path=ai_visuals,
                     article_image_path=article_visual)
+                background=build_fast_cut_reel(background,base.with_suffix(".fast-cuts.mp4"),
+                    duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),
+                    cut_seconds=2.0)
                 custom_music=find_background_music(Path("assets/music"))
                 music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
