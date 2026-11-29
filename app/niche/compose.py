@@ -111,17 +111,17 @@ def probe(path: Path) -> dict:
             "format_s": float(data["format"]["duration"])}
 
 
-def _silent_stereo(path: Path, duration: float, sample_rate: int = 48000) -> Path:
+def _silent_mono(path: Path, duration: float, sample_rate: int = 48000) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     with wave.open(str(path), "wb") as audio:
-        audio.setnchannels(2)
+        audio.setnchannels(1)
         audio.setsampwidth(2)
         audio.setframerate(sample_rate)
         remaining = int(duration * sample_rate)
-        block = b"\x00\x00\x00\x00" * min(8192, max(1, remaining))
+        block = b"\x00\x00" * min(8192, max(1, remaining))
         while remaining:
             count = min(8192, remaining)
-            audio.writeframesraw(block[:count * 4])
+            audio.writeframesraw(block[:count * 2])
             remaining -= count
     return path
 
@@ -145,7 +145,7 @@ def _mix_timed_effects(path: Path, duration: float, effects: list[tuple[Path, fl
     filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0,"
                    "alimiter=limit=0.90[aout]")
     command += ["-filter_complex", ";".join(filters), "-map", "[aout]", "-t", f"{duration:.3f}",
-                "-ar", str(sample_rate), "-ac", "2", "-c:a", "pcm_s16le", str(path)]
+                "-ar", str(sample_rate), "-ac", "1", "-c:a", "pcm_s16le", str(path)]
     try:
         subprocess.run(command, check=True, capture_output=True, text=True, timeout=35)
     except (OSError, subprocess.SubprocessError):
