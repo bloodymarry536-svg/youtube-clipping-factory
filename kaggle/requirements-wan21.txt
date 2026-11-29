@@ -1,0 +1,6 @@
+# Install only inside a manually started Kaggle GPU notebook.
+diffusers>=0.32,<1
+transformers>=4.45,<5
+accelerate>=1,<2
+imageio-ffmpeg>=0.5,<1
+safetensors>=0.4,<1
