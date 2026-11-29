@@ -30,13 +30,17 @@ def available_motion_sources(base_video: Path, *, broll_dir: Path = Path("assets
 def cut_durations(total_seconds: float, cut_seconds: float = 2.0) -> list[float]:
     if total_seconds <= 0 or not 1.8 <= cut_seconds <= 2.2:
         raise ValueError("Total duration must be positive and cuts must be 1.8-2.2 seconds.")
-    result = []
-    remaining = total_seconds
-    while remaining > 0.001:
-        length = min(cut_seconds, remaining)
-        result.append(round(length, 3))
-        remaining -= length
-    return result
+    count = max(1, round(total_seconds / cut_seconds))
+    segment = total_seconds / count
+    if count > 1 and segment < 1.8:
+        count -= 1
+        segment = total_seconds / count
+    if segment > 2.2:
+        count = int(total_seconds // 2.2) + 1
+        segment = total_seconds / count
+    if count > 1 and not 1.8 <= segment <= 2.2:
+        raise ValueError("Cannot divide this duration into 1.8-2.2 second cuts.")
+    return [round(segment, 3) for _ in range(count - 1)] + [round(total_seconds - segment * (count - 1), 3)]
 
 
 def build_fast_cut_reel(base_video: Path, output: Path, total_seconds: float, *,
