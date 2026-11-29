@@ -164,7 +164,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "visual_source":visual_source,"cinematic_visuals":True,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
                     
-                    "debate_overlay_s":f"{max(0,duration-3):.1f}-{max(0,duration-1.5):.1f}", "share_overlay_s":f"{max(0,duration-1.5):.1f}-{duration:.1f}"}
+                    }
                 ok,why=evaluate(facts,NEWS["requirements"])
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
                             cinematic_visuals=True,story_id=card.id)
