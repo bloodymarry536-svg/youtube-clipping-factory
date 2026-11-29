@@ -55,12 +55,13 @@ def test_cta_filtergraph_starts_strictly_after_narration_end():
 
 def test_gemini_validator_rejects_spoken_ctas_and_requires_factual_word_count():
     source=("Rockstar confirms three playable regions including Vice City and the Leonida wetlands. "
-            "The trailer lasts two minutes and thirty seconds. Fall 2027 remains the release window.")
-    script=("Rockstar's latest Grand Theft Auto VI trailer confirms three playable regions, including Vice City, "
-            "the Leonida wetlands, and Grassrivers, a rural wetland area. The footage runs for two minutes and "
-            "thirty seconds, with coastal roads, new vehicle classes, and a fall 2027 release window. "
+            "Grassrivers is a third distinct area. The trailer runs two minutes and thirty seconds, "
+            "with coastal roads and new vehicle classes; fall 2027 remains the release window.")
+    script=("Rockstar confirms three playable regions in the latest GTA VI trailer. "
+            "Vice City and Leonida wetlands are included, while Grassrivers appears as a third distinct area. "
+            "The trailer runs two minutes and thirty seconds, with coastal roads, new vehicle classes, and a fall 2027 release window. "
             "Which region deserves the next gameplay reveal?")
-    accepted=_valid_script(script,source_text=source+" coastal roads, vehicle classes, Grassrivers")
+    accepted=_valid_script(script,source_text=source)
     assert accepted and 50<=len(" ".join(accepted).split())<=60
     assert _valid_script(script+" Subscribe now.",source_text=source) is not None
 
