@@ -57,7 +57,7 @@ def test_hook_without_concrete_source_detail_fails():
     assert _valid_script(script, source_text=SOURCE) is None
 
 def test_missing_source_backed_number_fails():
-    script = HIDDEN_HOOK.replace("3 regions", "many regions").replace("three very different worlds", "many very different worlds")
+    script = HIDDEN_HOOK.replace("3 regions", "many regions").replace("a third distinct area", "another distinct area").replace("three very different worlds", "many very different worlds")
     assert _valid_script(script, source_text=SOURCE) is None
 
 def test_missing_but_therefore_or_either_or_loop_fails():
