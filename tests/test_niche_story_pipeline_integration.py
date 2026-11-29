@@ -1,5 +1,6 @@
 """Unmocked story-gate integration using an RSS-shaped candidate and the real pipeline."""
 import json
+import re
 from datetime import date
 from types import SimpleNamespace
 from app.niche import run as pipeline
@@ -56,7 +57,7 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert exit_code==0, json.dumps(manifest.get("rejected",[]),indent=2)
     assert manifest["produced"]>=1
     spoken=manifest["items"][0]["commentary"]
-    beats=[x.strip() for x in spoken.split(". ") if x.strip()]
+    beats=[x.strip() for x in re.split(r"(?<=[.!?])\s+",spoken) if x.strip()]
     assert len(beats)==4 and 78<=len(spoken.split())<=98
     ssml=build_narration_ssml(spoken)
     segments=_ssml_segments(ssml)
