@@ -21,6 +21,8 @@ from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
 from .video_backend import build_fast_cut_reel
+from .project_router import route_stages, DEFAULT_PROFILE
+from .story_archetypes import choose_archetype, build_scene_prompts
 
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
@@ -53,6 +55,9 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
         season_ledger_path: Path=DEFAULT_SEASON_LEDGER) -> dict:
+    profile, route_scorecard = route_stages()
+    if profile.name != DEFAULT_PROFILE:
+        raise RuntimeError(f\"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.\")
     out_dir.mkdir(parents=True,exist_ok=True)
     cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
@@ -80,7 +85,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         if selection_pass=="relaxed": fallback_used=True
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         episode=episode_context(season_state,card)
-        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"voice":voice.name,
+        archetype=choose_archetype(card, rotation=len(items))
+        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"archetype":archetype,"voice":voice.name,
               "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
               "season":episode}
@@ -91,6 +97,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text)
                 item["voice"]=voice.name
                 item["commentary"]=spoken
+                item["scene_prompts"]=list(build_scene_prompts(card, [spoken, spoken, spoken, spoken]))
                 script=build_script(card,len(accepted),duration,episode=episode)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
@@ -155,7 +162,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 subprocess.SubprocessError) as exc:
             item.update(error=f"{type(exc).__name__}: {exc}"[:400])
             rejected.append(item); continue
-    manifest={"date":today.isoformat(),"lane":"news","requested":count,"produced":len(items),
+    manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
               "sources":status,"radar":radar_status,"hook_template":hook_key,"items":items,"rejected":rejected}
