@@ -18,6 +18,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
+      PROJECT_PROFILE: gta_story_short
       KOKORO_VOICE: am_fenrir
       FREE_TIER_APIS_ENABLED: "true"
       FREE_AUTORUN_ENABLED: "true"
