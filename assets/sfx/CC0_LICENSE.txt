@@ -1,0 +1,5 @@
+CC0 1.0 UNIVERSAL — PUBLIC DOMAIN DEDICATION
+
+Place only sound effects that are dedicated to the public domain under CC0 1.0 Universal in this directory. Supported formats: WAV and MP3. By placing a file here, you confirm that the file is covered by CC0 1.0 Universal. The pipeline loads files only while this marker contains this CC0 notice; otherwise it generates its own FluidSynth sound effects.
+
+Full legal text: https://creativecommons.org/publicdomain/zero/1.0/legalcode
