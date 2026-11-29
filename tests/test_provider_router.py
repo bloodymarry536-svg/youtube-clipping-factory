@@ -101,3 +101,19 @@ def test_attached_free_llm_router_is_first_route_when_enabled(tmp_path, monkeypa
     assert result.provider == "free-llm-router"
     assert result.text == "Upstream router selected a free model."
     assert calls == [("free-llm-router", "auto:spread")]
+
+
+def test_scorecard_includes_persisted_free_llm_provider_counters_and_cooldowns(tmp_path):
+    state_path = tmp_path / "free-llm-state.json"
+    state_path.write_text(__import__("json").dumps({
+        "days": {NOW.date().isoformat(): {"by_provider": {
+            "groq-cloud": {"requests": 4, "ok": 2, "fail": 2}
+        }}},
+        "targets": {"groq-cloud|model|key": {
+            "cooldown_until": int(NOW.timestamp() * 1000) + 60000
+        }}
+    }))
+    scorecard = router.quota_scorecard(
+        tmp_path / "quota.sqlite3", now=NOW, free_llm_state_path=state_path)
+    assert "| Free-LLM/groq-cloud | 4 tracked | COOLDOWN | upstream state.json |" in scorecard
+    assert "$0.00 Cost Scorecard" in scorecard
