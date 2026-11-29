@@ -187,7 +187,8 @@ def generate_pollinations_visuals(card, output_dir: Path, *, count: int = 4,
         f"{card.id}:{card.published}".encode("utf-8")).digest()[:4], "big")
     try:
         for index, shot in enumerate(_SHOT_TYPES):
-            story_prompt = scene_prompts[index] if scene_prompts and index < len(scene_prompts) else _hf_story_prompt(card, shot)\n            prompt = (f"{story_prompt} {shot}. Photorealistic live-action scene, "
+            story_prompt = scene_prompts[index] if scene_prompts and index < len(scene_prompts) else _hf_story_prompt(card, shot)
+            prompt = (f"{story_prompt} {shot}. Photorealistic live-action scene, "
                       "ARRI Alexa 65 camera, 85mm cinema lens, shallow depth of field, "
                       "moody Vice City neon lighting, premium cinematic color grade, "
                       "vertical 9:16 composition, no text, lettering, logos, or watermark.")
