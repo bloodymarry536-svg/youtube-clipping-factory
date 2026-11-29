@@ -63,7 +63,7 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
         final.write_bytes(b"mock-final-video")
         return [{"path": str(final)}]
 
-    monkeypatch.setattr(pipeline, "KokoroVoice", SmokeVoice)
+    monkeypatch.setattr(pipeline, "StudioVoice", SmokeVoice)
     monkeypatch.setattr(pipeline, "generate_sub_pad", fake_sub_pad)
     monkeypatch.setattr(pipeline, "render_cinematic", fake_cinematic)
     monkeypatch.setattr(pipeline, "probe", lambda _path: {"video_s": 23.5, "audio_s": 23.5})
