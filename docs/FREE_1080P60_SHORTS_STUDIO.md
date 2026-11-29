@@ -15,8 +15,11 @@ Provider call caps default to 20 attempts per UTC day and can be lowered with
 `FREE_GEMINI_DAILY_CAP`, `FREE_GROQ_DAILY_CAP`, and
 `FREE_OPENROUTER_DAILY_CAP`. HTTP 402 and 429 immediately exhaust the affected
 provider until the next 00:00 UTC reset. Other providers are attempted in order.
-The ledger is `data/provider_quota.sqlite3`; the GitHub Actions workflow caches it
-between runs. Do not delete that cache if you need the circuit-breaker history.
+The Python ledger is `data/provider_quota.sqlite3`; the GitHub Actions workflow caches it
+between runs. The attached Free-LLM Router's health, daily provider counters and
+cooldowns are persisted separately in `data/free-llm-home/state.json`. Only that
+state file is cached: the router's encrypted key config and master key are not
+cached. Do not delete these caches if you need the circuit-breaker history.
 
 Kaggle usage is reserved in 90-minute blocks against a 1,500-minute weekly budget.
 For the cap to survive Kaggle session restarts, mount the same persistent dataset
