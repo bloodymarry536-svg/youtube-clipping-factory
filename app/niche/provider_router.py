@@ -17,13 +17,14 @@ from pathlib import Path
 from typing import Callable
 
 DEFAULT_LEDGER = Path(os.environ.get("PROVIDER_QUOTA_LEDGER", "data/provider_quota.sqlite3"))
-PROVIDER_ORDER = ("gemini", "groq", "openrouter")
+PROVIDER_ORDER = ("free-llm-router", "gemini", "groq", "openrouter")
 DEFAULT_MODELS = {
+    "free-llm-router": ("auto:spread",),
     "gemini": ("gemini-3.8-flash", "gemini-3.5-flash-lite"),
     "groq": ("llama-3.3-70b-versatile",),
     "openrouter": ("meta-llama/llama-3.3-70b-instruct:free",),
 }
-DEFAULT_DAILY_CAPS = {"gemini": 20, "groq": 20, "openrouter": 20}
+DEFAULT_DAILY_CAPS = {"free-llm-router": 20, "gemini": 20, "groq": 20, "openrouter": 20}
 
 
 @dataclass(frozen=True)
@@ -103,7 +104,16 @@ def _cap(provider: str) -> int:
 
 
 def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
-    if provider == "gemini":
+    if provider == "free-llm-router":
+        key = os.environ.get("FREE_LLM_API_KEY", "").strip()
+        base = os.environ.get("FREE_LLM_ROUTER_URL", "http://127.0.0.1:4000/v1").rstrip("/")
+        url = base + "/chat/completions"
+        body = {"model": os.environ.get("FREE_LLM_MODEL", model),
+                "messages": [{"role": "user", "content": prompt}], "temperature": 0.45,
+                "max_tokens": 220}
+        headers = {"Content-Type": "application/json", "Accept": "application/json",
+                   "Authorization": "Bearer " + key}
+    elif provider == "gemini":
         key = os.environ.get("GEMINI_API_KEY", "").strip()
         url = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="-._") + ":generateContent?" + urllib.parse.urlencode({"key": key})
         body = {"contents": [{"parts": [{"text": prompt}]}],
@@ -137,6 +147,8 @@ def generate_with_failover(prompt: str, *, timeout: float = 12.0,
     """Try Gemini -> Groq -> OpenRouter free models; never fall back to paid models."""
     now = now or _now()
     configured = {
+        "free-llm-router": bool(os.environ.get("FREE_LLM_API_KEY", "").strip()
+                                and os.environ.get("FREE_LLM_ROUTER_URL", "").strip()),
         "gemini": bool(os.environ.get("GEMINI_API_KEY", "").strip()),
         "groq": bool(os.environ.get("GROQ_API_KEY", "").strip()),
         "openrouter": bool(os.environ.get("OPENROUTER_API_KEY", "").strip()),
