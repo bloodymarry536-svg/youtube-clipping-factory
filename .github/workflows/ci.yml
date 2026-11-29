@@ -16,6 +16,26 @@ jobs:
         run: |
           ruby -e 'require "yaml"; ARGV.each { |file| YAML.parse_file(file); puts "Valid YAML: #{file}" }' \
             .github/workflows/auto-snapshot.yml .github/workflows/repo-scout.yml .github/workflows/niche-daily.yml
+      - name: Validate embedded Python in niche-daily workflow
+        run: |
+          python - <<'PY'
+          import ast
+          import re
+          import textwrap
+          from pathlib import Path
+
+          workflow = Path(".github/workflows/niche-daily.yml").read_text(encoding="utf-8")
+          run_blocks = re.findall(r"(?m)^\s*run:\s*\|\s*\n((?:^[ ]{10,}.*\n?)*)", workflow)
+          snippets = []
+          for block in run_blocks:
+              block = textwrap.dedent(block)
+              snippets.extend(re.findall(r"(?ms)^python\s+-\s+<<['\\"]?PY['\\"]?\s*\n(.*?)^\s*PY\s*$", block))
+          if not snippets:
+              raise SystemExit("No embedded Python heredocs found in niche-daily.yml")
+          for index, snippet in enumerate(snippets, 1):
+              ast.parse(snippet, filename=f"niche-daily.yml:inline-python-{index}")
+          print(f"Validated syntax for {len(snippets)} embedded Python snippets")
+          PY
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
