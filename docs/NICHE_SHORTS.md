@@ -4,7 +4,7 @@ The news lane selects source-backed GTA stories, creates PG-13 original commenta
 
 ## Production path
 
-`config/niche_sources.json` → RSS/Atom collection → stable canonical story IDs and cross-run topic deduplication → 30–38 second target hook/script → Kokoro `am_michael` → moving neon skyline or rights-cleared non-game B-roll → `app.rendering.render_clips(layout="cinematic_news")` → highlighted word captions + sidechain-ducked music → voice/caption/visual quality gate → `app/niche/publisher_adapter.py` → `app/youtube_publisher.py`.
+`config/niche_sources.json` → RSS/Atom collection → stable canonical story IDs and cross-run topic deduplication → 30–38 second target hook/script (LLM via free-tier routing, RSS-source fallback) → Edge Neural Andrew/Christopher first, Kokoro `am_fenrir` fallback → moving neon skyline or rights-cleared non-game B-roll → `app.rendering.render_clips(layout="cinematic_news")` → highlighted word captions + steady music bed with an outro swell (no sidechain ducking) → voice/caption/visual quality gate → `app/niche/publisher_adapter.py` → `app/youtube_publisher.py`.
 
 ## Quality and rights
 
@@ -16,8 +16,8 @@ The news lane selects source-backed GTA stories, creates PG-13 original commenta
 
 ## Automation
 
-- `niche-daily` runs twice daily at 01:00 and 04:00 UTC, builds two Shorts per run and publishes through `app/youtube_publisher.py`.
-- `AUTO_PUBLISH_VISIBILITY` controls visibility; when unset, the workflow defaults to `unlisted`. Change it to `public` only after reviewing the first cinematic test outputs.
+- `niche-daily` runs at 01:00, 04:00 and 17:00 UTC (`0 1,4,17 * * *`), builds two Shorts per run and publishes through `app/youtube_publisher.py` with **public** visibility (set in the workflow itself; `AUTO_PUBLISH_VISIBILITY` does not affect it). Daily ledger limit 5, so three runs of two can exceed it (see Control Tower, 2026-11-30 risks).
+- `AUTO_PUBLISH_VISIBILITY` only controls the manual `niche-publish` workflow (default `unlisted`).
 - `niche-publish` remains a manual, explicit-review recovery path. It downloads the same `vice-city-cinematic-shorts` artifact and rejects legacy/non-cinematic items.
 - Story history and the YouTube upload/quota database are restored and saved through GitHub Actions cache; workflows share a concurrency group to serialize writes. Cache eviction remains a possible recovery concern, so preserve the run artifacts and summaries during rollout.
 

@@ -2,7 +2,7 @@
 
 This repository contains the engineering foundation for the user's GTA NEXT 6 YouTube Shorts operation. The target is five Shorts per day (2 GTA 6 news/update + 3 viral streamer highlights) for a primarily US audience, with cloud execution, no daily manual intervention, and a strict ₹0 budget.
 
-**Important: this is not yet an operational autopublishing service.** The repository contains tested components and prototypes, plus an open PR (#28) for a text-only niche Shorts generator. There is still no verified persistent cloud worker, durable media storage, unattended daily scheduler, live YouTube OAuth session, or end-to-end five-per-day publishing pipeline.
+**Status as of 2026-11-30 (verified against GitHub, see [Control Tower](GTA_NEXT_CONTROL_TOWER.md)):** `main` now contains a scheduled GitHub Actions pipeline (`niche-daily`) that builds GTA news Shorts in the cloud and uploads them to the channel as **public** videos through the YouTube Data API. Two public uploads were returned by run [46287818670](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/46287818670) (video IDs `rRAxdlIozLg`, `3tsvY8EyEMY`). The pipeline is real, but several things are **not** proven: see "What is not yet proven" below. The 3-a-day streamer-highlight lane is **not built**.
 
 ## Operating requirements
 
@@ -13,35 +13,32 @@ This repository contains the engineering foundation for the user's GTA NEXT 6 Yo
 - Public publishing is the owner's target preference, but it remains disabled until rights, channel identity, quality, duplicate protection, quota, secure OAuth and recovery safeguards are proven.
 - Never treat a green CI run, a connected account, or an uploaded secret as proof of deployment or publishing.
 
-## Owner requirements recorded 2026-11-28 (not built)
+## Owner requirements (2026-11-28) and where they stand
 
-- 5 Shorts a day: 2 GTA 6 news/update + 3 viral GTA 6 streamer highlights, run in the cloud (GitHub Actions + Kaggle worker) at ₹0.
-- The owner asked to replace the six manual attestations with an automated transformative-content check (AI voiceover commentary + dynamic captions on every clip). `main` still enforces the six attestations. That check judges edit quality, not permission; the streamer lane stays off until the permission decision (D13) is closed. Details: [TARGET.md](TARGET.md) section 1D.
+- 5 Shorts a day: 2 GTA 6 news/update + 3 viral GTA 6 streamer highlights, cloud only, ₹0. **News lane: running (2 per run).** **Streamer lane: standby code only** (`app/niche/stream_highlight_standby.py` ranks already-authorised chat windows; it fetches, clips and uploads nothing).
+- Automated transformative-content check (voiceover + captions + cinematic visuals + music) instead of the six manual attestations: **built for the news lane** (`app/niche/lanes.py`, `app/niche/publisher_adapter.py`). It measures edit quality, not permission. The six-attestation gate still applies to third-party media intake. Details: [TARGET.md](TARGET.md).
 
 ## What is already in main
 
+- **Daily news Shorts pipeline** (`app/niche/`, `.github/workflows/niche-daily.yml`): RSS story collection → story dedupe → LLM script (free-tier routing: Free-LLM Router, Gemini, Groq, OpenRouter, with an RSS-source fallback) → TTS (Edge Neural first, Kokoro `am_fenrir` fallback) → cinematic Vice City renderer with highlighted word captions and music → quality gate → `app/youtube_publisher.py`. Schedule `0 1,4,17 * * *` UTC, 2 Shorts per run, public, daily ledger limit 5.
+- Extras merged since 2026-11-28: YouTube trend/hook learner (read-only), 8-episode Vice City season + playlist routing, SEO limits, FluidSynth/CC0 sound, 5-archetype story router, daily silent B-roll studio (`daily-broll-studio.yml`), weekly repo scout, automatic safety snapshots.
 - FastAPI dashboard, SQLite job queue, worker and checkpoint foundations.
 - Rights-gated media intake with six operator attestations, safe file/path checks, media probing and SHA-256 verification.
-- Basic FFmpeg 9:16 H.264/AAC renderer using operator-selected clip windows; output is review-only.
-- Gated YouTube Data API v3 publisher with channel/visibility readback code and a local upload ledger. It has not been verified with live credentials or a real upload.
-- Cloudflare Worker/D1 metadata API prototype. It is not deployed and does not process or store video.
-- Kaggle API connection, private CPU smoke-test and rights-gated media-intake workflow foundations.
-- Optional OBS/RTMP authorised live-feed intake foundation; not deployed or connected to automated clipping.
-
-PR #28 adds a text-only B6 content engine but is not merged and does not upload. See [GTA NEXT Control Tower](GTA_NEXT_CONTROL_TOWER.md) for current status and next dependencies, and [Merge Audit](MERGE_AUDIT.md) for the verified PR-by-PR history.
+- FFmpeg renderer (`app/rendering.py`: layouts `cinematic_news`, `streamer_split`, `center_crop`; OpenCV facecam crop; word captions; steady music bed with an outro swell) and `app/creative_renderer.py` / `app/footage_renderer.py`.
+- Gated YouTube Data API v3 publisher with local upload ledger; supports public, unlisted and private visibility.
+- Cloudflare Worker/D1 metadata API prototype (not deployed), Kaggle connection/smoke/intake workflow foundations, optional OBS/RTMP intake foundation.
 
 ## What is not yet proven
 
-- A persistent, genuinely zero-cost cloud host, media store and scheduler.
-- Secure cloud worker handoff and durable distributed job/duplicate ledger.
-- A qualifying rights-cleared GTA source and real media processing run.
-- Free AI voiceover, a real Kaggle render, the automated transformative-content check, cloud transcription, highlight selection, cinematic editing, animated captions and final quality checks.
-- Secure YouTube OAuth/token refresh and verified GTA NEXT channel identity.
-- A real end-to-end upload, public autopublishing, restart recovery or sustained five-Shorts/day throughput.
+- **That uploaded videos are live, processed and on the right channel.** Uploads return `upload_status: accepted_unverified` and `channel_verification: unavailable_upload_only_scope`: the current OAuth token is upload-only, so the publisher cannot read the channel or the video back. I could not open the YouTube pages from the review environment.
+- **5 per day.** Three scheduled runs a day × 2 uploads = 6, but the ledger limit is 5. Behaviour on the sixth upload has not been observed. News lane alone makes at most 5; the 3 streamer Shorts do not exist.
+- **Reliability.** niche-daily history: 15 successful and 14 failed runs out of 29. On 2026-11-29 failures happened at the build step (runs 46282445019, 46261182455) and at the publish-adapter/scorecard step (46270295791). I did not determine root causes; the failed logs also contain Gemini model 404 errors (the pipeline is designed to fall back).
+- **Free-tier cost safety** (Actions minutes, provider quotas, billing on provider accounts) and **durable state**: dedupe and ledger live in the GitHub Actions cache, which can be evicted.
+- A real Kaggle render, streamer-clip source acquisition (YouTube blocks downloads from Actions; Twitch untested), and any rights basis for third-party footage.
 
 ## Repository map
 
-- `app/` — current Python application, queue, rights-gated intake, renderer and gated publisher. These are code foundations; they are not instructions to install or run processing locally.
+- `app/` — Python application: queue, rights-gated intake, renderers, gated publisher, and `app/niche/` (the daily Shorts pipeline). Not instructions to run processing locally.
 - `cloudflare/` — metadata-only Worker/D1 prototype and local test suite; not deployed.
 - `kaggle/` and `.github/workflows/` — bounded remote notebook smoke/intake workflows; not a persistent always-on worker.
 - `docs/` — architecture, rights, provider, deployment and optional OBS design notes.
@@ -57,6 +54,6 @@ A publicly viewable YouTube URL or a “no copyright” label is not permission.
 
 ## Developer notes
 
-The repository includes Python/FFmpeg and Docker packaging for engineering and controlled deployment work. These are not user setup instructions and must not be used to shift production processing onto the owner's laptop. Do not deploy, create remote resources, enable billing, run live OAuth or publish until the Control Tower's gates are met.
+The repository includes Python/FFmpeg and Docker packaging for engineering and controlled deployment work. These are not user setup instructions and must not be used to shift production processing onto the owner's laptop. Do not enable billing or run the OAuth helper in Actions (it prints the refresh token). Publishing is already enabled in `niche-daily.yml`; changes to it need the owner's approval.
 
 No feature should be described as deployed, running, legally cleared, or production-ready unless there is current evidence for that exact claim.

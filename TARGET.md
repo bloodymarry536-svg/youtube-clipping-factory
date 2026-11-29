@@ -95,6 +95,13 @@ open PRs that are not on `main` yet.** Reuse it; do not rebuild it.
 
 **Current PR review (2026-11-21):** do not merge by age or prior suggested order. PR #28 is the newest B6 candidate and has a green CI run, but is stacked on #23, includes temporary push-trigger workflows (including a secret-testing workflow), and does not publish. Remove those temporary workflows and review its sources, output quality, and durable scheduling before merge. PR #23 is the renderer base for #28 and remains draft; PR #21 is the caption integration candidate; PR #22 is an unconnected D1 ledger adapter; PR #24 is stacked on #21 and currently reports a merge conflict. PR #27 is documentation-only but contains the superseded D1 statement and must be reconciled before merge. PRs #15/#16 are legacy caption branches and should not be merged over #21. PR #18 remains design-only. The resolved D1 decision keeps link submission friction low while preserving the media-eligibility gate; no beta route may bypass it.
 
+## 1E. Status of this spec as of 2026-11-30 (read first; details in GTA_NEXT_CONTROL_TOWER.md)
+
+- **Built and running on `main`:** the news lane (2 Shorts per run, scheduled 3 times a day, public uploads through the direct YouTube API). Two public uploads were returned by Actions run 46287818670 (`rRAxdlIozLg`, `3tsvY8EyEMY`); I could not verify they are live. See [Control Tower](GTA_NEXT_CONTROL_TOWER.md) for risks (6 uploads vs cap 5, upload-only token, cache-based state).
+- **Not built:** the 3 streamer-highlight Shorts (standby metadata ranker only), link intake for YouTube links, peak detection/viral rating on real footage, 16:9 export, Kaggle render, durable ledger (PR #22 open).
+- **Decisions that changed:** D4 (public) is effectively on in `niche-daily.yml` (PR #53), earlier than the safeguards in this spec; the owner should confirm it. D13: owner said "b" on 2026-11-28; `main` has two inconsistent gates (see Control Tower risk 3).
+- **Gap table in section 5 and build order in section 6 predate PRs #33–#64 and are historical.** Where they conflict with this section or the Control Tower, those win.
+
 ## 1D. Finalized system requirements (owner, 2026-11-28)
 
 **R1. Daily output: 5 automated Shorts, no one clicking.**
@@ -186,7 +193,9 @@ Worker/D1 metadata prototype, livestream URL registration and OBS/RTMP intake de
 | 2026-11-28 | **Daily mix decided:** 5 Shorts/day = 2 GTA 6 news + 3 viral streamer highlights, 100% cloud (GitHub Actions + Kaggle), ₹0. | Section 1D. News lane can start first; streamer lane needs D13. |
 | 2026-11-28 | **Owner requested:** replace the six manual attestations with an automated transformative-content check (AI voiceover + dynamic captions). | Recorded as R2. Not implemented. Does not replace rights; see D13. |
 | open | D8 (where it runs for ₹0). | Not decided yet. |
-| open | D13 (permission model for the streamer lane). | Owner to pick a, b or c in section 1D. |
+| 2026-11-28 | Owner instruction: set D13 = b (CC / explicitly permitted / fair-use commentary clips). | Not implemented consistently in `main`; see Control Tower risk 3. Streamer lane has no media fetcher, so it is inert. |
+| 2026-11-29 | Public autopublish enabled in `niche-daily.yml` (PR #53). | Confirm with owner; D4 above described it as disabled until safeguards were proven. |
+| open | D13 final wording and one consistent gate for the streamer lane. | Owner to confirm a or b. |
 
 ## 5. Gap table: vision vs. repo (verified 2026-11-19)
 
