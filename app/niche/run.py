@@ -12,7 +12,6 @@ from .commentary import commentary, debate_question
 from .gemini_writer import gemini_script
 from .tts_pronunciation import tts_text
 from .production_quality import strip_spoken_ctas
-from .overlays import apply_short_overlays
 from .compose import ComposeError, probe, find_background_music, generate_sub_pad
 from .lanes import NEWS, evaluate
 from .voice import KokoroVoice, VoiceError
@@ -30,7 +29,7 @@ def _sha256(path: Path) -> str:
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None) -> tuple[str,float]:
     """Synthesize only a validated 50-60 word, source-backed 20-22 second script."""
-    parts=gemini_script(card,hook=hook,source_text=source_text) or commentary(card,hook=hook)
+    parts=gemini_script(card,hook=hook,source_text=source_text) or []
     spoken=strip_spoken_ctas(" ".join(parts))
     count=len(spoken.split())
     if not 50<=count<=60:
