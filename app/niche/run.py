@@ -13,7 +13,7 @@ from .commentary import commentary, debate_question
 from .gemini_writer import gemini_script
 from .tts_pronunciation import tts_text
 from .production_quality import strip_spoken_ctas
-from .compose import ComposeError, probe, find_background_music, generate_sub_pad
+from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_transition_sfx
 from .lanes import NEWS, evaluate
 from .voice import StudioVoice, VoiceError
 from .planner import load_ledger, plan_day, record, canonical_url
@@ -100,6 +100,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     cut_seconds=2.0)
                 custom_music=find_background_music(Path("assets/music"))
                 music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
+                transition_sfx=generate_transition_sfx(base.with_suffix(".transitions.wav"),duration)
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=clip_word_timings(timed_words,duration)
                 metadata=item["metadata"]
@@ -112,7 +113,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "start_seconds":0.0,"end_seconds":duration + 3.5,"narration_end_seconds":duration,"cta_outro_seconds":3.5,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
-                    "voiceover_path":str(wav),"music_path":str(music),"mute_source_audio":True,
+                    "voiceover_path":str(wav),"music_path":str(music),
+                    "transition_sfx_path":str(transition_sfx),"mute_source_audio":True,
                     "music_gain":0.0631,"music_post_gain":1.0,"music_release_ms":500,
                     "music_cta_swell_start":duration,"music_cta_swell":1.20,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
