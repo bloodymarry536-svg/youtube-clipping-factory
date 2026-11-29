@@ -16,7 +16,7 @@ jobs:
         run: |
           ruby -e 'require "yaml"; ARGV.each { |file| YAML.parse_file(file); puts "Valid YAML: #{file}" }' \
             .github/workflows/auto-snapshot.yml .github/workflows/repo-scout.yml .github/workflows/niche-daily.yml
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg fluidsynth fluid-soundfont-gm
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
       - name: Smoke-test niche-daily CLI with mocked providers
