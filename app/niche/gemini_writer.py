@@ -2,7 +2,6 @@
 from __future__ import annotations
 import json, os, re, urllib.request, urllib.parse
 from .cards import Card
-from .script_quality import deduplicate_lines
 from .production_quality import strip_spoken_ctas, normalize_title
 
 _WORD_RE = re.compile(r"\b[\w'-]+\b")
@@ -36,8 +35,9 @@ def _sentences(text: str) -> list[str]:
 def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") -> list[str] | None:
     """Require four source-backed beats, a viral hook, But/Therefore escalation, debate and loop."""
     cleaned=strip_spoken_ctas(text)
-    lines=deduplicate_lines(_sentences(cleaned))
-    if len(lines)!=4: return None
+    lines=_sentences(cleaned)
+    normalized_beats=[re.sub(r"[^a-z0-9]+"," ",line.casefold()).strip() for line in lines]
+    if len(lines)!=4 or len(set(normalized_beats))!=4: return None
     words=_WORD_RE.findall(" ".join(lines))
     if not 45<=len(words)<=55: return None
     counts=[len(_WORD_RE.findall(line)) for line in lines]
