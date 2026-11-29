@@ -77,3 +77,13 @@ def test_article_scraper_adds_meta_description_and_article_body(monkeypatch):
     assert "Three regions are confirmed" in text
     assert "Vice City is one of three regions" in text
     assert "Leonida wetlands" in text
+
+
+def test_sqlite_upload_ledger_blocks_case_insensitive_duplicate_titles(tmp_path, monkeypatch):
+    from app.config import settings
+    from app.db import reserve_youtube_upload
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    assert reserve_youtube_upload("clip-one", "2026-11-29", 5,
+                                  title="Grand Theft Auto VI Draws Rave Reviews")
+    assert not reserve_youtube_upload("clip-two", "2026-11-29", 5,
+                                     title="grand theft auto vi draws rave reviews")
