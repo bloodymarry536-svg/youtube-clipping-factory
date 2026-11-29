@@ -401,7 +401,7 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 if audio_label:
                     command += ["-map", audio_label]
                 command += ["-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "veryfast",
-                            "-crf", "23", "-pix_fmt", "yuv420p"]
+                            "-crf", "23", "-pix_fmt", "yuv420p", "-r", "60"]
                 command += (["-c:a", "aac", "-b:a", "160k"] if audio_label else ["-an"])
                 command += ["-movflags", "+faststart", "-f", "mp4", str(partial)]
                 _run(command)
@@ -433,3 +433,8 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: media.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def transcribe_word_timestamps(audio_path: Path, model_path: str | None = None) -> list[dict[str, Any]]:
+    """Return local Whisper word timestamps; empty means use deterministic estimated timings."""
+    return _transcribe_words(Path(audio_path), model_path)
