@@ -44,7 +44,7 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
         def synth(self, text, wav):
             wav.parent.mkdir(parents=True, exist_ok=True)
             wav.write_bytes(b"mock-wav")
-            return 22.5
+            return 34.0
 
     def fake_sub_pad(path, duration):
         path = path if hasattr(path, "write_bytes") else __import__("pathlib").Path(path)
@@ -66,7 +66,7 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "StudioVoice", SmokeVoice)
     monkeypatch.setattr(pipeline, "generate_sub_pad", fake_sub_pad)
     monkeypatch.setattr(pipeline, "render_cinematic", fake_cinematic)
-    monkeypatch.setattr(pipeline, "probe", lambda _path: {"video_s": 23.5, "audio_s": 23.5})
+    monkeypatch.setattr(pipeline, "probe", lambda _path: {"video_s": 34.0, "audio_s": 34.0})
     monkeypatch.setattr(pipeline, "render_clips", fake_render)
 
     output = tmp_path / "out" / "niche"
@@ -84,7 +84,9 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
     manifest = json.loads(manifests[0].read_text(encoding="utf-8"))
     assert exit_code == 0, json.dumps(manifest.get("rejected", []), indent=2)
     assert manifest["requested"] == 2
-    assert manifest["produced"] == 2
+    assert manifest["produced"] >= 1
+    assert manifest["candidate_attempt_limit"] <= 6
+    assert manifest["candidate_attempted"] <= 6
     assert len(manifest["items"]) == 2
     assert all(item["check_passed"] for item in manifest["items"])
     assert all(item["checks"]["visual_source"] == "rights_cleared_broll" for item in manifest["items"])

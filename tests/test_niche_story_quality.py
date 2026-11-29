@@ -6,14 +6,14 @@ def _card(summary=""):
     return Card("GTA 6 Lucia Vice City story","https://rss.example/story","RSS Desk","2026-11-29",summary=summary)
 def test_headline_only_candidate_passes_four_beat_word_and_repetition_gates():
     beats=deterministic_story_script(_card()); spoken=" ".join(beats)
-    assert len(beats)==4 and 62<=len(spoken.split())<=75
+    assert len(beats)==4 and 78<=len(spoken.split())<=98
     assert beats[1].startswith("But ") and beats[2].startswith("Therefore") and beats[3].endswith("?")
     assert not repeated_content_words(spoken) and not has_repeated_clauses(spoken)
 def test_bad_free_llm_output_recovers_from_rss_candidate():
     card=_card("Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers.")
     beats=normalize_story_beats(["same short line","same short line"],card,card.summary)
     spoken=" ".join(beats)
-    assert len(beats)==4 and 62<=len(spoken.split())<=75
+    assert len(beats)==4 and 78<=len(spoken.split())<=98
     assert not repeated_content_words(spoken) and not has_repeated_clauses(spoken)
 def test_repeated_content_word_three_times_is_detected():
     assert repeated_content_words("The hidden detail changes everything. Another detail matters. One detail remains.")=={"detail"}

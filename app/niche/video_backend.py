@@ -70,7 +70,7 @@ def build_fast_cut_reel(base_video: Path, output: Path, total_seconds: float, *,
                            "crop=1080:1920,fps=60,setsar=1",
                     "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
                     "-pix_fmt", "yuv420p", "-r", "60", str(segment)
-                ], check=True, capture_output=True, timeout=180)
+                ], check=True, capture_output=True, timeout=20)
                 segments.append(segment)
             concat = work / "segments.txt"
             concat.write_text("".join("file '" + p.as_posix().replace("'", "'\\''") + "'\n"
@@ -81,7 +81,7 @@ def build_fast_cut_reel(base_video: Path, output: Path, total_seconds: float, *,
                 "-t", f"{total_seconds:.3f}", "-an", "-c:v", "libx264",
                 "-preset", "veryfast", "-crf", "24", "-pix_fmt", "yuv420p",
                 "-r", "60", "-movflags", "+faststart", str(output)
-            ], check=True, capture_output=True, timeout=600)
+            ], check=True, capture_output=True, timeout=120)
         return output
     except (OSError, subprocess.SubprocessError, ValueError):
         output.unlink(missing_ok=True)

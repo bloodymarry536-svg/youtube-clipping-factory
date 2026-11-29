@@ -57,14 +57,14 @@ def test_headline_only_sources_get_cautious_four_beat_fallback(tmp_path: Path, m
         name = "fixed-duration"
         def synth(self, text, wav):
             wav.write_bytes(b"test-wav")
-            return 22.5
+            return 34.0
     title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
     for summary in ("", f"{title} - Test Desk", f"<a>{title}</a>&nbsp; - Test Desk"):
         item = card(title, "https://news.example/echo"+str(len(summary)), summary)
         spoken, duration = niche_run._fit_voiceover(item, FixedVoice(), tmp_path/f"echo-{len(summary)}.wav")
-        assert 62 <= len(spoken.split()) <= 75
+        assert 78 <= len(spoken.split()) <= 98
         assert len([x for x in spoken.split(". ") if x.strip()]) == 4
-        assert duration == 22.5
+        assert duration == 34.0
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
     title = "Rockstar confirms Vice City setting"
@@ -224,7 +224,7 @@ def test_pollinations_flux_generates_four_seeded_story_frames(tmp_path, monkeypa
     frames = cinematic.generate_pollinations_visuals(
         card("GTA 6 nightclub district reveal", "https://news.example/pollinations",
              "A nightlife district in Vice City gets a new story focus."), tmp_path / "frames")
-    assert len(frames) == 4 and len(set(urls)) == 4
+    assert len(frames) == 2 and len(set(urls)) == 2
     assert all("width=1080" in u and "height=1920" in u and "model=flux" in u for u in urls)
 
 

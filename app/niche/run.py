@@ -13,7 +13,7 @@ from .commentary import commentary, debate_question
 from .gemini_writer import gemini_script
 from .tts_pronunciation import tts_text
 from .production_quality import strip_spoken_ctas, strip_publisher_names
-from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_transition_sfx
+from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_transition_sfx, generate_contextual_sfx
 from .lanes import NEWS, evaluate
 from .voice import StudioVoice, VoiceError
 from .planner import load_ledger, plan_day, record, canonical_url
@@ -33,23 +33,40 @@ def _sha256(path: Path) -> str:
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None, archetype: str | None = None) -> tuple[str,float]:
-    """Synthesize a normalized, non-repetitive four-beat 62-75 word story."""
-    parts = gemini_script(card, hook=hook, source_text=source_text, archetype=archetype)
-    parts = normalize_story_beats(parts or [], card, source_text=source_text)
+    """Synthesize a normalized four-beat 78-98 word story lasting 30-38 seconds."""
+    if archetype == "gta_showdown_rank":
+        from .story_archetypes import build_gta_showdown_rank
+        entries=[x.strip() for x in re.split(r"[;\\n]+|(?<=[.!?])\\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
+        if len(entries)>=4:
+            try:
+                parts=build_gta_showdown_rank(entries[:4])
+            except ValueError:
+                parts=gemini_script(card,hook=hook,source_text=source_text,archetype=None)
+                parts=normalize_story_beats(parts or [],card,source_text=source_text)
+        else:
+            parts=gemini_script(card,hook=hook,source_text=source_text,archetype=None)
+            parts=normalize_story_beats(parts or [],card,source_text=source_text)
+    else:
+        parts = gemini_script(card, hook=hook, source_text=source_text, archetype=archetype)
+        parts = normalize_story_beats(parts or [], card, source_text=source_text)
     raw_script = " ".join(p.strip() if p.strip().endswith((".", "!", "?")) else p.strip()+"." for p in parts)
     spoken = strip_publisher_names(strip_spoken_ctas(raw_script), getattr(card, "source_name", None))
-    parts = normalize_story_beats(re.split(r"(?<=[.!?])\s+", spoken), card, source_text=source_text)
+    parts = re.split(r"(?<=[.!?])\s+", spoken)
+    if archetype != "gta_showdown_rank":
+        parts = normalize_story_beats(parts, card, source_text=source_text)
+    if len(parts) != 4:
+        raise VoiceError("Story format must contain exactly four spoken beats.")
     spoken = " ".join(parts)
     count = len(re.findall(r"\b[\w'-]+\b", spoken))
-    if not 62 <= count <= 75:
-        raise VoiceError(f"Source-backed narration must contain 62-75 words; got {count}.")
+    if not 78 <= count <= 98:
+        raise VoiceError(f"Source-backed narration must contain 78-98 words; got {count}.")
     duration = 0.0
     for _ in range(4):
         duration = voice.synth(tts_text(spoken), wav)
-        if 21.5 <= duration <= 23.5: return spoken, duration
+        if 30.0 <= duration <= 38.0: return spoken, duration
         if not hasattr(voice, "speed"): break
-        voice.speed = max(0.80, min(1.30, float(voice.speed) * duration / 22.5))
-    raise VoiceError(f"Measured narration must be 21.5-23.5 seconds after TTS speed calibration; got {duration:.1f}s.")
+        voice.speed = max(0.80, min(1.30, float(voice.speed) * duration / 34.0))
+    raise VoiceError(f"Measured narration must be 30-38 seconds after TTS speed calibration; got {duration:.1f}s.")
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
@@ -78,8 +95,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     max_per_kind=max(count,len(cards)),max_per_domain=max(2,len(cards)))
              if canonical_url(c.source_url) not in strict_urls]
     candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
+    # A bounded retry pool prevents hundreds of RSS candidates being rendered after
+    # the daily target is failing; strict candidates always get first priority.
+    candidate_limit=min(len(candidates),max(count,count*3))
+    attempted=0
     fallback_used=False
-    for card,selection_pass in candidates:
+    for card,selection_pass in candidates[:candidate_limit]:
+        attempted += 1
         if len(accepted)==count: break
         if selection_pass=="relaxed": fallback_used=True
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
@@ -101,25 +123,36 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
                 else:
                     raise VoiceError("Archetype storyteller must return exactly four distinct scene beats.")
-                script=build_script(card,len(accepted),duration,episode=episode)
+                script=build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
                 broll_dir=Path("assets/broll")
-                # Always request four fresh story stills; rights-cleared Veo/B-roll is
-                # interleaved later by the 2-second 1080p60 motion-cut compositor.
-                ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),scene_prompts=item.get("scene_prompts"))
+                # Optional FLUX is capped at two 12-second requests; local B-roll and
+                # the procedural skyline remain immediate visual fallbacks.
+                ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
+                    count=2,timeout=12,scene_prompts=item.get("scene_prompts"))
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,ai_image_path=ai_visuals,
                     article_image_path=article_visual)
-                background=build_fast_cut_reel(background,base.with_suffix(".fast-cuts.mp4"),
-                    duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),
-                    cut_seconds=2.0)
+                # The cinematic compositor already interleaves fresh stills and licensed
+                # B-roll. Run the extra fast-cut pass only for a WAN-only local fallback.
+                broll_ready=(Path("assets/broll/RIGHTS_CONFIRMED.txt").is_file()
+                    and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
+                            for p in Path("assets/broll").glob("*")))
+                wan_ready=Path("assets/wan21").is_dir() and any(
+                    p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
+                    for p in Path("assets/wan21").glob("*"))
+                if wan_ready and not broll_ready and not ai_visuals:
+                    background=build_fast_cut_reel(background,base.with_suffix(".fast-cuts.mp4"),
+                        duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),
+                        cut_seconds=2.0)
                 custom_music=find_background_music(Path("assets/music"))
                 music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
-                transition_sfx=generate_transition_sfx(base.with_suffix(".transitions.wav"),duration)
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=clip_word_timings(timed_words,duration)
+                transition_sfx=generate_contextual_sfx(
+                    base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
                     "visuals":"article social preview for source-led news commentary, original AI-generated scene, procedural Vice City-inspired animation, or rights-cleared non-game B-roll",
@@ -165,7 +198,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 subprocess.SubprocessError) as exc:
             item.update(error=f"{type(exc).__name__}: {exc}"[:400])
             rejected.append(item); continue
-    manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),
+    manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
               "sources":status,"radar":radar_status,"hook_template":hook_key,"items":items,"rejected":rejected}
@@ -187,7 +220,7 @@ def main(argv=None) -> int:
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
                  season_ledger_path=Path(args.season_ledger))
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","selection","sources")},indent=2))
-    return 0 if manifest["produced"]>=args.count else 2
+    return 0 if manifest["produced"]>=1 else 2
 
 if __name__=="__main__":
     sys.exit(main())

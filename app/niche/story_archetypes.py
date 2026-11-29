@@ -12,6 +12,7 @@ ARCHETYPES = (
     "money_empire_strategy",
     "character_lore_mystery",
     "shocking_update_reality_check",
+    "gta_showdown_rank",
 )
 
 @dataclass(frozen=True)
@@ -28,6 +29,10 @@ class GamerStory:
 def choose_archetype(card: Card, rotation: int = 0) -> str:
     """Stable rotation spreads formats; topic signals can select a better-fit archetype."""
     text = f"{card.title} {card.summary}".casefold()
+    if any(x in text for x in ("showdown", "top 4", "top four", "rank 1", "versus", " vs ", "compare four")):
+        return "gta_showdown_rank"
+    if getattr(card, "kind", "") == "versus" or any(x in text for x in ("showdown", "top 4", "top four", "rank 1", "versus", " vs ", " vs. ", "compare four")):
+        return "gta_showdown_rank"
     if any(x in text for x in ("streamer", "creator", "twitch", "youtube", "speedrun", "nopixel")):
         return ARCHETYPES[0]
     if any(x in text for x in ("money", "business", "empire", "property", "heist", "economy")):
@@ -48,13 +53,26 @@ def archetype_instructions(archetype: str) -> str:
       ARCHETYPES[2]: "Money & Empire Strategy: explain an evidenced earning, property, business, heist, or resource strategy; invent no prices or payouts.",
       ARCHETYPES[3]: "Character & Lore Mystery: build curiosity around a sourced character clue, relationship, location, or Easter egg.",
       ARCHETYPES[4]: "Shocking Update Reality-Check: contrast a viral claim with what is actually confirmed, attributed, or still unknown.",
+      "gta_showdown_rank": "GTA Showdown / Rank 1-4: compare four source-backed entries, reveal ranks in order, switch musical era at each reveal, and close with Comment 1, 2, 3, or 4.",
     }
     return guidance[archetype]
+
+def build_gta_showdown_rank(entries: list[str] | tuple[str, ...]) -> list[str]:
+    """Create four source-supplied rank reveals and the exact numbered comment close."""
+    clean=[" ".join(str(x).split()).strip(" .;:-") for x in entries if str(x).strip()]
+    if len(clean)!=4 or len({x.casefold() for x in clean})!=4:
+        raise ValueError("gta_showdown_rank requires four distinct source-backed entries.")
+    return [
+      f"Rank 1: {clean[0]} takes the opening spot, setting the standard with a classic-era synth switch and a sharp reveal for this four-part showdown.",
+      f"Rank 2: {clean[1]} brings a different angle, flipping the beat into a sharper modern trap groove while keeping the comparison moving forward.",
+      f"Rank 3: {clean[2]} changes the matchup again, landing with a punchy impact and darker bass turn before the final reveal arrives.",
+      f"Rank 4: {clean[3]} closes the lineup with the last era switch; which entry wins your list? Comment 1, 2, 3, or 4!",
+    ]
 
 def validate_story(beats: list[str] | tuple[str, ...]) -> bool:
     text = " ".join(beats)
     words = re.findall(r"\b[\w'-]+\b", text)
-    return (len(beats) == 4 and 62 <= len(words) <= 75
+    return (len(beats) == 4 and 78 <= len(words) <= 98
             and len({re.sub(r"\W+", " ", b.casefold()).strip() for b in beats}) == 4
             and bool(re.search(r",\s*(?:or|versus|vs\.?)\s+", beats[-1], re.I))
             and beats[-1].rstrip().endswith("?")
@@ -79,6 +97,6 @@ def make_story(card: Card, beats: list[str] | tuple[str, ...], archetype: str | 
                rotation: int = 0) -> GamerStory:
     selected = archetype or choose_archetype(card, rotation)
     if not validate_story(beats):
-        raise ValueError("Story must contain four distinct beats, 62-75 words and an A/B debate loop.")
+        raise ValueError("Story must contain four distinct beats, 78-98 words and an A/B debate loop.")
     prompts = build_scene_prompts(card, beats)
     return GamerStory(selected, beats[0], tuple(beats), beats[-1], prompts)

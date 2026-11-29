@@ -16,7 +16,7 @@ jobs:
   pipeline:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 75
+    timeout-minutes: 15
     env:
       PROJECT_PROFILE: gta_story_short
       KOKORO_VOICE: am_fenrir
@@ -83,6 +83,10 @@ jobs:
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
           fluidsynth --version
           test -s /usr/share/sounds/sf2/FluidR3_GM.sf2
+      - name: Install MIT/CC0 plinkfx contextual SFX renderer
+        run: |
+          sudo npm install --global plinkfx@0.3.0
+          plinkfx --help >/dev/null
       - name: Start attached Free-LLM Router (free models only)
         if: env.FREE_TIER_APIS_ENABLED == 'true'
         continue-on-error: true
@@ -167,8 +171,8 @@ jobs:
           from app.niche.provider_router import quota_scorecard
           print(quota_scorecard(Path("data/provider_quota.sqlite3")))
           print("\n### Shorts Studio output")
-          print("- Render target: 1080x1920 @ 60fps")
-          print("- TTS: Edge Neural Andrew/Christopher, local Kokoro am_fenrir fallback")
+          print("- Render target: 1080x1920 @ 60fps; 30-38s narration")
+          print("- TTS: Edge Neural Andrew/Christopher, local Kokoro am_fenrir fallback")\n          print("- Contextual SFX: plinkfx CC0 cues + FluidSynth GM fallback, timestamped at script words")
           print("- YouTube upload: PUBLIC, quality-gated, maximum 2 per run")
           print("- Wan2.1 Kaggle GPU: manual Kaggle-only worker; not run by GitHub Actions")
           print("- Free API calls enabled:", bool(__import__("os").environ.get("GEMINI_API_KEY") or __import__("os").environ.get("GROQ_API_KEY") or __import__("os").environ.get("OPENROUTER_API_KEY")))
