@@ -134,4 +134,4 @@ def test_deterministic_gamer_phrasing_is_complete_and_not_robotic():
     story=" ".join(deterministic_story_script(_card(),_card().summary))
     assert "the source's detail about" not in story.casefold()
     assert "until the report's focus on" in story.casefold()
-    assert "That changes the board:" in story
+    assert "The reveal changes the board:" in story

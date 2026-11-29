@@ -209,8 +209,10 @@ def test_scene_script_has_no_paragraph_text_overlay_content():
     assert "textwrap.fill" not in source
     assert "chapter_badge_filter(index)" in source
     assert "drawtext=" in inspect.getsource(__import__("app.niche.cinematic", fromlist=["chapter_badge_filter"]).chapter_badge_filter)
-    assert "xfade=transition=" in source
     assert "zoompan=z=" in source
+    from app.niche.cinematic import xfade_filter_chain
+    chain,_=xfade_filter_chain(["[v0]","[v1]"],[8.5,8.5])
+    assert "xfade=transition=wipeleft" in chain[0]
 
 
 
