@@ -3,7 +3,7 @@ from __future__ import annotations
 import json, os, re, urllib.request, urllib.parse
 from .cards import Card
 from .production_quality import strip_spoken_ctas, normalize_title
-from .story_quality import deterministic_story_script, normalize_story_beats, casino_structure_valid, casino_structure_rejection_reason
+from .story_quality import deterministic_story_script, normalize_story_beats, casino_structure_valid, casino_structure_rejection_reason, sanitize_headline
 
 _WORD_RE = re.compile(r"\b[\w'-]+\b")
 _SCRIPT_STATUS = {"provider": "fallback", "http_status": None}
@@ -123,7 +123,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "STEP 4 / BEAT 4 (24-32s, INSTANT RE-HOOK): deliver the source-backed reveal, then immediately ask a cliffhanger question that refers back to one of the three opening chips so the ending loops naturally into Beat 1. This is the cash_ching / bass_boom reveal moment. "
       "Keep the four sentences punchy and speakable. No headings, timestamps, markdown, filler, or extra sentences; use zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 78-98 words and must time to 30-38 seconds after TTS calibration; the existing 3-second full-volume music outro remains after narration. "
       "If the source cannot support a meaningful contrast, return exactly INSUFFICIENT_SOURCE.\n"
-      f"STORY TAG: {story_tag}\nHEADLINE: {card.title}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
+      f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     generated = _gemini_direct(prompt, timeout=timeout)
     if not generated and not os.environ.get("GEMINI_API_KEY"):
