@@ -83,7 +83,7 @@ def deterministic_story_script(card: Card, source_text: str|None=None) -> list[s
     source=" ".join(x for x in (card.summary,source_text or "") if x).strip()
     facts=_sentences(source)
     if len(facts)<2:
-        facts=[part.strip() for part in re.split(r";\\s*",source) if len(part.split())>=8]
+        facts=[part.strip() for part in re.split(r";\s*",source) if len(part.split())>=8]
     if len(facts)<2:
         return None
     match=re.search(r"Vice City|Leonida|Grassrivers|Lucia|Jason|NoPixel|Rockstar",
