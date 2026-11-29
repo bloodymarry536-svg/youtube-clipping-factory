@@ -153,3 +153,21 @@ def test_adapter_rejects_non_cinematic_legacy_text_card(tmp_path):
     source.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(AdapterError, match="complete cinematic Vice City Short"):
         adapt_news_manifest(source, tmp_path / "publisher")
+
+
+@pytest.mark.parametrize("duration", [30.0, 34.0, 38.0])
+def test_adapter_accepts_target_length_30_to_38_second_shorts(tmp_path, duration):
+    source = make_bundle(tmp_path)
+    data = json.loads(source.read_text(encoding="utf-8"))
+    data["items"][0]["checks"]["video_s"] = duration
+    data["items"][0]["checks"]["voiceover_s"] = duration
+    data["items"][0]["checks"]["caption_s"] = duration
+    source.write_text(json.dumps(data), encoding="utf-8")
+
+    result = adapt_news_manifest(
+        source, tmp_path / "publisher", quality_approved=True,
+    )
+
+    manifest = json.loads(result.read_text(encoding="utf-8"))
+    assert len(manifest["clips"]) == 1
+    assert manifest["clips"][0]["quality_approved"] is True
