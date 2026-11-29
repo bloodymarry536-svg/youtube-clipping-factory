@@ -32,7 +32,7 @@ def _sha256(path: Path) -> str:
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None, archetype: str | None = None) -> tuple[str,float]:
-    """Synthesize a source-backed 65-78 word story for a 24-27 second finished Short."""
+    """Synthesize a source-backed 62-75 word story for a 24-27 second finished Short."""
     from .gemini_writer import deterministic_story_script
     parts=gemini_script(card,hook=hook,source_text=source_text,archetype=archetype)
     if not parts:
