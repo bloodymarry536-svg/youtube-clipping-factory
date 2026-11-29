@@ -1,0 +1,25 @@
+from pathlib import Path
+
+
+def test_niche_daily_defaults_to_public_autopilot_and_free_tier():
+    workflow = Path(".github/workflows/niche-daily.yml").read_text(encoding="utf-8")
+    assert 'FREE_TIER_APIS_ENABLED: "true"' in workflow
+    assert 'FREE_AUTORUN_ENABLED: "true"' in workflow
+    assert 'YOUTUBE_UPLOAD_ENABLED: "true"' in workflow
+    assert 'YOUTUBE_DEFAULT_VISIBILITY: public' in workflow
+    assert 'YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"' in workflow
+    assert 'MAX_NICHE_UPLOADS_PER_RUN: "2"' in workflow
+    assert '0 1,4,17 * * *' in workflow
+    assert 'Publish quality-passed Shorts to YouTube' in workflow
+    assert 'public_publish_approved=True' in workflow
+    assert 'min(2, int(os.environ.get("MAX_NICHE_UPLOADS_PER_RUN", "2")))' in workflow
+
+
+def test_public_publishing_requires_youtube_oauth_secrets_and_quality_gate():
+    workflow = Path(".github/workflows/niche-daily.yml").read_text(encoding="utf-8")
+    for name in ("YOUTUBE_OAUTH_CLIENT_ID", "YOUTUBE_OAUTH_CLIENT_SECRET",
+                 "YOUTUBE_REFRESH_TOKEN", "YOUTUBE_EXPECTED_CHANNEL_ID"):
+        assert f"secrets.{name}" in workflow
+        assert name in workflow
+    assert "quality_approved=True" in workflow
+    assert "test \"$YOUTUBE_DEFAULT_VISIBILITY\" = \"public\"" in workflow
