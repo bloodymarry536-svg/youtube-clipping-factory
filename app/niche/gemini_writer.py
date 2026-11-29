@@ -9,34 +9,30 @@ import urllib.request
 
 from .cards import Card
 from .commentary import debate_question
+from .script_quality import deduplicate_lines
 
 LIKE_CTA = "Hit like and subscribe so you don't miss the next Vice City drop."
 SHARE_CTA = "Send this to your GTA squad—and drop your take in the comments."
 
 
 def _valid_script(text: str, hook: str, debate: str) -> list[str] | None:
-    lines=[re.sub(r"\s+"," ",line).strip(" -•") for line in text.splitlines() if line.strip()]
+    lines = deduplicate_lines([re.sub(r"\\s+", " ", x).strip(" -•") for x in text.splitlines() if x.strip()])
     if not lines:
-        lines=[re.sub(r"\s+"," ",text).strip()]
-    joined=" ".join(lines)
-    words=re.findall(r"\b[\w’'-]+\b",joined)
-    lower=joined.casefold()
-    if not 72 <= len(words) <= 82:
+        lines = deduplicate_lines([re.sub(r"\\s+", " ", text).strip()])
+    joined = " ".join(lines)
+    words = re.findall(r"\\b[\\w’'-]+\\b", joined)
+    lower = joined.casefold()
+    if not 62 <= len(words) <= 82 or not lines:
         return None
     if not lines[0].casefold().startswith(hook.casefold()):
         return None
-    if not lines[-1].casefold().rstrip(".! ") .endswith(hook.casefold().rstrip(".! ")):
+    if any(x in lower for x in ("don't scroll past this", "boyfriend", "euronext", "stock market")):
         return None
     if LIKE_CTA.casefold() not in lower or SHARE_CTA.casefold() not in lower:
         return None
-    cta_position=len(re.findall(r"\b[\w’'-]+\b",joined[:lower.find(LIKE_CTA.casefold())]))
-    if not 28 <= cta_position <= 50:
-        return None
     if debate.casefold() not in lower or "?" not in joined:
         return None
-    if not re.search(r"\b(?:or|versus|vs)\b", lower):
-        return None
-    if len(re.findall(r"\b(?:like|subscribe)\b",lower)) < 2:
+    if len(set(re.findall(r"[a-z0-9]+", " ".join(lines[1:3]).casefold()))) < 8:
         return None
     return lines
 
@@ -62,12 +58,12 @@ def gemini_script(card: Card, hook: str, timeout: float = 8.0, season_context: d
         "Write a source-faithful GTA 6 vertical Short voiceover. Use ONLY the facts in the supplied "
         "headline and summary; do not invent leaks, confirmations, gameplay, character appearances, "
         "or Rockstar statements. If the source is a rumor, clearly say it is unconfirmed. "
-        "Return plain text with one sentence per line and exactly 72-82 spoken words total. "
+        "Return plain text with one sentence per line and about 65-80 spoken words total. "
         "The first line must begin with this exact scroll-stopping hook, spoken in about 2 seconds: " + hook + " "
         "Keep the pacing urgent and curiosity-led. Place this exact Like/Subscribe CTA near the 15-second midpoint: " + LIKE_CTA + " "
         "Include this exact closing A/B debate question: " + debate + " "
         "Include this exact Share CTA: " + SHARE_CTA + " "
-        "The final line must repeat the exact opening hook to create a seamless loop. "
+        "End with a fresh, forward-pointing line that flows back to the opening without repeating it. "
         + season_prompt +
         " No headings, markdown, word counts, or extra commentary.\n"
         f"HEADLINE: {card.title}\nSUMMARY: {card.summary}\nSOURCE: {card.source_name}"
@@ -82,8 +78,12 @@ def gemini_script(card: Card, hook: str, timeout: float = 8.0, season_context: d
         with urllib.request.urlopen(req,timeout=timeout) as response:
             data=json.loads(response.read(256_000).decode("utf-8"))
         text=data["candidates"][0]["content"]["parts"][0]["text"]
-        return _valid_script(text,hook,debate)
-    except Exception:
-        # API outages, quotas, malformed payloads, and unexpected client errors
-        # must never take down deterministic script generation.
+        validated = _valid_script(text,hook,debate)
+        if validated is None:
+            import logging
+            logging.getLogger(__name__).warning("Gemini 2.5 Flash validation fallback: output failed story/uniqueness/length checks")
+        return validated
+    except Exception as exc:
+        import logging
+        logging.getLogger(__name__).warning("Gemini 2.5 Flash API fallback: %s: %s", type(exc).__name__, exc)
         return None
