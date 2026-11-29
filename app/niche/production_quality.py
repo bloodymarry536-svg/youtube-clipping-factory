@@ -38,6 +38,7 @@ def sanitize_overlay_text(text: str) -> str:
 
 def normalize_title(text: str) -> str:
     value = unicodedata.normalize("NFKC", str(text)).casefold()
+    value = re.sub(r"\bs\d+e\d+\b", " ", value, flags=re.I)
     return " ".join(re.findall(r"[a-z0-9]+", value))
 
 def title_fingerprint(text: str) -> str:
