@@ -63,6 +63,7 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     # Require at least one source-backed numeric detail in the twist or payoff.
     source_numbers=_number_values(source_text)
     beat_numbers=_number_values(" ".join(lines[1:3]))
+    if long_form and (_number_values(" ".join(lines[1:3])) - source_numbers): return None
     if not long_form and (not source_numbers or not (source_numbers & beat_numbers)): return None
     hook_numeric_text=re.sub(r"\b(?:GTA|Grand Theft Auto)\s+6\b","GTA",first,flags=re.I)
     if _number_values(hook_numeric_text) - source_numbers: return None
