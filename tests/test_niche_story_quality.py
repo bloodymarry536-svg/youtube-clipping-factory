@@ -1,6 +1,7 @@
 from app.niche.cards import Card
 from app.niche.story_quality import deterministic_story_script, normalize_story_beats, repeated_content_words, has_repeated_clauses
 from app.niche.voice import build_narration_ssml, _ssml_segments
+from app.niche.production_quality import strip_publisher_names
 def _card(summary=""):
     return Card("GTA 6 Lucia Vice City story","https://rss.example/story","RSS Desk","2026-11-29",summary=summary)
 def test_headline_only_candidate_passes_four_beat_word_and_repetition_gates():
@@ -24,3 +25,7 @@ def test_ssml_beat_prosody_and_reveal_pause():
     assert segments[1][1:3]==("+0%","-2Hz") and segments[1][3]==140
     assert segments[3][1:3]==("+5%","+2Hz")
     assert "<break" in ssml and "<prosody" in ssml
+
+def test_publisher_cleanup_preserves_vice_city_but_removes_vice_outlet_attribution():
+    assert "Vice City" in strip_publisher_names("This Vice City detail changes everything.")
+    assert "According to VICE" not in strip_publisher_names("According to VICE, the source reports a new clue.")

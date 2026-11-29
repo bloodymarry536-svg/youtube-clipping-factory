@@ -60,5 +60,5 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert len(beats)==4 and 62<=len(spoken.split())<=75
     ssml=build_narration_ssml(spoken)
     segments=_ssml_segments(ssml)
-    assert len(segments)==4 and segments[2][3]==140
+    assert len(segments)==4 and segments[1][3]==140
     assert manifest["items"][0]["check_passed"] is True
