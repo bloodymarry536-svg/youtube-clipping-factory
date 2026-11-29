@@ -207,7 +207,8 @@ def test_scene_script_has_no_paragraph_text_overlay_content():
     source = inspect.getsource(render_cinematic)
     assert ".scene-" not in source
     assert "textwrap.fill" not in source
-    assert "drawtext=" in source
+    assert "chapter_badge_filter(index)" in source
+    assert "drawtext=" in inspect.getsource(__import__("app.niche.cinematic", fromlist=["chapter_badge_filter"]).chapter_badge_filter)
     assert "xfade=transition=" in source
     assert "zoompan=z=" in source
 
