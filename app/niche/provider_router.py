@@ -99,7 +99,7 @@ def _record(provider: str, path: Path, *, status: str, error: str = "",
 
 
 def _cap(provider: str) -> int:
-    name = "FREE_" + provider.upper() + "_DAILY_CAP"
+    name = "FREE_ROUTER_DAILY_CAP" if provider == "free-llm-router" else "FREE_" + provider.upper() + "_DAILY_CAP"
     return max(0, int(os.environ.get(name, DEFAULT_DAILY_CAPS[provider])))
 
 
