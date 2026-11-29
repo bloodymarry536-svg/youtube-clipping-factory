@@ -1,6 +1,6 @@
 """Generate moving Vice City-inspired plates with an optional original AI story image fallback."""
 from __future__ import annotations
-import base64, json, os, re, shutil, subprocess, textwrap, urllib.request
+import base64, json, os, re, shutil, subprocess, urllib.request
 from pathlib import Path
 from urllib.parse import urljoin, urlparse
 
@@ -261,7 +261,6 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     article_image_path = (Path(article_image_path)
                           if article_image_path and Path(article_image_path).is_file() else None)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
-    caption_files=[]
     partial=output_path.with_name(output_path.stem+".partial.mp4")
     cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
     filters=[]; labels=[]
@@ -298,16 +297,10 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"drawbox=x='mod(t*230,iw)':y=ih*0.16:w=iw*0.16:h=5:color=0x{accent}@0.75:t=fill,"
             f"drawbox=x='mod(iw-t*170,iw)':y=ih*0.82:w=iw*0.13:h=5:color=0x00eaff@0.68:t=fill,"
             "noise=alls=6:allf=t+u,vignette=PI/5,"
-            f"drawtext=font='DejaVu Sans':textfile='{(output_path.parent / (output_path.stem + '.scene-' + str(i) + '.txt')).as_posix()}':expansion=none:"
-            "fontcolor=white:fontsize=56:borderw=3:bordercolor=black@0.95:box=1:"
-            "boxcolor=black@0.30:boxborderw=18:x=(w-text_w)/2:y=h*0.46,"
             "fade=t=in:st=0:d=0.10,"
             f"fade=t=out:st={max(.01,duration-.10):.3f}:d=0.10,"
             f"setpts=PTS-STARTPTS,format=yuv420p[v{i}]"
         )
-        caption_path=output_path.parent / (output_path.stem + ".scene-" + str(i) + ".txt")
-        caption_path.write_text(textwrap.fill(str(scenes[i].get("text", "")), width=28), encoding="utf-8")
-        caption_files.append(caption_path)
         labels.append(f"[v{i}]")
     filters.append("".join(labels)+f"concat=n={len(scenes)}:v=1:a=0[vout]")
     cmd += ["-filter_complex",";".join(filters),"-map","[vout]","-an",
@@ -325,7 +318,4 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     except CinematicRenderError:
         partial.unlink(missing_ok=True)
         raise
-    finally:
-        for caption_file in caption_files:
-            caption_file.unlink(missing_ok=True)
     return output_path
