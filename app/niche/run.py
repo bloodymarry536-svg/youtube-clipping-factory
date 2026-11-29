@@ -116,6 +116,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 wav=base.with_suffix(".wav")
                 article_text=fetch_article_text(card)
                 spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype)
+                from .gemini_writer import get_script_status
+                item["script_status"]=get_script_status()
                 item["voice"]=voice.name
                 item["commentary"]=spoken
                 story_beats=[part.strip() for part in spoken.strip().split(". ") if part.strip()]
@@ -170,8 +172,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
                     "transition_sfx_path":str(transition_sfx),"mute_source_audio":True,
-                    "music_gain":0.1995,"music_post_gain":1.0,"music_release_ms":500,
-                    "music_cta_swell_start":duration,"music_cta_swell":1.20,"words":words,
+                    "music_gain":0.1995,"music_post_gain":1.0,
+                    "music_outro_swell_seconds":3.0,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])

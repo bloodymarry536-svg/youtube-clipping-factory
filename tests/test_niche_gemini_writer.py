@@ -151,11 +151,14 @@ def test_deterministic_fallback_produces_story_first_78_to_98_word_script():
     assert result is not None
     assert len(result) == 4
     assert 78 <= len(" ".join(result).split()) <= 98
-    assert result[0].startswith("This overlooked")
+    assert result[0].startswith("This hidden")
     assert result[1].startswith("But ")
     assert result[2].startswith("Therefore")
     assert result[3].endswith("?")
     assert len({line.casefold() for line in result}) == 4
+    script = " ".join(result).casefold()
+    assert "unverified" not in script
+    assert "documented detail from assumptions" not in script
 
 def test_all_free_providers_capped_uses_deterministic_story(monkeypatch):
     for key in ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY",

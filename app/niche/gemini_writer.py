@@ -6,6 +6,12 @@ from .production_quality import strip_spoken_ctas, normalize_title
 from .story_quality import deterministic_story_script, normalize_story_beats, is_non_repetitive, hook_explanation_overlap
 
 _WORD_RE = re.compile(r"\b[\w'-]+\b")
+_SCRIPT_STATUS = {"provider": "fallback", "http_status": None}
+
+def get_script_status() -> dict:
+    """Return safe, non-secret provenance for the most recently generated script."""
+    return dict(_SCRIPT_STATUS)
+
 _PASSIVE_OPEN = re.compile(r"\b(?:according\s+to|reports?\s+say|report(?:s|ed)?|article|update)\b", re.I)
 _DIRECT_HOOK = re.compile(r"^your\s+(?:pc|console|wallet)\s+(?:isn't|is\s+not)\s+ready\s+for\b", re.I)
 _HIDDEN_HOOK = re.compile(r"^(?:(?:this|one|the)\b.{1,55}\b(?:detail|secret|clue|feature|moment|twist)\b|99%\s+of\s+GTA\s+fans\s+(?:completely\s+)?missed\b.{1,35})", re.I)
@@ -105,10 +111,12 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
                 data=json.loads(response.read(1_500_000).decode("utf-8"))
             text=" ".join(part.get("text","") for part in data.get("candidates",[{}])[0].get("content",{}).get("parts",[]) if part.get("text"))
             if text.strip():
+                _SCRIPT_STATUS.update(provider="gemini_live", http_status=200)
                 logger.info("Gemini direct REST success: model=%s",model)
                 return text.strip()
             logger.warning("Gemini direct REST returned no candidate text: model=%s",model)
         except urllib.error.HTTPError as exc:
+            _SCRIPT_STATUS["http_status"] = int(exc.code)
             detail=exc.read(1200).decode("utf-8","replace")
             error_kind="quota/rate-limit" if exc.code==429 else "provider"
             logger.warning("Gemini direct REST %s error: model=%s status=%s detail=%s",
@@ -126,6 +134,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None,
                   archetype: str|None=None) -> list[str]|None:
     """Generate a source-grounded 78-98 word story; fail over to local deterministic writing."""
+    _SCRIPT_STATUS.update(provider="fallback", http_status=None)
     source=" ".join(x for x in (card.summary,source_text or "") if x).strip()[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return deterministic_story_script(card, source_text=source)
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
@@ -177,8 +186,6 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         return deterministic_story_script(card, source_text=source)
     result = _valid_script(generated, card.title, "", card.title + " " + source)
     if result is None:
-        import logging
-        logging.getLogger(__name__).warning(
-            "Free-tier script rejected by four-beat viral hook quality gate (provider=%s, model=%s)",
-            routed.provider, routed.model)
+        _SCRIPT_STATUS["provider"] = "fallback"
+        return deterministic_story_script(card, source_text=source)
     return normalize_story_beats(result, card, source_text=source)
