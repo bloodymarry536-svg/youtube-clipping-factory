@@ -76,7 +76,9 @@ def sanitize_headline(value):
     for word in words:
         if not cleaned or word.casefold()!=cleaned[-1].casefold():
             cleaned.append(word)
-    return " ".join(cleaned)[:180]
+    text=" ".join(cleaned)
+    if len(text)<=180: return text
+    return text[:180].rsplit(" ",1)[0].rstrip(" -'")   # cut on a word boundary, never mid-word
 
 def _source_fact(source, title):
     """Extract a short, sanitized, source-grounded phrase from noisy RSS metadata."""
@@ -106,7 +108,9 @@ def deterministic_story_script(card, source_text=None):
     beats=[
       "Three chips hit the table: the map, vehicle choices, and character loyalties—three different GTA 6 angles that could change what players notice first in Vice City.",
       "By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects?",
-      f"Everyone assumes the map tells the whole story until the report's focus on {fact} flips the obvious answer.",
+      (f"Everyone assumes the map tells the whole story until the report's focus on {fact} flips the obvious answer."
+       if fact!="reported material" else
+       "Everyone assumes the map tells the whole story until one reported detail flips the obvious answer."),
       f"The reveal changes the board: that detail now matters, but does the opening map chip still win, or is another angle waiting around the corner?",
     ]
     while len(_WORD.findall(" ".join(beats)))>98:

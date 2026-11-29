@@ -12,7 +12,8 @@ class Requirements:
     layout: str|None=None
     require_cinematic_visuals: bool=False
 
-NEWS={"name":"news","daily_count":2,"requirements":Requirements(require_cinematic_visuals=True)}
+NEWS={"name":"news","daily_count":1,  # per run; 3 scheduled runs/day = 3 Shorts, under the 5/day upload cap
+      "requirements":Requirements(require_cinematic_visuals=True)}
 STREAMER={"name":"streamer","daily_count":3,"requirements":Requirements(layout="split_5050")}
 
 def evaluate(facts: dict, req: Requirements) -> tuple[bool,list[str]]:

@@ -61,10 +61,9 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
     if not api_key:
         return None
     logger=logging.getLogger(__name__)
-    models=[os.environ.get("GEMINI_MODEL","gemini-2.5-flash"),
-            os.environ.get("GEMINI_FALLBACK_MODEL","gemini-2.0-flash")]
-    for model in dict.fromkeys(models):
-        endpoint=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+    from .gemini_models import endpoint as _endpoint, gemini_model_candidates, mark_unavailable
+    for model in gemini_model_candidates():
+        endpoint=_endpoint(model)
         payload={"contents":[{"parts":[{"text":prompt}]}],
                  "generationConfig":{"temperature":0.72,"maxOutputTokens":900}}
         request=urllib.request.Request(endpoint,data=json.dumps(payload).encode("utf-8"),
@@ -84,6 +83,8 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
             error_kind="quota/rate-limit" if exc.code==429 else "provider"
             logger.warning("Gemini direct REST %s error: model=%s status=%s detail=%s",
                            error_kind,model,exc.code,re.sub(r"[^A-Za-z0-9 _.,:-]","",detail)[:240])
+            if exc.code==404:
+                mark_unavailable(model)
             if exc.code not in (404,429,500,502,503,504):
                 break
         except (OSError,TimeoutError,ValueError,json.JSONDecodeError) as exc:

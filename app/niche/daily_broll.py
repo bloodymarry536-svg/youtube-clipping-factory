@@ -1,6 +1,6 @@
 """Daily generation and bounded rolling storage for silent vertical B-roll clips."""
 from __future__ import annotations
-import json, os, re, shutil, subprocess, tempfile, urllib.request
+import json, os, re, shutil, subprocess, tempfile, urllib.error, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import quote
@@ -19,15 +19,20 @@ def gemini_scene_prompts(api_key: str | None = None, *, timeout: int = 12) -> li
  key = api_key or os.environ.get("GEMINI_API_KEY")
  if not key: return list(SHOT_SEEDS)
  payload = {"contents":[{"parts":[{"text":"Return exactly four distinct image prompts, one per line. Original fictional neon Florida coastal-city environments; no game screenshots, game assets, logos, named characters, text, captions, watermarks or copyrighted designs. Different camera angles and locations, advertiser-friendly. No numbering; under 65 words each."}]}],"generationConfig":{"temperature":0.85,"maxOutputTokens":500}}
- url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key="+quote(key,safe="")
- request=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"},method="POST")
- try:
-  with urllib.request.urlopen(request,timeout=timeout) as response: data=json.loads(response.read(100000).decode())
-  raw=data["candidates"][0]["content"]["parts"][0]["text"]
-  prompts=[re.sub(r"^\s*(?:\d+[.)-]|[-*])\s*","",line).strip() for line in raw.splitlines()]
-  prompts=[p for p in prompts if len(p)>=35][:4]
-  return prompts if len(prompts)==4 else list(SHOT_SEEDS)
- except Exception: return list(SHOT_SEEDS)
+ from .gemini_models import endpoint, gemini_model_candidates, mark_unavailable
+ for model in gemini_model_candidates():
+  request=urllib.request.Request(endpoint(model),data=json.dumps(payload).encode(),headers={"Content-Type":"application/json","x-goog-api-key":key},method="POST")
+  try:
+   with urllib.request.urlopen(request,timeout=timeout) as response: data=json.loads(response.read(100000).decode())
+   raw=data["candidates"][0]["content"]["parts"][0]["text"]
+   prompts=[re.sub(r"^\s*(?:\d+[.)-]|[-*])\s*","",line).strip() for line in raw.splitlines()]
+   prompts=[p for p in prompts if len(p)>=35][:4]
+   if len(prompts)==4: return prompts
+  except urllib.error.HTTPError as exc:
+   if exc.code==404: mark_unavailable(model); continue
+   break
+  except Exception: break
+ return list(SHOT_SEEDS)
 
 def fetch_flux_image(prompt: str, output: Path, *, timeout: int=12, opener=None) -> Path:
  timeout=min(12,max(1,int(timeout)))
