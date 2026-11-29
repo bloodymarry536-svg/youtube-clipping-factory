@@ -96,3 +96,10 @@ def test_prompt_requires_four_beat_viral_structure(monkeypatch):
     assert "BEAT 4 DEBATE + LOOP" in prompt
     assert "Never open with 'In today's news'" in prompt
     assert "zero spoken CTAs" in prompt
+
+def test_unsupported_99_percent_hook_statistic_is_rejected():
+    script = HIDDEN_HOOK.replace(
+        "This Vice City detail changes everything.",
+        "99% of GTA fans missed Leonida's wetlands.",
+    )
+    assert _valid_script(script, source_text=SOURCE) is None
