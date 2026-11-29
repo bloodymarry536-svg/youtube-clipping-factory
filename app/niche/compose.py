@@ -131,7 +131,7 @@ def _mix_timed_effects(path: Path, duration: float, effects: list[tuple[Path, fl
     """Place short effects on cut points, mixed at -10 dB with no clipping."""
     ffmpeg = shutil.which("ffmpeg")
     if not ffmpeg or not effects:
-        return _silent_stereo(path, duration, sample_rate)
+        return _silent_mono(path, duration, sample_rate)
     command = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
     for source, _ in effects:
         command += ["-i", str(source)]
@@ -150,7 +150,7 @@ def _mix_timed_effects(path: Path, duration: float, effects: list[tuple[Path, fl
         subprocess.run(command, check=True, capture_output=True, text=True, timeout=35)
     except (OSError, subprocess.SubprocessError):
         path.unlink(missing_ok=True)
-        return _silent_stereo(path, duration, sample_rate)
+        return _silent_mono(path, duration, sample_rate)
     return path
 
 
@@ -168,7 +168,7 @@ def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2
         cuts.append(position)
         position += cut_interval
     if not cuts:
-        return _silent_stereo(path, duration, sample_rate)
+        return _silent_mono(path, duration, sample_rate)
 
     # The opening hook reveal is accented as well as every subsequent scene cut.
     event_cuts = [0.0, *cuts]
@@ -186,14 +186,14 @@ def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2
         impact_ok = render_midi(impact_midi, impact, 2.0, sample_rate, normalize=False)
         cymbal_ok = render_midi(cymbal_midi, cymbal, 2.0, sample_rate, normalize=False)
         if impact_ok is None or cymbal_ok is None or not shutil.which("ffmpeg"):
-            return _silent_stereo(path, duration, sample_rate)
+            return _silent_mono(path, duration, sample_rate)
         try:
             subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
                             "-i", str(cymbal), "-af", "areverse,afade=t=in:st=0:d=1.2",
                             "-ar", str(sample_rate), "-ac", "2", str(reverse)],
                            check=True, capture_output=True, text=True, timeout=10)
         except (OSError, subprocess.SubprocessError):
-            return _silent_stereo(path, duration, sample_rate)
+            return _silent_mono(path, duration, sample_rate)
         events = []
         for cut in event_cuts:
             events.append((impact, cut))
