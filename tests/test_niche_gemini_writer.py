@@ -111,10 +111,10 @@ def test_unsupported_99_percent_hook_statistic_is_rejected():
 def test_gta_6_entity_in_stakes_hook_is_not_mistaken_for_an_unsupported_stat():
     script = HIDDEN_HOOK.replace(
         "This Vice City detail changes everything.",
-        "Your console isn't ready for GTA 6's three regions.",
+        "Your console isn't ready for GTA 6's Vice City map.",
     ).replace(
         "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?",
-        "Would you explore GTA 6's three regions first, or choose Vice City's coast and Leonida's wetlands?",
+        "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?",
     )
     assert _valid_script(script, source_text=SOURCE) is not None
 
