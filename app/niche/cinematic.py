@@ -73,6 +73,40 @@ def fetch_article_visual(card, output_path: Path, *, timeout: int = 12) -> Path 
         return None
     return None
 
+
+def fetch_article_text(card, *, timeout: int=8, max_chars: int=5000) -> str:
+    """Fetch meta description and bounded article/main paragraph text over HTTPS."""
+    from html.parser import HTMLParser
+    page_url=str(card.source_url)
+    if urlparse(page_url).scheme!="https" or not urlparse(page_url).hostname: return card.summary
+    class Extractor(HTMLParser):
+        def __init__(self):
+            super().__init__(convert_charrefs=True); self.skip=0; self.capture=0; self.parts=[]; self.meta=[]
+        def handle_starttag(self,tag,attrs):
+            a=dict(attrs)
+            if tag in {"script","style","nav","footer","header","noscript","svg"}: self.skip+=1
+            if tag in {"article","main"}: self.capture+=1
+            if tag=="meta" and (a.get("name","").lower() in {"description","twitter:description"} or a.get("property","").lower()=="og:description") and a.get("content"): self.meta.append(a["content"])
+        def handle_endtag(self,tag):
+            if tag in {"script","style","nav","footer","header","noscript","svg"} and self.skip: self.skip-=1
+            if tag in {"article","main"} and self.capture: self.capture-=1
+        def handle_data(self,data):
+            value=" ".join(data.split())
+            if value and not self.skip and (self.capture or len(value)>80): self.parts.append(value)
+    try:
+        req=urllib.request.Request(page_url,headers={"User-Agent":"Mozilla/5.0 GTA-NEXT","Accept":"text/html"})
+        with urllib.request.urlopen(req,timeout=timeout) as response:
+            if urlparse(response.geturl()).scheme!="https": return card.summary
+            body=response.read(1500000).decode("utf-8","replace")
+        parser=Extractor(); parser.feed(body)
+        seen=set(); parts=[]
+        for raw in [card.summary,*parser.meta,*parser.parts]:
+            value=re.sub(r"\s+"," ",raw).strip()
+            if len(value)>30 and value.casefold() not in seen: seen.add(value.casefold()); parts.append(value)
+        return " ".join(parts)[:max_chars] or card.summary
+    except Exception:
+        return card.summary
+
 def generate_story_visual(card, output_path: Path, *, timeout: int = 35) -> Path | None:
     """Generate a fresh OpenAI image when configured; return None immediately on unavailable service."""
     api_key=os.environ.get("OPENAI_API_KEY")
@@ -249,8 +283,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         if width%2 or height%2 or width*16 != height*9 or not 1<=fps<=60:
             raise ValueError("Output must be even 9:16 dimensions and 1-60 fps.")
         durations=[float(s["duration"]) for s in scenes]
-        if len(durations) != 4 or any(not 6.0<=d<=7.5 for d in durations):
-            raise ValueError("Season Shorts require four cinematic cuts of approximately seven seconds each.")
+        if len(durations) != 4 or any(not 5.0<=d<=6.0 for d in durations):
+            raise ValueError("Season Shorts require four cinematic cuts of approximately five seconds each.")
     except (OSError,KeyError,TypeError,ValueError,json.JSONDecodeError) as exc:
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
