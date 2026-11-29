@@ -23,6 +23,7 @@ from .season import load_season_state, episode_context, advance_season_state, DE
 from .video_backend import build_fast_cut_reel
 from .project_router import route_stages, DEFAULT_PROFILE
 from .story_archetypes import choose_archetype, build_scene_prompts
+from .story_quality import normalize_story_beats
 
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
@@ -32,26 +33,22 @@ def _sha256(path: Path) -> str:
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None, archetype: str | None = None) -> tuple[str,float]:
-    """Synthesize a source-backed 62-75 word story for a 24-27 second finished Short."""
-    from .gemini_writer import deterministic_story_script
-    parts=gemini_script(card,hook=hook,source_text=source_text,archetype=archetype)
-    if not parts:
-        parts=deterministic_story_script(card,source_text=source_text) or []
-    # Keep sentence boundaries even when a provider/mock returns punctuation-trimmed beat strings.
-    raw_script=" ".join(part.strip() if part.strip().endswith((".", "!", "?")) else part.strip()+"." for part in parts)
-    spoken=strip_publisher_names(strip_spoken_ctas(raw_script), getattr(card,"source_name",None))
-    count=len(spoken.split())
-    if not 62<=count<=75:
+    """Synthesize a normalized, non-repetitive four-beat 62-75 word story."""
+    parts = gemini_script(card, hook=hook, source_text=source_text, archetype=archetype)
+    parts = normalize_story_beats(parts or [], card, source_text=source_text)
+    raw_script = " ".join(p.strip() if p.strip().endswith((".", "!", "?")) else p.strip()+"." for p in parts)
+    spoken = strip_publisher_names(strip_spoken_ctas(raw_script), getattr(card, "source_name", None))
+    parts = normalize_story_beats(re.split(r"(?<=[.!?])\\s+", spoken), card, source_text=source_text)
+    spoken = " ".join(parts)
+    count = len(re.findall(r"\\b[\\w'-]+\\b", spoken))
+    if not 62 <= count <= 75:
         raise VoiceError(f"Source-backed narration must contain 62-75 words; got {count}.")
-    duration=0.0
-    for attempt in range(4):
-        duration=voice.synth(tts_text(spoken),wav)
-        if 21.5<=duration<=23.5:
-            return spoken,duration
-        if not hasattr(voice,"speed"):
-            break
-        # Kokoro speed is adjusted from the measured duration, not guessed from word count.
-        voice.speed=max(0.80,min(1.30,float(voice.speed)*duration/22.5))
+    duration = 0.0
+    for _ in range(4):
+        duration = voice.synth(tts_text(spoken), wav)
+        if 21.5 <= duration <= 23.5: return spoken, duration
+        if not hasattr(voice, "speed"): break
+        voice.speed = max(0.80, min(1.30, float(voice.speed) * duration / 22.5))
     raise VoiceError(f"Measured narration must be 21.5-23.5 seconds after TTS speed calibration; got {duration:.1f}s.")
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
