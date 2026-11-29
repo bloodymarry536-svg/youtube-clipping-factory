@@ -271,7 +271,7 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
             labels.append("[musicquiet]")
     if transition_input is not None:
-        filters.append(f"[{transition_input}:a]aresample=48000,volume=0.2512[transition]")
+        filters.append(f"[{transition_input}:a]aresample=48000,volume=0.3162[transition]")
         labels.append("[transition]")
     if cta_audio_input is not None and narration_end is not None:
         delay=max(0,round(float(narration_end)*1000))
