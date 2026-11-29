@@ -1,7 +1,7 @@
 name: CI
 on:
   push:
-    branches: [main]
+    branches: [main, feature/gta-viral-hook-loop]
   pull_request:
   workflow_dispatch:
 jobs:
