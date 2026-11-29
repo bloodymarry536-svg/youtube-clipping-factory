@@ -31,8 +31,8 @@ def generate_sub_pad(path: Path, duration: float, sample_rate: int = 24000) -> P
         for i in range(frames):
             t = i / sample_rate
             fade = min(1.0, t / 0.8, max(0.0, (duration - t) / 1.2))
-            sample = (0.018 * math.sin(2 * math.pi * 55.0 * t)
-                      + 0.006 * math.sin(2 * math.pi * 82.4 * t))
+            sample = (0.55 * math.sin(2 * math.pi * 55.0 * t)
+                      + 0.18 * math.sin(2 * math.pi * 82.4 * t))
             block.extend(struct.pack("<h", int(max(-1.0, min(1.0, sample * fade)) * 32767)))
             if len(block) >= 48000:
                 audio.writeframes(block)
