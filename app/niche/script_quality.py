@@ -10,7 +10,7 @@ def deduplicate_lines(lines: list[str]) -> list[str]:
     seen: set[str] = set()
     prior_ngrams: list[set[tuple[str, ...]]] = []
     for raw in lines:
-        line = re.sub(r"\\s+", " ", str(raw)).strip()
+        line = re.sub(r"\s+", " ", str(raw)).strip()
         tokens = _tokens(line)
         normalized = " ".join(tokens)
         if not normalized or normalized in seen:
