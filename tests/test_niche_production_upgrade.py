@@ -58,8 +58,7 @@ def test_gemini_validator_rejects_spoken_ctas_and_requires_factual_word_count():
             "Grassrivers is a third distinct area. The trailer runs two minutes and thirty seconds, "
             "with coastal roads and new vehicle classes; fall 2027 remains the release window.")
     script=("Rockstar confirms three playable regions in the latest GTA VI trailer. "
-            "Vice City and Leonida wetlands are included, while Grassrivers appears as a third distinct area. "
-            "The trailer runs two minutes and thirty seconds, with coastal roads, new vehicle classes, and a fall 2027 release window. "
+            "Vice City and Leonida wetlands are included, while Grassrivers appears as a third distinct area; the trailer runs two minutes and thirty seconds, with coastal roads, new vehicle classes, and a fall 2027 release window. "
             "Which region deserves the next gameplay reveal?")
     accepted=_valid_script(script,source_text=source)
     assert accepted and 50<=len(" ".join(accepted).split())<=60
