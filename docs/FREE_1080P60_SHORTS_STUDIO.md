@@ -2,7 +2,7 @@
 
 ## What is integrated
 
-- `app/niche/provider_router.py`: Gemini → Groq → OpenRouter free-model routing, per-provider call counters, persistent SQLite quota state, and 402/429 circuit breakers. The only final fallback is the existing RSS card/source record; it never invents a script or calls a paid model.
+- `app/niche/provider_router.py`: attached Free-LLM Router → direct Gemini → Groq → OpenRouter free-model routing, per-provider call counters, persistent SQLite quota state, and 402/429 circuit breakers. The only final fallback is the existing RSS card/source record; it never invents a script or calls a paid model.
 - `app/niche/voice.py`: Edge Neural Andrew/Christopher first, with local Kokoro `am_fenrir` fallback.
 - `app/niche/captions.py` and `app/rendering.py`: individually timed word events with a pop-scale animation, optional local Whisper word timestamps, and an explicit narration cutoff before the green-screen CTA.
 - `app/niche/video_backend.py`: optional 1.8–2.2 second cuts from generated Wan clips and B-roll only when `assets/broll/RIGHTS_CONFIRMED.txt` is present. If no optional motion sources are available, the existing procedural cinematic render is retained.
