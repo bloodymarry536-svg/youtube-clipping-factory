@@ -3,11 +3,12 @@ from __future__ import annotations
 import argparse, hashlib, json, subprocess, sys
 from datetime import date
 from pathlib import Path
-from app.rendering import render_clips
+from app.config import settings
+from app.rendering import render_clips, transcribe_word_timestamps
 from .cinematic import CinematicRenderError, render_cinematic, generate_story_visuals, fetch_article_visual, fetch_article_text
 from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
-from .captions import word_timings
+from .captions import word_timings, clip_word_timings
 from .commentary import commentary, debate_question
 from .gemini_writer import gemini_script
 from .tts_pronunciation import tts_text
@@ -95,7 +96,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     article_image_path=article_visual)
                 custom_music=find_background_music(Path("assets/music"))
                 music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
-                words=[{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
+                timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
+                words=clip_word_timings(timed_words,duration)
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
                     "visuals":"article social preview for source-led news commentary, original AI-generated scene, procedural Vice City-inspired animation, or rights-cleared non-game B-roll",
