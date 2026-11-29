@@ -8,7 +8,7 @@ from .production_quality import strip_spoken_ctas, normalize_title
 _WORD_RE = re.compile(r"\b[\w'-]+\b")
 _PASSIVE_OPEN = re.compile(r"\b(?:according\s+to|reports?\s+say|report(?:s|ed)?|article|update)\b", re.I)
 _DIRECT_HOOK = re.compile(r"^your\s+(?:pc|console|wallet)\s+(?:isn't|is\s+not)\s+ready\s+for\b", re.I)
-_HIDDEN_HOOK = re.compile(r"^(?:this|one|the)\b.{1,55}\b(?:detail|secret|clue|feature|moment|twist)\b", re.I)
+_HIDDEN_HOOK = re.compile(r"^(?:(?:this|one|the)\b.{1,55}\b(?:detail|secret|clue|feature|moment|twist)\b|99%\s+of\s+GTA\s+fans\s+(?:completely\s+)?missed\b.{1,35})", re.I)
 _RECORD_HOOK = re.compile(r"^it\s+took\b.{1,65}\b(?:record|impossible|speedrun|gta)\b", re.I)
 _STOP = {"this","that","with","from","about","report","source","which","their","there","what","when","where","while","would","could","should","everything","changes","detail","secret","feature","moment","twist","is","the","and","for","your","you","one","gta","grand","theft","auto"}
 _NUMBER_WORDS = {
