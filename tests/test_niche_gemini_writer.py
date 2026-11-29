@@ -90,7 +90,7 @@ def test_prompt_requires_four_beat_viral_structure(monkeypatch):
     )
     assert gemini_script(card) is None
     prompt = captured["prompt"]
-    assert "65-78 spoken words" in prompt
+    assert "62-75 spoken words" in prompt
     assert "exactly FOUR distinct sentences" in prompt
     assert "BEAT 1 HOOK" in prompt
     assert "BEAT 2 TWIST: start with the word 'But'" in prompt
