@@ -5,6 +5,7 @@ from app.niche.cards import Card
 from app.niche.collect import parse_feed
 from app.niche.gemini_writer import _valid_script
 from app.niche.planner import plan_day, record
+from app.niche.tts_pronunciation import tts_text
 from app.niche.production_quality import (
     normalize_tts_text, sanitize_overlay_text, strip_spoken_ctas, title_fingerprint,
 )
