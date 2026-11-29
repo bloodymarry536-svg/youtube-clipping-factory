@@ -1,64 +1,42 @@
 import json
-from urllib.error import HTTPError
 from app.niche.cards import Card
-from app.niche.commentary import debate_question
-from app.niche.gemini_writer import LIKE_CTA, SHARE_CTA, _valid_script, gemini_script
+from app.niche.gemini_writer import _valid_script, gemini_script
 
-CARD=Card("GTA 6 reveals a hidden Leonida map mystery involving Lucia and Jason",
+CARD=Card("Grand Theft Auto VI draws rave reviews after trailer reveal",
           "https://example.com/story","Newswire","2026-11-28",
-          summary="A newly documented map detail may connect two locations. The source does not confirm a hidden mission.")
-HOOK="GTA FANS, THIS DETAIL MATTERS."
+          summary="Rockstar confirms three playable regions including Vice City and the Leonida wetlands. The trailer lasts two minutes and thirty seconds. Fall 2027 remains the release window.")
+SCRIPT=("Rockstar's latest Grand Theft Auto VI trailer confirms three playable regions, including Vice City, "
+        "the Leonida wetlands, and Grassrivers, a rural wetland area. The footage runs for two minutes and "
+        "thirty seconds, with coastal roads, new vehicle classes, and a fall 2027 release window. "
+        "Which region deserves the next gameplay reveal?")
 
-def good_script():
-    return "\n".join([
-        HOOK+" A hidden Leonida clue may connect two map locations.",
-        "The source hints at a route, not a confirmed secret mission.",
-        "Check the clues before treating theories as confirmed.",
-        LIKE_CTA,
-        debate_question(CARD),
-        SHARE_CTA,
-        "And that detail is exactly why the next reveal matters.",
-    ])
+def test_validator_accepts_unique_source_backed_50_to_60_word_script():
+    result=_valid_script(SCRIPT,source_text=CARD.title+" "+CARD.summary+" coastal roads vehicle classes Grassrivers")
+    assert result and 50<=len(" ".join(result).split())<=60
 
-def test_gemini_validator_accepts_unique_62_to_82_word_script_with_required_beats():
-    result=_valid_script(good_script(),HOOK,debate_question(CARD))
-    assert result and 62 <= len(" ".join(result).split()) <= 82
+def test_validator_strips_spoken_cta_and_rejects_duplicate_opening_hook():
+    result=_valid_script(SCRIPT+" Hit like and subscribe now.",source_text=CARD.title+" "+CARD.summary)
+    assert result and "subscribe" not in " ".join(result).lower()
+    repeated=SCRIPT.replace("Which region deserves the next gameplay reveal?","Rockstar's latest Grand Theft Auto VI trailer confirms three playable regions?")
+    assert _valid_script(repeated,source_text=CARD.title+" "+CARD.summary) is None
 
-def test_gemini_validator_rejects_missing_share_or_duplicate_hook():
-    broken=good_script().replace(SHARE_CTA,"Send this to a friend.")
-    assert _valid_script(broken,HOOK,debate_question(CARD)) is None
-
-def test_missing_gemini_key_uses_fallback_without_network(monkeypatch):
+def test_missing_gemini_key_fails_soft(monkeypatch):
     monkeypatch.delenv("GEMINI_API_KEY",raising=False)
-    assert gemini_script(CARD,HOOK) is None
+    assert gemini_script(CARD,source_text=CARD.summary) is None
 
-def test_gemini_http_rate_limit_fails_soft(monkeypatch):
+def test_prompt_receives_article_body_and_strict_timing(monkeypatch):
     import app.niche.gemini_writer as writer
     monkeypatch.setenv("GEMINI_API_KEY","test-key")
-    def limited(*args,**kwargs):
-        raise HTTPError("https://example.com",429,"rate limited",{},None)
-    monkeypatch.setattr(writer.urllib.request,"urlopen",limited)
-    assert gemini_script(CARD,HOOK) is None
-
-
-def test_gemini_prompt_receives_season_arc_and_episode_beat(monkeypatch):
-    import app.niche.gemini_writer as writer
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    captured = {}
+    captured={}
     class Response:
         def __enter__(self): return self
-        def __exit__(self, *args): return None
-        def read(self, size=-1):
-            return json.dumps({"candidates": [{"content": {"parts": [{"text": good_script()}]}}]}).encode()
-    def fake_urlopen(req, timeout):
-        captured["body"] = json.loads(req.data)
+        def __exit__(self,*args): return None
+        def read(self,size): return json.dumps({"candidates":[{"content":{"parts":[{"text":SCRIPT}]}}]}).encode()
+    def fake(req,timeout):
+        captured["prompt"]=json.loads(req.data)["contents"][0]["parts"][0]["text"]
         return Response()
-    monkeypatch.setattr(writer.urllib.request, "urlopen", fake_urlopen)
-    context = {"episode_label": "S1 Ep.3", "episode_beat": "First twist",
-               "beat_instruction": "Reframe the clue", "story_arc": "The mystery began in Leonida.",
-               "next_season_teaser": ""}
-    result = writer.gemini_script(CARD, HOOK, season_context=context)
-    prompt = captured["body"]["contents"][0]["parts"][0]["text"]
+    monkeypatch.setattr(writer.urllib.request,"urlopen",fake)
+    result=writer.gemini_script(CARD,source_text="ARTICLE BODY: three regions, a two minute trailer and fall 2027.")
     assert result
-    assert "S1 Ep.3" in prompt and "First twist" in prompt
-    assert "The mystery began in Leonida." in prompt
+    assert "ARTICLE BODY: three regions" in captured["prompt"]
+    assert "20-22 second" in captured["prompt"] and "50-60 spoken words" in captured["prompt"]
