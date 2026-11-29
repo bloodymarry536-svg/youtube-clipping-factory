@@ -207,7 +207,8 @@ def test_scene_script_has_no_paragraph_text_overlay_content():
     source = inspect.getsource(render_cinematic)
     assert ".scene-" not in source
     assert "textwrap.fill" not in source
-    assert "chapter_badge_filter(index)" in source
+    assert "chapter_badge_filter(beat_index)" in source
+    assert "split_scenes_into_visual_shots(scenes,2.0)" in source
     assert "drawtext=" in inspect.getsource(__import__("app.niche.cinematic", fromlist=["chapter_badge_filter"]).chapter_badge_filter)
     assert "zoompan=z=" in source
     from app.niche.cinematic import xfade_filter_chain
@@ -290,3 +291,19 @@ def test_fresh_broll_plan_prioritizes_newest_assets_at_70_30_ratio(tmp_path):
     assert sum(kind=="veo" for kind,_ in plan)==1
     generated=[path for kind,path in plan if kind=="generated_broll"]
     assert generated[0]==newest
+
+def test_four_beats_expand_to_two_second_shots_with_true_70_30_visual_mix(tmp_path):
+    from app.niche.cinematic import split_scenes_into_visual_shots, fresh_broll_plan
+    scenes=[{"duration":8.5} for _ in range(4)]
+    shots=split_scenes_into_visual_shots(scenes,2.0)
+    assert len(shots)==17
+    assert abs(sum(shot["duration"] for shot in shots)-34.0)<0.001
+    assert max(shot["duration"] for shot in shots)<=2.13
+    generated=[tmp_path/f"daily-{i}.mp4" for i in range(3)]
+    flux=[tmp_path/f"flux-{i}.png" for i in range(2)]
+    veo=[tmp_path/"veo.mp4"]
+    for path in generated+flux+veo: path.write_bytes(b"asset")
+    plan=fresh_broll_plan(len(shots),generated,flux,veo)
+    assert len(plan)==17
+    assert sum(kind!="veo" for kind,_ in plan)==12
+    assert sum(kind=="veo" for kind,_ in plan)==5

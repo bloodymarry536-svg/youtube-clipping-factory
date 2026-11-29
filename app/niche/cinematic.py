@@ -294,9 +294,33 @@ def chapter_badge_filter(index: int) -> str:
             "x=(w-text_w)/2:y=180")
 
 
+def split_scenes_into_visual_shots(scenes: list[dict], target_seconds: float = 2.0) -> list[dict]:
+    """Split four narrative beats into evenly timed ~2s visual shots without changing total runtime."""
+    if target_seconds <= 0 or not scenes:
+        raise ValueError("Visual shot timing requires scenes and a positive target.")
+    durations=[float(scene["duration"]) for scene in scenes]
+    total=sum(durations)
+    shot_count=max(len(scenes),int(total/target_seconds+0.5))
+    exact=[duration/total*shot_count for duration in durations]
+    counts=[max(1,int(value)) for value in exact]
+    while sum(counts)<shot_count:
+        index=max(range(len(exact)),key=lambda i:exact[i]-counts[i])
+        counts[index]+=1
+    while sum(counts)>shot_count:
+        candidates=[i for i,count in enumerate(counts) if count>1]
+        index=min(candidates,key=lambda i:exact[i]-counts[i])
+        counts[index]-=1
+    shots=[]
+    for beat_index,(duration,count) in enumerate(zip(durations,counts)):
+        segment=duration/count
+        for _ in range(count):
+            shots.append({"beat_index":beat_index,"duration":segment})
+    return shots
+
+
 def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
                      flux_frames: list[Path], veo_clips: list[Path]) -> list[tuple[str, Path]]:
-    """Interleave ~70% newest generated/FLUX visuals with ~30% licensed Veo clips."""
+    """Interleave 70% newest generated/FLUX visuals with 30% licensed Veo clips."""
     if scene_count <= 0:
         return []
     generated=sorted((Path(p) for p in generated_clips),
@@ -307,24 +331,23 @@ def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
     for index in range(max(len(generated),len(flux))):
         if index<len(generated): fresh.append(("generated_broll",generated[index]))
         if index<len(flux): fresh.append(("flux",flux[index]))
-    fresh_target=round(scene_count*0.70)
-    veo_target=min(len(veo),scene_count-fresh_target)
-    fresh_target=min(len(fresh),scene_count-veo_target)
-    if fresh_target+veo_target<scene_count:
-        veo_target=min(len(veo),scene_count-fresh_target)
+    fresh_target=int(scene_count*0.70+0.5)
+    if not fresh:
+        fresh_target=0
+    veo_target=scene_count-fresh_target if veo else 0
+    if not veo:
+        fresh_target=scene_count
     veo_slots={int((index+1)*scene_count/(veo_target+1))
                for index in range(veo_target)}
     plan=[]
     fresh_index=veo_index=0
     for scene_index in range(scene_count):
-        if scene_index in veo_slots and veo_index<len(veo):
-            plan.append(("veo",veo[veo_index])); veo_index+=1
-        elif fresh_index<len(fresh):
-            plan.append(fresh[fresh_index]); fresh_index+=1
-        elif veo_index<len(veo):
-            plan.append(("veo",veo[veo_index])); veo_index+=1
+        if scene_index in veo_slots and veo:
+            plan.append(("veo",veo[veo_index%len(veo)])); veo_index+=1
         elif fresh:
             plan.append(fresh[fresh_index%len(fresh)]); fresh_index+=1
+        elif veo:
+            plan.append(("veo",veo[veo_index%len(veo)])); veo_index+=1
     return plan
 
 
@@ -380,7 +403,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                if isinstance(ai_image_path,(list,tuple))
                else [Path(ai_image_path)] if ai_image_path and Path(ai_image_path).is_file() else [])
     article_image=Path(article_image_path) if article_image_path and Path(article_image_path).is_file() else None
-    plan=fresh_broll_plan(len(scenes),generated_clips,ai_images,veo_clips)
+    shots=split_scenes_into_visual_shots(scenes,2.0)
+    plan=fresh_broll_plan(len(shots),generated_clips,ai_images,veo_clips)
     transition=0.18
     punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
@@ -388,9 +412,10 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
     filters=[]
     labels=[]
-    for index,scene in enumerate(scenes):
-        duration=durations[index]
-        input_duration=duration+(transition if index<len(scenes)-1 else 0.0)
+    for index,shot in enumerate(shots):
+        beat_index=int(shot["beat_index"])
+        duration=float(shot["duration"])
+        input_duration=duration+(transition if index<len(shots)-1 else 0.0)
         source_kind,asset=plan[index] if index<len(plan) else ("article",article_image)
         if source_kind in {"generated_broll","veo"} and asset is not None:
             cmd += ["-stream_loop","-1","-t",f"{input_duration:.3f}","-i",str(asset)]
@@ -412,9 +437,9 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                          "eq=saturation=1.20:contrast=1.06:brightness=0.01")
         else:
             cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,input_duration)]
-            base_filter=f"[{index}:v]{_fallback_layers(width,height,index)}"
-        accent="ff35c8" if index%2==0 else "00eaff"
-        badge=chapter_badge_filter(index)
+            base_filter=f"[{index}:v]{_fallback_layers(width,height,beat_index)}"
+        accent="ff35c8" if beat_index%2==0 else "00eaff"
+        badge=chapter_badge_filter(beat_index)
         filters.append(
             base_filter+","
             f"zoompan=z='{punch}':"
@@ -428,7 +453,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"[v{index}]"
         )
         labels.append(f"[v{index}]")
-    xfade_filters,final_label=xfade_filter_chain(labels,durations,transition)
+    xfade_filters,final_label=xfade_filter_chain(labels,[shot["duration"] for shot in shots],transition)
     filters.extend(xfade_filters)
     filters.append(f"{final_label}trim=duration={total:.3f},setpts=PTS-STARTPTS,format=yuv420p[vout]")
     cmd += ["-filter_complex",";".join(filters),"-map","[vout]","-an",
