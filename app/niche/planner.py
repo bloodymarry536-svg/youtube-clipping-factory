@@ -5,6 +5,7 @@ from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from .cards import Card
+from .production_quality import title_fingerprint
 
 _STOP={"the","and","for","with","from","this","that","into","about","after","before","grand","theft","auto","game","games","rockstar","news","update","report","new","reveals","confirmed","says","will","has","its","his","her","their","are","was","were","what","when","where","how","why","more","official","latest","today","video","article","details","following","fans","player","players","could","would"}
 
@@ -83,6 +84,9 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
                if isinstance(v,dict) and v.get("source_url")}
     used_topic_keys={str(v.get("topic_key")) for v in used.values()
                      if isinstance(v,dict) and v.get("topic_key")}
+    used_title_ids={str(v.get("title_id") or title_fingerprint(v.get("title","")))
+                    for v in used.values() if isinstance(v,dict) and v.get("title")}
+    batch_title_ids=set()
     used_cards=[]
     for key,v in used.items():
         if not isinstance(v,dict) or not v.get("title"): continue
@@ -99,12 +103,14 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
     story_threshold=1.01 if relaxed else 0.62
     for card in pool:
         sid=stable_story_id(card); url=canonical_url(card.source_url); topic=topic_key(card)
+        title_id=title_fingerprint(card.title)
         if sid in used_ids or url in used_urls or url in batch_urls: continue
+        if title_id in used_title_ids or title_id in batch_title_ids: continue
         if not relaxed and topic and topic in used_topic_keys: continue
         if card.id in used or per_kind.get(card.kind,0)>=max_per_kind or domains.get(card.domain,0)>=max_per_domain: continue
         if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) for old in chosen): continue
         if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) for old in used_cards): continue
-        chosen.append(card); batch_urls.add(url)
+        chosen.append(card); batch_urls.add(url); batch_title_ids.add(title_id)
         per_kind[card.kind]=per_kind.get(card.kind,0)+1
         domains[card.domain]=domains.get(card.domain,0)+1
         if len(chosen)==count: break
@@ -116,5 +122,5 @@ def record(ledger: dict, cards: list[Card], today: date) -> dict:
         sid=stable_story_id(card)
         used[sid]={"story_id":sid,"title":card.title,"summary":card.summary,
                    "source_url":canonical_url(card.source_url),"published":card.published,
-                   "topic_key":topic_key(card),"date":today.isoformat()}
+                   "topic_key":topic_key(card),"title_id":title_fingerprint(card.title),"date":today.isoformat()}
     return ledger
