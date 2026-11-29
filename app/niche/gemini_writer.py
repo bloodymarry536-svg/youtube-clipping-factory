@@ -86,6 +86,9 @@ def deterministic_story_script(card: Card, source_text: str|None=None) -> list[s
     if len(facts)<2:
         facts=[part.strip() for part in re.split(r";\s*",source) if len(part.split())>=8]
     if len(facts)<2:
+        title_fact="The headline identifies " + str(card.title).strip().rstrip(".!?")
+        facts=(facts[:1] + [title_fact]) if facts else [title_fact, source]
+    if len(facts)<2:
         return None
     match=re.search(r"Vice City|Leonida|Grassrivers|Lucia|Jason|NoPixel|Rockstar",
                     card.title+" "+source,re.I)
