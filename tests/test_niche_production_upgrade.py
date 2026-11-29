@@ -29,8 +29,8 @@ def test_cta_stripping_and_repeated_opening_hook():
     assert result=="The GTA update confirms three regions."
 
 def test_case_insensitive_title_duplicate_is_blocked_across_ledger():
-    first=make_card("Grand Theft Auto VI Draws Rave Reviews After Trailer Reveal")
-    second=make_card("grand theft auto vi draws rave reviews after trailer reveal", "https://another.example/syndicated")
+    first=make_card("S1E1 Grand Theft Auto VI Draws Rave Reviews After Trailer Reveal")
+    second=make_card("s1e2 grand theft auto vi draws rave reviews after trailer reveal", "https://another.example/syndicated")
     assert title_fingerprint(first.title)==title_fingerprint(second.title)
     ledger=record({"used":{}},[first],TODAY)
     assert plan_day([second],TODAY,ledger,count=1)==[]
