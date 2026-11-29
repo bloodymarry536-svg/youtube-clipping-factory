@@ -80,9 +80,9 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
     ])
 
     manifests = list(output.glob("manifest_*.json"))
-    assert exit_code == 0
     assert len(manifests) == 1
     manifest = json.loads(manifests[0].read_text(encoding="utf-8"))
+    assert exit_code == 0, json.dumps(manifest.get("rejected", []), indent=2)
     assert manifest["requested"] == 2
     assert manifest["produced"] == 2
     assert len(manifest["items"]) == 2
