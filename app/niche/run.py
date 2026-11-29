@@ -1,6 +1,6 @@
 """Daily GTA NEXT run: source selection -> Kokoro -> cinematic compositor -> quality gate."""
 from __future__ import annotations
-import argparse, hashlib, json, subprocess, sys
+import argparse, hashlib, json, re, subprocess, sys
 from datetime import date
 from pathlib import Path
 from app.config import settings
@@ -21,6 +21,8 @@ from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
 from .video_backend import build_fast_cut_reel
+from .project_router import route_stages, DEFAULT_PROFILE
+from .story_archetypes import choose_archetype, build_scene_prompts
 
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
@@ -29,16 +31,18 @@ def _sha256(path: Path) -> str:
     return h.hexdigest()
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
-                   source_text: str | None = None) -> tuple[str,float]:
-    """Synthesize a source-backed 65-78 word story for a 24-27 second finished Short."""
+                   source_text: str | None = None, archetype: str | None = None) -> tuple[str,float]:
+    """Synthesize a source-backed 62-75 word story for a 24-27 second finished Short."""
     from .gemini_writer import deterministic_story_script
-    parts=gemini_script(card,hook=hook,source_text=source_text)
+    parts=gemini_script(card,hook=hook,source_text=source_text,archetype=archetype)
     if not parts:
         parts=deterministic_story_script(card,source_text=source_text) or []
-    spoken=strip_publisher_names(strip_spoken_ctas(" ".join(parts)), getattr(card,"source_name",None))
+    # Keep sentence boundaries even when a provider/mock returns punctuation-trimmed beat strings.
+    raw_script=" ".join(part.strip() if part.strip().endswith((".", "!", "?")) else part.strip()+"." for part in parts)
+    spoken=strip_publisher_names(strip_spoken_ctas(raw_script), getattr(card,"source_name",None))
     count=len(spoken.split())
-    if not 65<=count<=78:
-        raise VoiceError(f"Source-backed narration must contain 65-78 words; got {count}.")
+    if not 62<=count<=75:
+        raise VoiceError(f"Source-backed narration must contain 62-75 words; got {count}.")
     duration=0.0
     for attempt in range(4):
         duration=voice.synth(tts_text(spoken),wav)
@@ -53,6 +57,9 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
         season_ledger_path: Path=DEFAULT_SEASON_LEDGER) -> dict:
+    profile, route_scorecard = route_stages()
+    if profile.name != DEFAULT_PROFILE:
+        raise RuntimeError(f"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.")
     out_dir.mkdir(parents=True,exist_ok=True)
     cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
@@ -80,7 +87,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         if selection_pass=="relaxed": fallback_used=True
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         episode=episode_context(season_state,card)
-        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"voice":voice.name,
+        archetype=choose_archetype(card, rotation=len(items))
+        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"archetype":archetype,"voice":voice.name,
               "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
               "season":episode}
@@ -88,9 +96,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             if render:
                 wav=base.with_suffix(".wav")
                 article_text=fetch_article_text(card)
-                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text)
+                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype)
                 item["voice"]=voice.name
                 item["commentary"]=spoken
+                story_beats=[part.strip() for part in spoken.strip().split(". ") if part.strip()]
+                if len(story_beats)==4:
+                    item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
+                else:
+                    raise VoiceError("Archetype storyteller must return exactly four distinct scene beats.")
                 script=build_script(card,len(accepted),duration,episode=episode)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
@@ -98,7 +111,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 broll_dir=Path("assets/broll")
                 # Always request four fresh story stills; rights-cleared Veo/B-roll is
                 # interleaved later by the 2-second 1080p60 motion-cut compositor.
-                ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"))
+                ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),scene_prompts=item.get("scene_prompts"))
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,ai_image_path=ai_visuals,
                     article_image_path=article_visual)
@@ -155,7 +168,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 subprocess.SubprocessError) as exc:
             item.update(error=f"{type(exc).__name__}: {exc}"[:400])
             rejected.append(item); continue
-    manifest={"date":today.isoformat(),"lane":"news","requested":count,"produced":len(items),
+    manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
               "sources":status,"radar":radar_status,"hook_template":hook_key,"items":items,"rejected":rejected}
