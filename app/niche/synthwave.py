@@ -143,7 +143,7 @@ def render_midi(midi: bytes, path: Path, duration: float, sample_rate: int = _RA
                 subprocess.run([
                     "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
                     "-i", str(raw_path), "-af", "loudnorm=I=-14:TP=-1.0:LRA=7",
-                    "-ar", str(sample_rate), "-ac", "2", "-c:a", "pcm_s16le", str(path),
+                    "-ar", str(sample_rate), "-ac", "2", "-t", f"{duration:.4f}", "-c:a", "pcm_s16le", str(path),
                 ], check=True, capture_output=True, text=True, timeout=20)
             else:
                 shutil.copyfile(raw_path, path)
