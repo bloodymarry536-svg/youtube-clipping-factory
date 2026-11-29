@@ -91,7 +91,7 @@ def test_prompt_requires_four_beat_viral_structure(monkeypatch):
     assert gemini_script(card) is None
     prompt = captured["prompt"]
     assert "65-78 spoken words" in prompt
-    assert "exactly FOUR sentences" in prompt
+    assert "exactly FOUR distinct sentences" in prompt
     assert "BEAT 1 HOOK" in prompt
     assert "BEAT 2 TWIST: start with the word 'But'" in prompt
     assert "BEAT 3 PAYOFF: start with 'Therefore'" in prompt
@@ -154,3 +154,14 @@ def test_deterministic_fallback_produces_story_first_65_to_78_word_script():
     assert result[2].startswith("Therefore")
     assert result[3].endswith("?")
     assert len({line.casefold() for line in result}) == 4
+
+def test_all_free_providers_capped_uses_deterministic_story(monkeypatch):
+    for key in ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY",
+                "FREE_LLM_API_KEY", "FREE_LLM_ROUTER_URL"):
+        monkeypatch.delenv(key, raising=False)
+    card = Card("GTA 6 Vice City map includes three regions",
+                "https://stories.example/gta-map", "Newswire", "2026-11-29",
+                summary=SOURCE)
+    result = gemini_script(card, source_text=SOURCE)
+    assert result is not None
+    assert 65 <= len(" ".join(result).split()) <= 78
