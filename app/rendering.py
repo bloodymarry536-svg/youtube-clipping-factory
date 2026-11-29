@@ -233,7 +233,7 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
 
 def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path | None,
                  music: Path | None, narration_input: int | None, music_input: int | None,
-                 cta_audio_input: int | None = None, narration_end: float | None = None) -> tuple[str, str | None]:
+                 cta_audio_input: int | None = None, narration_end: float | None = None, transition_input: int | None = None) -> tuple[str, str | None]:
     filters: list[str] = []
     labels: list[str] = []
     if source_has_audio and not clip.get("mute_source_audio", False):
@@ -270,6 +270,9 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
             labels.append("[musicquiet]")
+    if transition_input is not None:
+        filters.append(f"[{transition_input}:a]aresample=48000,volume=0.18[transition]")
+        labels.append("[transition]")
     if cta_audio_input is not None and narration_end is not None:
         delay=max(0,round(float(narration_end)*1000))
         filters.append(f"[{cta_audio_input}:a]aresample=48000,asetpts=PTS-STARTPTS,adelay={delay}|{delay}[cta_audio]")
@@ -355,6 +358,12 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                     command += ["-stream_loop", "-1", "-i", str(music)]
                     music_input = next_input
                     next_input += 1
+                transition_sfx = _safe_media_path(clip.get("transition_sfx_path"))
+                transition_input = None
+                if transition_sfx:
+                    command += ["-i", str(transition_sfx)]
+                    transition_input = next_input
+                    next_input += 1
                 narration_end=float(clip.get("narration_end_seconds",duration))
                 tail=max(0.0,duration-narration_end)
                 cta_asset=Path(str(clip.get("cta_asset_path","assets/cta_greenscreen.mp4")))
@@ -377,7 +386,7 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 if tail>0:
                     video_graph=video_graph.rsplit("[v]",1)[0]+f",tpad=stop_mode=clone:stop_duration={tail:.3f}[v]"
                 audio_graph, audio_label = _audio_graph(clip, source_has_audio, narration, music,
-                                                         narration_input, music_input, cta_audio_input, narration_end)
+                                                         narration_input, music_input, cta_audio_input, narration_end, transition_input)
                 graph_parts = [video_graph]
                 if audio_graph:
                     graph_parts.append(audio_graph)
