@@ -5,11 +5,11 @@ from .cards import Card
 from .script_quality import deduplicate_lines
 from .production_quality import strip_spoken_ctas, normalize_title
 
-_WORD_RE = re.compile(r"\\b[\\w'-]+\\b")
-_PASSIVE_OPEN = re.compile(r"\\b(?:according\\s+to|reports?\\s+say|report(?:s|ed)?|article|update)\\b", re.I)
-_DIRECT_HOOK = re.compile(r"^your\\s+(?:pc|console|wallet)\\s+(?:isn't|is\\s+not)\\s+ready\\s+for\\b", re.I)
-_HIDDEN_HOOK = re.compile(r"^(?:this|one|the)\\b.{1,55}\\b(?:detail|secret|clue|feature|moment|twist)\\b", re.I)
-_RECORD_HOOK = re.compile(r"^it\\s+took\\b.{1,65}\\b(?:record|impossible|speedrun|gta)\\b", re.I)
+_WORD_RE = re.compile(r"\b[\w'-]+\b")
+_PASSIVE_OPEN = re.compile(r"\b(?:according\s+to|reports?\s+say|report(?:s|ed)?|article|update)\b", re.I)
+_DIRECT_HOOK = re.compile(r"^your\s+(?:pc|console|wallet)\s+(?:isn't|is\s+not)\s+ready\s+for\b", re.I)
+_HIDDEN_HOOK = re.compile(r"^(?:this|one|the)\b.{1,55}\b(?:detail|secret|clue|feature|moment|twist)\b", re.I)
+_RECORD_HOOK = re.compile(r"^it\s+took\b.{1,65}\b(?:record|impossible|speedrun|gta)\b", re.I)
 _STOP = {"this","that","with","from","about","report","source","which","their","there","what","when","where","while","would","could","should","everything","changes","detail","secret","feature","moment","twist","is","the","and","for","your","you","one","gta","grand","theft","auto"}
 _NUMBER_WORDS = {
     "zero":"0","one":"1","two":"2","three":"3","four":"4","five":"5","six":"6","seven":"7","eight":"8","nine":"9","ten":"10",
@@ -23,15 +23,15 @@ def _tokens(text: str) -> set[str]:
 
 def _number_values(text: str) -> set[str]:
     values=set()
-    for token in re.findall(r"\\b\\d+(?:\\.\\d+)?\\b", text.casefold()):
+    for token in re.findall(r"\b\d+(?:\.\d+)?\b", text.casefold()):
         values.add(token.rstrip("0").rstrip(".") if "." in token else token)
-    for token in re.findall(r"\\b[a-z]+\\b", text.casefold()):
+    for token in re.findall(r"\b[a-z]+\b", text.casefold()):
         if token in _NUMBER_WORDS: values.add(_NUMBER_WORDS[token])
     return values
 
 def _sentences(text: str) -> list[str]:
     # Split only at sentence-ending punctuation followed by whitespace, not decimal points.
-    return [re.sub(r"\\s+", " ", x).strip(" -•") for x in re.split(r"(?<=[.!?])\\s+|\\n+", text) if x.strip()]
+    return [re.sub(r"\s+", " ", x).strip(" -•") for x in re.split(r"(?<=[.!?])\s+|\n+", text) if x.strip()]
 
 def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") -> list[str] | None:
     """Require four source-backed beats, a viral hook, But/Therefore escalation, debate and loop."""
@@ -45,11 +45,11 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     if not 9<=counts[1]<=20 or not 8<=counts[2]<=18 or not 8<=counts[3]<=18: return None
     if not lines[1].casefold().startswith("but "): return None
     if not lines[2].casefold().startswith("therefore "): return None
-    if not lines[3].endswith("?") or not re.search(r"\\bor\\b|\\bversus\\b|\\bvs\\.?\\b",lines[3],re.I): return None
+    if not lines[3].endswith("?") or not re.search(r"\bor\b|\bversus\b|\bvs\.?\b",lines[3],re.I): return None
     if _PASSIVE_OPEN.search(lines[0]): return None
     first=lines[0]
     if not any(pattern.search(first) for pattern in (_DIRECT_HOOK,_HIDDEN_HOOK,_RECORD_HOOK)): return None
-    if re.search(r"\\b(?:don't\\s+scroll\\s+past|stay\\s+tuned|subscribe|hit\\s+like|leave\\s+a\\s+like|share\\s+(?:this|the)|send\\s+this\\s+to\\s+your)\\b", " ".join(lines), re.I): return None
+    if re.search(r"\b(?:don't\s+scroll\s+past|stay\s+tuned|subscribe|hit\s+like|leave\s+a\s+like|share\s+(?:this|the)|send\s+this\s+to\s+your)\b", " ".join(lines), re.I): return None
 
     source_tokens=_tokens(source_text)
     first_tokens=_tokens(first)
@@ -105,9 +105,9 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "Use a specific number in the story, but only if it appears in the source. "
       "No clickbait filler, no headings, no timestamps, no markdown, and zero spoken CTAs (like, subscribe, share, follow). "
       "Do not use 'according to', 'reports say', 'article', or 'update' in the first sentence. "
-      "If the source cannot support all four beats and a real number, output exactly INSUFFICIENT_SOURCE.\\n"
-      f"STORY TAG: {story_tag}\\nHEADLINE: {card.title}\\nRSS SUMMARY: {card.summary}\\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\\n"
-      f"PUBLISHER: {card.source_name}\\nURL: {card.source_url}")
+      "If the source cannot support all four beats and a real number, output exactly INSUFFICIENT_SOURCE.\n"
+      f"STORY TAG: {story_tag}\nHEADLINE: {card.title}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
+      f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?"+urllib.parse.urlencode({"key":api_key})
     payload={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"temperature":0.45,"maxOutputTokens":220}}
     req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json","Accept":"application/json"},method="POST")
