@@ -27,7 +27,7 @@ jobs:
       YOUTUBE_DEFAULT_VISIBILITY: public
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
       YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
-      MAX_NICHE_UPLOADS_PER_RUN: "2"
+      MAX_NICHE_UPLOADS_PER_RUN: "1"
       YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
       YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
@@ -128,7 +128,7 @@ jobs:
       - name: Prepare optional media folders
         run: mkdir -p assets/broll assets/bgm assets/wan21 assets/sfx
       - name: Build quality-gated 1080p60 Shorts
-        run: python -m app.niche.run --out out/niche --count 2
+        run: python -m app.niche.run --out out/niche --count 1
       - name: Validate public YouTube autopublish credentials
         shell: bash
         run: |
@@ -162,7 +162,7 @@ jobs:
           from app.youtube_publisher import publish_manifest_clip
           manifest = Path("out/niche/publisher/render_manifest.json")
           clips = json.loads(manifest.read_text(encoding="utf-8"))["clips"]
-          limit = max(0, min(2, int(os.environ.get("MAX_NICHE_UPLOADS_PER_RUN", "2"))))
+          limit = max(0, min(1, int(os.environ.get("MAX_NICHE_UPLOADS_PER_RUN", "1"))))
           init_db()
           published = 0
           for index in range(1, min(len(clips), limit) + 1):
@@ -182,7 +182,7 @@ jobs:
           print("- Render target: 1080x1920 @ 60fps; 30-38s narration")
           print("- TTS: Edge Neural Andrew/Christopher, local Kokoro am_fenrir fallback")
           print("- Contextual SFX: plinkfx CC0 cues + FluidSynth GM fallback, timestamped at script words")
-          print("- YouTube upload: PUBLIC, quality-gated, maximum 2 per run")
+          print("- YouTube upload: PUBLIC, quality-gated, maximum 1 per run")
           print("- Wan2.1 Kaggle GPU: manual Kaggle-only worker; not run by GitHub Actions")
           print("- Free API calls enabled:", bool(__import__("os").environ.get("GEMINI_API_KEY") or __import__("os").environ.get("GROQ_API_KEY") or __import__("os").environ.get("OPENROUTER_API_KEY")))
           for path in Path("out/niche").glob("manifest_*.json"):

@@ -8,11 +8,11 @@ def test_niche_daily_defaults_to_public_autopilot_and_free_tier():
     assert 'YOUTUBE_UPLOAD_ENABLED: "true"' in workflow
     assert 'YOUTUBE_DEFAULT_VISIBILITY: public' in workflow
     assert 'YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"' in workflow
-    assert 'MAX_NICHE_UPLOADS_PER_RUN: "2"' in workflow
+    assert 'MAX_NICHE_UPLOADS_PER_RUN: "1"' in workflow
     assert '0 1,4,17 * * *' in workflow
     assert 'Publish quality-passed Shorts to YouTube' in workflow
     assert 'public_publish_approved=True' in workflow
-    assert 'min(2, int(os.environ.get("MAX_NICHE_UPLOADS_PER_RUN", "2")))' in workflow
+    assert 'min(1, int(os.environ.get("MAX_NICHE_UPLOADS_PER_RUN", "1")))' in workflow
 
 
 def test_public_publishing_requires_youtube_oauth_secrets_and_quality_gate():

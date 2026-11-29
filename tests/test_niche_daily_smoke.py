@@ -76,18 +76,18 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
     # Invoke the exact CLI entry point and the same --out/--count values as niche-daily.yml.
     exit_code = pipeline.main([
         "--out", str(output), "--ledger", str(ledger),
-        "--season-ledger", str(season), "--count", "2",
+        "--season-ledger", str(season), "--count", "1",
     ])
 
     manifests = list(output.glob("manifest_*.json"))
     assert len(manifests) == 1
     manifest = json.loads(manifests[0].read_text(encoding="utf-8"))
     assert exit_code == 0, json.dumps(manifest.get("rejected", []), indent=2)
-    assert manifest["requested"] == 2
+    assert manifest["requested"] == 1
     assert manifest["produced"] >= 1
     assert manifest["candidate_attempt_limit"] <= 6
     assert manifest["candidate_attempted"] <= 6
-    assert len(manifest["items"]) == 2
+    assert len(manifest["items"]) == 1
     assert all(item["check_passed"] for item in manifest["items"])
     assert all(item["checks"]["visual_source"] == "rights_cleared_broll" for item in manifest["items"])
     assert ledger.is_file()
