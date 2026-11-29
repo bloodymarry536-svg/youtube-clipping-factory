@@ -39,7 +39,7 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     normalized_beats=[re.sub(r"[^a-z0-9]+"," ",line.casefold()).strip() for line in lines]
     if len(lines)!=4 or len(set(normalized_beats))!=4: return None
     words=_WORD_RE.findall(" ".join(lines))
-    long_form = 65 <= len(words) <= 78
+    long_form = 62 <= len(words) <= 75
     if not long_form and not 45 <= len(words) <= 55: return None
     counts=[len(_WORD_RE.findall(line)) for line in lines]
     if not 4<=counts[0]<=12: return None
@@ -110,7 +110,8 @@ def deterministic_story_script(card: Card, source_text: str|None=None) -> list[s
 
 
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
-                  season_context: dict|None=None, source_text: str|None=None) -> list[str]|None:
+                  season_context: dict|None=None, source_text: str|None=None,
+                  archetype: str|None=None) -> list[str]|None:
     """Generate a source-grounded 65-78 word story; fail over to local deterministic writing."""
     source=" ".join(x for x in (card.summary,source_text or "") if x).strip()[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return None
@@ -123,10 +124,14 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         angle_guidance=("STORY ANGLE: OFFICIAL_NEWS. Prioritize concrete game facts, specifications, and attributed Rockstar statements; "
           "distinguish confirmed details from reports or speculation. ")
 
+    if archetype:
+        from .story_archetypes import archetype_instructions
+        angle_guidance += "CREATOR ARCHETYPE: " + archetype_instructions(archetype) + " "
+
     prompt=(angle_guidance+
       "Write one source-faithful GTA 6 / Vice City / Leonida micro-story or practical secret/money-making guide for a 24-27 second finished Short. "
       "Use only supplied source facts; never invent numbers, dates, specs, records, creator names, quotes, prices, money amounts, or implications. "
-      "Return exactly FOUR distinct sentences and 65-78 spoken words, one sentence per beat, with zero repeated sentences and no generic filler. "
+      "Return exactly FOUR distinct sentences and 62-75 spoken words, one sentence per beat, with zero repeated sentences and no generic filler. "
       "BEAT 1 HOOK: 4-9 words, under two seconds, choose exactly one archetype: "
       "(A) direct stakes, e.g. 'Your console isn't ready for Vice City's three regions.' "
       "(B) hidden detail/secret, e.g. 'This Vice City detail changes everything.' "
