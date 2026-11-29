@@ -21,9 +21,12 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     last_tokens=re.findall(r"[a-z0-9]+",lines[-1].casefold())
     if len(first_tokens)>=4 and last_tokens[:6]==first_tokens[:6]: return None
     src={w for w in re.findall(r"[a-z0-9]+",source_text.casefold()) if len(w)>3 and w not in {"this","that","with","from","about","report","source","which","their","there"}}
-    body=set(re.findall(r"[a-z0-9]+",joined.casefold()))
-    if src and len(src & body)<3: return None
-    if len(set(re.findall(r"[a-z0-9]+"," ".join(lines[1:-1]).casefold()))-set(re.findall(r"[a-z0-9]+",hook.casefold())))<8: return None
+    headline_terms=set(normalize_title(hook).split())
+    first_terms=set(re.findall(r"[a-z0-9]+",lines[0].casefold()))
+    substance_terms=set(re.findall(r"[a-z0-9]+",lines[1].casefold()))
+    source_specific=src-headline_terms
+    if len(first_terms & src)<2 or len(substance_terms & source_specific)<3: return None
+    if len(substance_terms-headline_terms)<8: return None
     return lines
 
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
