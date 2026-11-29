@@ -4,11 +4,11 @@ The news lane selects source-backed GTA stories, creates PG-13 original commenta
 
 ## Production path
 
-`config/niche_sources.json` → RSS/Atom collection → stable canonical story IDs and cross-run topic deduplication → 25–30 second hook/script → Kokoro `am_michael` → moving neon skyline or rights-cleared non-game B-roll → `app.rendering.render_clips(layout="cinematic_news")` → highlighted word captions + sidechain-ducked music → voice/caption/visual quality gate → `app/niche/publisher_adapter.py` → `app/youtube_publisher.py`.
+`config/niche_sources.json` → RSS/Atom collection → stable canonical story IDs and cross-run topic deduplication → 30–38 second target hook/script → Kokoro `am_michael` → moving neon skyline or rights-cleared non-game B-roll → `app.rendering.render_clips(layout="cinematic_news")` → highlighted word captions + sidechain-ducked music → voice/caption/visual quality gate → `app/niche/publisher_adapter.py` → `app/youtube_publisher.py`.
 
 ## Quality and rights
 
-- Every news Short must identify `app.rendering.cinematic_news`, include cinematic visuals, highlighted word captions, background music, and a 25–32 second measured output. The publisher adapter rejects old plain text-card artifacts.
+- Every news Short must identify `app.rendering.cinematic_news`, include cinematic visuals, highlighted word captions, background music, and a measured 25–40 second output (30–38 second target). The publisher adapter rejects old plain text-card artifacts.
 - The default visual fallback is a generated Vice City-inspired neon skyline/sunset/grid; optional `assets/broll/` footage requires `RIGHTS_CONFIRMED.txt` and must be cleared non-game footage. No GTA gameplay or Rockstar trailer clips are used in this original-news lane.
 - The default soundtrack is a sample-free procedural synthwave loop. Optional `assets/bgm/` tracks require a rights marker and must be original/commissioned for the channel; third-party music is not used.
 - Rumors retain the exact disclaimer `UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR.`
