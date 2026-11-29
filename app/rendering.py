@@ -145,7 +145,7 @@ def write_word_captions(words: list[dict[str, Any]], path: Path, *, width: int =
         if not text or not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
             continue
         # Hormozi-inspired legibility: bold white with a thick dark outline and yellow emphasis.
-        caption = f"{{\\c&H00C4FF&}}{_escape_ass(text.upper())}{{\\c&H00C4FF&}}"
+        caption = f"{{\\c&H00C4FF&\\fscx82\\fscy82\\bord8\\shad2\\t(0,110,\\fscx122\\fscy122)\\t(110,210,\\fscx100\\fscy100)}}{_escape_ass(text.upper())}"
         events.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Word,,0,0,0,,{caption}")
     header = f"""[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Arial,84,&H0000C4FF,&H0000C4FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,7,2,5,60,60,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"""
     path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
@@ -233,7 +233,7 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
 
 def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path | None,
                  music: Path | None, narration_input: int | None, music_input: int | None,
-                 cta_audio_input: int | None = None, narration_end: float | None = None) -> tuple[str, str | None]:
+                 cta_audio_input: int | None = None, narration_end: float | None = None, transition_input: int | None = None) -> tuple[str, str | None]:
     filters: list[str] = []
     labels: list[str] = []
     if source_has_audio and not clip.get("mute_source_audio", False):
@@ -247,7 +247,7 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
                            "asplit=2[voice_sc][voice_out]")
             labels.append("[voice_out]")
         else:
-            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,volume=1.0[voice]")
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,loudnorm=I=-14:TP=-1.0:LRA=11,volume=1.0[voice]")
             labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
@@ -270,6 +270,9 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
             labels.append("[musicquiet]")
+    if transition_input is not None:
+        filters.append(f"[{transition_input}:a]aresample=48000,volume=0.18[transition]")
+        labels.append("[transition]")
     if cta_audio_input is not None and narration_end is not None:
         delay=max(0,round(float(narration_end)*1000))
         filters.append(f"[{cta_audio_input}:a]aresample=48000,asetpts=PTS-STARTPTS,adelay={delay}|{delay}[cta_audio]")
@@ -279,7 +282,7 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
     if not labels:
         return "", None
     filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:dropout_transition=2,"
-                   "alimiter=limit=0.95[aout]")
+                   "alimiter=limit=0.95,loudnorm=I=-14:TP=-1.0:LRA=11[aout]")
     return ";".join(filters), "[aout]"
 
 
@@ -355,6 +358,12 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                     command += ["-stream_loop", "-1", "-i", str(music)]
                     music_input = next_input
                     next_input += 1
+                transition_sfx = _safe_media_path(clip.get("transition_sfx_path"))
+                transition_input = None
+                if transition_sfx:
+                    command += ["-i", str(transition_sfx)]
+                    transition_input = next_input
+                    next_input += 1
                 narration_end=float(clip.get("narration_end_seconds",duration))
                 tail=max(0.0,duration-narration_end)
                 cta_asset=Path(str(clip.get("cta_asset_path","assets/cta_greenscreen.mp4")))
@@ -377,7 +386,7 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 if tail>0:
                     video_graph=video_graph.rsplit("[v]",1)[0]+f",tpad=stop_mode=clone:stop_duration={tail:.3f}[v]"
                 audio_graph, audio_label = _audio_graph(clip, source_has_audio, narration, music,
-                                                         narration_input, music_input, cta_audio_input, narration_end)
+                                                         narration_input, music_input, cta_audio_input, narration_end, transition_input)
                 graph_parts = [video_graph]
                 if audio_graph:
                     graph_parts.append(audio_graph)
@@ -401,7 +410,7 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 if audio_label:
                     command += ["-map", audio_label]
                 command += ["-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "veryfast",
-                            "-crf", "23", "-pix_fmt", "yuv420p"]
+                            "-crf", "23", "-pix_fmt", "yuv420p", "-r", "60"]
                 command += (["-c:a", "aac", "-b:a", "160k"] if audio_label else ["-an"])
                 command += ["-movflags", "+faststart", "-f", "mp4", str(partial)]
                 _run(command)
@@ -433,3 +442,8 @@ def _sha256(path: Path) -> str:
         for chunk in iter(lambda: media.read(1024 * 1024), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def transcribe_word_timestamps(audio_path: Path, model_path: str | None = None) -> list[dict[str, Any]]:
+    """Return local Whisper word timestamps; empty means use deterministic estimated timings."""
+    return _transcribe_words(Path(audio_path), model_path)

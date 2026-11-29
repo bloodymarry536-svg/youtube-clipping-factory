@@ -126,7 +126,7 @@ def test_gemini_404_falls_back_from_restricted_legacy_model(monkeypatch):
 
     def fake_urlopen(request, timeout):
         calls.append(request.full_url)
-        if "gemini-3.5-flash-lite" in request.full_url:
+        if "gemini-3.8-flash" in request.full_url:
             raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, io.BytesIO(b'{"error":{"status":"NOT_FOUND"}}'))
         return FakeResponse()
 
@@ -139,5 +139,5 @@ def test_gemini_404_falls_back_from_restricted_legacy_model(monkeypatch):
     result = gemini_script(card)
     assert result is not None
     assert len(calls) == 2
-    assert "gemini-3.5-flash-lite" in calls[0]
-    assert "gemini-3.8-flash" in calls[1]
+    assert "gemini-3.8-flash" in calls[0]
+    assert "gemini-3.5-flash-lite" in calls[1]

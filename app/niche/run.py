@@ -3,22 +3,24 @@ from __future__ import annotations
 import argparse, hashlib, json, subprocess, sys
 from datetime import date
 from pathlib import Path
-from app.rendering import render_clips
+from app.config import settings
+from app.rendering import render_clips, transcribe_word_timestamps
 from .cinematic import CinematicRenderError, render_cinematic, generate_story_visuals, fetch_article_visual, fetch_article_text
 from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
-from .captions import word_timings
+from .captions import word_timings, clip_word_timings
 from .commentary import commentary, debate_question
 from .gemini_writer import gemini_script
 from .tts_pronunciation import tts_text
 from .production_quality import strip_spoken_ctas
-from .compose import ComposeError, probe, find_background_music, generate_sub_pad
+from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_transition_sfx
 from .lanes import NEWS, evaluate
-from .voice import KokoroVoice, VoiceError
+from .voice import StudioVoice, VoiceError
 from .planner import load_ledger, plan_day, record, canonical_url
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
+from .video_backend import build_fast_cut_reel
 
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
@@ -57,7 +59,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     except Exception as exc:
         radar_status={'enabled':False,'reason':f'{type(exc).__name__}: {exc}'[:180]}
     hook_text,hook_key=choose_hook(ledger,today.isoformat())
-    voice=voice or KokoroVoice()
+    voice=voice or StudioVoice()
     items,accepted,rejected=[],[],[]
     # Strict pass keeps conservative cross-run topic deduplication.
     strict=plan_day(cards,today,ledger,max(count,len(cards)),
@@ -84,6 +86,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 wav=base.with_suffix(".wav")
                 article_text=fetch_article_text(card)
                 spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text)
+                item["voice"]=voice.name
                 item["commentary"]=spoken
                 script=build_script(card,len(accepted),duration,episode=episode)
                 script_path=base.with_suffix(".json")
@@ -93,9 +96,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=Path("assets/broll"),ai_image_path=ai_visuals,
                     article_image_path=article_visual)
+                background=build_fast_cut_reel(background,base.with_suffix(".fast-cuts.mp4"),
+                    duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),
+                    cut_seconds=2.0)
                 custom_music=find_background_music(Path("assets/music"))
                 music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
-                words=[{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
+                transition_sfx=generate_transition_sfx(base.with_suffix(".transitions.wav"),duration)
+                timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
+                words=clip_word_timings(timed_words,duration)
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
                     "visuals":"article social preview for source-led news commentary, original AI-generated scene, procedural Vice City-inspired animation, or rights-cleared non-game B-roll",
@@ -106,7 +114,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "start_seconds":0.0,"end_seconds":duration + 3.5,"narration_end_seconds":duration,"cta_outro_seconds":3.5,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
-                    "voiceover_path":str(wav),"music_path":str(music),"mute_source_audio":True,
+                    "voiceover_path":str(wav),"music_path":str(music),
+                    "transition_sfx_path":str(transition_sfx),"mute_source_audio":True,
                     "music_gain":0.0631,"music_post_gain":1.0,"music_release_ms":500,
                     "music_cta_swell_start":duration,"music_cta_swell":1.20,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)

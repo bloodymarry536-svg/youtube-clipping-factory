@@ -36,3 +36,20 @@ def build_ass(words: list[tuple[str, float, float]], width: int, height: int, ac
             text = " ".join((f"{{\\c{hi}\\fscx115\\fscy115}}{_clean(w)}{{\\c&HFFFFFF&\\fscx100\\fscy100}}" if j == i else f"{{\\c{hi}}}{_clean(w)}") for j, (w, _, _) in enumerate(chunk))
             lines.append(f"Dialogue: 0,{_ts(start)},{_ts(max(nxt, end))},Cap,,0,0,0,,{text}")
     return head + "\n".join(lines) + "\n"
+
+
+def clip_word_timings(words: list[dict], narration_end: float) -> list[dict]:
+    """Keep valid word events strictly inside narration so captions never enter the CTA tail."""
+    if narration_end <= 0:
+        return []
+    clipped = []
+    for item in words:
+        try:
+            word = str(item.get("word", "")).strip()
+            start = float(item.get("start", 0))
+            end = min(float(item.get("end", 0)), float(narration_end))
+        except (TypeError, ValueError):
+            continue
+        if word and start >= 0 and end > start and start < narration_end:
+            clipped.append({"word": word, "start": round(start, 3), "end": round(end, 3)})
+    return clipped
