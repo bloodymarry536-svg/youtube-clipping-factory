@@ -167,3 +167,25 @@ def test_all_free_providers_capped_uses_deterministic_story(monkeypatch):
     result = gemini_script(card, source_text=SOURCE)
     assert result is not None
     assert 62 <= len(" ".join(result).split()) <= 75
+
+
+@pytest.mark.parametrize("failure_detail", ["gemini:HTTP_429", "gemini:HTTP_503", "gemini:TimeoutError"])
+def test_provider_outage_uses_four_beat_deterministic_fallback(monkeypatch, failure_detail):
+    from app.niche.provider_router import RouteResult
+    monkeypatch.setattr(
+        "app.niche.provider_router.generate_with_failover",
+        lambda *_args, **_kwargs: RouteResult("local-rss", "deterministic", None, "FALLBACK", failure_detail),
+    )
+    card = Card(
+        "GTA 6 Vice City map includes three regions",
+        "https://stories.example/gta-map",
+        "Newswire",
+        "2026-11-29",
+        summary=SOURCE,
+    )
+    result = gemini_script(card, source_text=SOURCE)
+    assert result is not None and len(result) == 4
+    assert result[1].startswith("But ")
+    assert result[2].startswith("Therefore")
+    assert result[3].endswith("?")
+    assert 62 <= len(" ".join(result).split()) <= 75
