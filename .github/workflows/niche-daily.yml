@@ -26,16 +26,44 @@ jobs:
       FREE_GEMINI_DAILY_CAP: "20"
       FREE_GROQ_DAILY_CAP: "20"
       FREE_OPENROUTER_DAILY_CAP: "20"
+      FREE_ROUTER_DAILY_CAP: "20"
+      FREE_LLM_ROUTER_URL: http://127.0.0.1:4000/v1
       YOUTUBE_UPLOAD_ENABLED: "false"
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
       VICE_CITY_SEASON_LEDGER: data/season_ledger.json
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install system tools
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng
+      - name: Start attached Free-LLM Router (free models only)
+        if: vars.FREE_TIER_APIS_ENABLED == 'true'
+        continue-on-error: true
+        shell: bash
+        run: |
+          router_key="$(python -c 'import secrets; print(secrets.token_urlsafe(40))')"
+          echo "FREE_LLM_API_KEY=$router_key" >> "$GITHUB_ENV"
+          docker build -t free-llm-router vendor/free-llm
+          mkdir -p "$RUNNER_TEMP/free-llm-home"
+          docker run -d --name free-llm-router \
+            -p 127.0.0.1:4000:4000 \
+            -e FREE_LLM_HOME=/data -e FREE_LLM_HOST=0.0.0.0 \
+            -e FREE_LLM_PORT=4000 -e FREE_LLM_API_KEY="$router_key" \
+            -e GEMINI_API_KEY="$GEMINI_API_KEY" -e GROQ_API_KEY="$GROQ_API_KEY" \
+            -e OPENROUTER_API_KEY="$OPENROUTER_API_KEY" \
+            -v "$RUNNER_TEMP/free-llm-home:/data" free-llm-router
+          for attempt in {1..30}; do
+            if curl -fsS http://127.0.0.1:4000/health >/dev/null; then
+              echo "Free-LLM Router is healthy; Python provider circuit-breaker remains the outer safety layer."
+              exit 0
+            fi
+            sleep 2
+          done
+          echo "::warning::Free-LLM Router did not become healthy; Python direct free-tier failover will be used."
       - name: Install Python dependencies
         run: |
           pip install --quiet -r requirements.txt
