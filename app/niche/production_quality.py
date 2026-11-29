@@ -13,7 +13,9 @@ def strip_spoken_ctas(text: str) -> str:
     if len(kept) > 1:
         first = re.sub(r"[^a-z0-9]+", " ", kept[0].casefold()).strip()
         last = re.sub(r"[^a-z0-9]+", " ", kept[-1].casefold()).strip()
-        if first and (last == first or (len(first.split()) >= 4 and last.startswith(first))):
+        first_tokens, last_tokens = first.split(), last.split()
+        if first_tokens and (last_tokens == first_tokens or
+                             (len(first_tokens) >= 4 and last_tokens[:6] == first_tokens[:6])):
             kept.pop()
     return " ".join(kept)
 
