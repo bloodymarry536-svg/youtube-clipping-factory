@@ -113,7 +113,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
                     "visuals":"article social preview for source-led news commentary, original AI-generated scene, procedural Vice City-inspired animation, or rights-cleared non-game B-roll",
-                    "audio":"Kokoro voiceover plus owner-cleared assets/music track or subtle warm sub-pad",
+                    "audio":"Kokoro voiceover plus owner-cleared music or FluidSynth General MIDI bed; CC0/FluidSynth cinematic transition effects",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
@@ -137,7 +137,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     else "article_social_preview" if article_visual else "generated_vice_city_skyline")
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "voiceover_s":duration,"music_used":True,
-                    "music_source":"owner_supplied" if custom_music else "warm_lowpass_sub_pad",
+                    "music_source":"owner_supplied" if custom_music else "fluidsynth_general_midi",
                     "visual_source":visual_source,"cinematic_visuals":True,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
                     
