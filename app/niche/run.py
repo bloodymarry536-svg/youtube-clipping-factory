@@ -1,6 +1,6 @@
 """Daily GTA NEXT run: source selection -> Kokoro -> cinematic compositor -> quality gate."""
 from __future__ import annotations
-import argparse, hashlib, json, os, re, subprocess, sys
+import argparse, hashlib, json, logging, os, re, subprocess, sys
 from datetime import date
 from pathlib import Path
 from app.config import settings
@@ -25,6 +25,8 @@ from .project_router import route_stages, DEFAULT_PROFILE
 from .story_archetypes import choose_archetype, build_scene_prompts
 from .story_quality import normalize_story_beats
 
+logger = logging.getLogger(__name__)
+
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
     with Path(path).open("rb") as f:
@@ -36,7 +38,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     """Synthesize a normalized four-beat 78-98 word story lasting 30-38 seconds."""
     if archetype == "gta_showdown_rank":
         from .story_archetypes import build_gta_showdown_rank
-        entries=[x.strip() for x in re.split(r"[;\\n]+|(?<=[.!?])\\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
+        entries=[x.strip() for x in re.split(r"[;\\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
         if len(entries)>=4:
             try:
                 parts=build_gta_showdown_rank(entries[:4])
@@ -120,7 +122,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["script_status"]=get_script_status()
                 item["voice"]=voice.name
                 item["commentary"]=spoken
-                story_beats=[part.strip() for part in spoken.strip().split(". ") if part.strip()]
+                story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
                 if len(story_beats)==4:
                     item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
                 else:
@@ -194,6 +196,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
                             cinematic_visuals=True,story_id=card.id)
                 if not ok:
+                    reason="; ".join(str(x) for x in why) if why else "production quality gate rejected candidate"
+                    item["rejection_reason"]=reason
+                    logger.warning("Candidate rejected: title=%r reason=%s",card.title,reason)
                     rejected.append(item); continue
             else:
                 item["commentary"]=" ".join(commentary(card))
@@ -201,7 +206,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             season_state=advance_season_state(season_state,episode)
         except (VoiceError,ComposeError,CinematicRenderError,OSError,ValueError,RuntimeError,
                 subprocess.SubprocessError) as exc:
-            item.update(error=f"{type(exc).__name__}: {exc}"[:400])
+            reason=f"{type(exc).__name__}: {exc}"[:400]
+            item.update(error=reason,rejection_reason=reason)
+            logger.warning("Candidate skipped: title=%r reason=%s",card.title,reason)
             rejected.append(item); continue
     manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),

@@ -1,24 +1,31 @@
 from app.niche.cards import Card
-from app.niche.story_quality import deterministic_story_script, normalize_story_beats, repeated_content_words, has_repeated_clauses
+from app.niche.story_quality import deterministic_story_script, normalize_story_beats, repeated_content_words, has_repeated_clauses, casino_structure_valid
 from app.niche.voice import build_narration_ssml, _ssml_segments
 from app.niche.production_quality import strip_publisher_names
+
 def _card(summary=""):
     return Card("GTA 6 Lucia Vice City story","https://rss.example/story","RSS Desk","2026-11-29",summary=summary)
-def test_headline_only_candidate_passes_four_beat_word_and_repetition_gates():
-    beats=deterministic_story_script(_card()); spoken=" ".join(beats)
-    assert len(beats)==4 and 78<=len(spoken.split())<=98
-    assert beats[1].startswith("But ") and beats[2].startswith("Therefore") and beats[3].endswith("?")
+
+def test_headline_only_candidate_passes_casino_four_beat_word_and_repetition_gates():
+    beats=deterministic_story_script(_card())
+    spoken=" ".join(beats)
+    assert casino_structure_valid(beats) and 78<=len(spoken.split())<=98
     assert not repeated_content_words(spoken) and not has_repeated_clauses(spoken)
-def test_bad_free_llm_output_recovers_from_rss_candidate():
+
+def test_bad_free_llm_output_recovers_to_deterministic_casino_structure():
     card=_card("Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers.")
     beats=normalize_story_beats(["same short line","same short line"],card,card.summary)
-    spoken=" ".join(beats)
-    assert len(beats)==4 and 78<=len(spoken.split())<=98
-    assert not repeated_content_words(spoken) and not has_repeated_clauses(spoken)
+    assert casino_structure_valid(beats)
+    assert 78<=len(" ".join(beats).split())<=98
+
 def test_repeated_content_word_three_times_is_detected():
     assert repeated_content_words("The hidden detail changes everything. Another detail matters. One detail remains.")=={"detail"}
+
 def test_ssml_beat_prosody_and_reveal_pause():
-    text="This Vice City detail changes everything. But the feed reports a new clue. Therefore, inspect the evidence before deciding. Would you investigate first, or wait for proof?"
+    text=("Three chips hit the table: the map, vehicles, and character choices. "
+          "By the final card, which one actually changes Vice City? "
+          "Everyone assumes the map tells the whole story until three regions flip that expectation. "
+          "The reveal points back to the map; but is that opening chip the real game-changer, or is another clue waiting?")
     ssml=build_narration_ssml(text); segments=_ssml_segments(ssml)
     assert len(segments)==4
     assert segments[0][1:3]==("+7%","+4Hz")

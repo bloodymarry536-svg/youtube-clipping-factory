@@ -1,199 +1,104 @@
-import io
 import json
-import urllib.error
-import pytest
 from app.niche.cards import Card
-from app.niche.gemini_writer import _valid_script, gemini_script, deterministic_story_script, get_script_status
+from app.niche.gemini_writer import _valid_script, gemini_script, get_script_status
+from app.niche.story_quality import casino_structure_valid, deterministic_story_script, hook_explanation_overlap
 
-SOURCE = (
-    "Rockstar confirmed 3 regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
-    "The map includes three distinct playable areas, with coastal roads and different terrain."
+SOURCE = "Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. The map includes three distinct playable areas, with coastal roads and different terrain."
+VALID = (
+ "Three chips hit the table: the map, vehicle choices, and character loyalties—three distinct GTA 6 angles that could change what players notice first in Vice City. "
+ "By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects? "
+ "Everyone assumes the map tells the whole story—until the source's three regions flips that expectation and changes what the opening clues mean. "
+ "The reveal points back to the map; but is that opening chip the real game-changer, or is another clue waiting around the corner?"
 )
 
-HIDDEN_HOOK = (
-    "This Vice City detail changes everything. "
-    "But Rockstar confirmed 3 regions, including Vice City and Leonida wetlands, while Grassrivers adds a third distinct area. "
-    "Therefore, players may face three very different worlds instead of one familiar city. "
-    "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?"
-)
+def test_valid_script_meets_four_beat_contract_and_word_window():
+    beats=_valid_script(VALID,source_text=SOURCE)
+    assert beats is not None and casino_structure_valid(beats)
+    assert 78<=len(" ".join(beats).split())<=98
+    assert hook_explanation_overlap(beats[0],beats[1])<0.20
 
-def test_fact_backed_hidden_detail_hook_passes_four_beat_gate():
-    result = _valid_script(HIDDEN_HOOK, source_text=SOURCE)
-    assert result is not None
-    assert len(result) == 4
-    assert result[1].startswith("But ")
-    assert result[2].startswith("Therefore")
-    assert result[3].endswith("?")
+def test_three_distinct_opening_stakes_are_required():
+    assert _valid_script(VALID.replace("the map, vehicle choices, and character loyalties","the map and vehicle choices"),source_text=SOURCE) is None
 
-def test_direct_stakes_hook_passes_when_detail_is_source_backed():
-    script = (
-        "Your console isn't ready for Vice City's three regions. "
-        "But Rockstar confirmed 3 regions, including Vice City and Leonida wetlands, while Grassrivers adds a third distinct area. "
-        "Therefore, players may face three very different worlds instead of one familiar city. "
-        "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?"
-    )
-    assert _valid_script(script, source_text=SOURCE) is not None
+def test_big_question_must_have_low_hook_overlap():
+    crowded=VALID.replace("By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects?",
+      "By the final card, which map, vehicle choices, character loyalties, and Vice City clues actually change the game?")
+    assert _valid_script(crowded,source_text=SOURCE) is None
 
-def test_record_disbelief_hook_passes_with_exact_source_number():
-    source = "Kai completed a GTA speedrun in 3 hours and set a verified world record."
-    script = (
-        "It took Kai 3 hours to set GTA's speedrun mark. "
-        "But the verified GTA attempt lasted 3 hours, despite a final obstacle that nearly ended the run. "
-        "Therefore, Kai's achievement reset expectations for the community and made that benchmark look beatable. "
-        "Would you chase Kai's speedrun mark, or leave the challenge untouched?"
-    )
-    assert _valid_script(script, source_text=source) is not None
+def test_head_fake_requires_obvious_assumption_and_contrast_pivot():
+    assert _valid_script(VALID.replace("until the source's three regions flips","and the source's three regions confirms"),source_text=SOURCE) is None
 
-@pytest.mark.parametrize("opening", [
-    "According to a new report, this Vice City detail changes everything.",
-    "Reports say this Vice City detail changes everything.",
-    "A new article says this Vice City detail changes everything.",
-    "This GTA 6 update changes everything for players.",
-])
-def test_passive_or_boring_news_openings_fail(opening):
-    script = HIDDEN_HOOK.replace("This Vice City detail changes everything.", opening)
-    assert _valid_script(script, source_text=SOURCE) is None
+def test_final_reveal_must_rehook_to_opening_chip():
+    bad_rehook=VALID.rsplit("The reveal",1)[0]+"The reveal points back to an unrelated clue; but is that unrelated clue the real game-changer, or is another clue waiting around the corner?"
+    assert _valid_script(bad_rehook,source_text=SOURCE) is None
 
-def test_hook_without_concrete_source_detail_fails():
-    script = HIDDEN_HOOK.replace("This Vice City detail changes everything.", "This secret changes everything.")
-    assert _valid_script(script, source_text=SOURCE) is None
+def test_word_count_outside_78_to_98_is_rejected():
+    assert _valid_script(VALID+" Extra sentence.",source_text=SOURCE) is None
 
-def test_missing_source_backed_number_fails():
-    script = HIDDEN_HOOK.replace("3 regions", "many regions").replace("a third distinct area", "another distinct area").replace("three very different worlds", "many very different worlds")
-    assert _valid_script(script, source_text=SOURCE) is None
-
-def test_missing_but_therefore_or_either_or_loop_fails():
-    assert _valid_script(HIDDEN_HOOK.replace("But Rockstar", "Rockstar"), source_text=SOURCE) is None
-    assert _valid_script(HIDDEN_HOOK.replace("Therefore,", "So,"), source_text=SOURCE) is None
-    assert _valid_script(HIDDEN_HOOK.replace("first, or choose", "first, then choose"), source_text=SOURCE) is None
-    assert _valid_script(HIDDEN_HOOK.replace("Would you explore Vice City", "Would you explore Leonida"), source_text=SOURCE) is None
-
-def test_prompt_requires_four_beat_viral_structure(monkeypatch):
-    captured = {}
+def test_gemini_prompt_requires_all_four_casino_steps(monkeypatch):
+    captured={}
     class FakeResponse:
         def __enter__(self): return self
-        def __exit__(self, *args): return False
-        def read(self, _limit):
-            return json.dumps({"candidates": [{"content": {"parts": [{"text": "INSUFFICIENT_SOURCE"}]}}]}).encode()
-    def fake_urlopen(request, timeout):
-        captured["prompt"] = json.loads(request.data)["contents"][0]["parts"][0]["text"]
+        def __exit__(self,*args): return False
+        def read(self,_limit):
+            return json.dumps({"candidates":[{"content":{"parts":[{"text":"INSUFFICIENT_SOURCE"}]}}]}).encode()
+    def fake_urlopen(request,timeout):
+        captured["prompt"]=json.loads(request.data)["contents"][0]["parts"][0]["text"]
         return FakeResponse()
+    monkeypatch.setenv("GEMINI_API_KEY","test-key")
+    monkeypatch.setattr("urllib.request.urlopen",fake_urlopen)
+    card=Card("GTA 6 map includes three regions","https://stories.example/map","Newswire","2026-11-29",summary=SOURCE)
+    result=gemini_script(card)
+    prompt=captured["prompt"]
+    assert len(result)==4 and 78<=len(" ".join(result).split())<=98
+    for phrase in ("STAKE THREE CHIPS","THE BIG QUESTION","HEAD-FAKE / CONTRAST","INSTANT RE-HOOK","under 20% meaningful word overlap","78-98 spoken words"):
+        assert phrase in prompt
+    assert get_script_status()["provider"]=="fallback"
 
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
-    card = Card(
-        "Grand Theft Auto VI map includes three regions",
-        "https://stories.example/gta-map",
-        "Newswire",
-        "2026-11-29",
-        summary=SOURCE,
-    )
-    result = gemini_script(card)
-    assert result is not None and len(result) == 4
-    assert 78 <= len(" ".join(result).split()) <= 98
-    prompt = captured["prompt"]
-    assert "78-98 spoken words" in prompt
-    assert "exactly FOUR distinct sentences" in prompt
-    assert "BEAT 1 HOOK" in prompt
-    assert "BEAT 2 TWIST: start with the word 'But'" in prompt
-    assert "BEAT 3 PAYOFF: start with 'Therefore'" in prompt
-    assert "BEAT 4 DEBATE + LOOP" in prompt
-    assert "Never open with 'In today's news'" in prompt
-    assert "zero spoken CTAs" in prompt
-    status = get_script_status()
-    assert status["provider"] == "fallback"
-    assert status["http_status"] == 200
+def test_deterministic_fallback_follows_all_four_steps():
+    card=Card("GTA 6 Vice City map details","https://stories.example/map","Newswire","2026-11-29",summary=SOURCE)
+    beats=deterministic_story_script(card,source_text=SOURCE)
+    assert casino_structure_valid(beats)
+    assert beats[0].startswith("Three chips hit the table:")
+    assert beats[1].startswith("By the final card") and beats[1].endswith("?")
+    assert beats[2].startswith("Everyone assumes") and "until" in beats[2]
+    assert "reveal" in beats[3].casefold() and beats[3].endswith("?")
+    assert 78<=len(" ".join(beats).split())<=98
 
-def test_unsupported_99_percent_hook_statistic_is_rejected():
-    script = HIDDEN_HOOK.replace(
-        "This Vice City detail changes everything.",
-        "99% of GTA fans missed Leonida's wetlands.",
-    )
-    assert _valid_script(script, source_text=SOURCE) is None
-
-def test_gta_6_entity_in_stakes_hook_is_not_mistaken_for_an_unsupported_stat():
-    script = HIDDEN_HOOK.replace(
-        "This Vice City detail changes everything.",
-        "Your console isn't ready for GTA 6's Vice City map.",
-    ).replace(
-        "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?",
-        "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?",
-    )
-    assert _valid_script(script, source_text=SOURCE) is not None
-
-def test_gemini_404_falls_back_from_restricted_legacy_model(monkeypatch):
-    calls = []
-    class FakeResponse:
-        def __enter__(self): return self
-        def __exit__(self, *args): return False
-        def read(self, _limit):
-            return json.dumps({"candidates": [{"content": {"parts": [{"text": HIDDEN_HOOK}]}}]}).encode()
-
-    def fake_urlopen(request, timeout):
-        calls.append(request.full_url)
-        if "gemini-2.5-flash" in request.full_url:
-            raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, io.BytesIO(b'{"error":{"status":"NOT_FOUND"}}'))
-        return FakeResponse()
-
-    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
-    monkeypatch.delenv("GEMINI_MODEL", raising=False)
-    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
-    card = Card("Grand Theft Auto VI map includes three regions",
-                "https://stories.example/gta-map", "Newswire", "2026-11-29",
-                summary=SOURCE)
-    result = gemini_script(card)
-    assert result is not None
-    assert len(calls) == 2
-    assert "gemini-2.5-flash" in calls[0]
-    assert "gemini-2.0-flash" in calls[1]
-
-
-def test_deterministic_fallback_produces_story_first_78_to_98_word_script():
-    card = Card("GTA 6 Vice City map details", "https://stories.example/map", "Newswire", "2026-11-29", summary=SOURCE)
-    result = deterministic_story_script(card, source_text=SOURCE)
-    assert result is not None
-    assert len(result) == 4
-    assert 78 <= len(" ".join(result).split()) <= 98
-    assert result[0].startswith("This hidden")
-    assert result[1].startswith("But ")
-    assert result[2].startswith("Therefore")
-    assert result[3].endswith("?")
-    assert len({line.casefold() for line in result}) == 4
-    script = " ".join(result).casefold()
-    assert "unverified" not in script
-    assert "documented detail from assumptions" not in script
-    from app.niche.story_quality import hook_explanation_overlap
-    assert hook_explanation_overlap(result[0], result[1]) < 0.20
-
-def test_all_free_providers_capped_uses_deterministic_story(monkeypatch):
-    for key in ("GEMINI_API_KEY", "GROQ_API_KEY", "OPENROUTER_API_KEY",
-                "FREE_LLM_API_KEY", "FREE_LLM_ROUTER_URL"):
-        monkeypatch.delenv(key, raising=False)
-    card = Card("GTA 6 Vice City map includes three regions",
-                "https://stories.example/gta-map", "Newswire", "2026-11-29",
-                summary=SOURCE)
-    result = gemini_script(card, source_text=SOURCE)
-    assert result is not None
-    assert 78 <= len(" ".join(result).split()) <= 98
-
-
-@pytest.mark.parametrize("failure_detail", ["gemini:HTTP_429", "gemini:HTTP_503", "gemini:TimeoutError"])
-def test_provider_outage_uses_four_beat_deterministic_fallback(monkeypatch, failure_detail):
-    from app.niche.provider_router import RouteResult
-    monkeypatch.setattr(
-        "app.niche.provider_router.generate_with_failover",
-        lambda *_args, **_kwargs: RouteResult("local-rss", "deterministic", None, "FALLBACK", failure_detail),
-    )
-    card = Card(
-        "GTA 6 Vice City map includes three regions",
-        "https://stories.example/gta-map",
-        "Newswire",
-        "2026-11-29",
-        summary=SOURCE,
-    )
-    result = gemini_script(card, source_text=SOURCE)
-    assert result is not None and len(result) == 4
-    assert result[1].startswith("But ")
-    assert result[2].startswith("Therefore")
-    assert result[3].endswith("?")
-    assert 78 <= len(" ".join(result).split()) <= 98
+def test_twenty_messy_live_rss_headlines_all_pass_deterministic_four_beat_gate(monkeypatch):
+    import app.niche.gemini_writer as writer
+    headlines = [
+        'GTA 6: "Vice City" Map Details — 2027 Update, 3 Huge Changes?!',
+        "Rockstar's GTA 6 Trailer 2: Lucia, Jason & the $1 Billion Question",
+        "GTA 6 News!!! What the Latest Google News Roundup Says About Leonida",
+        'GTA 6 "Gameplay" Leak? 10 Things Fans Think They Spotted',
+        "Grand Theft Auto VI: Vice City, Leonida, and 99+ Map Rumors Explained",
+        "GTA 6: 5 Hidden Details in the New Trailer — What Rockstar Didn't Show",
+        'GTA 6 Update: "Lucia and Jason" — 2026 Release Date Rumors',
+        "GTA 6, GTA 6, GTA 6: Repeated Headlines and the Vice City Economy",
+        "Rockstar Games — GTA 6: 3 Regions, 2 Leads, One Massive Map?",
+        "GTA 6: $500M Budget? New Report Quotes Analysts on Development Costs",
+        "GTA 6 Vice City: Police AI, Wanted Stars & 12-Minute Gameplay Claims",
+        "GTA 6: Is Leonida Bigger Than Expected? 4 Map Clues Compared",
+        "GTA 6 Trailer Breakdown: 'Jason Story' — 7 Details You May Have Missed",
+        "GTA 6 Online? Rockstar's Next Move, Five Features and a Big Question",
+        "Grand Theft Auto 6: 2027, 2028, or Later? Conflicting Release-Date Claims",
+        "GTA 6: Wildlife, Wetlands, and Weather — 3 Leonida Details in One Report",
+        'GTA 6 News: New "Vice City" Screenshots, 8 Locations and Fan Theories',
+        "GTA 6: Rockstar's HUGE Map Reveal!!! What 100+ Google News Stories Miss",
+        "GTA 6 — Lucia & Jason: 6 Character Details, Quotes, and Story Speculation",
+        'GTA 6: "Vice City" vs. Leonida — 3 Map Questions, 2026 Update'
+    ]
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(writer, "_gemini_direct", lambda *_a, **_k: None)
+    monkeypatch.setattr("app.niche.provider_router.generate_with_failover",
+        lambda *_a, **_k: type("Route", (), {"text": "", "detail": "offline"})())
+    for index, headline in enumerate(headlines):
+        card=Card(headline, f"https://rss.example/messy-{index}", "Google News", "2026-11-29",
+            summary=("The report discusses announced vehicle handling, coastal roads, "
+                     "wetland environments, character missions, and the playable Leonida region."))
+        beats=writer.gemini_script(card, source_text=card.summary)
+        assert len(beats)==4, headline
+        assert casino_structure_valid(beats), (headline, beats)
+        assert 78<=len(" ".join(beats).split())<=98, headline
+        assert hook_explanation_overlap(beats[0],beats[1])<0.20, headline

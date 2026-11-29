@@ -41,8 +41,9 @@ def test_long_form_story_has_78_to_98_words_and_low_hook_explanation_overlap():
     beats=deterministic_story_script(_card(),_card().summary)
     spoken=" ".join(beats)
     assert len(re.findall(r"\b[\w'-]+\b",spoken)) in range(78,99)
-    assert len(beats)==4 and beats[1].startswith("But ") and beats[2].startswith("Therefore")
+    assert len(beats)==4 and beats[0].startswith("Three chips hit the table:") and beats[1].startswith("By the final card") and beats[2].startswith("Everyone assumes") and beats[3].startswith("The reveal")
     assert hook_explanation_overlap(beats[0],beats[1])<0.20
+    assert "until" in beats[2].casefold() and beats[3].endswith("?")
     assert "that distinction separates confirmed information" not in spoken.lower()
 
 def test_contextual_sfx_keyword_cues_use_exact_word_timestamps():
@@ -54,6 +55,10 @@ def test_contextual_sfx_keyword_cues_use_exact_word_timestamps():
     assert ("suspense_riser",7.75) in cues
     assert ("bass_boom",8.1) in cues
     assert ("whoosh",3.0) in cues and ("whoosh",6.0) in cues
+    casino=contextual_sfx_schedule("Everyone assumes this map is final until players noticed the reveal",12.0,
+        [{"word":"assumes","start":1.0},{"word":"until","start":4.0},{"word":"noticed","start":5.0},{"word":"reveal","start":9.0}])
+    assert ("suspense_riser",0.65) in casino and ("slap_hit",4.0) in casino
+    assert ("cash_ching",9.0) in casino and ("bass_boom",9.0) in casino
     rank_cues=contextual_sfx_schedule("Rank 1 Rank 2 Rank 3 Rank 4",12.0,
         [{"word":"Rank","start":0.0},{"word":"1","start":0.1},
          {"word":"Rank","start":3.0},{"word":"2","start":3.1},
