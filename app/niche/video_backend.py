@@ -14,13 +14,14 @@ VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm"}
 def available_motion_sources(base_video: Path, *, broll_dir: Path = Path("assets/broll"),
                              wan_dir: Path | None = None) -> list[Path]:
     sources = []
-    wan_dir = wan_dir or Path("assets/wan21")
-    if wan_dir.is_dir() and not wan_dir.is_symlink():
-        sources.extend(sorted(p for p in wan_dir.iterdir()
-                              if p.is_file() and not p.is_symlink() and p.suffix.lower() in VIDEO_EXTS))
+    # Owner-cleared Veo/B-roll is the primary source; Wan is secondary.
     marker = broll_dir / "RIGHTS_CONFIRMED.txt"
     if broll_dir.is_dir() and marker.is_file():
         sources.extend(sorted(p for p in broll_dir.iterdir()
+                              if p.is_file() and not p.is_symlink() and p.suffix.lower() in VIDEO_EXTS))
+    wan_dir = wan_dir or Path("assets/wan21")
+    if wan_dir.is_dir() and not wan_dir.is_symlink():
+        sources.extend(sorted(p for p in wan_dir.iterdir()
                               if p.is_file() and not p.is_symlink() and p.suffix.lower() in VIDEO_EXTS))
     if base_video.is_file() and not base_video.is_symlink():
         sources.append(base_video)

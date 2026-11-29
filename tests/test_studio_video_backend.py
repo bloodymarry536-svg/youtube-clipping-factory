@@ -33,3 +33,18 @@ def test_broll_is_never_selected_without_rights_marker(tmp_path):
     assert available_motion_sources(base, broll_dir=broll, wan_dir=tmp_path / "wan") == [base]
     (broll / "RIGHTS_CONFIRMED.txt").write_text("owner-confirmed rights\n")
     assert clip in available_motion_sources(base, broll_dir=broll, wan_dir=tmp_path / "wan")
+
+def test_rights_cleared_broll_precedes_wan_and_base(tmp_path):
+    broll = tmp_path / "broll"
+    broll.mkdir()
+    (broll / "RIGHTS_CONFIRMED.txt").write_text("owner-confirmed rights")
+    broll_clip = broll / "veo-clip.mp4"
+    broll_clip.write_bytes(b"broll")
+    wan = tmp_path / "wan"
+    wan.mkdir()
+    wan_clip = wan / "wan.mp4"
+    wan_clip.write_bytes(b"wan")
+    base = tmp_path / "base.mp4"
+    base.write_bytes(b"base")
+    sources = available_motion_sources(base, broll_dir=broll, wan_dir=wan)
+    assert sources[0] == broll_clip

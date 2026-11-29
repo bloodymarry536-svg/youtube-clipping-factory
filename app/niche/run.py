@@ -30,22 +30,25 @@ def _sha256(path: Path) -> str:
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None) -> tuple[str,float]:
-    """Synthesize only a validated 45-55 word, source-backed 19-21 second script."""
-    parts=gemini_script(card,hook=hook,source_text=source_text) or []
+    """Synthesize a source-backed 65-78 word story for a 24-27 second finished Short."""
+    from .gemini_writer import deterministic_story_script
+    parts=gemini_script(card,hook=hook,source_text=source_text)
+    if not parts:
+        parts=deterministic_story_script(card,source_text=source_text) or []
     spoken=strip_spoken_ctas(" ".join(parts))
     count=len(spoken.split())
-    if not 45<=count<=55:
-        raise VoiceError(f"Source-backed narration must contain 45-55 words; got {count}.")
+    if not 65<=count<=78:
+        raise VoiceError(f"Source-backed narration must contain 65-78 words; got {count}.")
     duration=0.0
     for attempt in range(4):
         duration=voice.synth(tts_text(spoken),wav)
-        if 19.0<=duration<=21.0:
+        if 21.5<=duration<=23.5:
             return spoken,duration
         if not hasattr(voice,"speed"):
             break
         # Kokoro speed is adjusted from the measured duration, not guessed from word count.
-        voice.speed=max(0.80,min(1.30,float(voice.speed)*duration/20.0))
-    raise VoiceError(f"Measured narration must be 19-21 seconds after TTS speed calibration; got {duration:.1f}s.")
+        voice.speed=max(0.80,min(1.30,float(voice.speed)*duration/22.5))
+    raise VoiceError(f"Measured narration must be 21.5-23.5 seconds after TTS speed calibration; got {duration:.1f}s.")
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
@@ -92,9 +95,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
-                ai_visuals=generate_story_visuals(card,base.parent / (base.name + ".flux-frames"))
+                broll_dir=Path("assets/broll")
+                has_primary_broll=(broll_dir.is_dir() and (broll_dir / "RIGHTS_CONFIRMED.txt").is_file()
+                    and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
+                            for p in broll_dir.iterdir()))
+                # Avoid paid/limited HF image inference when cleared Veo/B-roll is already available.
+                ai_visuals=(None if has_primary_broll else
+                    generate_story_visuals(card,base.parent / (base.name + ".flux-frames")))
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
-                    broll_dir=Path("assets/broll"),ai_image_path=ai_visuals,
+                    broll_dir=broll_dir,ai_image_path=ai_visuals,
                     article_image_path=article_visual)
                 background=build_fast_cut_reel(background,base.with_suffix(".fast-cuts.mp4"),
                     duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),

@@ -39,10 +39,13 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     normalized_beats=[re.sub(r"[^a-z0-9]+"," ",line.casefold()).strip() for line in lines]
     if len(lines)!=4 or len(set(normalized_beats))!=4: return None
     words=_WORD_RE.findall(" ".join(lines))
-    if not 45<=len(words)<=55: return None
+    long_form = 65 <= len(words) <= 78
+    if not long_form and not 45 <= len(words) <= 55: return None
     counts=[len(_WORD_RE.findall(line)) for line in lines]
-    if not 4<=counts[0]<=9: return None
-    if not 9<=counts[1]<=20 or not 8<=counts[2]<=18 or not 8<=counts[3]<=18: return None
+    if not 4<=counts[0]<=12: return None
+    if long_form:
+        if not 12<=counts[1]<=30 or not 12<=counts[2]<=30 or not 10<=counts[3]<=24: return None
+    elif not 9<=counts[1]<=20 or not 8<=counts[2]<=18 or not 8<=counts[3]<=18: return None
     if not lines[1].casefold().startswith("but "): return None
     if not re.match(r"^therefore\b",lines[2],re.I): return None
     if not lines[3].endswith("?") or not re.search(r",\s*(?:or|versus|vs\.?)\s+",lines[3],re.I): return None
@@ -60,7 +63,8 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     # Require at least one source-backed numeric detail in the twist or payoff.
     source_numbers=_number_values(source_text)
     beat_numbers=_number_values(" ".join(lines[1:3]))
-    if not source_numbers or not (source_numbers & beat_numbers): return None
+    if long_form and (_number_values(" ".join(lines[1:3])) - source_numbers): return None
+    if not long_form and (not source_numbers or not (source_numbers & beat_numbers)): return None
     hook_numeric_text=re.sub(r"\b(?:GTA|Grand Theft Auto)\s+6\b","GTA",first,flags=re.I)
     if _number_values(hook_numeric_text) - source_numbers: return None
 
@@ -75,11 +79,39 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     if debate and len(normalize_title(debate).split())>=5 and normalize_title(debate) in normalize_title(lines[3]): return None
     return lines
 
+def deterministic_story_script(card: Card, source_text: str|None=None) -> list[str]|None:
+    """Build a cohesive 65-78 word fallback from explicit source facts only."""
+    source=" ".join(x for x in (card.summary,source_text or "") if x).strip()
+    facts=_sentences(source)
+    if len(facts)<2:
+        facts=[part.strip() for part in re.split(r";\s*",source) if len(part.split())>=8]
+    if len(facts)<2:
+        return None
+    match=re.search(r"Vice City|Leonida|Grassrivers|Lucia|Jason|NoPixel|Rockstar",
+                    card.title+" "+source,re.I)
+    entity=match.group(0) if match else "GTA 6"
+    def bounded(value: str, limit: int=20) -> str:
+        words=value.strip().rstrip(".!?").split()
+        return " ".join(words[:limit]).rstrip(",;:") + ("…" if len(words)>limit else "")
+    first,second=bounded(facts[0]),bounded(facts[1])
+    if min(len(first.split()),len(second.split()))<8:
+        return None
+    lines=[
+        f"This {entity} detail changes everything.",
+        f"But {first}.",
+        f"Therefore, {second}. That distinction separates confirmed information from fan speculation.",
+        f"Would you investigate {entity} first, or wait for Rockstar to confirm the next major GTA 6 reveal?",
+    ]
+    if len(_WORD_RE.findall(" ".join(lines)))<65:
+        lines[2]=lines[2].replace("fan speculation.", "fan speculation, giving players a concrete detail to track as the wider Vice City picture develops.")
+    if len(_WORD_RE.findall(" ".join(lines)))>78:
+        lines[2]=f"Therefore, {second}. That distinction matters when separating confirmed details from speculation."
+    return lines if 65<=len(_WORD_RE.findall(" ".join(lines)))<=78 else None
+
+
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None) -> list[str]|None:
-    """Generate a 45-55 word, 19-21 second four-beat script; fail closed."""
-    api_key=os.environ.get("GEMINI_API_KEY","").strip()
-    if not api_key: return None
+    """Generate a source-grounded 65-78 word story; fail over to local deterministic writing."""
     source=" ".join(x for x in (card.summary,source_text or "") if x).strip()[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return None
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
@@ -92,9 +124,9 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
           "distinguish confirmed details from reports or speculation. ")
 
     prompt=(angle_guidance+
-      "Write one source-faithful GTA Short designed for a 19-21 second voiceover. Use only supplied source facts; "
-      "never invent numbers, dates, specs, records, creator names, quotes, percentages, fan reactions, or implications. "
-      "Return exactly FOUR sentences and 45-55 spoken words, one sentence per beat. "
+      "Write one source-faithful GTA 6 / Vice City / Leonida micro-story or practical secret/money-making guide for a 24-27 second finished Short. "
+      "Use only supplied source facts; never invent numbers, dates, specs, records, creator names, quotes, prices, money amounts, or implications. "
+      "Return exactly FOUR distinct sentences and 65-78 spoken words, one sentence per beat, with zero repeated sentences and no generic filler. "
       "BEAT 1 HOOK: 4-9 words, under two seconds, choose exactly one archetype: "
       "(A) direct stakes, e.g. 'Your console isn't ready for Vice City's three regions.' "
       "(B) hidden detail/secret, e.g. 'This Vice City detail changes everything.' "
@@ -115,9 +147,9 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
     if not routed.text:
         import logging
         logging.getLogger(__name__).warning(
-            "All free-tier script providers unavailable; keeping deterministic RSS source fallback (%s)",
+            "All free-tier script providers unavailable; using deterministic source-story fallback (%s)",
             routed.detail[:240])
-        return None
+        return deterministic_story_script(card, source_text=source)
     generated = routed.text.strip()
     if generated.upper() == "INSUFFICIENT_SOURCE":
         return None
