@@ -183,6 +183,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         return deterministic_story_script(card, source_text=source)
     generated = generated.strip()
     if generated.upper() == "INSUFFICIENT_SOURCE":
+        _SCRIPT_STATUS["provider"] = "fallback"
         return deterministic_story_script(card, source_text=source)
     result = _valid_script(generated, card.title, "", card.title + " " + source)
     if result is None:

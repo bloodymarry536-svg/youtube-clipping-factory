@@ -71,6 +71,8 @@ def test_generator_uses_midi_not_procedural_oscillators():
 
 def test_standalone_compositor_uses_steady_minus14db_bed_and_three_second_swell():
     graph = _music_graph(27.0)
+    with pytest.raises(ValueError):
+        _music_graph(27.0, 2.0)
     assert "volume=0.1995" in graph
     assert "sidechaincompress" not in graph
     assert "min(1,0.1995+(t-27.000)*0.266833)" in graph
