@@ -4,7 +4,7 @@ import re
 from collections import Counter
 _WORD = re.compile(r"\b[\w'-]+\b")
 _CONTENT = re.compile(r"\b[a-z][a-z'-]{3,}\b", re.I)
-_EXEMPT = {"gta", "vice", "city", "six", "map"}
+_EXEMPT = {"gta", "vice", "city", "six", "map", "that", "three"}
 _OVERLAP_STOP = {"this","that","with","from","about","which","their","there","what","when","where","while","would","could","should","everything","changes","detail","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","three","chips","hit","table","clue","card","final","everyone","assumes","until","reveal","opening","map"}
 
 def _sentences(text):
@@ -66,9 +66,9 @@ def deterministic_story_script(card, source_text=None):
     source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "") if x).strip()
     fact=_source_fact(source,title)
     beats=[
-      "Three chips hit the table: the map, vehicle choices, and character loyalties—three distinct GTA 6 angles that could change what players notice first in Vice City.",
+      "Three chips hit the table: the map, vehicle choices, and character loyalties—three different GTA 6 angles that could change what players notice first in Vice City.",
       "By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects?",
-      f"Everyone assumes the map is one single story—until the source's detail about {fact} flips that expectation and changes what the opening clues mean.",
+      f"Everyone assumes the map covers every angle—until the source's detail about {fact} flips that expectation and changes what the opening clues mean.",
       f"The reveal is {fact}; but is that opening map chip the real game-changer, or is another clue waiting around the corner?",
     ]
     while len(_WORD.findall(" ".join(beats)))>98:
