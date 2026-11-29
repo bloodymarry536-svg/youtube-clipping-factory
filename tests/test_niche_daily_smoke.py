@@ -35,7 +35,7 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "fetch_article_text", lambda *_a, **_k: source)
     monkeypatch.setattr(pipeline, "gemini_script", lambda *_a, **_k: script.split(". ")[:-1] + [script.split(". ")[-1]])
     monkeypatch.setattr(pipeline, "fetch_article_visual", lambda *_a, **_k: None)
-    monkeypatch.setattr(pipeline, "generate_story_visuals", lambda *_a, **_k: None)
+    monkeypatch.setattr(pipeline, "generate_story_visuals", lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("HF should be skipped when rights-cleared B-roll exists")))
     monkeypatch.setattr(pipeline, "find_background_music", lambda *_a, **_k: None)
     monkeypatch.setattr(pipeline, "word_timings", lambda *_a, **_k: [])
 
@@ -87,4 +87,5 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
     assert manifest["produced"] == 2
     assert len(manifest["items"]) == 2
     assert all(item["check_passed"] for item in manifest["items"])
+    assert all(item["checks"]["visual_source"] == "rights_cleared_broll" for item in manifest["items"])
     assert ledger.is_file()
