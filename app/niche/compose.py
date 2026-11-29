@@ -170,11 +170,13 @@ def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2
     if not cuts:
         return _silent_stereo(path, duration, sample_rate)
 
+    # The opening hook reveal is accented as well as every subsequent scene cut.
+    event_cuts = [0.0, *cuts]
     licensed = find_cc0_sfx(sfx_dir)
     if licensed:
         sample = licensed[0]
         return _mix_timed_effects(path, duration,
-                                  [(sample, cut) for cut in cuts], sample_rate)
+                                  [(sample, cut) for cut in event_cuts], sample_rate)
 
     from .synthwave import build_transition_midis
     impact_midi, cymbal_midi = build_transition_midis()
@@ -193,7 +195,7 @@ def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2
         except (OSError, subprocess.SubprocessError):
             return _silent_stereo(path, duration, sample_rate)
         events = []
-        for cut in cuts:
+        for cut in event_cuts:
             events.append((impact, cut))
-            events.append((reverse, max(0.0, cut - 1.2)))
+            events.append((reverse, max(0.0, cut - 1.2)) )
         return _mix_timed_effects(path, duration, events, sample_rate)
