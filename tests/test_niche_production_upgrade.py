@@ -9,7 +9,7 @@ from app.niche.tts_pronunciation import tts_text
 from app.niche.production_quality import (
     normalize_tts_text, sanitize_overlay_text, strip_spoken_ctas, title_fingerprint,
 )
-from app.rendering import build_cta_overlay_filtergraph
+from app.rendering import build_cta_overlay_filtergraph, _optional_cta_asset
 
 TODAY=date(2026,11,29)
 
@@ -88,3 +88,26 @@ def test_sqlite_upload_ledger_blocks_case_insensitive_duplicate_titles(tmp_path,
                                   title="Grand Theft Auto VI Draws Rave Reviews")
     assert not reserve_youtube_upload("clip-two", "2026-11-29", 5,
                                      title="grand theft auto vi draws rave reviews")
+
+
+def test_unusable_optional_cta_asset_warns_and_falls_back(tmp_path, monkeypatch, caplog):
+    import logging
+    from app import rendering
+
+    asset = tmp_path / "cta_greenscreen.mp4"
+    asset.write_bytes(b"not a valid video")
+    monkeypatch.setattr(rendering, "_safe_media_path",
+                        lambda _path: (_ for _ in ()).throw(ValueError("invalid optional asset")))
+    with caplog.at_level(logging.WARNING):
+        result, has_audio = _optional_cta_asset(asset)
+    assert result is None
+    assert has_audio is False
+    assert "Optional CTA overlay unusable" in caplog.text
+
+
+def test_missing_optional_cta_asset_warns_and_falls_back(tmp_path, caplog):
+    import logging
+    result, has_audio = _optional_cta_asset(tmp_path / "missing-cta.mp4")
+    assert result is None
+    assert has_audio is False
+    assert "Optional CTA overlay missing" in caplog.text
