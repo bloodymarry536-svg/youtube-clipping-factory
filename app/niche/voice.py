@@ -99,6 +99,7 @@ def _clean_edge_text(text: str) -> str:
     cleaned = re.sub(r"<!--[\s\S]*?-->|<\?[\s\S]*?\?>", " ", cleaned)
     cleaned = re.sub(r"<\s*/?\s*[A-Za-z][^>]*>", " ", cleaned)
     cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    cleaned = re.sub(r"\s+([,.;:!?])", r"\1", cleaned)
     return cleaned
 
 
