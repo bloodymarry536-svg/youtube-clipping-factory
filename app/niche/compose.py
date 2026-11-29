@@ -19,20 +19,10 @@ def find_background_music(directory: Path) -> Path | None:
     return tracks[0] if tracks else None
 
 def generate_sub_pad(path: Path, duration: float, sample_rate: int = 24000) -> Path:
-    """Generate a mono-compatible dark-trap / Vice City synthwave instrumental bed."""
+    """Generate the default dark-trap / Vice City synthwave instrumental bed."""
     from .synthwave import generate_synthwave_loop
-    path = Path(path)
-    stereo = path.with_name(path.stem + ".stereo.wav")
-    generate_synthwave_loop(stereo, duration, sample_rate=sample_rate,
-                            seed=f"vice-city:{path.stem}")
-    try:
-        subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-                        "-i", str(stereo), "-ac", "1", "-ar", str(sample_rate),
-                        "-c:a", "pcm_s16le", str(path)],
-                       check=True, capture_output=True, text=True, timeout=5)
-    finally:
-        stereo.unlink(missing_ok=True)
-    return path
+    return generate_synthwave_loop(Path(path), duration, sample_rate=sample_rate,
+                                   seed=f"vice-city:{Path(path).stem}")
 
 
 def _music_graph(duration: float) -> str:

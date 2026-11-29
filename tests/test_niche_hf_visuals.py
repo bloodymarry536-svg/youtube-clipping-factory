@@ -18,7 +18,7 @@ class _Response:
 
 
 def _png():
-    return b"\\x89PNG\\r\\n\\x1a\\n" + b"x" * 9000
+    return b"\x89PNG\r\n\x1a\n" + b"x" * 9000
 
 
 def test_keyless_pollinations_flux_requests_four_vertical_frames(tmp_path, monkeypatch):
@@ -31,7 +31,7 @@ def test_keyless_pollinations_flux_requests_four_vertical_frames(tmp_path, monke
     frames = cinematic.generate_story_visuals(_card(), tmp_path)
     assert len(calls) == len(frames) == 4
     assert all("width=1080" in u and "height=1920" in u and "model=flux" in u for u in calls)
-    assert all(p.is_file() and p.read_bytes().startswith(b"\\x89PNG") for p in frames)
+    assert all(p.is_file() and p.read_bytes().startswith(b"\x89PNG") for p in frames)
 
 
 def test_pollinations_failure_uses_broll_then_article_then_skyline(tmp_path, monkeypatch):

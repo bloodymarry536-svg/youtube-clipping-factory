@@ -210,7 +210,7 @@ def test_pollinations_flux_generates_four_seeded_story_frames(tmp_path, monkeypa
     class Response:
         def __enter__(self): return self
         def __exit__(self, *args): return None
-        def read(self, size=-1): return b"\\x89PNG\\r\\n\\x1a\\n" + b"x" * 9000
+        def read(self, size=-1): return b"\x89PNG\r\n\x1a\n" + b"x" * 9000
     def fake_open(request, timeout):
         urls.append(request.full_url)
         return Response()
@@ -231,7 +231,7 @@ def test_pollinations_timeout_cleans_partial_frames(tmp_path, monkeypatch):
         def read(self, size=-1):
             calls["n"] += 1
             if calls["n"] == 2: raise TimeoutError("slow endpoint")
-            return b"\\x89PNG\\r\\n\\x1a\\n" + b"x" * 9000
+            return b"\x89PNG\r\n\x1a\n" + b"x" * 9000
     monkeypatch.setattr(cinematic.urllib.request, "urlopen", lambda *a, **k: Response())
     assert cinematic.generate_pollinations_visuals(
         card("GTA 6 city news", "https://news.example/timeout", "Vice City changes."),

@@ -9,7 +9,7 @@ _RATE = 24000
 
 def generate_synthwave_loop(path: Path, duration: float, sample_rate: int = _RATE,
                             seed: str | int | None = None) -> Path:
-    """Render warm 808, muted analog pulse and soft trap hats with a rounded, non-metallic top end."""
+    """Render warm 808, muted analog pulse and soft trap hats without metallic cowbells."""
     if not 1 <= duration <= 60:
         raise ValueError("Synthwave duration must be between 1 and 60 seconds.")
     if not 8000 <= int(sample_rate) <= 96000:
