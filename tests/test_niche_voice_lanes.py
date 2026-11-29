@@ -28,8 +28,8 @@ def test_kokoro_missing_raises_clean_error(monkeypatch, tmp_path):
     monkeypatch.setattr(builtins, "__import__", lambda n, *a, **k: (_ for _ in ()).throw(ImportError("no")) if n in ("kokoro", "soundfile") else real(n, *a, **k))
     with pytest.raises(VoiceError): KokoroVoice().synth("hi", tmp_path / "a.wav")
 
-def test_default_voice_is_michael_and_overridable(monkeypatch):
-    monkeypatch.delenv("KOKORO_VOICE", raising=False); assert KokoroVoice().voice == "am_michael"
+def test_default_voice_is_fenrir_and_overridable(monkeypatch):
+    monkeypatch.delenv("KOKORO_VOICE", raising=False); assert KokoroVoice().voice == "am_fenrir"
     monkeypatch.setenv("KOKORO_VOICE", "am_fenrir"); assert KokoroVoice().voice == "am_fenrir"
 
 def test_transformative_check_rules():
