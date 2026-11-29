@@ -36,37 +36,58 @@ def hook_explanation_overlap(hook: str, explanation: str) -> float:
     left,right=tokens(hook),tokens(explanation)
     return len(left & right) / max(1,len(left))
 
-def casino_structure_valid(beats, *, min_words=78, max_words=98):
-    """Validate the four casino-retention beats, including the low-overlap curiosity question."""
-    if len(beats)!=4: return False
+def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
+    """Return the precise reason a four-beat casino script fails its quality gate."""
+    if len(beats)!=4: return f"expected 4 beats; got {len(beats)}"
     text=" ".join(beats)
-    if not min_words<=len(_WORD.findall(text))<=max_words: return False
+    count=len(_WORD.findall(text))
+    if not min_words<=count<=max_words: return f"word count {count} outside {min_words}-{max_words}"
     b1,b2,b3,b4=beats
-    if not re.match(r"^Three chips hit the table:",b1,re.I): return False
+    if not re.match(r"^Three chips hit the table:",b1,re.I): return "Beat 1 missing the three-chip opening"
     stakes=re.search(r"table:\s*(.+?)[—-]",b1,re.I)
-    if not stakes or len([x for x in re.split(r",|\band\b",stakes.group(1)) if x.strip()])<3: return False
-    if not re.search(r"\bby the (?:end|final card)\b",b2,re.I) or not b2.endswith("?"): return False
-    if hook_explanation_overlap(b1,b2)>=0.20: return False
-    if not re.search(r"^Everyone assumes .+?\buntil\b",b3,re.I): return False
-    if not re.search(r"\b(?:flips?|reverses?|turns?)\b",b3,re.I): return False
-    if not re.search(r"\b(?:reveal|final card)\b",b4,re.I) or not b4.endswith("?"): return False
-    if not re.search(r"\b(?:chip|clue|opening)\b",b4,re.I): return False
+    if not stakes or len([x for x in re.split(r",|\band\b",stakes.group(1)) if x.strip()])<3: return "Beat 1 does not name three distinct stakes"
+    if not re.search(r"\bby the (?:end|final card)\b",b2,re.I) or not b2.endswith("?"): return "Beat 2 is not a properly framed open question"
+    overlap=hook_explanation_overlap(b1,b2)
+    if overlap>=0.20: return f"Beat 2 hook overlap {overlap:.1%} is not below 20%"
+    if not re.search(r"^Everyone assumes .+?\buntil\b",b3,re.I): return "Beat 3 is missing the assumption-to-until pivot"
+    if not re.search(r"\b(?:flips?|reverses?|turns?)\b",b3,re.I): return "Beat 3 is missing an explicit contrast verb"
+    if not re.search(r"\b(?:reveal|final card)\b",b4,re.I) or not b4.endswith("?"): return "Beat 4 is missing the reveal and cliffhanger question"
+    if not re.search(r"\b(?:chip|clue|opening)\b",b4,re.I): return "Beat 4 does not loop back to an opening clue"
     stake_terms={w for w in re.findall(r"[a-z0-9]+",b1.casefold())
                  if len(w)>2 and w not in {"three","chips","hit","table","the","and","for","your","you","one","gta","vice","city","six","different","distinct","angles","could","change","what","players","notice","first"}}
     loop_terms=set(re.findall(r"[a-z0-9]+",b4.casefold()))
-    if not stake_terms.intersection(loop_terms): return False
-    return is_non_repetitive(text)
+    if not stake_terms.intersection(loop_terms): return "Beat 4 does not refer back to an opening stake"
+    if not is_non_repetitive(text): return "script failed anti-repetition gate"
+    return None
+
+def casino_structure_valid(beats, *, min_words=78, max_words=98):
+    """Validate the four casino-retention beats, including the low-overlap curiosity question."""
+    return casino_structure_rejection_reason(beats,min_words=min_words,max_words=max_words) is None
+
+def sanitize_headline(value):
+    """Normalize messy RSS headline markup, quotes, punctuation, and duplicate adjacent words."""
+    raw=html.unescape(str(value or ""))
+    raw=re.sub(r"<[^>]+>", " ", raw)
+    raw=re.sub(r"https?://\S+", " ", raw)
+    raw=re.sub(r"""["'“”‘’]""", " ", raw)
+    raw=re.sub(r"[^A-Za-z0-9'-]+", " ", raw)
+    words=re.sub(r"\s+"," ",raw).strip().split()
+    cleaned=[]
+    for word in words:
+        if not cleaned or word.casefold()!=cleaned[-1].casefold():
+            cleaned.append(word)
+    return " ".join(cleaned)[:180]
 
 def _source_fact(source, title):
     """Extract a short, sanitized, source-grounded phrase from noisy RSS metadata."""
     raw=html.unescape(" ".join(x for x in (source or "",title or "") if x))
     raw=re.sub(r"<[^>]+>", " ", raw)
-    raw=re.sub(r"https?://\\S+", " ", raw)
+    raw=re.sub(r"https?://\S+", " ", raw)
     raw=re.sub(r"""["'“”‘’]""", " ", raw)
-    raw=re.sub(r"\\b(?:breaking|exclusive|watch|video|update|latest|report|reports|gta|grand|theft|auto|rockstar|games?)\\b", " ", raw, flags=re.I)
-    raw=re.sub(r"\\b\\d{1,4}\\b", " ", raw)
+    raw=re.sub(r"\b(?:breaking|exclusive|watch|video|update|latest|report|reports|gta|grand|theft|auto|rockstar|games?)\b", " ", raw, flags=re.I)
+    raw=re.sub(r"\b\d{1,4}\b", " ", raw)
     raw=re.sub(r"[^A-Za-z'-]+", " ", raw)
-    stop={"about","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason"}
+    stop={"a","an","the","source","discusses","announced","about","report","reports","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason"}
     words=[]
     for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
         key=word.casefold()
