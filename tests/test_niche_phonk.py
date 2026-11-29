@@ -75,7 +75,7 @@ def test_standalone_compositor_uses_steady_minus14db_bed_and_three_second_swell(
         _music_graph(27.0, 2.0)
     assert "volume=0.1995" in graph
     assert "sidechaincompress" not in graph
-    assert "min(1,0.1995+(t-27.000)*0.266833)" in graph
+    assert "volume='1+min(max(t-27.000,0)*1.336675,4.012531)'" in graph
 
 
 def test_shared_renderer_keeps_music_low_under_voice_and_swell_at_close():
@@ -85,7 +85,8 @@ def test_shared_renderer_keeps_music_low_under_voice_and_swell_at_close():
         False, Path("voice.wav"), Path("music.wav"), 1, 2,
     )
     assert "sidechaincompress" not in graph
-    assert "volume='0.199500+min(max(t-0.000,0)*0.266833,0.800500)'" in graph
+    assert "volume=0.199500[musicbase]" in graph
+    assert "volume='1+min(max(t-0.000,0)*1.336675,4.012531)'" in graph
     assert output == "[aout]"
 
 

@@ -21,10 +21,12 @@ def test_caption_text_is_escaped():
     assert _escape_ass("{hello}") == r"\{hello\}"
 
 
-def test_music_ducking_uses_voice_as_sidechain(tmp_path):
-    graph, label = _audio_graph({}, False, tmp_path / "voice.wav", tmp_path / "music.mp3", 1, 2)
-    assert "sidechaincompress" in graph
-    assert "[voice_sc]" in graph and "[voice_out]" in graph
+def test_music_bed_is_steady_under_voice_with_post_voice_swell(tmp_path):
+    graph, label = _audio_graph({}, False, tmp_path / "voice.wav", tmp_path / "music.mp3", 1, 2,
+                                narration_end=30.0)
+    assert "sidechaincompress" not in graph
+    assert "volume=0.199500[musicbase]" in graph
+    assert "volume='1+min(max(t-30.000,0)*1.336675,4.012531)'" in graph
     assert label == "[aout]"
 
 

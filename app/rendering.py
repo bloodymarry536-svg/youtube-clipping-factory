@@ -256,8 +256,10 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
                     and 2.5 <= swell_seconds <= 3.5):
                 raise ValueError("Music bed gain or outro swell is outside safe bounds.")
             bed_gain = music_gain * music_post_gain
-            ramp = (1.0 - bed_gain) / swell_seconds
-            filters.append(f"[{music_input}:a]aresample=48000,volume='{bed_gain:.6f}+min(max(t-{swell_at:.3f},0)*{ramp:.6f},{1.0-bed_gain:.6f})'[musicbed]")
+            ramp_multiplier = (1.0 / bed_gain - 1.0) / swell_seconds
+            peak_multiplier = 1.0 / bed_gain - 1.0
+            filters.append(f"[{music_input}:a]aresample=48000,volume={bed_gain:.6f}[musicbase];"
+                           f"[musicbase]volume='1+min(max(t-{swell_at:.3f},0)*{ramp_multiplier:.6f},{peak_multiplier:.6f})'[musicbed]")
             labels.append("[musicbed]")
         else:
             filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")

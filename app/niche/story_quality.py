@@ -59,14 +59,15 @@ def deterministic_story_script(card, source_text=None):
     source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "") if x).strip()
     tokens=[t for t in re.findall(r"[A-Za-z][A-Za-z'-]+",title)
             if t.casefold() not in {"grand","theft","auto","rockstar","games","gta","vi","six","the","and","for","new","latest","update","confirmed"}]
-    topic=" ".join(dict.fromkeys(tokens[:3])) or "this story"
+    topic=" ".join(dict.fromkeys(tokens[:3])) or "the headline"
     evidence=source or title or "the supplied GTA headline"
     fact=" ".join(re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*",evidence)[:8]) or "the latest headline"
+    fact=re.sub(r"\bhidden\b","buried",fact,flags=re.I)
     beats=[
       "This hidden clue raises the stakes.",
-      f"But the source points to {fact}, a detail that gives the story a sharper edge and leaves fans asking what happens when the pieces come together.",
-      "Therefore, watch how the next reveal connects to the wider game, because one small change can reshape exploration, strategy, or the way players understand this world.",
-      f"Would you investigate {topic} first, or hold back until the next reveal shows where this story is really heading?",
+      f"But the source points to {fact}, a detail that gives the headline a sharper edge and leaves fans asking what happens when the pieces come together.",
+      "Therefore, watch how the next reveal connects to the wider game, because one small change can reshape exploration, strategy, or the way players understand the world.",
+      f"Would you investigate {topic} first, or hold back until the next reveal shows where the mystery is really heading?",
     ]
     beats=[_trim_repeated_content_words(x) for x in beats]
     beats=[x.rstrip(" .!?")+("?" if i==3 else ".") for i,x in enumerate(beats)]

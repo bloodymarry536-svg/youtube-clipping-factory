@@ -70,10 +70,11 @@ def _music_graph(duration: float, outro_seconds: float = 3.0) -> str:
     if not 2.5 <= float(outro_seconds) <= 3.5:
         raise ValueError("Music outro swell must be 2.5-3.5 seconds.")
     bed = 0.1995
-    ramp = (1.0 - bed) / float(outro_seconds)
+    ramp_multiplier = (1.0 / bed - 1.0) / float(outro_seconds)
+    peak_multiplier = 1.0 / bed - 1.0
     return ("[1:a]aresample=48000,asetpts=PTS-STARTPTS[voice];"
-            "[2:a]aresample=48000,volume="
-            f"'if(lt(t,{float(duration):.3f}),{bed:.4f},min(1,{bed:.4f}+(t-{float(duration):.3f})*{ramp:.6f}))'[musicbed];"
+            f"[2:a]aresample=48000,volume={bed:.4f}[musicbase];"
+            f"[musicbase]volume='1+min(max(t-{float(duration):.3f},0)*{ramp_multiplier:.6f},{peak_multiplier:.6f})'[musicbed];"
             "[voice][musicbed]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
             "alimiter=limit=0.95,loudnorm=I=-14:TP=-1.0:LRA=11[aout]")
 

@@ -148,15 +148,15 @@ def test_news_quality_gate_requires_shared_cinematic_renderer():
     ok, failures = evaluate(facts, NEWS["requirements"])
     assert not ok and "shared cinematic-news renderer is required" in failures
 
-def test_shared_compositor_uses_voice_sidechain_and_mutes_source_audio():
+def test_shared_compositor_uses_steady_music_bed_and_mutes_source_audio():
     from pathlib import Path
     from app.rendering import _audio_graph
     graph, output = _audio_graph(
         {"mute_source_audio": True, "music_gain": 0.35, "music_post_gain": 0.43, "music_release_ms": 500}, True, Path("voice.wav"), Path("music.wav"), 1, 2
     )
     assert "[0:a]" not in graph
-    assert "sidechaincompress" in graph
-    assert "volume=0.35" in graph and "volume=0.43" in graph
+    assert "sidechaincompress" not in graph
+    assert "volume=0.150500[musicbase]" in graph
     assert output == "[aout]"
 
 
