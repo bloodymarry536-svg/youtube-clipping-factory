@@ -15,3 +15,5 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - run: pip install -r requirements.txt
       - run: python -m pytest -q
+      - name: Smoke-test niche-daily CLI with mocked providers
+        run: python -m pytest -q tests/test_niche_daily_smoke.py
