@@ -64,7 +64,11 @@ jobs:
           restore-keys: |
             niche-state-
       - name: Install system tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
+          fluidsynth --version
+          test -s /usr/share/sounds/sf2/FluidR3_GM.sf2
       - name: Start attached Free-LLM Router (free models only)
         if: env.FREE_TIER_APIS_ENABLED == 'true'
         continue-on-error: true
