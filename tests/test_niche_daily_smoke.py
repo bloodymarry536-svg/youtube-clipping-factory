@@ -22,9 +22,9 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
     )
     script = (
         "This Vice City detail changes everything. "
-        "But Rockstar confirmed 3 regions, including Vice City and Leonida wetlands, while Grassrivers adds a third distinct area. "
-        "Therefore, players may face three very different worlds instead of one familiar city. "
-        "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?"
+        "But Rockstar confirmed 3 regions, including Vice City and Leonida wetlands, while Grassrivers adds a third distinct area across the expanding map. "
+        "Therefore, the map includes three distinct playable areas, with coastal roads and different terrain, giving players more than one familiar city environment to explore. "
+        "Would you explore Vice City first, or choose Leonida wetlands and Grassrivers as your first destination?"
     )
     monkeypatch.setattr(pipeline, "collect", lambda *_a, **_k: (cards, [
         {"name": "mock-rss", "url": "https://smoke.example/feed.xml", "ok": True, "cards": 2}
@@ -44,7 +44,7 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
         def synth(self, text, wav):
             wav.parent.mkdir(parents=True, exist_ok=True)
             wav.write_bytes(b"mock-wav")
-            return 20.0
+            return 22.5
 
     def fake_sub_pad(path, duration):
         path = path if hasattr(path, "write_bytes") else __import__("pathlib").Path(path)
