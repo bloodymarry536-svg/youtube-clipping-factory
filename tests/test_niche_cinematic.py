@@ -199,7 +199,6 @@ def test_overlay_helper_places_hook_subscribe_and_debate_in_required_windows(tmp
     source.write_bytes(b"input")
     def fake_run(command, **kwargs):
         Path(command[-1]).write_bytes(b"x" * 2048)
-    monkeypatch.setattr(overlays.subprocess, "run", fake_run)
     overlays.apply_short_overlays(source, duration=27.0, hook="A fresh hook",
                                   subscribe="HIT LIKE + SUBSCRIBE", debate="A or B?", share="SEND THIS TO YOUR GTA SQUAD")
     assert source.read_bytes() == b"input"
