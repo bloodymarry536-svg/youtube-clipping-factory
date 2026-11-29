@@ -15,7 +15,7 @@ class FixedDurationVoice:
     def synth(self, text, wav):
         wav.parent.mkdir(parents=True, exist_ok=True)
         wav.write_bytes(b"test-wav")
-        return 22.5
+        return 34.0
 
 def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monkeypatch):
     source_file = tmp_path / "sources.json"
@@ -44,7 +44,7 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
         final=output_dir/"short.mp4"; final.write_bytes(b"final")
         return [{"path":str(final)}]
     monkeypatch.setattr(pipeline, "render_clips", fake_render)
-    monkeypatch.setattr(pipeline, "probe", lambda _p: {"video_s":23.5,"audio_s":23.5})
+    monkeypatch.setattr(pipeline, "probe", lambda _p: {"video_s":34.0,"audio_s":34.0})
     real_run = pipeline.run
     monkeypatch.setattr(pipeline, "run", lambda *a, **k: real_run(
         *a, fetcher=lambda _url: RSS, voice=FixedDurationVoice(), **k))
@@ -57,7 +57,7 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert manifest["produced"]>=1
     spoken=manifest["items"][0]["commentary"]
     beats=[x.strip() for x in spoken.split(". ") if x.strip()]
-    assert len(beats)==4 and 62<=len(spoken.split())<=75
+    assert len(beats)==4 and 78<=len(spoken.split())<=98
     ssml=build_narration_ssml(spoken)
     segments=_ssml_segments(ssml)
     assert len(segments)==4 and segments[1][3]==140

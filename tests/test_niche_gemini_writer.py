@@ -11,8 +11,8 @@ SOURCE = (
 )
 
 HIDDEN_HOOK = (
-    "This Vice City clue changes everything. "
-    "But Rockstar confirmed 3 regions, including Leonida wetlands, while Grassrivers adds a third distinct area beyond the coastal districts. "
+    "This Vice City detail changes everything. "
+    "But Rockstar confirmed 3 regions, including Vice City and Leonida wetlands, while Grassrivers adds a third distinct area. "
     "Therefore, players may face three very different worlds instead of one familiar city. "
     "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?"
 )
@@ -114,7 +114,7 @@ def test_gta_6_entity_in_stakes_hook_is_not_mistaken_for_an_unsupported_stat():
         "Your console isn't ready for GTA 6's three regions.",
     ).replace(
         "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?",
-        "Would you explore GTA 6's map first, or wait for more details?",
+        "Would you explore GTA 6's three regions first, or choose Vice City's coast and Leonida's wetlands?",
     )
     assert _valid_script(script, source_text=SOURCE) is not None
 
