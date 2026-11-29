@@ -204,3 +204,23 @@ def test_overlay_helper_places_hook_subscribe_and_debate_in_required_windows(tmp
                                   subscribe="HIT LIKE + SUBSCRIBE", debate="A or B?", share="SEND THIS TO YOUR GTA SQUAD")
     assert source.read_bytes() == b"input"
     assert not source.with_name(source.stem + ".overlays").exists()
+
+
+def test_rss_filters_off_topic_lifestyle_and_finance_unless_gta_value():
+    from app.niche.collect import parse_feed
+    feed = """<rss><channel>
+      <item><title>Boyfriend loyalty mystery goes viral</title><link>https://x.example/a</link><pubDate>Fri, 27 Nov 2026 10:00:00 GMT</pubDate><description>A lifestyle debate.</description></item>
+      <item><title>Euronext stock market rises</title><link>https://x.example/b</link><pubDate>Fri, 27 Nov 2026 10:00:00 GMT</pubDate><description>Market update.</description></item>
+      <item><title>GTA 6 Vice City economy and money-making details</title><link>https://x.example/c</link><pubDate>Fri, 27 Nov 2026 10:00:00 GMT</pubDate><description>How the GTA economy may affect player choices.</description></item>
+    </channel></rss>"""
+    cards = parse_feed(feed, "Test Desk")
+    assert len(cards) == 1
+    assert "GTA 6" in cards[0].title
+
+def test_scene_script_has_no_paragraph_text_overlay_content():
+    from app.niche.cinematic import render_cinematic
+    import inspect
+    source = inspect.getsource(render_cinematic)
+    assert ".scene-" not in source
+    assert "textwrap.fill" not in source
+    assert "drawtext=" not in source
