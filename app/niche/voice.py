@@ -96,9 +96,9 @@ def _clean_edge_text(text: str) -> str:
             break
         cleaned = decoded
     # Remove comments and processing instructions before ordinary XML/SSML tags.
-    cleaned = re.sub(r"<!--[\\s\\S]*?-->|<\\?[\\s\\S]*?\\?>", " ", cleaned)
-    cleaned = re.sub(r"<\\s*/?\\s*[A-Za-z][^>]*>", " ", cleaned)
-    cleaned = re.sub(r"\\s+", " ", cleaned).strip()
+    cleaned = re.sub(r"<!--[\s\S]*?-->|<\?[\s\S]*?\?>", " ", cleaned)
+    cleaned = re.sub(r"<\s*/?\s*[A-Za-z][^>]*>", " ", cleaned)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
     return cleaned
 
 
