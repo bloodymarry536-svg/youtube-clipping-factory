@@ -111,8 +111,9 @@ def deterministic_story_script(card, source_text=None):
     ]
     while len(_WORD.findall(" ".join(beats)))>98:
         beats[2]=beats[2].replace(" and changes what the opening clues mean","")
-    if not casino_structure_valid(beats):
-        raise ValueError("Deterministic casino story did not satisfy the four-beat retention contract.")
+    reason=casino_structure_rejection_reason(beats)
+    if reason:
+        raise ValueError(f"Deterministic casino story rejected by quality gate: {reason}")
     return beats
 
 def normalize_story_beats(beats,card,source_text=None):
