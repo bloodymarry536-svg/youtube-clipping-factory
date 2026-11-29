@@ -47,7 +47,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
         if not hasattr(voice,"speed"):
             break
         # Kokoro speed is adjusted from the measured duration, not guessed from word count.
-        voice.speed=max(0.80,min(1.30,float(voice.speed)*duration/20.0))
+        voice.speed=max(0.80,min(1.30,float(voice.speed)*duration/22.5))
     raise VoiceError(f"Measured narration must be 21.5-23.5 seconds after TTS speed calibration; got {duration:.1f}s.")
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
