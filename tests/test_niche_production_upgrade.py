@@ -16,7 +16,7 @@ def make_card(title, url="https://news.example/story", summary="Rockstar confirm
     return Card(title,url,"Newswire",TODAY.isoformat(),"news",summary)
 
 def test_pre_tts_normalizes_roman_numerals_and_removes_metadata_tokens():
-    result=normalize_tts_text("GTA VI, GTA V and GTA IV #Shorts S1E3 https://example.com/news — café…")
+    result=tts_text("GTA VI, GTA V and GTA IV #Shorts S1E3 https://example.com/news — café…")
     assert "GTA 6" in result and "GTA 5" in result and "GTA 4" in result
     assert "#Shorts" not in result and "S1E3" not in result and "https://" not in result
     assert "cafe" in result and "…" not in result
