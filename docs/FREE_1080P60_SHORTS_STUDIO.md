@@ -43,14 +43,17 @@ started manually, and only on a Kaggle GPU runtime.
 
 ## Upstream source identification
 
-The only exact external repository name supplied in the task was
-`nejib1/Free-LLM`. The Wan worker uses the public Diffusers model identifier
-`Wan-AI/Wan2.1-T2V-1.3B-Diffusers`. The other repository links in the request
-arrived as generic `https://github.com` placeholders, without owner/repository
-names, so no additional projects were cloned or vendored. The router and media
-adapters here are first-party integrations, not copied source trees. Please supply
-the exact URLs for the captioning, voice/pipeline, and stream-highlight repositories
-before those upstreams can be attached with license and maintenance review.
+The Free-LLM Router is attached as the pinned MIT submodule
+`vendor/free-llm` at upstream commit
+`f2d6ffc4c0cc60cab91ef1c3831845ba9abd137f`. When free-tier API use is enabled,
+the niche-daily workflow builds and starts that local router; the Python SQLite
+circuit-breaker remains the outer quota guard and direct Gemini/Groq/OpenRouter
+routes remain the fallback. The Wan worker uses the public Diffusers model
+identifier `Wan-AI/Wan2.1-T2V-1.3B-Diffusers`. Other repository links in the
+request arrived as generic `https://github.com` placeholders, without
+owner/repository names, so those captioning, voice/pipeline and stream-clipping
+projects were not guessed or vendored. Supply their exact URLs for license and
+maintenance review before adding further submodules.
 
 ## Rights and preserved pipeline behavior
 
