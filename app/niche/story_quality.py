@@ -42,9 +42,13 @@ def deterministic_story_script(card, source_text=None):
     """Four-beat conservative narration; headline-only candidates never require invented facts."""
     title=re.sub(r"\s+"," ",str(getattr(card,"title","") or "")).strip()
     source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "") if x).strip()
-    topic_tokens=[t for t in re.findall(r"[A-Za-z][A-Za-z'-]+",title)
-                  if t.casefold() not in _EXEMPT and t.casefold() not in {"grand","theft","auto","rockstar","games"}]
-    topic=" ".join(dict.fromkeys(topic_tokens[:3])) or "GTA story"
+    if re.search(r"\\bVice\\s+City\\b",title,re.I):
+        topic="Vice City"
+    else:
+        generic={"grand","theft","auto","rockstar","games","gta","vi","six","map","details","detail","story","reveals","reveal","includes","include","three","regions","region","new","latest","update","confirmed","confirms"}
+        topic_tokens=[t for t in re.findall(r"[A-Za-z][A-Za-z'-]+",title)
+                      if t.casefold() not in _EXEMPT and t.casefold() not in generic]
+        topic=" ".join(dict.fromkeys(topic_tokens[:2])) or "GTA story"
     evidence=source or title or "the supplied GTA headline"
     fact=" ".join(re.findall(r"[A-Za-z0-9][A-Za-z0-9'-]*",evidence)[:5]) or "the supplied headline"
     beats=[

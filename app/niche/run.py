@@ -40,7 +40,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     spoken = strip_publisher_names(strip_spoken_ctas(raw_script), getattr(card, "source_name", None))
     parts = normalize_story_beats(re.split(r"(?<=[.!?])\s+", spoken), card, source_text=source_text)
     spoken = " ".join(parts)
-    count = len(re.findall(r"\b[\\w'-]+\b", spoken))
+    count = len(re.findall(r"\b[\w'-]+\b", spoken))
     if not 62 <= count <= 75:
         raise VoiceError(f"Source-backed narration must contain 62-75 words; got {count}.")
     duration = 0.0
