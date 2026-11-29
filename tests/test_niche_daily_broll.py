@@ -40,3 +40,4 @@ def test_render_command_is_silent_vertical_sixty_fps(monkeypatch,tmp_path):
  cmd=commands[0]
  assert "-an" in cmd and "1080x1920" in cmd[cmd.index("-vf")+1]
  assert cmd[cmd.index("-r")+1]=="60" and cmd[cmd.index("-frames:v")+1]=="720"
+ assert cmd[cmd.index("-maxrate")+1]=="2M"

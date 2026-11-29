@@ -45,7 +45,7 @@ def render_silent_clip(image: Path, output: Path, *, ffmpeg="ffmpeg", runner=sub
   f"zoompan=z='min(zoom+0.00045,1.08)':x='iw/2-(iw/zoom/2)+sin(on/95)*18':"
   f"y='ih/2-(ih/zoom/2)+cos(on/120)*14':d={frames}:s={WIDTH}x{HEIGHT}:fps={FPS},setsar=1")
  output=Path(output); output.parent.mkdir(parents=True,exist_ok=True)
- cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y","-loop","1","-framerate","1","-i",str(image),"-vf",graph,"-frames:v",str(frames),"-t",str(CLIP_SECONDS),"-an","-c:v","libx264","-preset","veryfast","-crf","20","-pix_fmt","yuv420p","-r",str(FPS),"-movflags","+faststart",str(output)]
+ cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y","-loop","1","-framerate","1","-i",str(image),"-vf",graph,"-frames:v",str(frames),"-t",str(CLIP_SECONDS),"-an","-c:v","libx264","-preset","veryfast","-crf","20","-b:v","2M","-maxrate","2M","-bufsize","4M","-pix_fmt","yuv420p","-r",str(FPS),"-movflags","+faststart",str(output)]
  runner(cmd,check=True,capture_output=True,text=True,timeout=180)
  if not output.is_file() or output.stat().st_size<1024: raise RuntimeError("FFmpeg did not produce a valid B-roll clip")
  return output
