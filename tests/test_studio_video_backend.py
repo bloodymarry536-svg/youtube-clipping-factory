@@ -7,8 +7,8 @@ from app.niche.video_backend import (
 
 def test_fast_cut_lengths_stay_in_requested_18_to_22_second_window():
     cuts = cut_durations(9.7, 2.0)
-    assert cuts == [2.0, 2.0, 2.0, 2.0, 1.7]
-    assert all(0 < value <= 2.2 for value in cuts)
+    assert cuts == [1.94, 1.94, 1.94, 1.94, 1.94]
+    assert all(1.8 <= value <= 2.2 for value in cuts)
     assert sum(cuts) == 9.7
 
 
