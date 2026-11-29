@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import json
 import os
+import signal
 import subprocess
 import sys
-import tempfile
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 MODEL_ID = os.environ.get("WAN21_MODEL_ID", "Wan-AI/Wan2.1-T2V-1.3B-Diffusers")
 RESERVED_MINUTES = 90
 
@@ -50,6 +51,8 @@ def main() -> int:
         }, indent=2))
         return 0
 
+    signal.signal(signal.SIGALRM, lambda _sig, _frame: (_ for _ in ()).throw(TimeoutError("Kaggle GPU reservation expired")))
+    signal.alarm(RESERVED_MINUTES * 60)
     try:
         from diffusers import WanPipeline
         from diffusers.utils import export_to_video
@@ -86,6 +89,7 @@ def main() -> int:
         "reserved_gpu_minutes": RESERVED_MINUTES, "weekly_gpu_cap_minutes": 1500,
         "resolution": "1080x1920", "fps": 60, "clip_duration_target_seconds": "1.8-2.2"
     }, indent=2))
+    signal.alarm(0)
     return 0
 
 
