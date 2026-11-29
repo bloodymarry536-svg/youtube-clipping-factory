@@ -14,7 +14,7 @@ from .tts_pronunciation import tts_text
 from .production_quality import strip_spoken_ctas
 from .compose import ComposeError, probe, find_background_music, generate_sub_pad
 from .lanes import NEWS, evaluate
-from .voice import KokoroVoice, VoiceError
+from .voice import StudioVoice, VoiceError
 from .planner import load_ledger, plan_day, record, canonical_url
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
@@ -57,7 +57,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     except Exception as exc:
         radar_status={'enabled':False,'reason':f'{type(exc).__name__}: {exc}'[:180]}
     hook_text,hook_key=choose_hook(ledger,today.isoformat())
-    voice=voice or KokoroVoice()
+    voice=voice or StudioVoice()
     items,accepted,rejected=[],[],[]
     # Strict pass keeps conservative cross-run topic deduplication.
     strict=plan_day(cards,today,ledger,max(count,len(cards)),
