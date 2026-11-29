@@ -103,3 +103,10 @@ def test_unsupported_99_percent_hook_statistic_is_rejected():
         "99% of GTA fans missed Leonida's wetlands.",
     )
     assert _valid_script(script, source_text=SOURCE) is None
+
+def test_gta_6_entity_in_stakes_hook_is_not_mistaken_for_an_unsupported_stat():
+    script = HIDDEN_HOOK.replace(
+        "This Vice City detail changes everything.",
+        "Your console isn't ready for GTA 6's three regions.",
+    )
+    assert _valid_script(script, source_text=SOURCE) is not None
