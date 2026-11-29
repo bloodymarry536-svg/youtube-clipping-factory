@@ -91,7 +91,7 @@ def test_twenty_messy_live_rss_headlines_all_pass_deterministic_four_beat_gate(m
     ]
     monkeypatch.delenv("GEMINI_API_KEY", raising=False)
     monkeypatch.setattr(writer, "_gemini_direct", lambda *_a, **_k: None)
-    monkeypatch.setattr(writer, "generate_with_failover",
+    monkeypatch.setattr("app.niche.provider_router.generate_with_failover",
         lambda *_a, **_k: type("Route", (), {"text": "", "detail": "offline"})())
     for index, headline in enumerate(headlines):
         card=Card(headline, f"https://rss.example/messy-{index}", "Google News", "2026-11-29",
