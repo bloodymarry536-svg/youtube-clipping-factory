@@ -11,6 +11,8 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     if len(lines)!=3: return None
     joined=" ".join(lines); words=re.findall(r"\b[\w'-]+\b",joined)
     if not 50<=len(words)<=60 or not lines[-1].rstrip().endswith("?"): return None
+    beat_counts=[len(re.findall(r"\\b[\\w'-]+\\b",line)) for line in lines]
+    if not (8<=beat_counts[0]<=12 and 30<=beat_counts[1]<=40 and 5<=beat_counts[2]<=9): return None
     lower=joined.casefold()
     if any(x in lower for x in ("don't scroll past","stay tuned","subscribe","share this","send this to your","like and")): return None
     first_lower=lines[0].casefold()
@@ -38,7 +40,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return None
     prompt=("Write one source-faithful 20-22 second GTA/Rockstar news Short. Use only supplied source facts; "
       "never invent dates, numbers, specifications, quotes, confirmations, characters or implications. "
-      "Do not repeat the headline verbatim. Return exactly three short sentences/paragraphs and 50-60 spoken words. "
+      "Do not repeat the headline verbatim. Return exactly three sentences and 50-60 spoken words: hook 8-12 words, substance 30-40 words, final question 5-9 words. "
       "0:00-0:04 direct story-specific hook naming the actual news/mystery. "
       "0:04-0:18 substance with 2-3 concrete facts, numbers, specs or details from source. "
       "0:18-0:22 one short natural question directly about the story. "
