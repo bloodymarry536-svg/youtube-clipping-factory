@@ -53,15 +53,15 @@ def test_cta_filtergraph_starts_strictly_after_narration_end():
     assert "enable='gte(t,20.750)'" in graph
     assert "colorkey=0x00FF00" in graph
 
-def test_gemini_validator_rejects_spoken_ctas_and_requires_factual_word_count():
-    source=("Rockstar confirms three playable regions including Vice City and the Leonida wetlands. "
-            "Grassrivers is a third distinct area. The trailer runs two minutes and thirty seconds, "
-            "with coastal roads and new vehicle classes; fall 2027 remains the release window.")
-    script=("Rockstar confirms three playable regions in the latest GTA VI trailer. "
-            "Vice City and Leonida wetlands are included, while Grassrivers appears as a third distinct area; the trailer runs two minutes and thirty seconds, with coastal roads, new vehicle classes, and a fall 2027 release window. "
-            "Should Vice City lead the next gameplay reveal?")
+def test_gemini_validator_rejects_spoken_ctas_and_requires_four_beat_viral_script():
+    source=("Rockstar confirmed 3 regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
+            "The map includes three distinct playable areas, with coastal roads and different terrain.")
+    script=("This Vice City detail changes everything. "
+            "But Rockstar confirmed 3 regions, including Vice City and Leonida wetlands, while Grassrivers adds a third distinct area. "
+            "Therefore, players may face three very different worlds instead of one familiar city. "
+            "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?")
     accepted=_valid_script(script,source_text=source)
-    assert accepted and 50<=len(" ".join(accepted).split())<=60
+    assert accepted and 45<=len(" ".join(accepted).split())<=55
     assert _valid_script(script+" Subscribe now.",source_text=source) is not None
 
 
