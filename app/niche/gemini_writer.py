@@ -61,7 +61,7 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     source_numbers=_number_values(source_text)
     beat_numbers=_number_values(" ".join(lines[1:3]))
     if not source_numbers or not (source_numbers & beat_numbers): return None
-    hook_numeric_text=re.sub(r"\\b(?:GTA|Grand Theft Auto)\\s+6\\b","GTA",first,flags=re.I)
+    hook_numeric_text=re.sub(r"\b(?:GTA|Grand Theft Auto)\s+6\b","GTA",first,flags=re.I)
     if _number_values(hook_numeric_text) - source_numbers: return None
 
     # The twist/payoff must carry source-specific detail; the debate loops back to the hook.
