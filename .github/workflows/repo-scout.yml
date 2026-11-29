@@ -1,0 +1,22 @@
+name: Weekly ₹0 Repo Scout
+on:
+  schedule:
+    - cron: "30 4 * * 0"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: weekly-zero-cost-repo-scout
+  cancel-in-progress: false
+jobs:
+  scout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out scout implementation
+        uses: actions/checkout@v4
+      - name: Run public GitHub repository search and update the single scout issue
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python scripts/repo_scout.py

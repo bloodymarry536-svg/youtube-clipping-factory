@@ -1,0 +1,39 @@
+name: Automatic Safety Checkpoint
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+concurrency:
+  group: main-safety-checkpoint
+  cancel-in-progress: false
+jobs:
+  checkpoint:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout previous and current commits
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Tag the exact previous main commit
+        shell: bash
+        env:
+          PREVIOUS_SHA: ${{ github.event.before }}
+          PUSHED_SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          if [[ "$PREVIOUS_SHA" =~ ^0+$ ]]; then
+            echo "Initial branch creation has no previous commit; no checkpoint tag created."
+            exit 0
+          fi
+          git cat-file -e "${PREVIOUS_SHA}^{commit}"
+          timestamp="$(date -u +%Y%m%d-%H%M%S)"
+          tag="safe-backup-${timestamp}"
+          if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null 2>&1; then
+            echo "::error::Checkpoint tag already exists: $tag"
+            exit 1
+          fi
+          git tag "$tag" "$PREVIOUS_SHA"
+          test "$(git rev-parse "$tag^{}")" = "$PREVIOUS_SHA"
+          git push origin "refs/tags/$tag"
+          echo "Created lightweight tag $tag at $PREVIOUS_SHA (new main: $PUSHED_SHA)"
