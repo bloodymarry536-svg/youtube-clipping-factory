@@ -1,8 +1,13 @@
-{"_note": "Feed URLs are unverified until the first Actions run reports per-source status. Wikipedia is excluded by design.",
- "sources": [
-  {"name": "Google News: GTA 6", "url": "https://news.google.com/rss/search?q=%22GTA+VI%22+OR+%22GTA+6%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
-  {"name": "Google News: Rockstar Games", "url": "https://news.google.com/rss/search?q=%22Rockstar+Games%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
-  {"name": "Google News: GTA Online", "url": "https://news.google.com/rss/search?q=%22GTA+Online%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
-  {"name": "Google News: GTA history", "url": "https://news.google.com/rss/search?q=%22Grand+Theft+Auto%22+anniversary+OR+history+OR+%22San+Andreas%22+OR+%22Vice+City%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
-  {"name": "Google News: GTA leak rumor", "url": "https://news.google.com/rss/search?q=GTA+rumor+OR+leak+OR+reportedly&hl=en-IN&gl=IN&ceid=IN:en", "kind": "rumor"}
- ]}
+{
+  "_note": "Google News RSS feeds; every candidate must pass the mandatory GTA-anchor gate before tagging.",
+  "sources": [
+    {"name": "Google News: GTA 6", "url": "https://news.google.com/rss/search?q=%22GTA+VI%22+OR+%22GTA+6%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
+    {"name": "Google News: Rockstar Games", "url": "https://news.google.com/rss/search?q=%22Rockstar+Games%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
+    {"name": "Google News: GTA Online", "url": "https://news.google.com/rss/search?q=%22GTA+Online%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
+    {"name": "Google News: GTA history", "url": "https://news.google.com/rss/search?q=%22Grand+Theft+Auto%22+anniversary+OR+history+OR+%22San+Andreas%22+OR+%22Vice+City%22&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
+    {"name": "Google News: GTA leak rumor", "url": "https://news.google.com/rss/search?q=GTA+rumor+OR+leak+OR+reportedly&hl=en-IN&gl=IN&ceid=IN:en", "kind": "rumor"},
+    {"name": "Google News: GTA 6 creators and predictions", "url": "https://news.google.com/rss/search?q=%22GTA+6%22+streamer+OR+creator+OR+prediction&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
+    {"name": "Google News: GTA RP and NoPixel stories", "url": "https://news.google.com/rss/search?q=%22GTA+RP%22+OR+%22NoPixel%22+record+OR+emotional+OR+history&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"},
+    {"name": "Google News: GTA speedruns and world records", "url": "https://news.google.com/rss/search?q=%22Grand+Theft+Auto%22+speedrun+OR+%22world+record%22+OR+streamer&hl=en-IN&gl=IN&ceid=IN:en", "kind": "news"}
+  ]
+}

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
 from .cards import Card, CardError, clean_feed_text, validate_card
-from .production_quality import is_gta_relevant
+from .production_quality import is_gta_relevant, classify_story_tag
 
 UA = "Mozilla/5.0 (compatible; GTA-NEXT-niche-bot)"
 
@@ -21,7 +21,7 @@ def _date(text: str | None) -> str | None:
     except ValueError: return None
 
 def _on_topic(title: str, summary: str) -> bool:
-    # Require an explicit GTA/Rockstar keyword in the title or feed summary.
+    # Part one of the gate: mandatory explicit GTA anchor in title or summary.
     return is_gta_relevant(title, summary)
 
 def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card]:
@@ -36,16 +36,17 @@ def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card
             if n == "link": f.setdefault("link", ch.get("href") or (ch.text or ""))
             elif n == "source": f.setdefault("publisher", clean_feed_text(ch.text))
             elif n in ("title", "description", "summary", "content", "encoded", "pubDate", "published", "updated"):
-                # RSS content may contain encoded HTML (including &amp;nbsp;) or CDATA markup.
                 f.setdefault(n, clean_feed_text(ch.text))
         date = _date(f.get("pubDate") or f.get("published") or f.get("updated"))
         title = clean_feed_text(f.get("title"))
         summary = clean_feed_text(" ".join(dict.fromkeys(f.get(k, "") for k in ("description", "summary", "content", "encoded") if f.get(k))))
         if not date or not f.get("link") or not title: continue
         if not _on_topic(title, summary): continue
+        # Part two: assign an explicit angle tag before a card can reach Gemini.
+        story_tag = classify_story_tag(title, summary)
         try:
             out.append(validate_card(Card(title, f["link"].strip(),
-                f.get("publisher") or source_name, date, kind, summary)))
+                f.get("publisher") or source_name, date, kind, summary, story_tag)))
         except CardError: continue
     return out
 
