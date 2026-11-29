@@ -62,3 +62,18 @@ def test_gemini_validator_rejects_spoken_ctas_and_requires_factual_word_count():
     accepted=_valid_script(script,source_text=source+" coastal roads, vehicle classes, Grassrivers")
     assert accepted and 50<=len(" ".join(accepted).split())<=60
     assert _valid_script(script+" Subscribe now.",source_text=source) is not None
+
+
+def test_article_scraper_adds_meta_description_and_article_body(monkeypatch):
+    from app.niche.cinematic import fetch_article_text
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self,*args): return None
+        def geturl(self): return "https://publisher.example/story"
+        def read(self,size): return b'<html><meta name="description" content="Three regions are confirmed by Rockstar."><article><p>The article states that Vice City is one of three regions.</p><p>The Leonida wetlands are also described in the report.</p></article></html>'
+    monkeypatch.setattr("app.niche.cinematic.urllib.request.urlopen",lambda *a,**k:Response())
+    card=make_card("Rockstar details GTA 6 regions")
+    text=fetch_article_text(card)
+    assert "Three regions are confirmed" in text
+    assert "Vice City is one of three regions" in text
+    assert "Leonida wetlands" in text
