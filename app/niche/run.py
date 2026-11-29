@@ -75,7 +75,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         if selection_pass=="relaxed": fallback_used=True
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         episode=episode_context(season_state,card)
-        item={"card":card.to_dict(),"lane":"news","voice":voice.name,
+        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"voice":voice.name,
               "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
               "season":episode}
