@@ -96,12 +96,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
                 broll_dir=Path("assets/broll")
-                has_primary_broll=(broll_dir.is_dir() and (broll_dir / "RIGHTS_CONFIRMED.txt").is_file()
-                    and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
-                            for p in broll_dir.iterdir()))
-                # Avoid paid/limited HF image inference when cleared Veo/B-roll is already available.
-                ai_visuals=(None if has_primary_broll else
-                    generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames")))
+                # Always request four fresh story stills; rights-cleared Veo/B-roll is
+                # interleaved later by the 2-second 1080p60 motion-cut compositor.
+                ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"))
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,ai_image_path=ai_visuals,
                     article_image_path=article_visual)
