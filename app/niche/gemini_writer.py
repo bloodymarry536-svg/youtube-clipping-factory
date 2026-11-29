@@ -27,7 +27,9 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     first_terms=set(re.findall(r"[a-z0-9]+",lines[0].casefold()))
     substance_terms=set(re.findall(r"[a-z0-9]+",lines[1].casefold()))
     source_specific=src-headline_terms
+    question_terms=set(re.findall(r"[a-z0-9]+",lines[-1].casefold()))
     if len(first_terms & src)<2 or len(substance_terms & source_specific)<3: return None
+    if len(question_terms & source_specific)<1: return None
     if len(substance_terms-headline_terms)<8: return None
     return lines
 
