@@ -148,7 +148,7 @@ def test_deterministic_fallback_produces_story_first_62_to_75_word_script():
     result = deterministic_story_script(card, source_text=SOURCE)
     assert result is not None
     assert len(result) == 4
-    assert 65 <= len(" ".join(result).split()) <= 78
+    assert 62 <= len(" ".join(result).split()) <= 75
     assert result[0].startswith("This Vice City")
     assert result[1].startswith("But ")
     assert result[2].startswith("Therefore")
@@ -164,4 +164,4 @@ def test_all_free_providers_capped_uses_deterministic_story(monkeypatch):
                 summary=SOURCE)
     result = gemini_script(card, source_text=SOURCE)
     assert result is not None
-    assert 65 <= len(" ".join(result).split()) <= 78
+    assert 62 <= len(" ".join(result).split()) <= 75
