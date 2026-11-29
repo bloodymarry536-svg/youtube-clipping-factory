@@ -44,7 +44,7 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     if not 4<=counts[0]<=9: return None
     if not 9<=counts[1]<=20 or not 8<=counts[2]<=18 or not 8<=counts[3]<=18: return None
     if not lines[1].casefold().startswith("but "): return None
-    if not lines[2].casefold().startswith("therefore "): return None
+    if not re.match(r"^therefore\\b",lines[2],re.I): return None
     if not lines[3].endswith("?") or not re.search(r",\s*(?:or|versus|vs\.?)\s+",lines[3],re.I): return None
     if _PASSIVE_OPEN.search(lines[0]): return None
     first=lines[0]
