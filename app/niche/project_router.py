@@ -71,7 +71,8 @@ def get_project_profile(value: str | None = None) -> ProjectRecipe:
 def route_stages(profile: str | None = None) -> tuple[ProjectRecipe, RouteScorecard]:
     recipe = get_project_profile(profile)
     score = RouteScorecard(recipe.name)
-    score.active.extend({"stage": stage, "module": STAGE_MODULES[stage], "status": "selected"}\n                        for stage in recipe.stages)
+    score.active.extend({"stage": stage, "module": STAGE_MODULES[stage], "status": "selected"}
+                        for stage in recipe.stages)
     for stage, module in STAGE_MODULES.items():
         if stage not in recipe.stages:
             score.skipped.append({"stage": stage, "module": module, "status": "skipped", "overhead_ms": 0.0})
