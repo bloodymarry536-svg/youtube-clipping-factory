@@ -81,3 +81,11 @@ def build_fast_cut_reel(base_video: Path, output: Path, total_seconds: float, *,
     except (OSError, subprocess.SubprocessError, ValueError):
         output.unlink(missing_ok=True)
         return base_video
+
+
+def select_video_backend(*, kaggle_enabled: bool, kaggle_session: bool,
+                         cuda_available: bool) -> str:
+    """Choose Wan only on an explicitly enabled Kaggle CUDA session; otherwise CPU fallback."""
+    if kaggle_enabled and kaggle_session and cuda_available:
+        return "wan21"
+    return "cpu-fallback"
