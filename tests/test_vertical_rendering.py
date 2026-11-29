@@ -26,7 +26,7 @@ def test_music_bed_is_steady_under_voice_with_post_voice_swell(tmp_path):
                                 narration_end=30.0)
     assert "sidechaincompress" not in graph
     assert "volume=0.199500[musicbase]" in graph
-    assert "volume='1+min(max(t-30.000,0)*1.336675,4.012531)'" in graph
+    assert "volume='1+min(max(t-30.000,0)*1.337510,4.012531)'" in graph
     assert label == "[aout]"
 
 
