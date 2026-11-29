@@ -11,7 +11,7 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     if len(lines)!=3: return None
     joined=" ".join(lines); words=re.findall(r"\b[\w'-]+\b",joined)
     if not 50<=len(words)<=60 or not lines[-1].rstrip().endswith("?"): return None
-    beat_counts=[len(re.findall(r"\\b[\\w'-]+\\b",line)) for line in lines]
+    beat_counts=[len(re.findall(r"\b[\w'-]+\b",line)) for line in lines]
     if not (8<=beat_counts[0]<=12 and 30<=beat_counts[1]<=40 and 5<=beat_counts[2]<=9): return None
     lower=joined.casefold()
     if any(x in lower for x in ("don't scroll past","stay tuned","subscribe","share this","send this to your","like and")): return None
