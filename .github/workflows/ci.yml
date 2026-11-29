@@ -1,4 +1,4 @@
-name: CI
+name: CI # temporary pre-PR branch validation
 on:
   push:
     branches: [main, feature/gta-creator-story-lane]
