@@ -7,7 +7,7 @@ from app.niche.gemini_writer import _valid_script
 from app.niche.planner import plan_day, record
 from app.niche.tts_pronunciation import tts_text
 from app.niche.production_quality import (
-    normalize_tts_text, sanitize_overlay_text, strip_spoken_ctas, title_fingerprint,
+    normalize_tts_text, sanitize_overlay_text, strip_spoken_ctas, strip_publisher_names, title_fingerprint,
 )
 from app.rendering import build_cta_overlay_filtergraph, _optional_cta_asset
 
@@ -111,3 +111,14 @@ def test_missing_optional_cta_asset_warns_and_falls_back(tmp_path, caplog):
     assert result is None
     assert has_audio is False
     assert "Optional CTA overlay missing" in caplog.text
+
+
+
+def test_publisher_names_are_removed_from_spoken_narration_only():
+    spoken = strip_publisher_names(
+        "Sportskeeda Tech reports that VICE and IGN confirmed the GTA 6 update. "
+        "According to Kotaku, Eurogamer also covered the story.", "Sportskeeda Tech")
+    lowered = spoken.lower()
+    for outlet in ("sportskeeda", "vice", "ign", "kotaku", "eurogamer"):
+        assert outlet not in lowered
+    assert "GTA 6 update" in spoken and "covered the story" in spoken

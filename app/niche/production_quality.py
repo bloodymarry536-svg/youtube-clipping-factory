@@ -58,3 +58,23 @@ def classify_story_tag(title: str, summary: str = "") -> str:
     if not is_gta_relevant(title, summary):
         raise ValueError("Cannot tag a story without an explicit GTA anchor.")
     return "CREATOR_STORY" if _CREATOR_ANGLE.search(f"{title} {summary}") else "OFFICIAL_NEWS"
+
+
+_PUBLISHER_NAMES = ("Sportskeeda Tech", "Sportskeeda", "VICE", "IGN", "Kotaku",
+                    "Eurogamer", "GameSpot", "TheGamer", "PC Gamer", "Rock Paper Shotgun")
+
+
+def strip_publisher_names(text: str, source_name: str | None = None) -> str:
+    """Remove RSS outlet attribution from spoken copy while retaining story facts."""
+    value = str(text)
+    names = list(_PUBLISHER_NAMES)
+    if source_name and source_name.strip():
+        names.append(source_name.strip())
+    for name in sorted(set(names), key=len, reverse=True):
+        escaped = re.escape(name)
+        value = re.sub(rf"\b(?:according\s+to|reported\s+by|via|from)\s+{escaped}\b",
+                       " ", value, flags=re.I)
+        value = re.sub(rf"\b{escaped}\b", " ", value, flags=re.I)
+    value = re.sub(r"\s+([,.;:!?])", r"\1", value)
+    value = re.sub(r"([,;:])\s*([.!?])", r"\2", value)
+    return re.sub(r"\s{2,}", " ", value).strip(" ,;:-")

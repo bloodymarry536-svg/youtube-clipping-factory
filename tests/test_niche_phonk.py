@@ -48,3 +48,21 @@ def test_shared_renderer_keeps_music_low_under_voice_and_swell_at_close():
     assert "volume=0.43" in graph
     assert "volume='if(gte(t,24.000),1.200,1)'" in graph
     assert output == "[aout]"
+
+
+
+def test_dark_trap_generator_has_warm_sub_and_no_cowbell_tone():
+    import inspect
+    from app.niche import synthwave
+    source = inspect.getsource(synthwave.generate_synthwave_loop)
+    assert "cowbell" not in source.lower()
+    assert "7200" in source and "root_hz" in source
+
+
+def test_voice_music_and_transition_gains_are_audible_and_sidechained():
+    graph, output = _audio_graph(
+        {"mute_source_audio": True, "music_gain": 0.1778, "music_post_gain": 1.0,
+         "music_release_ms": 500}, True, Path("voice.wav"), Path("music.wav"), 1, 2,
+        transition_input=3)
+    assert "volume=0.1778" in graph and "sidechaincompress" in graph
+    assert "volume=0.2512" in graph and output == "[aout]"

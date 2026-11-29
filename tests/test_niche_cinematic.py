@@ -201,3 +201,39 @@ def test_scene_script_has_no_paragraph_text_overlay_content():
     assert ".scene-" not in source
     assert "textwrap.fill" not in source
     assert "drawtext=" not in source
+
+
+
+def test_pollinations_flux_generates_four_seeded_story_frames(tmp_path, monkeypatch):
+    from app.niche import cinematic
+    urls = []
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return None
+        def read(self, size=-1): return b"\\x89PNG\\r\\n\\x1a\\n" + b"x" * 9000
+    def fake_open(request, timeout):
+        urls.append(request.full_url)
+        return Response()
+    monkeypatch.setattr(cinematic.urllib.request, "urlopen", fake_open)
+    frames = cinematic.generate_pollinations_visuals(
+        card("GTA 6 nightclub district reveal", "https://news.example/pollinations",
+             "A nightlife district in Vice City gets a new story focus."), tmp_path / "frames")
+    assert len(frames) == 4 and len(set(urls)) == 4
+    assert all("width=1080" in u and "height=1920" in u and "model=flux" in u for u in urls)
+
+
+def test_pollinations_timeout_cleans_partial_frames(tmp_path, monkeypatch):
+    from app.niche import cinematic
+    calls = {"n": 0}
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return None
+        def read(self, size=-1):
+            calls["n"] += 1
+            if calls["n"] == 2: raise TimeoutError("slow endpoint")
+            return b"\\x89PNG\\r\\n\\x1a\\n" + b"x" * 9000
+    monkeypatch.setattr(cinematic.urllib.request, "urlopen", lambda *a, **k: Response())
+    assert cinematic.generate_pollinations_visuals(
+        card("GTA 6 city news", "https://news.example/timeout", "Vice City changes."),
+        tmp_path / "frames") is None
+    assert list((tmp_path / "frames").glob("pollinations-flux-*")) == []
