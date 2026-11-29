@@ -21,6 +21,6 @@ def test_ssml_beat_prosody_and_reveal_pause():
     ssml=build_narration_ssml(text); segments=_ssml_segments(ssml)
     assert len(segments)==4
     assert segments[0][1:3]==("+7%","+4Hz")
-    assert segments[2][1:3]==("+0%","-2Hz") and segments[2][3]==140
+    assert segments[1][1:3]==("+0%","-2Hz") and segments[1][3]==140
     assert segments[3][1:3]==("+5%","+2Hz")
     assert "<break" in ssml and "<prosody" in ssml

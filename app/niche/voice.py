@@ -67,9 +67,9 @@ def build_narration_ssml(text: str, voice_name: str = "en-US-AndrewNeural") -> s
     if len(beats)!=4: beats=[str(text).strip()]
     root=ET.Element("speak",{"version":"1.0","xmlns":"http://www.w3.org/2001/10/synthesis","xml:lang":"en-US"})
     voice=ET.SubElement(root,"voice",{"name":voice_name})
-    settings=[("+7%","+4Hz"),("+0%","+0Hz"),("+0%","-2Hz"),("+5%","+2Hz")]
+    settings=[("+7%","+4Hz"),("+0%","-2Hz"),("+0%","+0Hz"),("+5%","+2Hz")]
     for i,beat in enumerate(beats):
-        if i==2: ET.SubElement(voice,"break",{"time":"140ms"})
+        if i==1: ET.SubElement(voice,"break",{"time":"140ms"})
         rate,pitch=settings[i] if len(beats)==4 else ("+0%","+0Hz")
         node=ET.SubElement(voice,"prosody",{"rate":rate,"pitch":pitch}); node.text=beat
     return ET.tostring(root,encoding="unicode")
