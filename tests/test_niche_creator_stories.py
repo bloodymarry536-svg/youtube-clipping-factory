@@ -66,3 +66,67 @@ def test_story_tagger_refuses_to_classify_unanchored_gossip():
     import pytest
     with pytest.raises(ValueError, match="explicit GTA anchor"):
         classify_story_tag("Streamer drama sparks online backlash", "A creator responds.")
+
+def test_gemini_prompt_uses_creator_story_guidance(monkeypatch):
+    import json
+    from app.niche.cards import Card
+    from app.niche.gemini_writer import gemini_script
+
+    captured = {}
+    class FakeResponse:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, _limit):
+            return json.dumps({"candidates": [{"content": {"parts": [{"text": "INSUFFICIENT_SOURCE"}]}}]}).encode()
+
+    def fake_urlopen(request, timeout):
+        captured["prompt"] = json.loads(request.data)["contents"][0]["parts"][0]["text"]
+        return FakeResponse()
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    card = Card(
+        "GTA Online streamer breaks a world record",
+        "https://stories.example/creator",
+        "Creator Desk",
+        "2026-11-28",
+        summary="A GTA Online streamer completed a speedrun during a live broadcast. The event included a verified final time and community reactions.",
+        story_tag="CREATOR_STORY",
+    )
+    assert gemini_script(card) is None
+    assert "STORY TAG: CREATOR_STORY" in captured["prompt"]
+    assert "Tell the human story" in captured["prompt"]
+    assert "why fans cared" in captured["prompt"]
+    assert "50-60 spoken words" in captured["prompt"]
+    assert "Ban all spoken CTAs" in captured["prompt"]
+
+def test_gemini_prompt_uses_official_news_guidance(monkeypatch):
+    import json
+    from app.niche.cards import Card
+    from app.niche.gemini_writer import gemini_script
+
+    captured = {}
+    class FakeResponse:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, _limit):
+            return json.dumps({"candidates": [{"content": {"parts": [{"text": "INSUFFICIENT_SOURCE"}]}}]}).encode()
+
+    def fake_urlopen(request, timeout):
+        captured["prompt"] = json.loads(request.data)["contents"][0]["parts"][0]["text"]
+        return FakeResponse()
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    card = Card(
+        "Rockstar confirms a GTA 6 gameplay detail",
+        "https://stories.example/official",
+        "Newswire",
+        "2026-11-28",
+        summary="Rockstar confirmed a concrete GTA 6 gameplay detail in its latest official update. The publisher described the change and its intended effect.",
+        story_tag="OFFICIAL_NEWS",
+    )
+    assert gemini_script(card) is None
+    assert "STORY TAG: OFFICIAL_NEWS" in captured["prompt"]
+    assert "Prioritize concrete game facts" in captured["prompt"]
+    assert "distinguish confirmed details from reports or speculation" in captured["prompt"]
