@@ -20,7 +20,7 @@ def _date(text: str | None) -> str | None:
     except ValueError: return None
 
 _OFF_TOPIC = re.compile(r"\b(?:boyfriend|euronext|stock market|stock-market|forex|dating advice)\b", re.I)
-_GTA_VALUE = re.compile(r"\b(?:gta|grand theft auto|rockstar|vice city|leonida|gameplay|mission|map|lucia|jason|online|heist|vehicle|money making|game economy|lore)\b", re.I)
+_GTA_VALUE = re.compile(r"\b(?:vice city|leonida|gameplay|mission|map|heist|vehicle|money making|game economy|lore)\b", re.I)
 
 def _on_topic(title: str, summary: str) -> bool:
     text = f"{title} {summary}"
