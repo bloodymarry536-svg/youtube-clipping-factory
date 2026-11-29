@@ -35,7 +35,7 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline, "fetch_article_text", lambda *_a, **_k: source)
     monkeypatch.setattr(pipeline, "gemini_script", lambda *_a, **_k: script.split(". ")[:-1] + [script.split(". ")[-1]])
     monkeypatch.setattr(pipeline, "fetch_article_visual", lambda *_a, **_k: None)
-    monkeypatch.setattr(pipeline, "generate_pollinations_visuals", lambda *_a, **_k: None)
+    monkeypatch.setattr(pipeline, "generate_pollinations_visuals", lambda *_a, **_k: (_ for _ in ()).throw(AssertionError("HF should be skipped when rights-cleared B-roll exists")))
     monkeypatch.setattr(pipeline, "find_background_music", lambda *_a, **_k: None)
     monkeypatch.setattr(pipeline, "word_timings", lambda *_a, **_k: [])
 
