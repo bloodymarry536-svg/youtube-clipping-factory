@@ -19,26 +19,19 @@ def find_background_music(directory: Path) -> Path | None:
     return tracks[0] if tracks else None
 
 def generate_sub_pad(path: Path, duration: float, sample_rate: int = 24000) -> Path:
-    """Create a very quiet, warm low-frequency pad; no bright synth/cowbell partials."""
+    """Generate a mono-compatible dark-trap / Vice City synthwave instrumental bed."""
+    from .synthwave import generate_synthwave_loop
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    frames = int(max(0.1, duration) * sample_rate)
-    with wave.open(str(path), "wb") as audio:
-        audio.setnchannels(1)
-        audio.setsampwidth(2)
-        audio.setframerate(sample_rate)
-        block = bytearray()
-        for i in range(frames):
-            t = i / sample_rate
-            fade = min(1.0, t / 0.8, max(0.0, (duration - t) / 1.2))
-            sample = (0.55 * math.sin(2 * math.pi * 55.0 * t)
-                      + 0.18 * math.sin(2 * math.pi * 82.4 * t))
-            block.extend(struct.pack("<h", int(max(-1.0, min(1.0, sample * fade)) * 32767)))
-            if len(block) >= 48000:
-                audio.writeframes(block)
-                block.clear()
-        if block:
-            audio.writeframes(block)
+    stereo = path.with_name(path.stem + ".stereo.wav")
+    generate_synthwave_loop(stereo, duration, sample_rate=sample_rate,
+                            seed=f"vice-city:{path.stem}")
+    try:
+        subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+                        "-i", str(stereo), "-ac", "1", "-ar", str(sample_rate),
+                        "-c:a", "pcm_s16le", str(path)],
+                       check=True, capture_output=True, text=True, timeout=5)
+    finally:
+        stereo.unlink(missing_ok=True)
     return path
 
 
@@ -106,7 +99,9 @@ def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2
             progress = offset / max(1, len(noise) - 1)
             envelope = (1.0 - progress) ** 2
             tone = math.sin(2 * math.pi * (900 - 650 * progress) * offset / sample_rate)
-            samples[index] += (0.035 * value + 0.018 * tone) * envelope
+            sub = math.sin(2 * math.pi * (78 - 30 * progress) * offset / sample_rate)
+            # Strong but short broadband sweep plus a rounded descending sub hit.
+            samples[index] += (0.28 * value + 0.20 * tone + 0.58 * sub) * envelope
     with wave.open(str(path), "wb") as audio:
         audio.setnchannels(1)
         audio.setsampwidth(2)

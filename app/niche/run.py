@@ -5,14 +5,14 @@ from datetime import date
 from pathlib import Path
 from app.config import settings
 from app.rendering import render_clips, transcribe_word_timestamps
-from .cinematic import CinematicRenderError, render_cinematic, generate_story_visuals, fetch_article_visual, fetch_article_text
+from .cinematic import CinematicRenderError, render_cinematic, generate_pollinations_visuals, fetch_article_visual, fetch_article_text
 from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
 from .captions import word_timings, clip_word_timings
 from .commentary import commentary, debate_question
 from .gemini_writer import gemini_script
 from .tts_pronunciation import tts_text
-from .production_quality import strip_spoken_ctas
+from .production_quality import strip_spoken_ctas, strip_publisher_names
 from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_transition_sfx
 from .lanes import NEWS, evaluate
 from .voice import StudioVoice, VoiceError
@@ -35,7 +35,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     parts=gemini_script(card,hook=hook,source_text=source_text)
     if not parts:
         parts=deterministic_story_script(card,source_text=source_text) or []
-    spoken=strip_spoken_ctas(" ".join(parts))
+    spoken=strip_publisher_names(strip_spoken_ctas(" ".join(parts)), getattr(card,"source_name",None))
     count=len(spoken.split())
     if not 65<=count<=78:
         raise VoiceError(f"Source-backed narration must contain 65-78 words; got {count}.")
@@ -96,12 +96,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
                 broll_dir=Path("assets/broll")
-                has_primary_broll=(broll_dir.is_dir() and (broll_dir / "RIGHTS_CONFIRMED.txt").is_file()
-                    and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
-                            for p in broll_dir.iterdir()))
-                # Avoid paid/limited HF image inference when cleared Veo/B-roll is already available.
-                ai_visuals=(None if has_primary_broll else
-                    generate_story_visuals(card,base.parent / (base.name + ".flux-frames")))
+                # Always request four fresh story stills; rights-cleared Veo/B-roll is
+                # interleaved later by the 2-second 1080p60 motion-cut compositor.
+                ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"))
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,ai_image_path=ai_visuals,
                     article_image_path=article_visual)
@@ -125,14 +122,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
                     "transition_sfx_path":str(transition_sfx),"mute_source_audio":True,
-                    "music_gain":0.0631,"music_post_gain":1.0,"music_release_ms":500,
+                    "music_gain":0.1778,"music_post_gain":1.0,"music_release_ms":500,
                     "music_cta_swell_start":duration,"music_cta_swell":1.20,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])
 
                 media=probe(final)
-                visual_source=("hf_flux_story_frames" if ai_visuals else
+                visual_source=("pollinations_flux_story_frames" if ai_visuals else
                     "rights_cleared_broll" if
                     (Path("assets/broll/RIGHTS_CONFIRMED.txt").is_file()
                      and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file()

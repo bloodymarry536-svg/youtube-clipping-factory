@@ -1,79 +1,41 @@
-"""Seeded, CPU-only Phonk beat generation using FFmpeg's built-in synthesizers.
-
-No samples, SoundFonts, neural weights, or Python audio packages are required.
-"""
+"""Seeded CPU-only dark-trap / Vice City synthwave beat using FFmpeg primitives."""
 from __future__ import annotations
-
 import hashlib
 import subprocess
 from pathlib import Path
 
 _RATE = 24000
-_MINOR_SCALES = ((0, 3, 5, 7, 10), (0, 2, 3, 7, 9), (0, 3, 5, 8, 10))
-_MOTIFS = ((0, 7, 10, 7, 3, 7, 12, 10), (0, 3, 7, 10, 7, 3, 12, 7),
-           (0, 10, 7, 3, 7, 12, 10, 7), (0, 7, 3, 10, 12, 10, 7, 3))
-
-
-def _pick(values, index: int):
-    return values[index % len(values)]
-
-
-def _select(index: int, values: tuple[int, ...]) -> str:
-    """Build a bounded FFmpeg expression selecting one item by integer index."""
-    result = str(values[-1])
-    for position in range(len(values) - 2, -1, -1):
-        result = f"if(eq({index},{position}),{values[position]},{result})"
-    return result
 
 
 def generate_synthwave_loop(path: Path, duration: float, sample_rate: int = _RATE,
                             seed: str | int | None = None) -> Path:
-    """Write a unique Memphis/Brazilian-Phonk-inspired stereo WAV for one Short.
-
-    BPM (132-144), minor scale, root, and cowbell motif are deterministic per seed.
-    FFmpeg's aevalsrc synthesizes the kick/808, inharmonic cowbell, and trap hats.
-    """
+    """Render warm 808, muted analog pulse and soft trap hats with a rounded, non-metallic top end."""
     if not 1 <= duration <= 60:
-        raise ValueError("Phonk duration must be between 1 and 60 seconds.")
+        raise ValueError("Synthwave duration must be between 1 and 60 seconds.")
     if not 8000 <= int(sample_rate) <= 96000:
         raise ValueError("Sample rate must be between 8000 and 96000 Hz.")
-    key = hashlib.sha256(str(seed if seed is not None else "default-phonk").encode()).digest()
-    bpm = 132 + key[0] % 13
-    scale = _pick(_MINOR_SCALES, key[1])
-    motif = _pick(_MOTIFS, key[2])
-    root_midi = 31 + key[3] % 7
+    digest = hashlib.sha256(str(seed if seed is not None else "vice-city-dark-trap").encode()).digest()
+    bpm = 118 + digest[0] % 9
+    root_midi = 29 + digest[1] % 7
     root_hz = 440.0 * (2.0 ** ((root_midi - 69) / 12.0))
-    step = f"mod(floor(t*{bpm}/30),8)"
-    semitone = _select(step, tuple(scale[m % len(scale)] + (m // len(scale)) * 12
-                                  for m in motif))
-    bell_hz = f"({root_hz:.6f}*pow(2,{semitone}/12))"
-    step_phase = f"mod(t*{bpm}/30,1)"
-    beat_phase = f"mod(t*{bpm}/60,1)"
+    beat, bar = f"mod(t*{bpm}/60,1)", f"mod(t*{bpm}/15,1)"
+    kick = f"(if(lt({beat},0.18),exp(-{beat}*24)*0.72*cos(2*PI*(43*t-5*(1-exp(-{beat}*28)))),0))"
+    sub = f"(0.27*sin(2*PI*{root_hz:.6f}*t)*(0.82+0.18*exp(-{beat}*4)))"
+    pulse = f"(0.075*sin(2*PI*{root_hz*2:.6f}*t)*pow(max(0,sin(PI*{bar})),2))"
     hat_phase = f"mod(t*{bpm}/15,1)"
-    # Two inharmonic partials create a metallic cowbell; the low sine sweep is
-    # the punchy kick, with a sustained tuned sub underneath.
-    bell = (f"(exp(-{step_phase}*5)*"
-            f"(0.19*sin(2*PI*{bell_hz}*t)+0.09*sin(2*PI*({bell_hz}*1.48)*t)))")
-    kick = (f"(if(lt({beat_phase},0.22),exp(-{beat_phase}*25)*"
-            f"0.72*cos(2*PI*(48*t-7*(1-exp(-{beat_phase}*30)))),0))")
-    sub = f"(0.24*sin(2*PI*{root_hz:.6f}*t)*(0.72+0.28*exp(-{beat_phase}*5)))"
-    hat = (f"(if(lt({hat_phase},0.12),0.075*exp(-{hat_phase}*35)*"
-           f"(0.65+0.35*sin(2*PI*8100*t)),0))")
-    # A strong transient is guaranteed at 0.0s; the beat itself carries the drop.
-    left = f"tanh(({bell}+{kick}+{sub}+{hat})*1.35)"
-    right = f"tanh(({bell}+{kick}+{sub}+{hat})*1.32)"
+    hats = f"(if(lt({hat_phase},0.10),0.032*exp(-{hat_phase}*38)*sin(2*PI*7200*t),0))"
+    left = f"tanh(({kick}+{sub}+{pulse}+{hats})*1.18)"
+    right = f"tanh(({kick}+{sub}+{pulse}+{hats})*1.16)"
     expression = f"aevalsrc=exprs='{left}|{right}':s={int(sample_rate)}:d={float(duration):.4f}"
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    command = ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-               "-f", "lavfi", "-i", expression, "-t", f"{duration:.4f}",
-               "-c:a", "pcm_s16le", str(path)]
+    path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
+    command = ["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","lavfi","-i",
+               expression,"-t",f"{duration:.4f}","-c:a","pcm_s16le",str(path)]
     try:
-        subprocess.run(command, check=True, capture_output=True, text=True, timeout=3)
+        subprocess.run(command,check=True,capture_output=True,text=True,timeout=3)
     except subprocess.TimeoutExpired as exc:
         path.unlink(missing_ok=True)
-        raise RuntimeError("CPU Phonk synthesis exceeded the 3-second generation budget.") from exc
+        raise RuntimeError("CPU dark-trap synthesis exceeded the 3-second generation budget.") from exc
     except subprocess.CalledProcessError as exc:
         path.unlink(missing_ok=True)
-        raise RuntimeError(f"FFmpeg Phonk synthesis failed: {exc.stderr[-500:]}") from exc
+        raise RuntimeError(f"FFmpeg dark-trap synthesis failed: {exc.stderr[-500:]}") from exc
     return path

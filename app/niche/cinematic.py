@@ -2,7 +2,7 @@
 from __future__ import annotations
 import base64, json, os, re, shutil, subprocess, urllib.request
 from pathlib import Path
-from urllib.parse import urljoin, urlparse
+from urllib.parse import quote, urljoin, urlparse
 
 class CinematicRenderError(RuntimeError):
     pass
@@ -177,44 +177,43 @@ def _valid_image(data: bytes) -> bool:
     )
 
 
-def generate_story_visuals(card, output_dir: Path, *, count: int = 4,
-                           timeout: int = 60) -> list[Path] | None:
-    """Generate 3-4 distinct FLUX.1-schnell story frames; fail closed to local fallbacks."""
-    token = os.environ.get("HF_TOKEN", "").strip()
-    if not token:
-        return None
-    count = max(3, min(4, int(count)))
+def generate_pollinations_visuals(card, output_dir: Path, *, count: int = 4,
+                                  timeout: int = 18) -> list[Path] | None:
+    """Fetch four fresh, keyless FLUX frames; slow or unavailable service fails closed."""
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     generated: list[Path] = []
+    seed_base = int.from_bytes(__import__("hashlib").sha256(
+        f"{card.id}:{card.published}".encode("utf-8")).digest()[:4], "big")
     try:
-        for index in range(count):
-            payload = json.dumps({
-                "inputs": _hf_story_prompt(card, _SHOT_TYPES[index]),
-                "parameters": {"width": 576, "height": 1024},
-                "options": {"wait_for_model": True},
-            }).encode("utf-8")
-            request = urllib.request.Request(
-                HF_MODEL_URL, data=payload,
-                headers={"Authorization": f"Bearer {token}",
-                         "Content-Type": "application/json",
-                         "Accept": "image/png"},
-                method="POST",
-            )
+        for index, shot in enumerate(_SHOT_TYPES):
+            prompt = (f"{_hf_story_prompt(card, shot)} Photorealistic live-action scene, "
+                      "ARRI Alexa 65 camera, 85mm cinema lens, shallow depth of field, "
+                      "moody Vice City neon lighting, premium cinematic color grade, "
+                      "vertical 9:16 composition, no text, lettering, logos, or watermark.")
+            url = ("https://image.pollinations.ai/prompt/" + quote(prompt, safe="") +
+                   f"?width=1080&height=1920&model=flux&nologo=true&seed={seed_base + index}")
+            request = urllib.request.Request(url, headers={
+                "User-Agent": "GTA-NEXT-Shorts/1.0", "Accept": "image/*"})
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 image = response.read(20_000_001)
             if len(image) > 20_000_000 or len(image) < 8192 or not _valid_image(image):
-                raise ValueError("Hugging Face returned an invalid or oversized image.")
+                raise ValueError("Pollinations returned an invalid or oversized image.")
             suffix = ".png" if image.startswith(b"\x89PNG") else ".jpg" if image.startswith(b"\xff\xd8") else ".webp"
-            target = output_dir / f"flux-story-{index + 1}{suffix}"
+            target = output_dir / f"pollinations-flux-{index + 1}{suffix}"
             target.write_bytes(image)
             generated.append(target)
         return generated
     except Exception:
-        # Includes 401/403, 429 rate limits, model loading, network and decode errors.
         for path in generated:
             path.unlink(missing_ok=True)
         return None
+
+
+def generate_story_visuals(card, output_dir: Path, *, count: int = 4,
+                           timeout: int = 18) -> list[Path] | None:
+    """Compatibility alias for the zero-key Pollinations FLUX scene generator."""
+    return generate_pollinations_visuals(card, output_dir, count=count, timeout=timeout)
 
 
 def choose_visual_fallback(generated, broll_dir: Path, article_visual: Path | None):
