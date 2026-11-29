@@ -57,7 +57,7 @@ def test_headline_echo_summary_uses_context_without_repeating_headline():
     assert "Hit like and subscribe so you don't miss the next Vice City drop." in spoken
     assert "Lucia or Jason—who first? Comment L or J!" in spoken
     assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
-    assert "Now, don't scroll past this." in spoken
+    assert "don't scroll past this" not in spoken.lower()
 
 def test_empty_and_google_news_headline_only_summaries_still_get_full_context(tmp_path: Path):
     from app.niche.voice import ToneVoice
@@ -72,7 +72,7 @@ def test_empty_and_google_news_headline_only_summaries_still_get_full_context(tm
         assert "Lucia or Jason—who first? Comment L or J!" in spoken
         assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
         assert "Now, don't scroll past this." in spoken
-        assert 25.0 <= duration <= 30.0
+        assert 25.0 <= duration <= 28.0
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
     title = "Rockstar confirms Vice City setting"
@@ -186,11 +186,11 @@ def test_viral_commentary_contains_hook_midroll_debate_and_loop():
                 "https://news.example/loop", "")
     spoken = commentary(item)
     joined = " ".join(spoken)
-    assert spoken[0] == "DON'T SCROLL PAST THIS."
+    assert spoken[0] == "GTA fans, this detail matters."
     assert any("Hit like and subscribe so you don't miss the next Vice City drop." == part for part in spoken)
     assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
     assert debate_question(item) in spoken
-    assert spoken[-1].lower().endswith("scroll past this.")
+    assert "don't scroll past this" not in joined.lower() and spoken[-1] != spoken[0]
     assert any("Lucia or Jason" in part for part in spoken)
 
 def test_overlay_helper_places_hook_subscribe_and_debate_in_required_windows(tmp_path, monkeypatch):
@@ -200,7 +200,7 @@ def test_overlay_helper_places_hook_subscribe_and_debate_in_required_windows(tmp
     def fake_run(command, **kwargs):
         Path(command[-1]).write_bytes(b"x" * 2048)
     monkeypatch.setattr(overlays.subprocess, "run", fake_run)
-    overlays.apply_short_overlays(source, duration=27.0, hook="DON'T SCROLL PAST THIS",
+    overlays.apply_short_overlays(source, duration=27.0, hook="A fresh hook",
                                   subscribe="HIT LIKE + SUBSCRIBE", debate="A or B?", share="SEND THIS TO YOUR GTA SQUAD")
-    assert source.read_bytes() != b"input"
+    assert source.read_bytes() == b"input"
     assert not source.with_name(source.stem + ".overlays").exists()
