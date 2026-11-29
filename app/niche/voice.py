@@ -91,7 +91,7 @@ class StudioVoice:
                         continue
         except ImportError:
             pass
+        self.kokoro.speed = self.speed
         duration = self.kokoro.synth(text, out_wav)
         self.name = self.kokoro.name
-        self.kokoro.speed = self.speed
         return duration
