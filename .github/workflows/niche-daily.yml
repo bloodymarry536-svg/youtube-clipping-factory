@@ -39,6 +39,7 @@ jobs:
       FREE_ROUTER_DAILY_CAP: "20"
       FREE_LLM_ROUTER_URL: http://127.0.0.1:4000/v1
       VICE_CITY_SEASON_LEDGER: data/season_ledger.json
+      GENERATED_BROLL_DIR: data/generated_broll
     steps:
       - uses: actions/checkout@v4
         with:
@@ -77,6 +78,13 @@ jobs:
           key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             niche-state-
+      - name: Restore rolling generated B-roll pool
+        uses: actions/cache/restore@v4
+        with:
+          path: data/generated_broll
+          key: daily-broll-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            daily-broll-
       - name: Install system tools
         run: |
           sudo apt-get update -qq
@@ -194,6 +202,12 @@ jobs:
           name: vice-city-public-shorts-studio
           path: out/niche
           if-no-files-found: warn
+      - name: Save rolling generated B-roll pool
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/generated_broll
+          key: daily-broll-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Save story and provider quota ledger
         if: always()
         uses: actions/cache/save@v4

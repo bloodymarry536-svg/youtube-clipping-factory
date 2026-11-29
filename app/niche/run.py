@@ -1,6 +1,6 @@
 """Daily GTA NEXT run: source selection -> Kokoro -> cinematic compositor -> quality gate."""
 from __future__ import annotations
-import argparse, hashlib, json, re, subprocess, sys
+import argparse, hashlib, json, os, re, subprocess, sys
 from datetime import date
 from pathlib import Path
 from app.config import settings
@@ -129,7 +129,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
-                broll_dir=Path("assets/broll")
+                broll_dir=[Path("assets/broll"), Path(os.environ.get("GENERATED_BROLL_DIR", "data/generated_broll"))]
                 # Optional FLUX is capped at two 12-second requests; local B-roll and
                 # the procedural skyline remain immediate visual fallbacks.
                 ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
@@ -139,9 +139,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     article_image_path=article_visual)
                 # The cinematic compositor already interleaves fresh stills and licensed
                 # B-roll. Run the extra fast-cut pass only for a WAN-only local fallback.
-                broll_ready=(Path("assets/broll/RIGHTS_CONFIRMED.txt").is_file()
-                    and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
-                            for p in Path("assets/broll").glob("*")))
+                broll_ready=any(folder.is_dir() and (folder / "RIGHTS_CONFIRMED.txt").is_file()
+                    and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} for p in folder.glob("*")) for folder in broll_dir)
                 wan_ready=Path("assets/wan21").is_dir() and any(
                     p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
                     for p in Path("assets/wan21").glob("*"))
@@ -181,9 +180,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 media=probe(final)
                 visual_source=("pollinations_flux_story_frames" if ai_visuals else
                     "rights_cleared_broll" if
-                    (Path("assets/broll/RIGHTS_CONFIRMED.txt").is_file()
-                     and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file()
-                             and not p.is_symlink() for p in Path("assets/broll").glob("*")))
+                    any(folder.is_dir() and (folder / "RIGHTS_CONFIRMED.txt").is_file()
+                     and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file() and not p.is_symlink() for p in folder.glob("*")) for folder in broll_dir)
                     else "article_social_preview" if article_visual else "generated_vice_city_skyline")
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "voiceover_s":duration,"music_used":True,

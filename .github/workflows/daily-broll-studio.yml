@@ -1,0 +1,65 @@
+name: daily-broll-studio
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 0 * * *"
+permissions:
+  contents: read
+concurrency:
+  group: daily-broll-studio
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Restore rolling 50-clip pool
+        uses: actions/cache/restore@v4
+        with:
+          path: data/generated_broll
+          key: daily-broll-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            daily-broll-
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg
+      - name: Generate four silent 1080x1920 60fps clips
+        run: python -m app.niche.daily_broll
+      - name: Validate pool cap and silent video streams
+        run: |
+          python - <<'PY'
+          import json, subprocess
+          from pathlib import Path
+          pool = Path("data/generated_broll")
+          clips = sorted(pool.glob("*.mp4"))
+          assert len(clips) <= 50, f"Pool has {len(clips)} clips"
+          assert len(clips) >= 4, f"Expected at least four clips, found {len(clips)}"
+          for clip in clips[-4:]:
+              probe = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
+                  "stream=codec_type,width,height,r_frame_rate", "-of", "json", str(clip)],
+                  check=True, capture_output=True, text=True)
+              streams = json.loads(probe.stdout)["streams"]
+              video = [s for s in streams if s["codec_type"] == "video"]
+              assert len(video) == 1 and not any(s["codec_type"] == "audio" for s in streams)
+              assert video[0]["width"] == 1080 and video[0]["height"] == 1920
+              assert video[0]["r_frame_rate"] == "60/1"
+          print(f"Validated {len(clips)} silent clips; pool cap is 50.")
+          PY
+      - name: Save rolling 50-clip pool
+        uses: actions/cache/save@v4
+        with:
+          path: data/generated_broll
+          key: daily-broll-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: daily-generated-broll
+          path: data/generated_broll/*.mp4
+          if-no-files-found: error

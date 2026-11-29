@@ -9,12 +9,15 @@ class CinematicRenderError(RuntimeError):
 
 VIDEO_EXTS = {".mp4", ".mov", ".mkv", ".webm"}
 
-def _assets(directory: Path) -> list[Path]:
-    marker = directory / "RIGHTS_CONFIRMED.txt"
-    if not directory.is_dir() or not marker.is_file():
-        return []
-    return sorted(p for p in directory.iterdir()
-                  if p.is_file() and not p.is_symlink() and p.suffix.lower() in VIDEO_EXTS)
+def _assets(directory: Path | list[Path] | tuple[Path, ...]) -> list[Path]:
+    folders = list(directory) if isinstance(directory, (list, tuple)) else [directory]
+    clips = []
+    for folder in folders:
+        folder = Path(folder)
+        if not folder.is_dir() or not (folder / "RIGHTS_CONFIRMED.txt").is_file():
+            continue
+        clips.extend(p for p in folder.iterdir() if p.is_file() and not p.is_symlink() and p.suffix.lower() in VIDEO_EXTS)
+    return sorted(set(clips))
 
 def _story_prompt(card) -> str:
     title=" ".join(str(card.title).split())[:180]
@@ -292,7 +295,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     except (OSError,KeyError,TypeError,ValueError,json.JSONDecodeError) as exc:
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
-    broll=_assets(Path(broll_dir))
+    broll=_assets(broll_dir)
     ai_images = ([Path(p) for p in ai_image_path if Path(p).is_file()]
                  if isinstance(ai_image_path, (list, tuple))
                  else [Path(ai_image_path)] if ai_image_path and Path(ai_image_path).is_file() else [])
