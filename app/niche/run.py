@@ -52,7 +52,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
         spoken=" ".join(parts)
         duration=voice.synth(tts_text(spoken),wav)
         if 25.0<=duration<=28.0: return spoken,duration
-        if duration>29.0:
+        if duration>28.0:
             # First compact the context sentences themselves. Their key phrases
             # remain intact; only redundant wording around those phrases is removed.
             compacted=False
