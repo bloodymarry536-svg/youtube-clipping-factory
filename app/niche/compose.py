@@ -229,7 +229,7 @@ def contextual_sfx_schedule(text: str, duration: float,
         timed=[(word,index*step) for index,word in enumerate(tokens)]
     money={"million","cash","money","empire","heist","dollar","dollars","rich","bank","reveal","revealed","reveals"}
     shock={"caught","stolen","slap","busted","wasted","insane","betrayal","betrayed","until","flips","reverses"}
-    mystery={"secret","hidden","wait","nobody","noticed","changes","everything","twist","assumes","assumed","obvious"}
+    mystery={"secret","hidden","wait","nobody","noticed","changes","everything","twist","assumes","assumed","obvious","reveal","revealed","reveals"}
     cues=[]
     for index,(word,start) in enumerate(timed):
         if word=="rank" and index+1<len(timed) and timed[index+1][0] in {"1","2","3","4"}:
