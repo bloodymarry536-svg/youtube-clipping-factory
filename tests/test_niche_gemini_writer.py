@@ -3,7 +3,7 @@ import json
 import urllib.error
 import pytest
 from app.niche.cards import Card
-from app.niche.gemini_writer import _valid_script, gemini_script
+from app.niche.gemini_writer import _valid_script, gemini_script, deterministic_story_script
 
 SOURCE = (
     "Rockstar confirmed 3 regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
@@ -90,7 +90,7 @@ def test_prompt_requires_four_beat_viral_structure(monkeypatch):
     )
     assert gemini_script(card) is None
     prompt = captured["prompt"]
-    assert "45-55 spoken words" in prompt
+    assert "65-78 spoken words" in prompt
     assert "exactly FOUR sentences" in prompt
     assert "BEAT 1 HOOK" in prompt
     assert "BEAT 2 TWIST: start with the word 'But'" in prompt
@@ -141,3 +141,16 @@ def test_gemini_404_falls_back_from_restricted_legacy_model(monkeypatch):
     assert len(calls) == 2
     assert "gemini-3.8-flash" in calls[0]
     assert "gemini-3.5-flash-lite" in calls[1]
+
+
+def test_deterministic_fallback_produces_story_first_65_to_78_word_script():
+    card = Card("GTA 6 Vice City map details", "https://stories.example/map", "Newswire", "2026-11-29", summary=SOURCE)
+    result = deterministic_story_script(card, source_text=SOURCE)
+    assert result is not None
+    assert len(result) == 4
+    assert 65 <= len(" ".join(result).split()) <= 78
+    assert result[0].startswith("This Vice City")
+    assert result[1].startswith("But ")
+    assert result[2].startswith("Therefore")
+    assert result[3].endswith("?")
+    assert len({line.casefold() for line in result}) == 4
