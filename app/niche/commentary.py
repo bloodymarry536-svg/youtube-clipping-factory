@@ -49,7 +49,7 @@ def debate_question(card: Card) -> str:
 def commentary(card: Card, hook: str | None = None, episode: dict | None = None) -> list[str]:
     headline=clean_title(card.title,card.source_name).rstrip(".!? ")
     parts=[hook or "GTA fans, this detail matters.",f"GTA 6 update: {headline}."]
-    if card.kind=="rumor": parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This is an unconfirmed report.")
+    if card.kind=="rumor": parts.append("This is an unconfirmed report, not a Rockstar confirmation.")
     summary=_new_summary_facts(card,headline)
     if summary:
         words=" ".join(summary[:3]).split()
