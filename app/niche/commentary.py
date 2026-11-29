@@ -3,6 +3,7 @@ from __future__ import annotations
 import re
 from datetime import date
 from .cards import Card, clean_feed_text
+from .script_quality import deduplicate_lines
 
 def human_date(iso: str) -> str:
     d=date.fromisoformat(iso)
@@ -47,7 +48,7 @@ def debate_question(card: Card) -> str:
 
 def commentary(card: Card, hook: str | None = None, episode: dict | None = None) -> list[str]:
     headline=clean_title(card.title,card.source_name).rstrip(".!? ")
-    parts=[hook or "DON'T SCROLL PAST THIS.",f"GTA 6 update: {headline}."]
+    parts=[hook or "GTA fans, this detail matters.",f"GTA 6 update: {headline}."]
     if card.kind=="rumor": parts.append("UNCONFIRMED REPORT. NOT CONFIRMED BY ROCKSTAR. This is an unconfirmed report.")
     summary=_new_summary_facts(card,headline)
     if summary:
@@ -63,5 +64,5 @@ def commentary(card: Card, hook: str | None = None, episode: dict | None = None)
                  "Here's the takeaway: this shapes the world players may explore.")
     parts.append(debate_question(card))
     parts.append("Send this to your GTA squad—and drop your take in the comments!")
-    parts.append("Now, don't scroll past this.")
-    return parts
+    parts.append("And that detail is exactly why the next reveal matters.")
+    return deduplicate_lines(parts)
