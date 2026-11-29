@@ -7,9 +7,9 @@ from .production_quality import strip_spoken_ctas
 
 def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") -> list[str] | None:
     cleaned=strip_spoken_ctas(text)
-    lines=deduplicate_lines([re.sub(r"\\s+"," ",x).strip(" -•") for x in re.split(r"(?<=[.!?])\\s+|\\n+",cleaned) if x.strip()])
+    lines=deduplicate_lines([re.sub(r"\s+"," ",x).strip(" -•") for x in re.split(r"(?<=[.!?])\s+|\n+",cleaned) if x.strip()])
     if len(lines)<3: return None
-    joined=" ".join(lines); words=re.findall(r"\\b[\\w'-]+\\b",joined)
+    joined=" ".join(lines); words=re.findall(r"\b[\w'-]+\b",joined)
     if not 50<=len(words)<=60 or not lines[-1].rstrip().endswith("?"): return None
     lower=joined.casefold()
     if any(x in lower for x in ("don't scroll past","stay tuned","subscribe","share this","send this to your","like and")): return None
@@ -37,9 +37,9 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "0:18-0:22 one short natural question directly about the story. "
       "No generic hook, filler, headings, timestamps or markdown. Ban all spoken CTAs and phrases: subscribe, "
       "like and, share this, send this to your, don't scroll past, stay tuned. Do not repeat the opening hook at the end. "
-      "If there are not enough facts, output exactly INSUFFICIENT_SOURCE.\\n"
-      f"HEADLINE: {card.title}\\nRSS SUMMARY: {card.summary}\\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\\n"
-      f"PUBLISHER: {card.source_name}\\nURL: {card.source_url}")
+      "If there are not enough facts, output exactly INSUFFICIENT_SOURCE.\n"
+      f"HEADLINE: {card.title}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
+      f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?"+urllib.parse.urlencode({"key":api_key})
     payload={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"temperature":0.35,"maxOutputTokens":180}}
     req=urllib.request.Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json","Accept":"application/json"},method="POST")
