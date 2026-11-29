@@ -71,7 +71,7 @@ def test_empty_and_google_news_headline_only_summaries_still_get_full_context(tm
         assert "Hit like and subscribe so you don't miss the next Vice City drop." in spoken
         assert "Lucia or Jason—who first? Comment L or J!" in spoken
         assert "Send this to your GTA squad—and drop your take in the comments!" in spoken
-        assert "Now, don't scroll past this." in spoken
+        assert "don't scroll past this" not in spoken.lower()
         assert 25.0 <= duration <= 28.0
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
