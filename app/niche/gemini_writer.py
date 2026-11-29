@@ -80,7 +80,7 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     return lines
 
 def deterministic_story_script(card: Card, source_text: str|None=None) -> list[str]|None:
-    """Build a cohesive 65-78 word fallback from explicit source facts only."""
+    """Build a cohesive 62-75 word fallback from explicit source facts only."""
     source=" ".join(x for x in (card.summary,source_text or "") if x).strip()
     facts=_sentences(source)
     if len(facts)<2:
@@ -106,13 +106,13 @@ def deterministic_story_script(card: Card, source_text: str|None=None) -> list[s
         lines[2]=lines[2].replace("fan speculation.", "fan speculation, giving players a concrete detail to track as the wider Vice City picture develops.")
     if len(_WORD_RE.findall(" ".join(lines)))>78:
         lines[2]=f"Therefore, {second}. That distinction matters when separating confirmed details from speculation."
-    return lines if 65<=len(_WORD_RE.findall(" ".join(lines)))<=78 else None
+    return lines if 62<=len(_WORD_RE.findall(" ".join(lines)))<=75 else None
 
 
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None,
                   archetype: str|None=None) -> list[str]|None:
-    """Generate a source-grounded 65-78 word story; fail over to local deterministic writing."""
+    """Generate a source-grounded 62-75 word story; fail over to local deterministic writing."""
     source=" ".join(x for x in (card.summary,source_text or "") if x).strip()[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return None
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
