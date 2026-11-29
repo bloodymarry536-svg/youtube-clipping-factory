@@ -131,18 +131,25 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
-                broll_dir=[Path("assets/broll"), Path(os.environ.get("GENERATED_BROLL_DIR", "data/generated_broll"))]
+                broll_dir=Path("assets/broll")
+                generated_broll_dir=Path(os.environ.get("GENERATED_BROLL_DIR", "data/generated_broll"))
                 # Optional FLUX is capped at two 12-second requests; local B-roll and
                 # the procedural skyline remain immediate visual fallbacks.
                 ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
                     count=2,timeout=12,scene_prompts=item.get("scene_prompts"))
+                from .synthwave import build_dark_trap_midi
+                if archetype == "gta_showdown_rank":
+                    beat_bpm=136
+                else:
+                    _,beat_bpm=build_dark_trap_midi(f"vice-city:{base.name}.warm-pad",duration+3.5)
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
-                    broll_dir=broll_dir,ai_image_path=ai_visuals,
-                    article_image_path=article_visual)
+                    broll_dir=broll_dir,generated_broll_dir=generated_broll_dir,
+                    ai_image_path=ai_visuals,article_image_path=article_visual,
+                    beat_bpm=beat_bpm)
                 # The cinematic compositor already interleaves fresh stills and licensed
                 # B-roll. Run the extra fast-cut pass only for a WAN-only local fallback.
                 broll_ready=any(folder.is_dir() and (folder / "RIGHTS_CONFIRMED.txt").is_file()
-                    and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} for p in folder.glob("*")) for folder in broll_dir)
+                    and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} for p in folder.glob("*")) for folder in (broll_dir,generated_broll_dir))
                 wan_ready=Path("assets/wan21").is_dir() and any(
                     p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
                     for p in Path("assets/wan21").glob("*"))
@@ -173,7 +180,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
                     "transition_sfx_path":str(transition_sfx),"mute_source_audio":True,
-                    "music_gain":0.1995,"music_post_gain":1.0,
+                    "music_gain":0.334965,"music_post_gain":1.0,
                     "music_outro_swell_seconds":3.0,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
@@ -181,6 +188,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
 
                 media=probe(final)
                 visual_source=("pollinations_flux_story_frames" if ai_visuals else
+                    "fresh_daily_broll" if generated_broll_dir.is_dir() and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} for p in generated_broll_dir.glob("*")) else
                     "rights_cleared_broll" if
                     any(folder.is_dir() and (folder / "RIGHTS_CONFIRMED.txt").is_file()
                      and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file() and not p.is_symlink() for p in folder.glob("*")) for folder in broll_dir)

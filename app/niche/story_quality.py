@@ -87,7 +87,7 @@ def _source_fact(source, title):
     raw=re.sub(r"\b(?:breaking|exclusive|watch|video|update|latest|report|reports|gta|grand|theft|auto|rockstar|games?)\b", " ", raw, flags=re.I)
     raw=re.sub(r"\b\d{1,4}\b", " ", raw)
     raw=re.sub(r"[^A-Za-z'-]+", " ", raw)
-    stop={"a","an","the","source","discusses","announced","about","report","reports","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason","vehicle","choices","character","loyalties","angles","players","notice","first","opening","clues","detail","expectation","changes","meaning","read","final","card","game","chip","real","another","waiting","corner","central","headline","material","reported","map"}
+    stop={"a","an","the","source","discusses","describes","announced","about","report","reports","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason","vehicle","choices","character","loyalties","angles","players","notice","first","opening","clues","detail","expectation","changes","meaning","read","final","card","game","chip","real","another","waiting","corner","central","headline","material","reported","map"}
     reserved="Three chips hit the table: the map, vehicle choices, and character loyalties, three different GTA six angles that could change what players notice first in Vice City. By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects? Everyone assumes the map covers every angle until the source detail about flips that expectation and changes what the opening clues mean. The reveal is but is that opening map chip the real game changer, or is another clue waiting around the corner."
     stop.update(w.casefold() for w in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",reserved))
     words=[]
@@ -106,8 +106,8 @@ def deterministic_story_script(card, source_text=None):
     beats=[
       "Three chips hit the table: the map, vehicle choices, and character loyalties—three different GTA 6 angles that could change what players notice first in Vice City.",
       "By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects?",
-      f"Everyone assumes the map covers every angle—until the source's detail about {fact} flips that expectation and changes what the opening clues mean.",
-      f"The reveal is {fact}; but is that opening map chip the real game-changer, or is another clue waiting around the corner?",
+      f"Everyone assumes the map tells the whole story until the report's focus on {fact} flips the obvious answer.",
+      f"The reveal changes the board: {fact} now matters. Does the opening map chip still win, or is another clue waiting around the corner?",
     ]
     while len(_WORD.findall(" ".join(beats)))>98:
         beats[2]=beats[2].replace(" and changes what the opening clues mean","")

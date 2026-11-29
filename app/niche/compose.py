@@ -73,7 +73,7 @@ def _music_graph(duration: float, outro_seconds: float = 3.0) -> str:
     ramp_multiplier = (1.0 / bed - 1.0) / float(outro_seconds)
     peak_multiplier = 1.0 / bed - 1.0
     return ("[1:a]aresample=48000,asetpts=PTS-STARTPTS[voice];"
-            f"[2:a]aresample=48000,volume={bed:.4f}[musicbase];"
+            f"[2:a]aresample=48000,volume={bed:.6f}[musicbase];"
             f"[musicbase]volume='1+min(max(t-{float(duration):.3f},0)*{ramp_multiplier:.6f},{peak_multiplier:.6f})'[musicbed];"
             "[voice][musicbed]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
             "alimiter=limit=0.95,loudnorm=I=-14:TP=-1.0:LRA=11[aout]")

@@ -212,7 +212,7 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
                    f"crop={width}:{height}", "setsar=1",
                    "colorbalance=rs=0.10:gs=-0.025:bs=0.12",
                    "eq=saturation=1.24:contrast=1.07:brightness=0.012*sin(t*7)",
-                   f"zoompan=z='min(zoom+0.00055,1.075)':x='iw/2-(iw/zoom/2)+sin(on/11)*2':y='ih/2-(ih/zoom/2)+cos(on/13)*2':d=1:s={width}x{height}:fps=30"]
+                   "fps=60"]
         return "[0:v]" + ",".join(filters) + "[v]", "[v]", 1
     if layout != "streamer_split":
         raise ValueError(f"Unsupported layout: {layout}")
@@ -248,7 +248,7 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
             labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
-            music_gain = float(clip.get("music_gain", 0.1995))
+            music_gain = float(clip.get("music_gain", 0.334965))
             music_post_gain = float(clip.get("music_post_gain", 1.0))
             swell_at = max(0.0, float(clip.get("narration_end_seconds", narration_end or 0.0)))
             swell_seconds = float(clip.get("music_outro_swell_seconds", 3.0))

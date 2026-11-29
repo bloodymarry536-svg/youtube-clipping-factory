@@ -275,80 +275,165 @@ def _fallback_layers(width: int, height: int, index: int) -> str:
     ]
     return ",".join(layers)
 
+def beat_punch_zoom_expression(fps: int, bpm: int) -> str:
+    """Pulse from 1.0x to 1.14x once every four FluidSynth beats."""
+    bpm=max(1,int(bpm))
+    frames_per_punch=float(fps)*4.0*60.0/bpm
+    return f"1+0.07*(1-cos(2*PI*mod(on/{frames_per_punch:.4f},1)))"
+
+
+_CHAPTER_BADGES=("3 CHIPS ON TABLE","THE BIG QUESTION","THE HEAD-FAKE","FINAL CARD")
+
+
+def chapter_badge_filter(index: int) -> str:
+    """Place a restrained neon chapter pill in the top safe zone, clear of center captions."""
+    label=_CHAPTER_BADGES[index % len(_CHAPTER_BADGES)]
+    return (f"drawtext=font='DejaVu Sans':text='{label}':fontcolor=white:fontsize=36:"
+            "box=1:boxcolor=0x071323@0.78:boxborderw=16:"
+            "shadowcolor=0x00E5FF@0.35:shadowx=0:shadowy=0:"
+            "x=(w-text_w)/2:y=180")
+
+
+def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
+                     flux_frames: list[Path], veo_clips: list[Path]) -> list[tuple[str, Path]]:
+    """Interleave ~70% newest generated/FLUX visuals with ~30% licensed Veo clips."""
+    if scene_count <= 0:
+        return []
+    generated=sorted((Path(p) for p in generated_clips),
+                     key=lambda p:(p.stat().st_mtime_ns if p.exists() else 0,p.name),reverse=True)
+    flux=[Path(p) for p in flux_frames]
+    veo=[Path(p) for p in veo_clips]
+    fresh=[]
+    for index in range(max(len(generated),len(flux))):
+        if index<len(generated): fresh.append(("generated_broll",generated[index]))
+        if index<len(flux): fresh.append(("flux",flux[index]))
+    fresh_target=round(scene_count*0.70)
+    veo_target=min(len(veo),scene_count-fresh_target)
+    fresh_target=min(len(fresh),scene_count-veo_target)
+    if fresh_target+veo_target<scene_count:
+        veo_target=min(len(veo),scene_count-fresh_target)
+    veo_slots={int((index+1)*scene_count/(veo_target+1))
+               for index in range(veo_target)}
+    plan=[]
+    fresh_index=veo_index=0
+    for scene_index in range(scene_count):
+        if scene_index in veo_slots and veo_index<len(veo):
+            plan.append(("veo",veo[veo_index])); veo_index+=1
+        elif fresh_index<len(fresh):
+            plan.append(fresh[fresh_index]); fresh_index+=1
+        elif veo_index<len(veo):
+            plan.append(("veo",veo[veo_index])); veo_index+=1
+        elif fresh:
+            plan.append(fresh[fresh_index%len(fresh)]); fresh_index+=1
+    return plan
+
+
+def xfade_filter_chain(labels: list[str], durations: list[float],
+                       transition_seconds: float = 0.18) -> tuple[list[str], str]:
+    """Build duration-preserving directional wipe/zoom-dissolve transitions."""
+    if not labels or len(labels)!=len(durations):
+        raise ValueError("Xfade labels and durations must be non-empty and aligned.")
+    if len(labels)==1:
+        return [],labels[0]
+    transitions=("wipeleft","wiperight","zoomin")
+    filters=[]
+    current=labels[0]
+    elapsed=float(durations[0])
+    for index,label in enumerate(labels[1:],1):
+        output=f"[xfade{index}]"
+        transition=transitions[(index-1)%len(transitions)]
+        filters.append(
+            f"{current}{label}xfade=transition={transition}:"
+            f"duration={transition_seconds:.3f}:offset={elapsed:.3f}{output}"
+        )
+        current=output
+        elapsed+=float(durations[index])
+    return filters,current
+
+
 def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = Path("assets/broll"),
+                     generated_broll_dir: Path = Path("data/generated_broll"),
                      ai_image_path: Path | list[Path] | None = None,
-                     article_image_path: Path | None = None,
+                     article_image_path: Path | None = None, beat_bpm: int = 136,
                      ffmpeg: str = "ffmpeg", timeout: int = 360) -> Path:
+    """Render four moving 1080x1920/60fps beats with beat punches and seamless xfade transitions."""
     if shutil.which(ffmpeg) is None:
         raise CinematicRenderError("FFmpeg is required for the cinematic renderer.")
     try:
-        data = json.loads(Path(script_path).read_text(encoding="utf-8"))
-        scenes = data["scenes"]
-        width, height, fps = int(data.get("width",1080)), int(data.get("height",1920)), int(data.get("fps",30))
-        if not isinstance(scenes,list) or not scenes or len(scenes)>30:
-            raise ValueError("Script must contain 1-30 scenes.")
-        if width%2 or height%2 or width*16 != height*9 or not 1<=fps<=60:
-            raise ValueError("Output must be even 9:16 dimensions and 1-60 fps.")
-        durations=[float(s["duration"]) for s in scenes]
-        if len(durations) != 4 or not 30.0 <= sum(durations) <= 38.0 or any(not 7.0 <= d <= 10.0 for d in durations):
-            raise ValueError("Story Shorts require four cinematic cuts totaling 30-38 seconds.")
+        data=json.loads(Path(script_path).read_text(encoding="utf-8"))
+        scenes=data["scenes"]
+        width,height,fps=int(data.get("width",1080)),int(data.get("height",1920)),int(data.get("fps",60))
+        if not isinstance(scenes,list) or len(scenes)!=4:
+            raise ValueError("Story Shorts require exactly four cinematic scenes.")
+        if width!=1080 or height!=1920 or fps!=60:
+            raise ValueError("Pro Retention Editor output must be 1080x1920 at 60fps.")
+        durations=[float(scene["duration"]) for scene in scenes]
+        total=sum(durations)
+        if not 30.0<=total<=38.0 or any(not 7.0<=d<=10.0 for d in durations):
+            raise ValueError("Story Shorts require four cuts totaling 30-38 seconds.")
     except (OSError,KeyError,TypeError,ValueError,json.JSONDecodeError) as exc:
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
-    broll=_assets(broll_dir)
-    ai_images = ([Path(p) for p in ai_image_path if Path(p).is_file()]
-                 if isinstance(ai_image_path, (list, tuple))
-                 else [Path(ai_image_path)] if ai_image_path and Path(ai_image_path).is_file() else [])
-    article_image_path = (Path(article_image_path)
-                          if article_image_path and Path(article_image_path).is_file() else None)
+    veo_clips=_assets(broll_dir)
+    generated_clips=_assets(generated_broll_dir)
+    ai_images=([Path(p) for p in ai_image_path if Path(p).is_file()]
+               if isinstance(ai_image_path,(list,tuple))
+               else [Path(ai_image_path)] if ai_image_path and Path(ai_image_path).is_file() else [])
+    article_image=Path(article_image_path) if article_image_path and Path(article_image_path).is_file() else None
+    plan=fresh_broll_plan(len(scenes),generated_clips,ai_images,veo_clips)
+    transition=0.18
+    punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
     cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
-    filters=[]; labels=[]
-    for i,duration in enumerate(durations):
-        use_ai = bool(ai_images) and (not broll or i % 2 == 0)
-        use_broll = bool(broll) and not use_ai
-        if use_ai:
-            asset=ai_images[(i // 2) % len(ai_images)] if broll else ai_images[i % len(ai_images)]
-            cmd += ["-loop","1","-t",f"{duration:.3f}","-i",str(asset)]
-            base_filter=(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+    filters=[]
+    labels=[]
+    for index,scene in enumerate(scenes):
+        duration=durations[index]
+        input_duration=duration+(transition if index<len(scenes)-1 else 0.0)
+        source_kind,asset=plan[index] if index<len(plan) else ("article",article_image)
+        if source_kind in {"generated_broll","veo"} and asset is not None:
+            cmd += ["-stream_loop","-1","-t",f"{input_duration:.3f}","-i",str(asset)]
+            base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                         f"crop={width}:{height},setsar=1,fps={fps},"
+                         "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
+                         "eq=saturation=1.30:contrast=1.08:brightness=0.02")
+        elif source_kind=="flux" and asset is not None:
+            cmd += ["-loop","1","-t",f"{input_duration:.3f}","-i",str(asset)]
+            base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                          f"crop={width}:{height},setsar=1,fps={fps},"
                          "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
                          "eq=saturation=1.35:contrast=1.10:brightness=0.02")
-        elif use_broll:
-            asset=broll[(i // 2) % len(broll)] if ai_images else broll[i % len(broll)]
-            cmd += ["-stream_loop","-1","-t",f"{duration:.3f}","-i",str(asset)]
-            base_filter=(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+        elif article_image:
+            cmd += ["-loop","1","-t",f"{input_duration:.3f}","-i",str(article_image)]
+            base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                          f"crop={width}:{height},setsar=1,fps={fps},"
                          "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                         "eq=saturation=1.3:contrast=1.08:brightness=0.02")
-        elif article_image_path:
-            cmd += ["-loop","1","-t",f"{duration:.3f}","-i",str(article_image_path)]
-            base_filter=(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                         f"crop={width}:{height},setsar=1,fps={fps},"
-                         "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                         "eq=saturation=1.2:contrast=1.06:brightness=0.01")
+                         "eq=saturation=1.20:contrast=1.06:brightness=0.01")
         else:
-            cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,duration)]
-            base_filter=f"[{i}:v]{_fallback_layers(width,height,i)}"
-        accent="ff35c8" if i%2==0 else "00eaff"
+            cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,input_duration)]
+            base_filter=f"[{index}:v]{_fallback_layers(width,height,index)}"
+        accent="ff35c8" if index%2==0 else "00eaff"
+        badge=chapter_badge_filter(index)
         filters.append(
-            base_filter + ","
-            f"zoompan=z='min(zoom+0.00055,1.07)':"
-            f"x='iw/2-(iw/zoom/2)+sin(on/9)*3':y='ih/2-(ih/zoom/2)+cos(on/11)*3':"
+            base_filter+","
+            f"zoompan=z='{punch}':"
+            f"x='iw/2-(iw/zoom/2)+sin(on/9)*3':"
+            f"y='ih/2-(ih/zoom/2)+cos(on/11)*3':"
             f"d=1:s={width}x{height}:fps={fps},"
+            f"{badge},"
             f"drawbox=x='mod(t*230,iw)':y=ih*0.16:w=iw*0.16:h=5:color=0x{accent}@0.75:t=fill,"
-            f"drawbox=x='mod(iw-t*170,iw)':y=ih*0.82:w=iw*0.13:h=5:color=0x00eaff@0.68:t=fill,"
             "noise=alls=6:allf=t+u,vignette=PI/5,"
-            "fade=t=in:st=0:d=0.10,"
-            f"fade=t=out:st={max(.01,duration-.10):.3f}:d=0.10,"
-            f"setpts=PTS-STARTPTS,format=yuv420p[v{i}]"
+            "setpts=PTS-STARTPTS,format=yuv420p,settb=AVTB"
+            f"[v{index}]"
         )
-        labels.append(f"[v{i}]")
-    filters.append("".join(labels)+f"concat=n={len(scenes)}:v=1:a=0[vout]")
+        labels.append(f"[v{index}]")
+    xfade_filters,final_label=xfade_filter_chain(labels,durations,transition)
+    filters.extend(xfade_filters)
+    filters.append(f"{final_label}trim=duration={total:.3f},setpts=PTS-STARTPTS,format=yuv420p[vout]")
     cmd += ["-filter_complex",";".join(filters),"-map","[vout]","-an",
-            "-t",f"{sum(durations):.3f}","-c:v","libx264","-preset","veryfast",
-            "-crf","19","-pix_fmt","yuv420p","-r",str(fps),"-movflags","+faststart",
+            "-t",f"{total:.3f}","-c:v","libx264","-preset","veryfast",
+            "-crf","19","-pix_fmt","yuv420p","-r","60","-movflags","+faststart",
             "-f","mp4",str(partial)]
     try:
         subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=timeout)
