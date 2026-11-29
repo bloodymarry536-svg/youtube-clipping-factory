@@ -28,8 +28,8 @@ def test_kokoro_missing_raises_clean_error(monkeypatch, tmp_path):
     monkeypatch.setattr(builtins, "__import__", lambda n, *a, **k: (_ for _ in ()).throw(ImportError("no")) if n in ("kokoro", "soundfile") else real(n, *a, **k))
     with pytest.raises(VoiceError): KokoroVoice().synth("hi", tmp_path / "a.wav")
 
-def test_default_voice_is_michael_and_overridable(monkeypatch):
-    monkeypatch.delenv("KOKORO_VOICE", raising=False); assert KokoroVoice().voice == "am_michael"
+def test_default_voice_is_fenrir_and_overridable(monkeypatch):
+    monkeypatch.delenv("KOKORO_VOICE", raising=False); assert KokoroVoice().voice == "am_fenrir"
     monkeypatch.setenv("KOKORO_VOICE", "am_fenrir"); assert KokoroVoice().voice == "am_fenrir"
 
 def test_transformative_check_rules():
@@ -68,3 +68,36 @@ def test_tts_pronunciation_changes_only_spoken_text():
     assert "Lee-uh-nye-duh" in spoken
     assert "Port Gel-horn" in spoken
     assert "Leonida" in canonical and "Port Gellhorn" in canonical
+
+
+def test_default_kokoro_voice_and_speed_are_fenrir_106(monkeypatch):
+    monkeypatch.delenv("KOKORO_VOICE", raising=False)
+    voice = KokoroVoice()
+    assert voice.voice == "am_fenrir"
+    assert voice.speed == 1.06
+
+def test_word_caption_renderer_uses_single_centered_yellow_layer(tmp_path):
+    from app.rendering import write_word_captions
+    path = write_word_captions([{"word": "VICE", "start": 0, "end": 0.5}], tmp_path / "words.ass")
+    text = path.read_text()
+    assert "Alignment" in text and ",2,5,60,60,0,1" in text
+    assert "&H0000C4FF" in text
+    assert "VICE" in text and "Dialogue:" in text
+
+def test_voice_audio_graph_has_clarity_eq_and_compression():
+    from app.rendering import _audio_graph
+    graph, _ = _audio_graph({"mute_source_audio": True}, True, Path("voice.wav"), None, 1, None)
+    assert "highpass=f=75" in graph
+    assert "lowpass=f=13500" in graph
+    assert "acompressor=threshold=-18dB" in graph
+
+def test_warm_sub_pad_is_quiet_smooth_audio_file(tmp_path):
+    import wave
+    from app.niche.compose import generate_sub_pad
+    path = generate_sub_pad(tmp_path / "warm.wav", 1.5)
+    with wave.open(str(path), "rb") as audio:
+        assert audio.getnchannels() == 1
+        assert audio.getframerate() == 24000
+        assert abs(audio.getnframes() / audio.getframerate() - 1.5) < 0.01
+        frames = audio.readframes(audio.getnframes())
+    assert any(frames)

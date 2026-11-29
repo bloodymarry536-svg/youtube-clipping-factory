@@ -19,6 +19,13 @@ def _date(text: str | None) -> str | None:
     try: return datetime.fromisoformat(text.replace("Z", "+00:00")).strftime("%Y-%m-%d")
     except ValueError: return None
 
+_OFF_TOPIC = re.compile(r"\b(?:boyfriend|euronext|stock market|stock-market|forex|dating advice)\b", re.I)
+_GTA_VALUE = re.compile(r"\b(?:vice city|leonida|gameplay|mission|map|heist|vehicle|money making|game economy|lore)\b", re.I)
+
+def _on_topic(title: str, summary: str) -> bool:
+    text = f"{title} {summary}"
+    return not _OFF_TOPIC.search(text) or bool(_GTA_VALUE.search(text))
+
 def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card]:
     if re.search(r"<!DOCTYPE|<!ENTITY", xml_text, re.I): raise CardError("Feed with DTD/entities rejected.")
     root = ET.fromstring(xml_text)
@@ -37,6 +44,7 @@ def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card
         title = clean_feed_text(f.get("title"))
         summary = clean_feed_text(f.get("description") or f.get("summary"))
         if not date or not f.get("link") or not title: continue
+        if not _on_topic(title, summary): continue
         try:
             out.append(validate_card(Card(title, f["link"].strip(),
                 f.get("publisher") or source_name, date, kind, summary)))

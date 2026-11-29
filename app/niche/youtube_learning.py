@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 from collections import Counter
 
 HOOKS = {
-    "urgency": "DON'T SCROLL PAST THIS.",
+    "urgency": "GTA FANS, THIS DETAIL MATTERS.",
     "reveal": "THIS GTA 6 DETAIL CHANGES THE STORY.",
     "question": "WHAT DOES THIS MEAN FOR GTA 6?",
     "challenge": "GTA FANS, LOOK CLOSER.",

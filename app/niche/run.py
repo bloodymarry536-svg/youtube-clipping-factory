@@ -12,8 +12,7 @@ from .commentary import commentary, debate_question
 from .gemini_writer import gemini_script, LIKE_CTA, SHARE_CTA
 from .tts_pronunciation import tts_text
 from .overlays import apply_short_overlays
-from .compose import ComposeError, probe, find_background_music
-from .synthwave import generate_synthwave_loop
+from .compose import ComposeError, probe, find_background_music, generate_sub_pad
 from .lanes import NEWS, evaluate
 from .voice import KokoroVoice, VoiceError
 from .planner import load_ledger, plan_day, record, canonical_url
@@ -37,23 +36,23 @@ def _compact_required_context(sentence: str) -> str:
     return sentence
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None) -> tuple[str,float]:
-    """Fit narration to 25-29s; Gemini is optional and captions retain canonical spelling."""
-    parts=(gemini_script(card,hook or "DON'T SCROLL PAST THIS.",season_context=episode)
+    """Fit narration to 25-28s; Gemini is optional and captions retain canonical spelling."""
+    parts=(gemini_script(card,hook or "GTA FANS, THIS DETAIL MATTERS.",season_context=episode)
            or commentary(card,hook=hook,episode=episode))
     duration=0.0
-    protected={"DON'T SCROLL PAST THIS.",hook or "DON'T SCROLL PAST THIS.",
+    protected={hook or "GTA FANS, THIS DETAIL MATTERS.",
                debate_question(card),LIKE_CTA,SHARE_CTA,
                "Hit like and subscribe so you don't miss the next Vice City drop.",
                "Send this to your GTA squad—and drop your take in the comments!",
-               "Now, don't scroll past this."}
+               }
     if episode and episode.get("narration_line"):
         protected.add(episode["narration_line"])
     required_context=("Leonida","social media")
     for attempt in range(24):
         spoken=" ".join(parts)
         duration=voice.synth(tts_text(spoken),wav)
-        if 25.0<=duration<=29.0: return spoken,duration
-        if duration>29.0:
+        if 25.0<=duration<=28.0: return spoken,duration
+        if duration>28.0:
             # First compact the context sentences themselves. Their key phrases
             # remain intact; only redundant wording around those phrases is removed.
             compacted=False
@@ -83,7 +82,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
                      "This is established setting context, not confirmation of a new leak.")
             if context not in parts: parts.insert(-3,context)
             else: parts.insert(-3,"Judge the report by its published facts, not online speculation.")
-    raise VoiceError(f"Could not fit measured narration into 25-29 seconds after adjustment; last duration was {duration:.1f}s.")
+    raise VoiceError(f"Could not fit measured narration into 25-28 seconds after adjustment; last duration was {duration:.1f}s.")
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
         season_ledger_path: Path=DEFAULT_SEASON_LEDGER) -> dict:
@@ -131,13 +130,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=Path("assets/broll"),ai_image_path=ai_visuals,
                     article_image_path=article_visual)
-                custom_music=find_background_music(Path("assets/bgm"))
-                music=custom_music or generate_synthwave_loop(base.with_suffix(".phonk.wav"),duration,seed=card.id)
+                custom_music=find_background_music(Path("assets/music"))
+                music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration)
                 words=[{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
                     "visuals":"article social preview for source-led news commentary, original AI-generated scene, procedural Vice City-inspired animation, or rights-cleared non-game B-roll",
-                    "audio":"Kokoro voiceover plus procedurally synthesized original synthwave",
+                    "audio":"Kokoro voiceover plus owner-cleared assets/music track or subtle warm sub-pad",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
@@ -145,7 +144,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),"mute_source_audio":True,
-                    "music_gain":0.35,"music_post_gain":0.43,"music_release_ms":500,
+                    "music_gain":0.0631,"music_post_gain":1.0,"music_release_ms":500,
                     "music_cta_swell_start":max(0.0,duration-3.0),"music_cta_swell":1.20,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
@@ -161,11 +160,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     else "article_social_preview" if article_visual else "generated_vice_city_skyline")
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "voiceover_s":duration,"music_used":True,
-                    "music_source":"owner_supplied" if custom_music else "procedural_original",
+                    "music_source":"owner_supplied" if custom_music else "warm_lowpass_sub_pad",
                     "visual_source":visual_source,"cinematic_visuals":True,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
-                    "hook_overlay_s":"0-2","subscribe_overlay_s":"14.5-15.8","subscribe_overlay_text":"Hit like and subscribe",
-                    "debate_overlay_s":f"{max(0,duration-3):.1f}-{max(0,duration-1.5):.1f}", "share_overlay_s":f"{max(0,duration-1.5):.1f}-{duration:.1f}"}
+                    
+                    }
                 ok,why=evaluate(facts,NEWS["requirements"])
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
                             cinematic_visuals=True,story_id=card.id)

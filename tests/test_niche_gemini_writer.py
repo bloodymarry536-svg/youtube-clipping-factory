@@ -7,24 +7,24 @@ from app.niche.gemini_writer import LIKE_CTA, SHARE_CTA, _valid_script, gemini_s
 CARD=Card("GTA 6 reveals a hidden Leonida map mystery involving Lucia and Jason",
           "https://example.com/story","Newswire","2026-11-28",
           summary="A newly documented map detail may connect two locations. The source does not confirm a hidden mission.")
-HOOK="DON'T SCROLL PAST THIS."
+HOOK="GTA FANS, THIS DETAIL MATTERS."
 
 def good_script():
     return "\n".join([
         HOOK+" A hidden Leonida clue may connect two map locations.",
         "The source hints at a route, not a confirmed secret mission.",
-        "Check the clues carefully before treating fan theories as fact. Think twice.",
+        "Check the clues before treating theories as confirmed.",
         LIKE_CTA,
         debate_question(CARD),
         SHARE_CTA,
-        HOOK,
+        "And that detail is exactly why the next reveal matters.",
     ])
 
-def test_gemini_validator_accepts_72_to_82_word_script_with_required_beats():
+def test_gemini_validator_accepts_unique_62_to_82_word_script_with_required_beats():
     result=_valid_script(good_script(),HOOK,debate_question(CARD))
-    assert result and 72 <= len(" ".join(result).split()) <= 82
+    assert result and 62 <= len(" ".join(result).split()) <= 82
 
-def test_gemini_validator_rejects_missing_share_or_loop():
+def test_gemini_validator_rejects_missing_share_or_duplicate_hook():
     broken=good_script().replace(SHARE_CTA,"Send this to a friend.")
     assert _valid_script(broken,HOOK,debate_question(CARD)) is None
 

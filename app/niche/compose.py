@@ -1,6 +1,6 @@
 """Mux voiceover + captions + optional rights-cleared or generated Phonk bed."""
 from __future__ import annotations
-import json, shutil, subprocess, tempfile
+import json, shutil, subprocess, tempfile, math, struct, wave
 from pathlib import Path
 
 class ComposeError(RuntimeError):
@@ -17,6 +17,30 @@ def find_background_music(directory: Path) -> Path | None:
         return None
     tracks = sorted(p for p in directory.iterdir() if p.is_file() and p.suffix.lower() in {".mp3", ".wav"})
     return tracks[0] if tracks else None
+
+def generate_sub_pad(path: Path, duration: float, sample_rate: int = 24000) -> Path:
+    """Create a very quiet, warm low-frequency pad; no bright synth/cowbell partials."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    frames = int(max(0.1, duration) * sample_rate)
+    with wave.open(str(path), "wb") as audio:
+        audio.setnchannels(1)
+        audio.setsampwidth(2)
+        audio.setframerate(sample_rate)
+        block = bytearray()
+        for i in range(frames):
+            t = i / sample_rate
+            fade = min(1.0, t / 0.8, max(0.0, (duration - t) / 1.2))
+            sample = (0.55 * math.sin(2 * math.pi * 55.0 * t)
+                      + 0.18 * math.sin(2 * math.pi * 82.4 * t))
+            block.extend(struct.pack("<h", int(max(-1.0, min(1.0, sample * fade)) * 32767)))
+            if len(block) >= 48000:
+                audio.writeframes(block)
+                block.clear()
+        if block:
+            audio.writeframes(block)
+    return path
+
 
 def _music_graph(duration: float) -> str:
     """Narration sidechain plus a restrained closing CTA lift; opening drop is in the generated beat."""

@@ -25,14 +25,14 @@ def build_ass(words: list[tuple[str, float, float]], width: int, height: int, ac
     size = max(16, width // 16)
     head = ("[Script Info]\nScriptType: v4.00+\nPlayResX: %d\nPlayResY: %d\nWrapStyle: 0\n\n[V4+ Styles]\n"
             "Format: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
-            "Style: Cap,%s,%d,&H00FFFFFF,&H00FFFFFF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,%d,2,2,%d,%d,%d,1\n\n"
+            "Style: Cap,%s,%d,&H0000C4FF,&H0000C4FF,&H00000000,&H80000000,-1,0,0,0,100,100,0,0,1,%d,2,5,%d,%d,%d,1\n\n"
             "[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
-            ) % (width, height, font, size, max(3, size // 12), width // 10, width // 10, int(height * 0.24))
+            ) % (width, height, font, size, max(3, size // 12), width // 10, width // 10, 0)
     hi = _bgr(accent); lines = []
     for g in range(0, len(words), group):
         chunk = words[g:g + group]
         for i, (_, start, end) in enumerate(chunk):
             nxt = chunk[i + 1][1] if i + 1 < len(chunk) else end
-            text = " ".join((f"{{\\c{hi}\\fscx115\\fscy115}}{_clean(w)}{{\\c&HFFFFFF&\\fscx100\\fscy100}}" if j == i else _clean(w)) for j, (w, _, _) in enumerate(chunk))
+            text = " ".join((f"{{\\c{hi}\\fscx115\\fscy115}}{_clean(w)}{{\\c&HFFFFFF&\\fscx100\\fscy100}}" if j == i else f"{{\\c{hi}}}{_clean(w)}") for j, (w, _, _) in enumerate(chunk))
             lines.append(f"Dialogue: 0,{_ts(start)},{_ts(max(nxt, end))},Cap,,0,0,0,,{text}")
     return head + "\n".join(lines) + "\n"

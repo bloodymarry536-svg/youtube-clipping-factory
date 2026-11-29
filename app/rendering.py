@@ -133,9 +133,9 @@ def write_word_captions(words: list[dict[str, Any]], path: Path, *, width: int =
         if not text or not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
             continue
         # Hormozi-inspired legibility: bold white with a thick dark outline and yellow emphasis.
-        caption = f"{{\\c&H00FFFF&}}{_escape_ass(text.upper())}{{\\c&HFFFFFF&}}"
+        caption = f"{{\\c&H00C4FF&}}{_escape_ass(text.upper())}{{\\c&H00C4FF&}}"
         events.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Word,,0,0,0,,{caption}")
-    header = f"""[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Arial,84,&H00FFFFFF,&H0000FFFF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,7,2,5,60,60,{height-center_y},1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"""
+    header = f"""[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Arial,84,&H0000C4FF,&H0000C4FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,7,2,5,60,60,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"""
     path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
     return path
 
@@ -196,23 +196,11 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
         return (f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                 f"crop={width}:{height},setsar=1[v]", "[v]", 1)
     if layout == "cinematic_news":
-        headline = str(clip.get("headline", "")).strip()
         filters = [f"scale={width}:{height}:force_original_aspect_ratio=increase",
                    f"crop={width}:{height}", "setsar=1",
                    "colorbalance=rs=0.10:gs=-0.025:bs=0.12",
                    "eq=saturation=1.24:contrast=1.07:brightness=0.012*sin(t*7)",
-                   f"zoompan=z='min(zoom+0.00055,1.075)':x='iw/2-(iw/zoom/2)+sin(on/11)*2':y='ih/2-(ih/zoom/2)+cos(on/13)*2':d=1:s={width}x{height}:fps=30",
-                   "drawbox=x=0:y=ih*0.075:w=iw:h=3:color=0xff35c8@0.82:t=fill",
-                   "drawbox=x=0:y=ih*0.91:w=iw:h=3:color=0x00eaff@0.72:t=fill",
-                   "drawbox=x=iw*0.035:y=ih*0.035:w=iw*0.93:h=ih*0.93:color=0xff35c8@0.70:t=6",
-                   "drawbox=x=iw*0.045:y=ih*0.37:w=iw*0.91:h=ih*0.26:color=0x080b27@0.24:t=fill"]
-        if headline:
-            headline_file = _text_file(headline, work, "headline.txt")
-            filters.append(
-                f"drawtext=textfile='{headline_file.as_posix()}':expansion=none:fontcolor=white:fontsize=58:"
-                f"line_spacing=12:box=1:boxcolor=0x10051f@0.46:boxborderw=24:x=(w-text_w)/2:y=h*0.11:"
-                "borderw=2:bordercolor=0xff35c8@0.65"
-            )
+                   f"zoompan=z='min(zoom+0.00055,1.075)':x='iw/2-(iw/zoom/2)+sin(on/11)*2':y='ih/2-(ih/zoom/2)+cos(on/13)*2':d=1:s={width}x{height}:fps=30"]
         return "[0:v]" + ",".join(filters) + "[v]", "[v]", 1
     if layout != "streamer_split":
         raise ValueError(f"Unsupported layout: {layout}")
@@ -242,11 +230,11 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         if music is not None and music_input is not None:
             # The voice must be split: one branch drives the compressor and one
             # remains full-level for the final mix.
-            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0,"
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,volume=1.0,"
                            "asplit=2[voice_sc][voice_out]")
             labels.append("[voice_out]")
         else:
-            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,volume=1.0[voice]")
+            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,volume=1.0[voice]")
             labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
