@@ -99,7 +99,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype)
                 item["voice"]=voice.name
                 item["commentary"]=spoken
-                story_beats=re.split(r"(?<=[.!?])\\s+",spoken.strip())
+                story_beats=[part.strip() for part in spoken.strip().split(". ") if part.strip()]
                 if len(story_beats)==4:
                     item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
                 else:
