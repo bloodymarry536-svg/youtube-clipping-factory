@@ -16,7 +16,7 @@ jobs:
   pipeline:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 12
     env:
       PROJECT_PROFILE: gta_story_short
       KOKORO_VOICE: am_fenrir
