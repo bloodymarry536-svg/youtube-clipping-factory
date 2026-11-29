@@ -1,0 +1,90 @@
+"""Fast CLI-path smoke test for niche-daily with external providers mocked."""
+import json
+from datetime import date
+
+from app.niche.cards import Card
+import app.niche.run as pipeline
+
+
+def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
+    today = date.today().isoformat()
+    cards = [
+        Card("Rockstar confirms GTA 6 Vice City map details",
+             "https://smoke.example/vice-city", "Smoke News", today, "news",
+             "Rockstar confirms GTA 6 includes Vice City and three regions across Leonida."),
+        Card("GTA Online creator event reveals new Rockstar details",
+             "https://smoke.example/creator-event", "Smoke Creator", today, "news",
+             "A GTA creator event covers Rockstar's three regions and Vice City details."),
+    ]
+    source = (
+        "Rockstar confirmed 3 regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
+        "The map includes three distinct playable areas, with coastal roads and different terrain."
+    )
+    script = (
+        "This Vice City detail changes everything. "
+        "But Rockstar confirmed 3 regions, including Vice City and Leonida wetlands, while Grassrivers adds a third distinct area. "
+        "Therefore, players may face three very different worlds instead of one familiar city. "
+        "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?"
+    )
+    monkeypatch.setattr(pipeline, "collect", lambda *_a, **_k: (cards, [
+        {"name": "mock-rss", "url": "https://smoke.example/feed.xml", "ok": True, "cards": 2}
+    ]))
+    monkeypatch.setattr(pipeline, "plan_day", lambda *_a, **_k: cards)
+    monkeypatch.setattr(pipeline, "refresh_learning", lambda *_a, **_k: {"enabled": False, "reason": "smoke"})
+    monkeypatch.setattr(pipeline, "choose_hook", lambda *_a, **_k: ("smoke hook", "smoke-template"))
+    monkeypatch.setattr(pipeline, "fetch_article_text", lambda *_a, **_k: source)
+    monkeypatch.setattr(pipeline, "gemini_script", lambda *_a, **_k: script.split(". ")[:-1] + [script.split(". ")[-1]])
+    monkeypatch.setattr(pipeline, "fetch_article_visual", lambda *_a, **_k: None)
+    monkeypatch.setattr(pipeline, "generate_story_visuals", lambda *_a, **_k: None)
+    monkeypatch.setattr(pipeline, "find_background_music", lambda *_a, **_k: None)
+    monkeypatch.setattr(pipeline, "word_timings", lambda *_a, **_k: [])
+
+    class SmokeVoice:
+        name = "smoke-voice"
+        def synth(self, text, wav):
+            wav.parent.mkdir(parents=True, exist_ok=True)
+            wav.write_bytes(b"mock-wav")
+            return 20.0
+
+    def fake_sub_pad(path, duration):
+        path = path if hasattr(path, "write_bytes") else __import__("pathlib").Path(path)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(b"mock-music")
+        return path
+
+    def fake_cinematic(_script, output, **_kwargs):
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_bytes(b"mock-background-video")
+        return output
+
+    def fake_render(_background, _clips, output_dir, **_kwargs):
+        output_dir.mkdir(parents=True, exist_ok=True)
+        final = output_dir / "clip-01.mp4"
+        final.write_bytes(b"mock-final-video")
+        return [{"path": str(final)}]
+
+    monkeypatch.setattr(pipeline, "KokoroVoice", SmokeVoice)
+    monkeypatch.setattr(pipeline, "generate_sub_pad", fake_sub_pad)
+    monkeypatch.setattr(pipeline, "render_cinematic", fake_cinematic)
+    monkeypatch.setattr(pipeline, "probe", lambda _path: {"video_s": 23.5, "audio_s": 23.5})
+    monkeypatch.setattr(pipeline, "render_clips", fake_render)
+
+    output = tmp_path / "out" / "niche"
+    ledger = tmp_path / "data" / "niche_ledger.json"
+    season = tmp_path / "data" / "season_ledger.json"
+
+    # Invoke the exact CLI entry point and the same --out/--count values as niche-daily.yml.
+    exit_code = pipeline.main([
+        "--out", str(output), "--ledger", str(ledger),
+        "--season-ledger", str(season), "--count", "2",
+    ])
+
+    manifests = list(output.glob("manifest_*.json"))
+    assert exit_code == 0
+    assert len(manifests) == 1
+    manifest = json.loads(manifests[0].read_text(encoding="utf-8"))
+    assert manifest["requested"] == 2
+    assert manifest["produced"] == 2
+    assert len(manifest["items"]) == 2
+    assert all(item["check_passed"] for item in manifest["items"])
+    assert ledger.is_file()

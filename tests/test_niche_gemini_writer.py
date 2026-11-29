@@ -1,4 +1,6 @@
+import io
 import json
+import urllib.error
 import pytest
 from app.niche.cards import Card
 from app.niche.gemini_writer import _valid_script, gemini_script
@@ -113,3 +115,29 @@ def test_gta_6_entity_in_stakes_hook_is_not_mistaken_for_an_unsupported_stat():
         "Would you explore GTA 6's three regions first, or wait for more map details?",
     )
     assert _valid_script(script, source_text=SOURCE) is not None
+
+def test_gemini_404_falls_back_from_restricted_legacy_model(monkeypatch):
+    calls = []
+    class FakeResponse:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, _limit):
+            return json.dumps({"candidates": [{"content": {"parts": [{"text": HIDDEN_HOOK}]}}]}).encode()
+
+    def fake_urlopen(request, timeout):
+        calls.append(request.full_url)
+        if "gemini-3.5-flash-lite" in request.full_url:
+            raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, io.BytesIO(b'{"error":{"status":"NOT_FOUND"}}'))
+        return FakeResponse()
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    card = Card("Grand Theft Auto VI map includes three regions",
+                "https://stories.example/gta-map", "Newswire", "2026-11-29",
+                summary=SOURCE)
+    result = gemini_script(card)
+    assert result is not None
+    assert len(calls) == 2
+    assert "gemini-3.5-flash-lite" in calls[0]
+    assert "gemini-3.8-flash" in calls[1]

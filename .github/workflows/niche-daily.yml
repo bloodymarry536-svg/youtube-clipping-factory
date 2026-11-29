@@ -21,6 +21,7 @@ jobs:
       KOKORO_VOICE: am_michael
       OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GEMINI_MODEL: gemini-3.5-flash-lite
       HF_TOKEN: ${{ secrets.HF_TOKEN }}
       VICE_CITY_SEASON_LEDGER: data/season_ledger.json
       VICE_CITY_IMAGE_MODEL: gpt-image-1

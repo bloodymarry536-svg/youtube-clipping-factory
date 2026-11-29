@@ -10,6 +10,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import logging
 import math
 import os
 import re
@@ -282,6 +283,26 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
     return ";".join(filters), "[aout]"
 
 
+def _optional_cta_asset(path: Path) -> tuple[Path | None, bool]:
+    """Validate an optional green-screen CTA; missing/bad media must not fail a render."""
+    logger = logging.getLogger(__name__)
+    if not Path(path).is_file():
+        logger.warning("Optional CTA overlay missing; continuing without green-screen outro: %s", path)
+        return None, False
+    try:
+        safe_path = _safe_media_path(Path(path))
+        if safe_path is None:
+            raise ValueError("CTA path failed media-path validation")
+        streams = _probe(safe_path).get("streams", [])
+        if not any(stream.get("codec_type") == "video" for stream in streams):
+            raise ValueError("CTA asset contains no video stream")
+        return safe_path, any(stream.get("codec_type") == "audio" for stream in streams)
+    except (OSError, subprocess.SubprocessError, ValueError, RuntimeError) as exc:
+        logger.warning("Optional CTA overlay unusable; continuing without green-screen outro (%s): %s",
+                       type(exc).__name__, exc)
+        return None, False
+
+
 def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Path, *,
                  source_sha256: str, rights_record: dict[str, Any]) -> list[dict[str, Any]]:
     """Render manifest clips. Clip options include a prebuilt voiceover_path, music_path,
@@ -337,17 +358,16 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 narration_end=float(clip.get("narration_end_seconds",duration))
                 tail=max(0.0,duration-narration_end)
                 cta_asset=Path(str(clip.get("cta_asset_path","assets/cta_greenscreen.mp4")))
-                if not cta_asset.is_file():
-                    cta_asset=None
                 cta_input=None
                 cta_audio_input=None
-                if cta_asset is not None and tail>0:
-                    cta_asset=_safe_media_path(cta_asset)
-                    command += ["-stream_loop","-1","-t",f"{tail:.3f}","-i",str(cta_asset)]
-                    cta_input=next_input
-                    if any(s.get("codec_type")=="audio" for s in _probe(cta_asset).get("streams",[])):
-                        cta_audio_input=next_input
-                    next_input += 1
+                if tail>0:
+                    cta_asset,cta_has_audio=_optional_cta_asset(cta_asset)
+                    if cta_asset is not None:
+                        command += ["-stream_loop","-1","-t",f"{tail:.3f}","-i",str(cta_asset)]
+                        cta_input=next_input
+                        if cta_has_audio:
+                            cta_audio_input=next_input
+                        next_input += 1
                 source_streams = _probe(source_path).get("streams", [])
                 source_has_audio = (not clip.get("mute_source_audio", False)
                                      and any(s.get("codec_type") == "audio" for s in source_streams))
