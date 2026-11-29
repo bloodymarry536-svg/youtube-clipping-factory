@@ -57,7 +57,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "No generic hook, filler, headings, timestamps or markdown. Ban all spoken CTAs and phrases: subscribe, "
       "like and, share this, send this to your, don't scroll past, stay tuned. Do not repeat the opening hook at the end. "
       "If there are not enough facts, output exactly INSUFFICIENT_SOURCE.\n"
-      f"HEADLINE: {card.title}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
+      f"STORY TAG: {story_tag}\\nHEADLINE: {card.title}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     url="https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?"+urllib.parse.urlencode({"key":api_key})
     payload={"contents":[{"parts":[{"text":prompt}]}],"generationConfig":{"temperature":0.35,"maxOutputTokens":180}}
