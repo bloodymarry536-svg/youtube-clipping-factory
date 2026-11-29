@@ -28,22 +28,22 @@ def _sha256(path: Path) -> str:
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None) -> tuple[str,float]:
-    """Synthesize only a validated 50-60 word, source-backed 20-22 second script."""
+    """Synthesize only a validated 45-55 word, source-backed 19-21 second script."""
     parts=gemini_script(card,hook=hook,source_text=source_text) or []
     spoken=strip_spoken_ctas(" ".join(parts))
     count=len(spoken.split())
-    if not 50<=count<=60:
-        raise VoiceError(f"Source-backed narration must contain 50-60 words; got {count}.")
+    if not 45<=count<=55:
+        raise VoiceError(f"Source-backed narration must contain 45-55 words; got {count}.")
     duration=0.0
     for attempt in range(4):
         duration=voice.synth(tts_text(spoken),wav)
-        if 20.0<=duration<=22.0:
+        if 19.0<=duration<=21.0:
             return spoken,duration
         if not hasattr(voice,"speed"):
             break
         # Kokoro speed is adjusted from the measured duration, not guessed from word count.
-        voice.speed=max(0.80,min(1.30,float(voice.speed)*duration/21.0))
-    raise VoiceError(f"Measured narration must be 20-22 seconds after TTS speed calibration; got {duration:.1f}s.")
+        voice.speed=max(0.80,min(1.30,float(voice.speed)*duration/20.0))
+    raise VoiceError(f"Measured narration must be 19-21 seconds after TTS speed calibration; got {duration:.1f}s.")
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,

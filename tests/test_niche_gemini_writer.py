@@ -1,10 +1,115 @@
 import json
+import pytest
 from app.niche.cards import Card
 from app.niche.gemini_writer import _valid_script, gemini_script
 
-CARD=Card("Grand Theft Auto VI draws rave reviews after trailer reveal",
-          "https://example.com/story","Newswire","2026-11-28",
-          summary="Rockstar confirms three playable regions including Vice City and the Leonida wetlands. Grassrivers is a third distinct area. The trailer runs two minutes and thirty seconds, with coastal roads and new vehicle classes. Fall 2027 remains the release window.")
-SCRIPT=("Rockstar confirms three playable regions in the latest GTA VI trailer. "
-        "Vice City and Leonida wetlands are included, while Grassrivers appears as a third distinct area; the trailer runs two minutes and thirty seconds, with coastal roads, new vehicle classes, and a fall 2027 release window. "
-        "Should Vice City lead the next gameplay reveal?")
+SOURCE = (
+    "Rockstar confirmed 3 regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
+    "The map includes three distinct playable areas, with coastal roads and different terrain."
+)
+
+HIDDEN_HOOK = (
+    "This Vice City detail changes everything. "
+    "But Rockstar confirmed 3 regions, including Vice City and Leonida wetlands, while Grassrivers adds a third distinct area. "
+    "Therefore, players may face three very different worlds instead of one familiar city. "
+    "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?"
+)
+
+def test_fact_backed_hidden_detail_hook_passes_four_beat_gate():
+    result = _valid_script(HIDDEN_HOOK, source_text=SOURCE)
+    assert result is not None
+    assert len(result) == 4
+    assert result[1].startswith("But ")
+    assert result[2].startswith("Therefore")
+    assert result[3].endswith("?")
+
+def test_direct_stakes_hook_passes_when_detail_is_source_backed():
+    script = (
+        "Your console isn't ready for Vice City's three regions. "
+        "But Rockstar confirmed 3 regions, including Vice City and Leonida wetlands, while Grassrivers adds a third distinct area. "
+        "Therefore, players may face three very different worlds instead of one familiar city. "
+        "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?"
+    )
+    assert _valid_script(script, source_text=SOURCE) is not None
+
+def test_record_disbelief_hook_passes_with_exact_source_number():
+    source = "Kai completed a GTA speedrun in 3 hours and set a verified world record."
+    script = (
+        "It took Kai 3 hours to break GTA's record. "
+        "But the verified GTA speedrun lasted 3 hours, despite a final obstacle that nearly ended the attempt. "
+        "Therefore, Kai's run reset expectations for the community and made the record look beatable. "
+        "Would you attempt Kai's GTA record, or leave that speedrun untouched?"
+    )
+    assert _valid_script(script, source_text=source) is not None
+
+@pytest.mark.parametrize("opening", [
+    "According to a new report, this Vice City detail changes everything.",
+    "Reports say this Vice City detail changes everything.",
+    "A new article says this Vice City detail changes everything.",
+    "This GTA 6 update changes everything for players.",
+])
+def test_passive_or_boring_news_openings_fail(opening):
+    script = HIDDEN_HOOK.replace("This Vice City detail changes everything.", opening)
+    assert _valid_script(script, source_text=SOURCE) is None
+
+def test_hook_without_concrete_source_detail_fails():
+    script = HIDDEN_HOOK.replace("This Vice City detail changes everything.", "This secret changes everything.")
+    assert _valid_script(script, source_text=SOURCE) is None
+
+def test_missing_source_backed_number_fails():
+    script = HIDDEN_HOOK.replace("3 regions", "many regions").replace("a third distinct area", "another distinct area").replace("three very different worlds", "many very different worlds")
+    assert _valid_script(script, source_text=SOURCE) is None
+
+def test_missing_but_therefore_or_either_or_loop_fails():
+    assert _valid_script(HIDDEN_HOOK.replace("But Rockstar", "Rockstar"), source_text=SOURCE) is None
+    assert _valid_script(HIDDEN_HOOK.replace("Therefore,", "So,"), source_text=SOURCE) is None
+    assert _valid_script(HIDDEN_HOOK.replace("first, or choose", "first, then choose"), source_text=SOURCE) is None
+    assert _valid_script(HIDDEN_HOOK.replace("Would you explore Vice City", "Would you explore Leonida"), source_text=SOURCE) is None
+
+def test_prompt_requires_four_beat_viral_structure(monkeypatch):
+    captured = {}
+    class FakeResponse:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, _limit):
+            return json.dumps({"candidates": [{"content": {"parts": [{"text": "INSUFFICIENT_SOURCE"}]}}]}).encode()
+    def fake_urlopen(request, timeout):
+        captured["prompt"] = json.loads(request.data)["contents"][0]["parts"][0]["text"]
+        return FakeResponse()
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    card = Card(
+        "Grand Theft Auto VI map includes three regions",
+        "https://stories.example/gta-map",
+        "Newswire",
+        "2026-11-29",
+        summary=SOURCE,
+    )
+    assert gemini_script(card) is None
+    prompt = captured["prompt"]
+    assert "45-55 spoken words" in prompt
+    assert "exactly FOUR sentences" in prompt
+    assert "BEAT 1 HOOK" in prompt
+    assert "BEAT 2 TWIST: start with the word 'But'" in prompt
+    assert "BEAT 3 PAYOFF: start with 'Therefore'" in prompt
+    assert "BEAT 4 DEBATE + LOOP" in prompt
+    assert "Never open with 'In today's news'" in prompt
+    assert "zero spoken CTAs" in prompt
+
+def test_unsupported_99_percent_hook_statistic_is_rejected():
+    script = HIDDEN_HOOK.replace(
+        "This Vice City detail changes everything.",
+        "99% of GTA fans missed Leonida's wetlands.",
+    )
+    assert _valid_script(script, source_text=SOURCE) is None
+
+def test_gta_6_entity_in_stakes_hook_is_not_mistaken_for_an_unsupported_stat():
+    script = HIDDEN_HOOK.replace(
+        "This Vice City detail changes everything.",
+        "Your console isn't ready for GTA 6's three regions.",
+    ).replace(
+        "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?",
+        "Would you explore GTA 6's three regions first, or wait for more map details?",
+    )
+    assert _valid_script(script, source_text=SOURCE) is not None

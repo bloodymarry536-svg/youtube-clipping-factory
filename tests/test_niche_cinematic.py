@@ -57,7 +57,7 @@ def test_headline_only_sources_fail_closed_instead_of_fabricating_narration(tmp_
     title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
     for summary in ("", f"{title} - Test Desk", f"<a>{title}</a>&nbsp; - Test Desk"):
         item = card(title, "https://news.example/echo"+str(len(summary)), summary)
-        with pytest.raises(VoiceError, match="50-60 words"):
+        with pytest.raises(VoiceError, match="45-55 words"):
             niche_run._fit_voiceover(item, ToneVoice(), tmp_path/f"echo-{len(summary)}.wav")
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
