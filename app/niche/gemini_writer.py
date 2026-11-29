@@ -45,7 +45,7 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     if not 9<=counts[1]<=20 or not 8<=counts[2]<=18 or not 8<=counts[3]<=18: return None
     if not lines[1].casefold().startswith("but "): return None
     if not lines[2].casefold().startswith("therefore "): return None
-    if not lines[3].endswith("?") or not re.search(r"\bor\b|\bversus\b|\bvs\.?\b",lines[3],re.I): return None
+    if not lines[3].endswith("?") or not re.search(r",\s*(?:or|versus|vs\.?)\s+",lines[3],re.I): return None
     if _PASSIVE_OPEN.search(lines[0]): return None
     first=lines[0]
     if not any(pattern.search(first) for pattern in (_DIRECT_HOOK,_HIDDEN_HOOK,_RECORD_HOOK)): return None
@@ -60,7 +60,8 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     # Require at least one source-backed numeric detail in the twist or payoff.
     source_numbers=_number_values(source_text)
     beat_numbers=_number_values(" ".join(lines[1:3]))
-    if not source_numbers or not (source_numbers & beat_numbers): return None\n    if _number_values(first) - source_numbers: return None
+    if not source_numbers or not (source_numbers & beat_numbers): return None
+    if _number_values(first) - source_numbers: return None
 
     # The twist/payoff must carry source-specific detail; the debate loops back to the hook.
     body_tokens=_tokens(" ".join(lines[1:3]))
