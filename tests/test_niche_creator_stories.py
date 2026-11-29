@@ -130,3 +130,18 @@ def test_gemini_prompt_uses_official_news_guidance(monkeypatch):
     assert "STORY TAG: OFFICIAL_NEWS" in captured["prompt"]
     assert "Prioritize concrete game facts" in captured["prompt"]
     assert "distinguish confirmed details from reports or speculation" in captured["prompt"]
+
+def test_spoken_like_subscribe_and_share_ctas_are_removed():
+    from app.niche.production_quality import strip_spoken_ctas
+    text = (
+        "The GTA Online record took three hours to complete. "
+        "Hit like and subscribe for more updates. "
+        "Share this video with your friends. "
+        "The creator thanked the NoPixel community."
+    )
+    cleaned = strip_spoken_ctas(text)
+    assert "Hit like" not in cleaned
+    assert "subscribe" not in cleaned
+    assert "Share this video" not in cleaned
+    assert "GTA Online record" in cleaned
+    assert "NoPixel community" in cleaned
