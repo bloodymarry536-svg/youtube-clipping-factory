@@ -82,3 +82,22 @@ def test_kaggle_gpu_weekly_budget_stops_at_1500_minutes(tmp_path):
     assert first["used_minutes"] == 1490
     assert second["allowed"] is False
     assert second["used_minutes"] == 1490
+
+
+def test_attached_free_llm_router_is_first_route_when_enabled(tmp_path, monkeypatch):
+    monkeypatch.setenv("FREE_LLM_API_KEY", "local-router-key")
+    monkeypatch.setenv("FREE_LLM_ROUTER_URL", "http://127.0.0.1:4000/v1")
+    monkeypatch.setenv("GEMINI_API_KEY", "direct-gemini")
+    calls = []
+
+    def fake(provider, model, prompt, timeout):
+        calls.append((provider, model))
+        if provider == "free-llm-router":
+            return "Upstream router selected a free model."
+        raise AssertionError("direct provider should not be needed")
+
+    result = router.generate_with_failover("prompt", ledger_path=tmp_path / "quota.sqlite3",
+                                           request_fn=fake, now=NOW)
+    assert result.provider == "free-llm-router"
+    assert result.text == "Upstream router selected a free model."
+    assert calls == [("free-llm-router", "auto:spread")]
