@@ -63,7 +63,7 @@ class ToneVoice:
 def build_narration_ssml(text: str, voice_name: str = "en-US-AndrewNeural") -> str:
     """Build valid beat-level SSML; edge-tts renders supported prosody per segment."""
     import xml.etree.ElementTree as ET
-    beats=[x.strip() for x in re.split(r"(?<=[.!?])\\s+",str(text)) if x.strip()]
+    beats=[x.strip() for x in re.split(r"(?<=[.!?])\s+",str(text)) if x.strip()]
     if len(beats)!=4: beats=[str(text).strip()]
     root=ET.Element("speak",{"version":"1.0","xmlns":"http://www.w3.org/2001/10/synthesis","xml:lang":"en-US"})
     voice=ET.SubElement(root,"voice",{"name":voice_name})
@@ -100,7 +100,7 @@ class StudioVoice:
                     silence=root/f"silence-{i}.wav"
                     with wave.open(str(silence),"wb") as f:
                         f.setnchannels(1); f.setsampwidth(2); f.setframerate(24000)
-                        f.writeframes(b"\\x00\\x00"*int(24000*pause_ms/1000))
+                        f.writeframes(b"\x00\x00"*int(24000*pause_ms/1000))
                     files.append(silence)
                 mp3=root/f"beat-{i}.mp3"; wav=root/f"beat-{i}.wav"
                 asyncio.run(edge_tts.Communicate(part,voice,rate=rate,pitch=pitch).save(str(mp3)))
@@ -108,7 +108,7 @@ class StudioVoice:
                                 "-ac","1","-ar","24000",str(wav)],check=True,capture_output=True,timeout=90)
                 files.append(wav)
             listing=root/"concat.txt"
-            listing.write_text("".join("file '"+str(p).replace("'","'\\''")+"'\\n" for p in files),encoding="utf-8")
+            listing.write_text("".join("file '"+str(p).replace("'","'\\''")+"'\n" for p in files),encoding="utf-8")
             subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0",
                             "-i",str(listing),"-c:a","pcm_s16le","-ac","1","-ar","24000",str(out_wav)],
                            check=True,capture_output=True,timeout=90)
