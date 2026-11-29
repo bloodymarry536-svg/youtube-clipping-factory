@@ -86,6 +86,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 wav=base.with_suffix(".wav")
                 article_text=fetch_article_text(card)
                 spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text)
+                item["voice"]=voice.name
                 item["commentary"]=spoken
                 script=build_script(card,len(accepted),duration,episode=episode)
                 script_path=base.with_suffix(".json")
