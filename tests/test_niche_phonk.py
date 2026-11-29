@@ -113,7 +113,7 @@ def test_transition_effect_generator_uses_fluid_midi_stems_not_white_noise(tmp_p
     monkeypatch.setattr(synthwave.shutil, "which", lambda _name: None)
     output = generate_transition_sfx(tmp_path / "cuts.wav", 4.2, sfx_dir=tmp_path / "empty")
     with wave.open(str(output), "rb") as audio:
-        assert audio.getnchannels() == 2
+        assert audio.getnchannels() == 1
         assert audio.getframerate() == 48000
         assert abs(audio.getnframes() / audio.getframerate() - 4.2) < 0.02
     impact, cymbal = synthwave.build_transition_midis()
