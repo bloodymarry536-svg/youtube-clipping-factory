@@ -40,7 +40,15 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
     if not api_key: return None
     source=" ".join(x for x in (card.summary,source_text or "") if x).strip()[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return None
-    prompt=("Write one source-faithful 20-22 second GTA/Rockstar news Short. Use only supplied source facts; "
+    story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
+    if story_tag == "CREATOR_STORY":
+        angle_guidance=("STORY ANGLE: CREATOR_STORY. Tell the human story: identify the streamer/creator when the source names them, "
+          "state the specific GTA record, RP/NoPixel history, prediction, or emotional stream moment, and explain why fans cared "
+          "using only evidence explicitly present in the source. Do not invent a creator identity, record result, quote, emotion, or fan reaction. ")
+    else:
+        angle_guidance=("STORY ANGLE: OFFICIAL_NEWS. Prioritize concrete game facts, specifications, and attributed Rockstar updates; "
+          "distinguish confirmed details from reports or speculation. ")
+    prompt=(angle_guidance+"Write one source-faithful 20-22 second GTA Short. Use only supplied source facts; "
       "never invent dates, numbers, specifications, quotes, confirmations, characters or implications. "
       "Do not repeat the headline verbatim. Return exactly three sentences and 50-60 spoken words: hook 8-12 words, substance 30-40 words, final question 5-9 words. "
       "0:00-0:04 direct story-specific hook naming the actual news/mystery. "
