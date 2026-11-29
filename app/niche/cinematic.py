@@ -177,16 +177,20 @@ def _valid_image(data: bytes) -> bool:
     )
 
 
-def generate_pollinations_visuals(card, output_dir: Path, *, count: int = 4,
-                                  timeout: int = 18, scene_prompts: list[str] | None = None) -> list[Path] | None:
-    """Fetch four fresh, keyless FLUX frames; slow or unavailable service fails closed."""
+def generate_pollinations_visuals(card, output_dir: Path, *, count: int = 2,
+                                  timeout: int = 12, scene_prompts: list[str] | None = None) -> list[Path] | None:
+    """Fetch at most two fresh FLUX frames; each request is hard-capped at 12 seconds."""
+    count = min(2, max(0, int(count)))
+    timeout = min(12, max(1, int(timeout)))
+    if count == 0:
+        return []
     output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
     generated: list[Path] = []
     seed_base = int.from_bytes(__import__("hashlib").sha256(
         f"{card.id}:{card.published}".encode("utf-8")).digest()[:4], "big")
     try:
-        for index, shot in enumerate(_SHOT_TYPES):
+        for index, shot in enumerate(_SHOT_TYPES[:count]):
             story_prompt = scene_prompts[index] if scene_prompts and index < len(scene_prompts) else _hf_story_prompt(card, shot)
             prompt = (f"{story_prompt} {shot}. Photorealistic live-action scene, "
                       "ARRI Alexa 65 camera, 85mm cinema lens, shallow depth of field, "
@@ -211,8 +215,8 @@ def generate_pollinations_visuals(card, output_dir: Path, *, count: int = 4,
         return None
 
 
-def generate_story_visuals(card, output_dir: Path, *, count: int = 4,
-                           timeout: int = 18) -> list[Path] | None:
+def generate_story_visuals(card, output_dir: Path, *, count: int = 2,
+                           timeout: int = 12) -> list[Path] | None:
     """Compatibility alias for the zero-key Pollinations FLUX scene generator."""
     return generate_pollinations_visuals(card, output_dir, count=count, timeout=timeout)
 
@@ -271,7 +275,7 @@ def _fallback_layers(width: int, height: int, index: int) -> str:
 def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = Path("assets/broll"),
                      ai_image_path: Path | list[Path] | None = None,
                      article_image_path: Path | None = None,
-                     ffmpeg: str = "ffmpeg", timeout: int = 1200) -> Path:
+                     ffmpeg: str = "ffmpeg", timeout: int = 360) -> Path:
     if shutil.which(ffmpeg) is None:
         raise CinematicRenderError("FFmpeg is required for the cinematic renderer.")
     try:
@@ -283,8 +287,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         if width%2 or height%2 or width*16 != height*9 or not 1<=fps<=60:
             raise ValueError("Output must be even 9:16 dimensions and 1-60 fps.")
         durations=[float(s["duration"]) for s in scenes]
-        if len(durations) != 4 or any(not 5.0<=d<=6.0 for d in durations):
-            raise ValueError("Season Shorts require four cinematic cuts of approximately five seconds each.")
+        if len(durations) != 4 or not 30.0 <= sum(durations) <= 38.0 or any(not 7.0 <= d <= 10.0 for d in durations):
+            raise ValueError("Story Shorts require four cinematic cuts totaling 30-38 seconds.")
     except (OSError,KeyError,TypeError,ValueError,json.JSONDecodeError) as exc:
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
@@ -299,15 +303,17 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
     filters=[]; labels=[]
     for i,duration in enumerate(durations):
-        if ai_images:
-            asset=ai_images[i%len(ai_images)]
+        use_ai = bool(ai_images) and (not broll or i % 2 == 0)
+        use_broll = bool(broll) and not use_ai
+        if use_ai:
+            asset=ai_images[(i // 2) % len(ai_images)] if broll else ai_images[i % len(ai_images)]
             cmd += ["-loop","1","-t",f"{duration:.3f}","-i",str(asset)]
             base_filter=(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                          f"crop={width}:{height},setsar=1,fps={fps},"
                          "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
                          "eq=saturation=1.35:contrast=1.10:brightness=0.02")
-        elif broll:
-            asset=broll[i%len(broll)]
+        elif use_broll:
+            asset=broll[(i // 2) % len(broll)] if ai_images else broll[i % len(broll)]
             cmd += ["-stream_loop","-1","-t",f"{duration:.3f}","-i",str(asset)]
             base_filter=(f"[{i}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                          f"crop={width}:{height},setsar=1,fps={fps},"

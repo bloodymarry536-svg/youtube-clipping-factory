@@ -90,9 +90,9 @@ def test_prompt_requires_four_beat_viral_structure(monkeypatch):
     )
     result = gemini_script(card)
     assert result is not None and len(result) == 4
-    assert 62 <= len(" ".join(result).split()) <= 75
+    assert 78 <= len(" ".join(result).split()) <= 98
     prompt = captured["prompt"]
-    assert "62-75 spoken words" in prompt
+    assert "78-98 spoken words" in prompt
     assert "exactly FOUR distinct sentences" in prompt
     assert "BEAT 1 HOOK" in prompt
     assert "BEAT 2 TWIST: start with the word 'But'" in prompt
@@ -111,10 +111,10 @@ def test_unsupported_99_percent_hook_statistic_is_rejected():
 def test_gta_6_entity_in_stakes_hook_is_not_mistaken_for_an_unsupported_stat():
     script = HIDDEN_HOOK.replace(
         "This Vice City detail changes everything.",
-        "Your console isn't ready for GTA 6's three regions.",
+        "Your console isn't ready for GTA 6's Vice City map.",
     ).replace(
         "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?",
-        "Would you explore GTA 6's map first, or wait for more details?",
+        "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?",
     )
     assert _valid_script(script, source_text=SOURCE) is not None
 
@@ -128,7 +128,7 @@ def test_gemini_404_falls_back_from_restricted_legacy_model(monkeypatch):
 
     def fake_urlopen(request, timeout):
         calls.append(request.full_url)
-        if "gemini-3.8-flash" in request.full_url:
+        if "gemini-2.5-flash" in request.full_url:
             raise urllib.error.HTTPError(request.full_url, 404, "Not Found", {}, io.BytesIO(b'{"error":{"status":"NOT_FOUND"}}'))
         return FakeResponse()
 
@@ -141,17 +141,17 @@ def test_gemini_404_falls_back_from_restricted_legacy_model(monkeypatch):
     result = gemini_script(card)
     assert result is not None
     assert len(calls) == 2
-    assert "gemini-3.8-flash" in calls[0]
-    assert "gemini-3.5-flash-lite" in calls[1]
+    assert "gemini-2.5-flash" in calls[0]
+    assert "gemini-2.0-flash" in calls[1]
 
 
-def test_deterministic_fallback_produces_story_first_62_to_75_word_script():
+def test_deterministic_fallback_produces_story_first_78_to_98_word_script():
     card = Card("GTA 6 Vice City map details", "https://stories.example/map", "Newswire", "2026-11-29", summary=SOURCE)
     result = deterministic_story_script(card, source_text=SOURCE)
     assert result is not None
     assert len(result) == 4
-    assert 62 <= len(" ".join(result).split()) <= 75
-    assert result[0].startswith("This Vice City")
+    assert 78 <= len(" ".join(result).split()) <= 98
+    assert result[0].startswith("This overlooked")
     assert result[1].startswith("But ")
     assert result[2].startswith("Therefore")
     assert result[3].endswith("?")
@@ -166,7 +166,7 @@ def test_all_free_providers_capped_uses_deterministic_story(monkeypatch):
                 summary=SOURCE)
     result = gemini_script(card, source_text=SOURCE)
     assert result is not None
-    assert 62 <= len(" ".join(result).split()) <= 75
+    assert 78 <= len(" ".join(result).split()) <= 98
 
 
 @pytest.mark.parametrize("failure_detail", ["gemini:HTTP_429", "gemini:HTTP_503", "gemini:TimeoutError"])
@@ -188,4 +188,4 @@ def test_provider_outage_uses_four_beat_deterministic_fallback(monkeypatch, fail
     assert result[1].startswith("But ")
     assert result[2].startswith("Therefore")
     assert result[3].endswith("?")
-    assert 62 <= len(" ".join(result).split()) <= 75
+    assert 78 <= len(" ".join(result).split()) <= 98

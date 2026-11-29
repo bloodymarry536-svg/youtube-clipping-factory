@@ -21,15 +21,15 @@ def _png():
     return b"\x89PNG\r\n\x1a\n" + b"x" * 9000
 
 
-def test_keyless_pollinations_flux_requests_four_vertical_frames(tmp_path, monkeypatch):
+def test_keyless_pollinations_flux_requests_two_vertical_frames(tmp_path, monkeypatch):
     calls = []
     def fake_urlopen(request, timeout):
         calls.append(request.full_url)
-        assert timeout == 18 and "waterfront%20district" in request.full_url
+        assert timeout == 12 and "waterfront%20district" in request.full_url
         return _Response(_png())
     monkeypatch.setattr(cinematic.urllib.request, "urlopen", fake_urlopen)
     frames = cinematic.generate_story_visuals(_card(), tmp_path)
-    assert len(calls) == len(frames) == 4
+    assert len(calls) == len(frames) == 2
     assert all("width=1080" in u and "height=1920" in u and "model=flux" in u for u in calls)
     assert all(p.is_file() and p.read_bytes().startswith(b"\x89PNG") for p in frames)
 

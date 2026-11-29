@@ -43,16 +43,13 @@ def test_unknown_profile_fails_clearly():
 def test_five_archetypes_and_four_scene_prompts():
     card = Card("GTA 6 hidden Lucia character mystery", "https://example.com/story",
                 "Test", "2026-11-29", summary="Lucia is connected to a hidden mystery in Vice City.")
-    assert len(ARCHETYPES) == 5
+    assert len(ARCHETYPES) == 6
     beats = [
-      "This Vice City clue changes Lucia's story.",
-      "But the source links Lucia to a hidden location beside the coastal district.",
-      "Therefore, the mystery could reshape how players interpret this character connection.",
-      "Would you investigate Lucia's clue first, or wait for Rockstar to reveal more?",
+      "This Vice City clue changes Lucia's story and gives the mystery a concrete starting point for players.",
+      "But the source links Lucia to a hidden location beside the coastal district, while leaving the precise mission, timing, and gameplay consequences unconfirmed.",
+      "Therefore, viewers can separate the reported character connection from speculation, revisit the original source, and wait for primary evidence before treating any theory as a confirmed story reveal.",
+      "Would you investigate Lucia's clue first, or wait for Rockstar to explain how the location fits into the wider Vice City mystery?",
     ]
-    # Expand to the requested spoken range with sourced context in this fixture.
-    beats[1] += " The detail is described as part of the same story."
-    beats[2] += " That remains a theory, not a confirmed mission."
     assert validate_story(beats)
     story = make_story(card, beats, "character_lore_mystery")
     assert len(story.scene_prompts) == 4

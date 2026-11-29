@@ -98,7 +98,7 @@ def test_gemini_prompt_uses_creator_story_guidance(monkeypatch):
     assert "STORY TAG: CREATOR_STORY" in captured["prompt"]
     assert "Tell the human story" in captured["prompt"]
     assert "why fans cared" in captured["prompt"]
-    assert "62-75 spoken words" in captured["prompt"]
+    assert "78-98 spoken words" in captured["prompt"]
     assert "zero spoken CTAs" in captured["prompt"]
 
 def test_gemini_prompt_uses_official_news_guidance(monkeypatch):

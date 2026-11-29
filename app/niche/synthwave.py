@@ -179,3 +179,50 @@ def build_transition_midis(seed: str | int = "vice-city-sfx") -> tuple[bytes, by
     # GM channel-10 crash cymbal is rendered forward then reversed into a rising wash.
     _note(riser, 9, 57, 0, 1200, 108)
     return _midi_file([impact], 120), _midi_file([riser], 120)
+
+
+def build_gta_showdown_midi(duration: float = 34.0, seed: str | int = "gta-showdown") -> tuple[bytes, int]:
+    """Build a four-era MIDI bed with an instrument/program switch at each rank reveal."""
+    if not 1 <= duration <= 60:
+        raise ValueError("Showdown MIDI duration must be between 1 and 60 seconds.")
+    digest=hashlib.sha256(str(seed).encode()).digest()
+    bpm=136
+    root=36 + digest[0] % 5
+    scale=(0,2,3,5,7,8,10)
+    programs=(0,81,38,89)  # grand piano, saw lead, synth bass, warm pad
+    tracks=[]
+    ticks_per_second=bpm*8
+    for section,program in enumerate(programs):
+        channel=section
+        events=[]
+        start=round(section*duration/4*ticks_per_second)
+        end=round((section+1)*duration/4*ticks_per_second)
+        events.append((start,0,bytes((0xC0|channel,program))))
+        beat=0
+        for tick in range(start,end,480):
+            note=root + 12 + scale[(beat+section*2)%len(scale)]
+            _note(events,channel,note,tick,min(360,max(120,end-tick)),82 if beat%2==0 else 66)
+            beat+=1
+        tracks.append(events)
+    drums=[]
+    for section in range(4):
+        start=round(section*duration/4*ticks_per_second)
+        _note(drums,9,39,start,100,118)  # rank reveal hand clap
+        _note(drums,9,57,start+30,180,100)  # cymbal switch accent
+    total_ticks=round(duration*ticks_per_second)
+    for tick in range(0,total_ticks,480):
+        beat=(tick//480)%4
+        _note(drums,9,36,tick,70,108)
+        if beat in (1,3):
+            _note(drums,9,38,tick,90,96)
+        _note(drums,9,42,tick,45,62)
+    tracks.append(drums)
+    return _midi_file(tracks,bpm),bpm
+
+
+def generate_showdown_loop(path: Path, duration: float = 34.0,
+                           sample_rate: int = _RATE, seed: str | int = "gta-showdown") -> Path:
+    """Render the Rank 1-4 era-switch MIDI bed through FluidSynth."""
+    midi,_=build_gta_showdown_midi(duration,seed)
+    render_midi(midi,Path(path),duration,sample_rate)
+    return Path(path)

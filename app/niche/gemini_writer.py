@@ -3,7 +3,7 @@ from __future__ import annotations
 import json, os, re, urllib.request, urllib.parse
 from .cards import Card
 from .production_quality import strip_spoken_ctas, normalize_title
-from .story_quality import deterministic_story_script, normalize_story_beats, is_non_repetitive
+from .story_quality import deterministic_story_script, normalize_story_beats, is_non_repetitive, hook_explanation_overlap
 
 _WORD_RE = re.compile(r"\b[\w'-]+\b")
 _PASSIVE_OPEN = re.compile(r"\b(?:according\s+to|reports?\s+say|report(?:s|ed)?|article|update)\b", re.I)
@@ -40,14 +40,18 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     normalized_beats=[re.sub(r"[^a-z0-9]+"," ",line.casefold()).strip() for line in lines]
     if len(lines)!=4 or len(set(normalized_beats))!=4 or not is_non_repetitive(" ".join(lines)): return None
     words=_WORD_RE.findall(" ".join(lines))
-    long_form = 62 <= len(words) <= 75
-    if not long_form and not 45 <= len(words) <= 55: return None
+    long_form = 78 <= len(words) <= 98
+    legacy_form = 62 <= len(words) <= 75
+    if not long_form and not legacy_form and not 45 <= len(words) <= 55: return None
     counts=[len(_WORD_RE.findall(line)) for line in lines]
     if not 4<=counts[0]<=12: return None
     if long_form:
+        if not 18<=counts[1]<=38 or not 18<=counts[2]<=35 or not 14<=counts[3]<=28: return None
+    elif legacy_form:
         if not 12<=counts[1]<=30 or not 12<=counts[2]<=30 or not 10<=counts[3]<=24: return None
     elif not 9<=counts[1]<=20 or not 8<=counts[2]<=18 or not 8<=counts[3]<=18: return None
     if not lines[1].casefold().startswith("but "): return None
+    if long_form and hook_explanation_overlap(lines[0], lines[1]) >= 0.20: return None
     if not re.match(r"^therefore\b",lines[2],re.I): return None
     if not lines[3].endswith("?") or not re.search(r",\s*(?:or|versus|vs\.?)\s+",lines[3],re.I): return None
     if _PASSIVE_OPEN.search(lines[0]): return None
@@ -80,10 +84,48 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     if debate and len(normalize_title(debate).split())>=5 and normalize_title(debate) in normalize_title(lines[3]): return None
     return lines
 
+def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
+    """Call Google's Gemini REST API directly with explicit quota/error diagnostics."""
+    import logging
+    import urllib.error
+    api_key=os.environ.get("GEMINI_API_KEY","").strip()
+    if not api_key:
+        return None
+    logger=logging.getLogger(__name__)
+    models=[os.environ.get("GEMINI_MODEL","gemini-2.5-flash"),
+            os.environ.get("GEMINI_FALLBACK_MODEL","gemini-2.0-flash")]
+    for model in dict.fromkeys(models):
+        endpoint=f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+        payload={"contents":[{"parts":[{"text":prompt}]}],
+                 "generationConfig":{"temperature":0.72,"maxOutputTokens":900}}
+        request=urllib.request.Request(endpoint,data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type":"application/json","x-goog-api-key":api_key},method="POST")
+        try:
+            with urllib.request.urlopen(request,timeout=min(12.0,max(1.0,float(timeout)))) as response:
+                data=json.loads(response.read(1_500_000).decode("utf-8"))
+            text=" ".join(part.get("text","") for part in data.get("candidates",[{}])[0].get("content",{}).get("parts",[]) if part.get("text"))
+            if text.strip():
+                logger.info("Gemini direct REST success: model=%s",model)
+                return text.strip()
+            logger.warning("Gemini direct REST returned no candidate text: model=%s",model)
+        except urllib.error.HTTPError as exc:
+            detail=exc.read(1200).decode("utf-8","replace")
+            error_kind="quota/rate-limit" if exc.code==429 else "provider"
+            logger.warning("Gemini direct REST %s error: model=%s status=%s detail=%s",
+                           error_kind,model,exc.code,re.sub(r"[^A-Za-z0-9 _.,:-]","",detail)[:240])
+            if exc.code not in (404,429,500,502,503,504):
+                break
+        except (OSError,TimeoutError,ValueError,json.JSONDecodeError) as exc:
+            logger.warning("Gemini direct REST transport/response error: model=%s error=%s",
+                           model,type(exc).__name__)
+            break
+    return None
+
+
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None,
                   archetype: str|None=None) -> list[str]|None:
-    """Generate a source-grounded 62-75 word story; fail over to local deterministic writing."""
+    """Generate a source-grounded 78-98 word story; fail over to local deterministic writing."""
     source=" ".join(x for x in (card.summary,source_text or "") if x).strip()[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return deterministic_story_script(card, source_text=source)
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
@@ -100,9 +142,9 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         angle_guidance += "CREATOR ARCHETYPE: " + archetype_instructions(archetype) + " "
 
     prompt=(angle_guidance+
-      "Write one source-faithful GTA 6 / Vice City / Leonida micro-story or practical secret/money-making guide for a 24-27 second finished Short. "
+      "Write one source-faithful GTA 6 / Vice City / Leonida micro-story or practical secret/money-making guide for a 30-38 second finished Short. "
       "Use only supplied source facts; never invent numbers, dates, specs, records, creator names, quotes, prices, money amounts, or implications. "
-      "Return exactly FOUR distinct sentences and 62-75 spoken words, one sentence per beat, with zero repeated sentences and no generic filler. "
+      "Return exactly FOUR distinct sentences and 78-98 spoken words, one sentence per beat, with zero repeated sentences and no generic filler. "
       "BEAT 1 HOOK: 4-9 words, under two seconds, choose exactly one archetype: "
       "(A) direct stakes, e.g. 'Your console isn't ready for Vice City's three regions.' "
       "(B) hidden detail/secret, e.g. 'This Vice City detail changes everything.' "
@@ -118,15 +160,19 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "If the source cannot support all four beats and a real number, output exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {card.title}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
-    from .provider_router import generate_with_failover
-    routed = generate_with_failover(prompt, timeout=timeout)
-    if not routed.text:
-        import logging
-        logging.getLogger(__name__).warning(
-            "All free-tier script providers unavailable; using deterministic source-story fallback (%s)",
-            routed.detail[:240])
+    generated = _gemini_direct(prompt, timeout=timeout)
+    if not generated and not os.environ.get("GEMINI_API_KEY"):
+        from .provider_router import generate_with_failover
+        routed = generate_with_failover(prompt, timeout=timeout)
+        generated = routed.text.strip() if routed.text else None
+        if not generated:
+            import logging
+            logging.getLogger(__name__).warning(
+                "All free-tier script providers unavailable; using deterministic source-story fallback (%s)",
+                routed.detail[:240])
+    if not generated:
         return deterministic_story_script(card, source_text=source)
-    generated = routed.text.strip()
+    generated = generated.strip()
     if generated.upper() == "INSUFFICIENT_SOURCE":
         return deterministic_story_script(card, source_text=source)
     result = _valid_script(generated, card.title, "", card.title + " " + source)

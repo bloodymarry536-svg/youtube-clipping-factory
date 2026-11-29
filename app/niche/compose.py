@@ -201,3 +201,122 @@ def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2
             events.append((impact, cut))
             events.append((reverse, max(0.0, cut - 1.2)) )
         return _mix_timed_effects(path, duration, events, sample_rate)
+
+
+def contextual_sfx_schedule(text: str, duration: float,
+                            word_timings: list[dict] | None = None) -> list[tuple[str, float]]:
+    """Return deterministic cue names and narration-relative timestamps."""
+    import re
+    if duration <= 0:
+        raise ValueError("SFX duration must be positive.")
+    timed=[]
+    for item in word_timings or []:
+        word=str(item.get("word","")).casefold().strip(".,!?;:")
+        try:
+            start=float(item.get("start",0))
+        except (TypeError,ValueError):
+            continue
+        if word and 0 <= start < duration:
+            timed.append((word,start))
+    if not timed:
+        tokens=re.findall(r"\$|[a-z0-9']+",str(text).casefold())
+        step=duration/max(1,len(tokens))
+        timed=[(word,index*step) for index,word in enumerate(tokens)]
+    money={"million","cash","money","empire","heist","dollar","dollars","rich","bank"}
+    shock={"caught","stolen","slap","busted","wasted","insane","betrayal","betrayed"}
+    mystery={"secret","hidden","wait","nobody","noticed","changes","everything","twist"}
+    cues=[]
+    for index,(word,start) in enumerate(timed):
+        if word=="rank" and index+1<len(timed) and timed[index+1][0] in {"1","2","3","4"}:
+            cues.append(("bass_boom",start))
+        if word=="$" or word in money:
+            cues.append(("cash_ching",start))
+        if word in shock:
+            cues.append(("slap_hit",start))
+        if word in mystery:
+            cues.append(("suspense_riser",max(0.0,start-0.35)))
+            cues.append(("bass_boom",start))
+        if word in {"rank1","rank2","rank3","rank4"}:
+            cues.append(("bass_boom",start))
+    for fraction in (0.25,0.50,0.75):
+        cues.append(("whoosh",duration*fraction))
+    unique={(name,round(max(0.0,min(duration-0.05,float(start))),3))
+            for name,start in cues}
+    return sorted(unique,key=lambda item:(item[1],item[0]))
+
+
+def generate_contextual_sfx(path: Path, text: str, duration: float,
+                             word_timings: list[dict] | None = None,
+                             sfx_dir: Path = Path("assets/sfx")) -> Path:
+    """Mix timestamped creator cues; licensed CC0 assets override FluidSynth GM one-shots."""
+    from .synthwave import _midi_file, _note, render_midi, build_transition_midis
+    path=Path(path)
+    path.parent.mkdir(parents=True,exist_ok=True)
+    schedule=contextual_sfx_schedule(text,duration,word_timings)
+    licensed=find_cc0_sfx(sfx_dir)
+    def asset_for(cue):
+        return next((p for p in licensed if cue in p.stem.casefold()),None)
+    with tempfile.TemporaryDirectory(prefix="context-sfx-") as tmp:
+        work=Path(tmp)
+        stems={}
+        for cue in {name for name,_ in schedule}:
+            supplied=asset_for(cue)
+            if supplied:
+                stems[cue]=supplied
+                continue
+            # plinkfx ships MIT code and CC0 generated sounds; use its named cues
+            # when installed, retaining the local FluidSynth GM fallback below.
+            plinkfx=shutil.which("plinkfx")
+            plink_name={"cash_ching":"ka-ching","slap_hit":"punch",
+                        "suspense_riser":"secret-found","bass_boom":"explosion-big",
+                        "whoosh":"whoosh"}.get(cue)
+            stem=work/f"{cue}.wav"
+            if plinkfx and plink_name:
+                try:
+                    subprocess.run([plinkfx,"render",plink_name,"-o",str(stem)],
+                        check=True,capture_output=True,text=True,timeout=8)
+                    if stem.is_file() and stem.stat().st_size>44:
+                        stems[cue]=stem
+                        continue
+                except (OSError,subprocess.SubprocessError):
+                    stem.unlink(missing_ok=True)
+            events=[]
+            if cue=="cash_ching":
+                events.append((0,0,bytes((0xC0,9))))  # GM glockenspiel
+                _note(events,0,88,0,180,112)
+                _note(events,0,100,90,240,96)
+                midi=_midi_file([events],150)
+            elif cue=="slap_hit":
+                _note(events,9,39,0,100,120)  # GM hand clap
+                _note(events,9,36,0,90,100)
+                midi=_midi_file([events],120)
+            elif cue in {"suspense_riser","whoosh"}:
+                _,midi=build_transition_midis()
+            else:
+                events.append((0,0,bytes((0xC0,38))))  # synth bass
+                _note(events,0,28,0,420,120)
+                _note(events,0,36,80,300,105)
+                midi=_midi_file([events],120)
+            stem=work/f"{cue}.wav"
+            rendered=render_midi(midi,stem,1.5,48000,normalize=False)
+            if rendered is None:
+                _silent_mono(stem,1.5,48000)
+            if cue in {"suspense_riser","whoosh"} and shutil.which("ffmpeg"):
+                reverse=work/f"{cue}-reverse.wav"
+                try:
+                    subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y",
+                        "-i",str(stem),"-af","areverse,afade=t=in:st=0:d=1.2",
+                        "-ar","48000","-ac","1",str(reverse)],
+                        check=True,capture_output=True,text=True,timeout=8)
+                    stem=reverse
+                except (OSError,subprocess.SubprocessError):
+                    pass
+            stems[cue]=stem
+        effects=[(stems[name],start) for name,start in schedule if name in stems]
+        return _mix_timed_effects(path,duration,effects,48000)
+
+
+def generate_showdown_music(path: Path, duration: float, sample_rate: int = 24000) -> Path:
+    """Create the four-era GTA Showdown bed; FluidSynth's silent fallback stays render-safe."""
+    from .synthwave import generate_showdown_loop
+    return generate_showdown_loop(Path(path),duration,sample_rate=sample_rate,seed="gta-showdown-era-switch")
