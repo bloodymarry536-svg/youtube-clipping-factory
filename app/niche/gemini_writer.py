@@ -3,19 +3,23 @@ from __future__ import annotations
 import json, os, re, urllib.request, urllib.parse
 from .cards import Card
 from .script_quality import deduplicate_lines
-from .production_quality import strip_spoken_ctas
+from .production_quality import strip_spoken_ctas, normalize_title
 
 def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") -> list[str] | None:
     cleaned=strip_spoken_ctas(text)
     lines=deduplicate_lines([re.sub(r"\s+"," ",x).strip(" -•") for x in re.split(r"(?<=[.!?])\s+|\n+",cleaned) if x.strip()])
-    if len(lines)<3: return None
+    if len(lines)!=3: return None
     joined=" ".join(lines); words=re.findall(r"\b[\w'-]+\b",joined)
     if not 50<=len(words)<=60 or not lines[-1].rstrip().endswith("?"): return None
     lower=joined.casefold()
     if any(x in lower for x in ("don't scroll past","stay tuned","subscribe","share this","send this to your","like and")): return None
-    first=re.sub(r"[^a-z0-9]+"," ",lines[0].casefold()).strip()
-    last=re.sub(r"[^a-z0-9]+"," ",lines[-1].casefold()).strip()
-    if first and (last==first or (len(first.split())>=4 and last.startswith(first))): return None
+    first_lower=lines[0].casefold()
+    if any(x in first_lower for x in ("gta fans, this detail matters","you won't believe","here's what you need to know","big news for gta fans")): return None
+    headline=normalize_title(hook)
+    if len(headline.split())>=5 and headline in normalize_title(lines[0]): return None
+    first_tokens=re.findall(r"[a-z0-9]+",first_lower)
+    last_tokens=re.findall(r"[a-z0-9]+",lines[-1].casefold())
+    if len(first_tokens)>=4 and last_tokens[:6]==first_tokens[:6]: return None
     src={w for w in re.findall(r"[a-z0-9]+",source_text.casefold()) if len(w)>3 and w not in {"this","that","with","from","about","report","source","which","their","there"}}
     body=set(re.findall(r"[a-z0-9]+",joined.casefold()))
     if src and len(src & body)<3: return None
@@ -47,7 +51,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         with urllib.request.urlopen(req,timeout=timeout) as response: data=json.loads(response.read(256000).decode())
         generated=data["candidates"][0]["content"]["parts"][0]["text"].strip()
         if generated.upper()=="INSUFFICIENT_SOURCE": return None
-        result=_valid_script(generated,hook or "", "", card.title+" "+source)
+        result=_valid_script(generated,card.title,"",card.title+" "+source)
         if result is None:
             import logging; logging.getLogger(__name__).warning("Gemini script rejected by factual 50-60 word validator")
         return result
