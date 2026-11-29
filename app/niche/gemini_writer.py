@@ -3,6 +3,7 @@ from __future__ import annotations
 import json, os, re, urllib.request, urllib.parse
 from .cards import Card
 from .production_quality import strip_spoken_ctas, normalize_title
+from .story_quality import deterministic_story_script, normalize_story_beats, is_non_repetitive
 
 _WORD_RE = re.compile(r"\b[\w'-]+\b")
 _PASSIVE_OPEN = re.compile(r"\b(?:according\s+to|reports?\s+say|report(?:s|ed)?|article|update)\b", re.I)
@@ -37,7 +38,7 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     cleaned=strip_spoken_ctas(text)
     lines=_sentences(cleaned)
     normalized_beats=[re.sub(r"[^a-z0-9]+"," ",line.casefold()).strip() for line in lines]
-    if len(lines)!=4 or len(set(normalized_beats))!=4: return None
+    if len(lines)!=4 or len(set(normalized_beats))!=4 or not is_non_repetitive(" ".join(lines)): return None
     words=_WORD_RE.findall(" ".join(lines))
     long_form = 62 <= len(words) <= 75
     if not long_form and not 45 <= len(words) <= 55: return None
@@ -79,42 +80,12 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     if debate and len(normalize_title(debate).split())>=5 and normalize_title(debate) in normalize_title(lines[3]): return None
     return lines
 
-def deterministic_story_script(card: Card, source_text: str|None=None) -> list[str]|None:
-    """Build a cohesive 62-75 word fallback from explicit source facts only."""
-    source=" ".join(x for x in (card.summary,source_text or "") if x).strip()
-    facts=_sentences(source)
-    if len(facts)<2:
-        facts=[part.strip() for part in re.split(r";\s*",source) if len(part.split())>=8]
-    if len(facts)<2:
-        return None
-    match=re.search(r"Vice City|Leonida|Grassrivers|Lucia|Jason|NoPixel|Rockstar",
-                    card.title+" "+source,re.I)
-    entity=match.group(0) if match else "GTA 6"
-    def bounded(value: str, limit: int=20) -> str:
-        words=value.strip().rstrip(".!?").split()
-        return " ".join(words[:limit]).rstrip(",;:") + ("…" if len(words)>limit else "")
-    first,second=bounded(facts[0]),bounded(facts[1])
-    if min(len(first.split()),len(second.split()))<8:
-        return None
-    lines=[
-        f"This {entity} detail changes everything.",
-        f"But {first}.",
-        f"Therefore, {second}. That distinction separates confirmed information from fan speculation.",
-        f"Would you investigate {entity} first, or wait for Rockstar to confirm the next major GTA 6 reveal?",
-    ]
-    if len(_WORD_RE.findall(" ".join(lines)))<65:
-        lines[2]=lines[2].replace("fan speculation.", "fan speculation, giving players a concrete detail to track as the wider Vice City picture develops.")
-    if len(_WORD_RE.findall(" ".join(lines)))>78:
-        lines[2]=f"Therefore, {second}. That distinction matters when separating confirmed details from speculation."
-    return lines if 62<=len(_WORD_RE.findall(" ".join(lines)))<=75 else None
-
-
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None,
                   archetype: str|None=None) -> list[str]|None:
     """Generate a source-grounded 62-75 word story; fail over to local deterministic writing."""
     source=" ".join(x for x in (card.summary,source_text or "") if x).strip()[:6500]
-    if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return None
+    if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return deterministic_story_script(card, source_text=source)
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
     if story_tag == "CREATOR_STORY":
         angle_guidance=("STORY ANGLE: CREATOR_STORY. Tell the human story: identify the streamer/creator when the source names them, "
@@ -157,11 +128,11 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         return deterministic_story_script(card, source_text=source)
     generated = routed.text.strip()
     if generated.upper() == "INSUFFICIENT_SOURCE":
-        return None
+        return deterministic_story_script(card, source_text=source)
     result = _valid_script(generated, card.title, "", card.title + " " + source)
     if result is None:
         import logging
         logging.getLogger(__name__).warning(
             "Free-tier script rejected by four-beat viral hook quality gate (provider=%s, model=%s)",
             routed.provider, routed.model)
-    return result
+    return normalize_story_beats(result, card, source_text=source)

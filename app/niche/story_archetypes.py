@@ -4,6 +4,7 @@ import hashlib
 import re
 from dataclasses import dataclass
 from .cards import Card
+from .story_quality import is_non_repetitive
 
 ARCHETYPES = (
     "streamer_player_discovery",
@@ -56,7 +57,8 @@ def validate_story(beats: list[str] | tuple[str, ...]) -> bool:
     return (len(beats) == 4 and 62 <= len(words) <= 75
             and len({re.sub(r"\W+", " ", b.casefold()).strip() for b in beats}) == 4
             and bool(re.search(r",\s*(?:or|versus|vs\.?)\s+", beats[-1], re.I))
-            and beats[-1].rstrip().endswith("?"))
+            and beats[-1].rstrip().endswith("?")
+            and is_non_repetitive(text))
 
 def build_scene_prompts(card: Card, beats: list[str] | tuple[str, ...]) -> tuple[str, ...]:
     """Return four distinct, source-matched prompts without asserting unverified events."""

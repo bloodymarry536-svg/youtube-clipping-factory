@@ -37,10 +37,10 @@ def test_direct_stakes_hook_passes_when_detail_is_source_backed():
 def test_record_disbelief_hook_passes_with_exact_source_number():
     source = "Kai completed a GTA speedrun in 3 hours and set a verified world record."
     script = (
-        "It took Kai 3 hours to break GTA's record. "
-        "But the verified GTA speedrun lasted 3 hours, despite a final obstacle that nearly ended the attempt. "
-        "Therefore, Kai's run reset expectations for the community and made the record look beatable. "
-        "Would you attempt Kai's GTA record, or leave that speedrun untouched?"
+        "It took Kai 3 hours to set GTA's speedrun mark. "
+        "But the verified GTA attempt lasted 3 hours, despite a final obstacle that nearly ended the run. "
+        "Therefore, Kai's achievement reset expectations for the community and made that benchmark look beatable. "
+        "Would you chase Kai's speedrun mark, or leave the challenge untouched?"
     )
     assert _valid_script(script, source_text=source) is not None
 
@@ -88,7 +88,9 @@ def test_prompt_requires_four_beat_viral_structure(monkeypatch):
         "2026-11-29",
         summary=SOURCE,
     )
-    assert gemini_script(card) is None
+    result = gemini_script(card)
+    assert result is not None and len(result) == 4
+    assert 62 <= len(" ".join(result).split()) <= 75
     prompt = captured["prompt"]
     assert "62-75 spoken words" in prompt
     assert "exactly FOUR distinct sentences" in prompt
@@ -112,7 +114,7 @@ def test_gta_6_entity_in_stakes_hook_is_not_mistaken_for_an_unsupported_stat():
         "Your console isn't ready for GTA 6's three regions.",
     ).replace(
         "Would you explore Vice City first, or choose Leonida's wetlands and Grassrivers?",
-        "Would you explore GTA 6's three regions first, or wait for more map details?",
+        "Would you explore GTA 6's map first, or wait for more details?",
     )
     assert _valid_script(script, source_text=SOURCE) is not None
 

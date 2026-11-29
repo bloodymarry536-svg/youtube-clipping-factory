@@ -93,7 +93,8 @@ def test_gemini_prompt_uses_creator_story_guidance(monkeypatch):
         summary="A GTA Online streamer completed a speedrun during a live broadcast. The event included a verified final time and community reactions.",
         story_tag="CREATOR_STORY",
     )
-    assert gemini_script(card) is None
+    result = gemini_script(card)
+    assert result is not None and len(result) == 4
     assert "STORY TAG: CREATOR_STORY" in captured["prompt"]
     assert "Tell the human story" in captured["prompt"]
     assert "why fans cared" in captured["prompt"]
@@ -126,7 +127,8 @@ def test_gemini_prompt_uses_official_news_guidance(monkeypatch):
         summary="Rockstar confirmed a concrete GTA 6 gameplay detail in its latest official update. The publisher described the change and its intended effect.",
         story_tag="OFFICIAL_NEWS",
     )
-    assert gemini_script(card) is None
+    result = gemini_script(card)
+    assert result is not None and len(result) == 4
     assert "STORY TAG: OFFICIAL_NEWS" in captured["prompt"]
     assert "Prioritize concrete game facts" in captured["prompt"]
     assert "distinguish confirmed details from reports or speculation" in captured["prompt"]
