@@ -64,7 +64,7 @@ jobs:
           restore-keys: |
             niche-state-
       - name: Install system tools
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
       - name: Start attached Free-LLM Router (free models only)
         if: env.FREE_TIER_APIS_ENABLED == 'true'
         continue-on-error: true
@@ -96,7 +96,7 @@ jobs:
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet kokoro soundfile edge-tts
       - name: Prepare optional media folders
-        run: mkdir -p assets/broll assets/bgm assets/wan21
+        run: mkdir -p assets/broll assets/bgm assets/wan21 assets/sfx
       - name: Build quality-gated 1080p60 Shorts
         run: python -m app.niche.run --out out/niche --count 2
       - name: Validate public YouTube autopublish credentials
