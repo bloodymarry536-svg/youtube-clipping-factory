@@ -65,14 +65,17 @@ def generate_sub_pad(path: Path, duration: float, sample_rate: int = 24000) -> P
     return path
 
 
-def _music_graph(duration: float) -> str:
-    """Keep the mastered -14 LUFS bed restrained under narration with smooth sidechain ducking."""
-    swell_at = max(0.0, float(duration) - 3.0)
-    return ("[1:a]asplit=2[voice_sc][voice_out];"
-            "[2:a]volume=0.1995,aresample=48000[music_in];"
-            "[music_in][voice_sc]sidechaincompress=threshold=0.025:ratio=10:attack=18:release=650:makeup=1[ducked];"
-            f"[ducked]volume='if(gte(t,{swell_at:.3f}),0.2394,0.1995)'[music_low];"
-            "[voice_out][music_low]amix=inputs=2:duration=first:dropout_transition=2:normalize=0[aout]")
+def _music_graph(duration: float, outro_seconds: float = 3.0) -> str:
+    """Hold music at -14 dB under VO, then ramp to full level after speech ends."""
+    if not 2.5 <= float(outro_seconds) <= 3.5:
+        raise ValueError("Music outro swell must be 2.5-3.5 seconds.")
+    bed = 0.1995
+    ramp = (1.0 - bed) / float(outro_seconds)
+    return ("[1:a]aresample=48000,asetpts=PTS-STARTPTS[voice];"
+            "[2:a]aresample=48000,volume="
+            f"'if(lt(t,{float(duration):.3f}),{bed:.4f},min(1,{bed:.4f}+(t-{float(duration):.3f})*{ramp:.6f}))'[musicbed];"
+            "[voice][musicbed]amix=inputs=2:duration=longest:dropout_transition=2:normalize=0,"
+            "alimiter=limit=0.95,loudnorm=I=-14:TP=-1.0:LRA=11[aout]")
 
 
 def compose(video: Path, wav: Path, ass_text: str, out: Path, duration: float,
@@ -83,16 +86,17 @@ def compose(video: Path, wav: Path, ass_text: str, out: Path, duration: float,
         shutil.copy(wav, tmp / "a.wav")
         (tmp / "c.ass").write_text(ass_text, encoding="utf-8")
         cmd = ["ffmpeg", "-nostdin", "-loglevel", "error", "-y", "-i", "v.mp4", "-i", "a.wav"]
+        total_duration = float(duration) + (3.0 if music else 0.0)
         if music:
             shutil.copy(music, tmp / ("music" + music.suffix.lower()))
             music_name = "music" + music.suffix.lower()
             cmd += ["-stream_loop", "-1", "-i", music_name]
-            graph = _music_graph(duration)
-            cmd += ["-filter_complex", graph + ";[0:v]ass=c.ass[vout]",
+            graph = _music_graph(duration, 3.0)
+            cmd += ["-filter_complex", graph + ";[0:v]tpad=stop_mode=clone:stop_duration=3,ass=c.ass[vout]",
                     "-map", "[vout]", "-map", "[aout]"]
         else:
             cmd += ["-vf", "ass=c.ass", "-map", "0:v:0", "-map", "1:a:0"]
-        cmd += ["-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+        cmd += ["-t", f"{total_duration:.3f}", "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
                 "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", "out.mp4"]
         _run(cmd, cwd=str(tmp))
         out.parent.mkdir(parents=True, exist_ok=True)

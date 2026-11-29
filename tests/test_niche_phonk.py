@@ -69,11 +69,11 @@ def test_generator_uses_midi_not_procedural_oscillators():
     assert "aevalsrc" not in source and "sin(" not in source
 
 
-def test_standalone_compositor_keeps_voice_sidechain_and_minus14db_bed():
+def test_standalone_compositor_uses_steady_minus14db_bed_and_three_second_swell():
     graph = _music_graph(27.0)
-    assert "sidechaincompress" in graph
     assert "volume=0.1995" in graph
-    assert "gte(t,24.000)" in graph
+    assert "sidechaincompress" not in graph
+    assert "min(1,0.1995+(t-27.000)*0.266833)" in graph
 
 
 def test_shared_renderer_keeps_music_low_under_voice_and_swell_at_close():
@@ -82,19 +82,18 @@ def test_shared_renderer_keeps_music_low_under_voice_and_swell_at_close():
          "music_release_ms": 500, "music_cta_swell_start": 24.0, "music_cta_swell": 1.2},
         False, Path("voice.wav"), Path("music.wav"), 1, 2,
     )
-    assert "sidechaincompress" in graph
-    assert "volume=0.1995" in graph
-    assert "volume='if(gte(t,24.000),1.200,1)'" in graph
+    assert "sidechaincompress" not in graph
+    assert "volume='0.199500+min(max(t-0.000,0)*0.266833,0.800500)'" in graph
     assert output == "[aout]"
 
 
-def test_transition_gain_is_minus10db_and_sidechained_music_remains():
+def test_transition_gain_is_minus9db_and_music_bed_is_steady():
     graph, output = _audio_graph(
         {"mute_source_audio": True, "music_gain": 0.1995, "music_post_gain": 1.0,
          "music_release_ms": 500}, True, Path("voice.wav"), Path("music.wav"), 1, 2,
         transition_input=3)
-    assert "volume=0.1995" in graph and "sidechaincompress" in graph
-    assert "volume=0.3162[transition]" in graph and output == "[aout]"
+    assert "volume=0.1995" in graph and "sidechaincompress" not in graph
+    assert "volume=0.3548[transition]" in graph and output == "[aout]"
 
 
 def test_cc0_sfx_loader_requires_license_marker_and_supported_regular_files(tmp_path):
