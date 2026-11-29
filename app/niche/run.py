@@ -105,7 +105,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 broll_dir=Path("assets/broll")
                 # Always request four fresh story stills; rights-cleared Veo/B-roll is
                 # interleaved later by the 2-second 1080p60 motion-cut compositor.
-                ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"))
+                ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),scene_prompts=item.get("scene_prompts"))
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,ai_image_path=ai_visuals,
                     article_image_path=article_visual)
