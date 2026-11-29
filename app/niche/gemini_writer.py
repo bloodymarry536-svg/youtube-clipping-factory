@@ -55,7 +55,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "0:04-0:18 substance with 2-3 concrete facts, numbers, specs or details from source. "
       "0:18-0:22 one short natural question directly about the story. "
       "No generic hook, filler, headings, timestamps or markdown. Ban all spoken CTAs and phrases: subscribe, "
-      "like and, share this, send this to your, don't scroll past, stay tuned. Do not repeat the opening hook at the end. "
+      "like this, hit like, leave a like, subscribe, share this, send this to your, don't scroll past, stay tuned. Do not repeat the opening hook at the end. "
       "If there are not enough facts, output exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\\nHEADLINE: {card.title}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
