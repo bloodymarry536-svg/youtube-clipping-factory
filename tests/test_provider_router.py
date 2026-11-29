@@ -1,0 +1,84 @@
+import urllib.error
+from datetime import datetime, timezone
+from pathlib import Path
+
+from app.niche import provider_router as router
+
+
+NOW = datetime(2026, 11, 29, 12, 0, tzinfo=timezone.utc)
+
+
+def _http_error(code):
+    return urllib.error.HTTPError("https://provider.invalid", code, "limited", {}, None)
+
+
+def test_http_429_locks_provider_and_switches_to_next_free_provider(tmp_path, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini")
+    monkeypatch.setenv("GROQ_API_KEY", "test-groq")
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    calls = []
+
+    def fake(provider, model, prompt, timeout):
+        calls.append((provider, model))
+        if provider == "gemini":
+            raise _http_error(429)
+        return "But a deterministic test response."
+
+    result = router.generate_with_failover("prompt", ledger_path=tmp_path / "quota.sqlite3",
+                                           request_fn=fake, now=NOW)
+    assert result.provider == "groq"
+    assert result.text == "But a deterministic test response."
+    assert calls[0][0] == "gemini"
+    assert calls[1][0] == "groq"
+    state = router.provider_state("gemini", tmp_path / "quota.sqlite3", NOW)
+    assert state["last_status"] == "EXHAUSTED"
+    assert state["exhausted_until"] is not None
+
+
+def test_http_402_locks_provider_until_daily_reset(tmp_path, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    calls = []
+
+    def fake(provider, model, prompt, timeout):
+        calls.append(provider)
+        raise _http_error(402)
+
+    ledger = tmp_path / "quota.sqlite3"
+    first = router.generate_with_failover("prompt", ledger_path=ledger,
+                                          request_fn=fake, now=NOW)
+    second = router.generate_with_failover("prompt", ledger_path=ledger,
+                                           request_fn=fake, now=NOW)
+    assert first.status == "FALLBACK"
+    assert second.status == "FALLBACK"
+    assert calls == ["gemini"]
+    assert router.provider_state("gemini", ledger, NOW)["last_status"] == "EXHAUSTED"
+
+
+def test_daily_cap_exhausts_provider_and_uses_local_rss_fallback(tmp_path, monkeypatch):
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini")
+    monkeypatch.setenv("FREE_GEMINI_DAILY_CAP", "1")
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    ledger = tmp_path / "quota.sqlite3"
+    result = router.generate_with_failover(
+        "prompt", ledger_path=ledger,
+        request_fn=lambda *_: "first response", now=NOW)
+    assert result.status == "OK"
+    fallback = router.generate_with_failover(
+        "prompt", ledger_path=ledger,
+        request_fn=lambda *_: (_ for _ in ()).throw(AssertionError("must not call provider")),
+        now=NOW)
+    assert fallback.provider == "local-rss"
+    assert fallback.status == "FALLBACK"
+
+
+def test_kaggle_gpu_weekly_budget_stops_at_1500_minutes(tmp_path):
+    ledger = tmp_path / "quota.sqlite3"
+    first = router.record_kaggle_minutes(1490, ledger, now=NOW)
+    second = router.record_kaggle_minutes(11, ledger, now=NOW)
+    assert first["allowed"] is True
+    assert first["used_minutes"] == 1490
+    assert second["allowed"] is False
+    assert second["used_minutes"] == 1490
