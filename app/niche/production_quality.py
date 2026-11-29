@@ -4,7 +4,7 @@ import hashlib
 import re
 import unicodedata
 
-_CTA = re.compile(r"subscribe|like\s+and|share\s+this|send\s+this\s+to\s+your|don't\s+scroll\s+past", re.I)
+_CTA = re.compile(r"\b(?:subscribe|subscribing|hit\s+like|leave\s+a\s+like|like\s+(?:this|the\s+(?:video|short|channel))|share\s+(?:this|the\s+(?:video|short))|send\s+this\s+to\s+your|don't\s+scroll\s+past)\b", re.I)
 _GTA = re.compile(r"\b(?:gta|grand\s+theft\s+auto|rockstar|vice\s+city|leonida|nopixel|gta\s+rp|gta\s+online)\b", re.I)
 _CREATOR_ANGLE = re.compile(
     r"\b(?:streamer|creator|twitch|youtube|youtuber|speedrun|speedrunner|world\s+record|record|"
