@@ -57,7 +57,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         season_ledger_path: Path=DEFAULT_SEASON_LEDGER) -> dict:
     profile, route_scorecard = route_stages()
     if profile.name != DEFAULT_PROFILE:
-        raise RuntimeError(f\"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.\")
+        raise RuntimeError(f"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.")
     out_dir.mkdir(parents=True,exist_ok=True)
     cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
@@ -97,7 +97,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype)
                 item["voice"]=voice.name
                 item["commentary"]=spoken
-                story_beats=re.split(r"(?<=[.!?])\\s+",spoken.strip())\n                if len(story_beats)==4:\n                    item["scene_prompts"]=list(build_scene_prompts(card,story_beats))\n                else:\n                    raise VoiceError("Archetype storyteller must return exactly four distinct scene beats.")
+                story_beats=re.split(r"(?<=[.!?])\\s+",spoken.strip())
+                if len(story_beats)==4:
+                    item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
+                else:
+                    raise VoiceError("Archetype storyteller must return exactly four distinct scene beats.")
                 script=build_script(card,len(accepted),duration,episode=episode)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
