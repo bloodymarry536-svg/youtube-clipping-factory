@@ -50,6 +50,9 @@ def commentary(card: Card, hook: str | None = None, episode: dict | None = None)
     """Source-only fallback; never invent facts or add spoken CTAs."""
     headline=clean_title(card.title,card.source_name).rstrip(".!? ")
     facts=_new_summary_facts(card,headline)
-    if not facts: return []
+    if not facts:
+        if card.kind == "rumor":
+            return [f"Unconfirmed report: {headline}.", f"Published by {card.source_name} on {human_date(card.published)}.", "What evidence would confirm this claim?"]
+        return []
     question=debate_question(card).split(" Comment ")[0].rstrip("!? ")+"?"
     return deduplicate_lines([" ".join(facts[:3]),f"According to {card.source_name}, these are the reported details.",question])
