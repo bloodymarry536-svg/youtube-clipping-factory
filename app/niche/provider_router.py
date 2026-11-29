@@ -199,19 +199,34 @@ def generate_with_failover(prompt: str, *, timeout: float = 12.0,
                        ",".join(errors) or "no free-tier provider credentials configured")
 
 
-def quota_scorecard(path: Path = DEFAULT_LEDGER, *, now: datetime | None = None) -> str:
+def quota_scorecard(path: Path = DEFAULT_LEDGER, *, now: datetime | None = None,
+                    free_llm_state_path: Path = Path("data/free-llm-home/state.json")) -> str:
+    now = now or _now()
     rows = []
     for provider in PROVIDER_ORDER:
         state = provider_state(provider, path, now)
         cap = _cap(provider)
         exhausted = state["exhausted_until"] or "no"
         rows.append(f"| {provider} | {state['used']}/{cap} | {state['last_status'] or 'READY'} | {exhausted} |")
-    return ("### Routing, Quota & $0.00 Cost Scorecard\n"
-            "| Provider | Calls / daily cap | State | Exhausted until (UTC) |\n"
-            "|---|---:|---|---|\n" + "\n".join(rows) +
-            "\n| Local RSS | 0 | deterministic source-only fallback | n/a |\n"
-            "\n- Paid-model fallback: **disabled**. No paid API is called by this router.\n"
-            "- Provider free-tier availability and account billing configuration are external; keep provider billing disabled to preserve a hard $0 ceiling.\n")
+    # Free-LLM keeps its internal provider/model health and daily counters in state.json.
+    try:
+        upstream = json.loads(Path(free_llm_state_path).read_text(encoding="utf-8"))
+        today = upstream.get("days", {}).get(now.date().isoformat(), {}).get("by_provider", {})
+        targets = upstream.get("targets", {})
+        for provider, usage in sorted(today.items()):
+            calls = int(usage.get("requests", 0))
+            cooldowns = [int(value.get("cooldown_until", 0)) for key, value in targets.items()
+                         if key.split("|", 1)[0] == provider]
+            cooling = any(value > now.timestamp() * 1000 for value in cooldowns)
+            rows.append(f"| Free-LLM/{provider} | {calls} tracked | {'COOLDOWN' if cooling else 'ACTIVE'} | upstream state.json |")
+    except (OSError, ValueError, TypeError, AttributeError):
+        pass
+    return ("### Routing, Quota & $0.00 Cost Scorecard\\n"
+            "| Provider | Calls / daily cap | State | Exhausted until (UTC) |\\n"
+            "|---|---:|---|---|\\n" + "\\n".join(rows) +
+            "\\n| Local RSS | 0 | deterministic source-only fallback | n/a |\\n"
+            "\\n- Paid-model fallback: **disabled**. No paid API is called by this router.\\n"
+            "- Provider free-tier availability and account billing configuration are external; keep provider billing disabled to preserve a hard $0 ceiling.\\n")
 
 
 def record_kaggle_minutes(minutes: int, path: Path = DEFAULT_LEDGER,
