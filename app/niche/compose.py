@@ -139,8 +139,10 @@ def _mix_timed_effects(path: Path, duration: float, effects: list[tuple[Path, fl
     for index, (_, start) in enumerate(effects):
         delay = max(0, round(start * 1000))
         label = f"fx{index}"
-        filters.append(f"[{index}:a]aresample={sample_rate},adelay={delay}|{delay},
-                       f"atrim=duration={duration:.3f}[{label}]")
+        filters.append(
+            f"[{index}:a]aresample={sample_rate},adelay={delay}|{delay},"
+            f"atrim=duration={duration:.3f}[{label}]"
+        )
         labels.append(f"[{label}]")
     filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:normalize=0,"
                    "alimiter=limit=0.90[aout]")
