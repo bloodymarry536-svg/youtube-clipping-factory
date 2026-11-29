@@ -6,6 +6,7 @@ from pathlib import Path
 from typing import Any
 
 from .config import settings
+from .niche.production_quality import title_fingerprint
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -114,9 +115,13 @@ def init_db() -> None:
             status TEXT NOT NULL CHECK (status IN ('pending', 'succeeded')),
             video_id TEXT,
             attempted_at TEXT NOT NULL,
-            completed_at TEXT
+            completed_at TEXT,
+            title_key TEXT
         )
         """)
+        upload_columns = {row["name"] for row in db.execute("PRAGMA table_info(youtube_uploads)").fetchall()}
+        if "title_key" not in upload_columns:
+            db.execute("ALTER TABLE youtube_uploads ADD COLUMN title_key TEXT")
 
 def canonical_source_key(url: str) -> str:
     return hashlib.sha256(url.strip().encode("utf-8")).hexdigest()
@@ -190,14 +195,16 @@ def get_authorized_media(job_id: int) -> dict[str, Any] | None:
     result["manifest"] = json.loads(result.pop("manifest_json"))
     return result
 
-def reserve_youtube_upload(clip_key: str, quota_day: str, daily_limit: int) -> bool:
+def reserve_youtube_upload(clip_key: str, quota_day: str, daily_limit: int, title: str | None = None) -> bool:
     """Reserve one upload slot; a pending upload is never retried automatically."""
     init_db()
     now = utc_now()
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
+        title_key = title_fingerprint(title) if title else None
         if db.execute(
-            "SELECT 1 FROM youtube_uploads WHERE clip_key=?", (clip_key,)
+            "SELECT 1 FROM youtube_uploads WHERE clip_key=? OR (? IS NOT NULL AND title_key=?)",
+            (clip_key, title_key, title_key),
         ).fetchone():
             return False
         used = db.execute(
@@ -207,9 +214,9 @@ def reserve_youtube_upload(clip_key: str, quota_day: str, daily_limit: int) -> b
         if used >= daily_limit:
             return False
         db.execute(
-            "INSERT INTO youtube_uploads(clip_key,quota_day,status,attempted_at) "
-            "VALUES(?,?, 'pending', ?)",
-            (clip_key, quota_day, now),
+            "INSERT INTO youtube_uploads(clip_key,quota_day,status,attempted_at,title_key) "
+            "VALUES(?,?, 'pending', ?, ?)",
+            (clip_key, quota_day, now, title_key),
         )
         return True
 
