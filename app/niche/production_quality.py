@@ -75,7 +75,7 @@ def strip_publisher_names(text: str, source_name: str | None = None) -> str:
         value = re.sub(rf"\b(?:according\s+to|reported\s+by|via|from)\s+{escaped}\b",
                        " ", value, flags=re.I)
         # VICE is also part of the canonical place name "Vice City"; preserve that phrase.
-        pattern = r"\\bVICE\\b(?!\\s+City)" if name.casefold() == "vice" else rf"\\b{escaped}\\b"
+        pattern = r"\bVICE\b(?!\s+City)" if name.casefold() == "vice" else rf"\b{escaped}\b"
         value = re.sub(pattern, " ", value, flags=re.I)
     value = re.sub(r"\s+([,.;:!?])", r"\1", value)
     value = re.sub(r"([,;:])\s*([.!?])", r"\2", value)
