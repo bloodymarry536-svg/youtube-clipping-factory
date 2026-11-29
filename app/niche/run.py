@@ -37,7 +37,9 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     parts=gemini_script(card,hook=hook,source_text=source_text,archetype=archetype)
     if not parts:
         parts=deterministic_story_script(card,source_text=source_text) or []
-    # Keep sentence boundaries even when a provider/mock returns punctuation-trimmed beat strings.\n    raw_script=" ".join(part.strip() if part.strip().endswith((".", "!", "?")) else part.strip()+"." for part in parts)\n    spoken=strip_publisher_names(strip_spoken_ctas(raw_script), getattr(card,"source_name",None))
+    # Keep sentence boundaries even when a provider/mock returns punctuation-trimmed beat strings.
+    raw_script=" ".join(part.strip() if part.strip().endswith((".", "!", "?")) else part.strip()+"." for part in parts)
+    spoken=strip_publisher_names(strip_spoken_ctas(raw_script), getattr(card,"source_name",None))
     count=len(spoken.split())
     if not 62<=count<=75:
         raise VoiceError(f"Source-backed narration must contain 62-75 words; got {count}.")
