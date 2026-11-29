@@ -93,3 +93,17 @@ def test_flux_frames_keep_a_consistent_recurring_visual_profile():
     assert "short dark hair" in prompt
     assert "Preserve their wardrobe" in prompt
     assert "same neon coastal Vice City-inspired skyline" in prompt
+
+def test_flux_http_402_payment_or_free_tier_limit_cleans_partial_frames(tmp_path, monkeypatch):
+    monkeypatch.setenv("HF_TOKEN", "hf-test-token")
+    calls = 0
+    def fake_urlopen(*args, **kwargs):
+        nonlocal calls
+        calls += 1
+        if calls == 2:
+            raise HTTPError("https://router.huggingface.co", 402, "Free Tier limit exceeded", {}, None)
+        return _Response(_png())
+    monkeypatch.setattr(cinematic.urllib.request, "urlopen", fake_urlopen)
+    assert cinematic.generate_story_visuals(_card(), tmp_path) is None
+    assert calls == 2
+    assert list(tmp_path.glob("flux-story-*")) == []
