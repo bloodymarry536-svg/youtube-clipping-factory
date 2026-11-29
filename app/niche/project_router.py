@@ -16,6 +16,8 @@ class ProjectRecipe:
     name: str
     stages: tuple[str, ...]
     description: str = ""
+    target_duration_seconds: int | None = None
+    cut_seconds: float | None = None
 
 PROJECT_RECIPES = {
     "gta_story_short": ProjectRecipe("gta_story_short", (
@@ -26,7 +28,7 @@ PROJECT_RECIPES = {
     "viral_beat_edit": ProjectRecipe("viral_beat_edit", (
         "veo_pollinations_fast_cuts", "yellow_hook_banner",
         "fluidsynth_beat_sfx", "youtube_upload",
-    ), "Fourteen-second cinematic beat-drop edit."),
+    ), "Fourteen-second cinematic beat-drop edit.", 14, 1.8),
     "stream_highlight": ProjectRecipe("stream_highlight", (
         "rights_gated_stream_adapter", "whisper_captions",
         "fluidsynth_sfx", "youtube_upload",
@@ -69,6 +71,7 @@ def get_project_profile(value: str | None = None) -> ProjectRecipe:
 def route_stages(profile: str | None = None) -> tuple[ProjectRecipe, RouteScorecard]:
     recipe = get_project_profile(profile)
     score = RouteScorecard(recipe.name)
+    score.active.extend({"stage": stage, "module": STAGE_MODULES[stage], "status": "selected"}\n                        for stage in recipe.stages)
     for stage, module in STAGE_MODULES.items():
         if stage not in recipe.stages:
             score.skipped.append({"stage": stage, "module": module, "status": "skipped", "overhead_ms": 0.0})
