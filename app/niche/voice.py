@@ -65,7 +65,7 @@ class StudioVoice:
     def __init__(self, voices: list[str] | None = None, kokoro_voice: str = "am_fenrir",
                  speed: float = 1.06):
         self.voices = voices or ["en-US-AndrewNeural", "en-US-ChristopherNeural"]
-        self.kokoro = KokoroVoice(voice=kokoro_voice, speed=speed)
+        self.kokoro = KokoroVoice(voice=os.environ.get("KOKORO_VOICE", kokoro_voice), speed=speed)
         self.speed = speed
         self.name = "edge-tts:" + self.voices[0]
 
