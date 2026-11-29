@@ -62,6 +62,7 @@ jobs:
           echo "FREE_LLM_API_KEY=$router_key" >> "$GITHUB_ENV"
           docker build -t free-llm-router vendor/free-llm
           mkdir -p data/free-llm-home
+          chmod 777 data/free-llm-home
           docker run -d --name free-llm-router \
             -p 127.0.0.1:4000:4000 \
             -e FREE_LLM_HOME=/data -e FREE_LLM_HOST=0.0.0.0 \
