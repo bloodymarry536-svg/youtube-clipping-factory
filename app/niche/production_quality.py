@@ -5,7 +5,12 @@ import re
 import unicodedata
 
 _CTA = re.compile(r"subscribe|like\s+and|share\s+this|send\s+this\s+to\s+your|don't\s+scroll\s+past", re.I)
-_GTA = re.compile(r"\b(?:gta|grand\s+theft\s+auto|rockstar|vice\s+city|leonida|gta\s+online|gta\s+6|gta\s+vi)\b", re.I)
+_GTA = re.compile(r"\b(?:gta|grand\s+theft\s+auto|rockstar|vice\s+city|leonida|nopixel|gta\s+rp|gta\s+online)\b", re.I)
+_CREATOR_ANGLE = re.compile(
+    r"\b(?:streamer|creator|twitch|youtube|youtuber|speedrun|speedrunner|world\s+record|record|"
+    r"nopixel|roleplay|role\s*play|rp\s+history|prediction|predicts?|emotional|tearful|"
+    r"heartwarming|milestone|community\s+moment|stream\s+moment)\b", re.I
+)
 
 def strip_spoken_ctas(text: str) -> str:
     sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", str(text)) if s.strip()]
@@ -45,4 +50,11 @@ def title_fingerprint(text: str) -> str:
     return hashlib.sha256(normalize_title(text).encode("utf-8")).hexdigest()[:20]
 
 def is_gta_relevant(title: str, summary: str = "") -> bool:
+    """Mandatory first gate: an explicit GTA anchor must occur in title or summary."""
     return bool(_GTA.search(f"{title} {summary}"))
+
+def classify_story_tag(title: str, summary: str = "") -> str:
+    """Tag a GTA-anchored item before Gemini; creator angles never bypass the GTA gate."""
+    if not is_gta_relevant(title, summary):
+        raise ValueError("Cannot tag a story without an explicit GTA anchor.")
+    return "CREATOR_STORY" if _CREATOR_ANGLE.search(f"{title} {summary}") else "OFFICIAL_NEWS"
