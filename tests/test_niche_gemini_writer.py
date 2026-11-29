@@ -29,7 +29,8 @@ def test_head_fake_requires_obvious_assumption_and_contrast_pivot():
     assert _valid_script(VALID.replace("until the source's three regions flips","and the source's three regions confirms"),source_text=SOURCE) is None
 
 def test_final_reveal_must_rehook_to_opening_chip():
-    assert _valid_script(VALID.replace("opening chip","unrelated detail"),source_text=SOURCE) is None
+    bad_rehook=VALID.rsplit("The reveal",1)[0]+"The reveal points back to an unrelated clue; but is that unrelated clue the real game-changer, or is another clue waiting around the corner?"
+    assert _valid_script(bad_rehook,source_text=SOURCE) is None
 
 def test_word_count_outside_78_to_98_is_rejected():
     assert _valid_script(VALID+" Extra sentence.",source_text=SOURCE) is None

@@ -50,6 +50,10 @@ def casino_structure_valid(beats, *, min_words=78, max_words=98):
     if not re.search(r"\b(?:flips?|reverses?|turns?)\b",b3,re.I): return False
     if not re.search(r"\b(?:reveal|final card)\b",b4,re.I) or not b4.endswith("?"): return False
     if not re.search(r"\b(?:chip|clue|opening)\b",b4,re.I): return False
+    stake_terms={w for w in re.findall(r"[a-z0-9]+",b1.casefold())
+                 if len(w)>2 and w not in {"three","chips","hit","table","the","and","for","your","you","one","gta","vice","city","six","different","distinct","angles","could","change","what","players","notice","first"}}
+    loop_terms=set(re.findall(r"[a-z0-9]+",b4.casefold()))
+    if not stake_terms.intersection(loop_terms): return False
     return is_non_repetitive(text)
 
 def _source_fact(source, title):

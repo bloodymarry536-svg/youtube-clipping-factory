@@ -120,7 +120,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["script_status"]=get_script_status()
                 item["voice"]=voice.name
                 item["commentary"]=spoken
-                story_beats=[part.strip() for part in spoken.strip().split(". ") if part.strip()]
+                story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\\s+",spoken.strip()) if part.strip()]
                 if len(story_beats)==4:
                     item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
                 else:
