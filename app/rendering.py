@@ -196,23 +196,11 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
         return (f"[0:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                 f"crop={width}:{height},setsar=1[v]", "[v]", 1)
     if layout == "cinematic_news":
-        headline = str(clip.get("headline", "")).strip()
         filters = [f"scale={width}:{height}:force_original_aspect_ratio=increase",
                    f"crop={width}:{height}", "setsar=1",
                    "colorbalance=rs=0.10:gs=-0.025:bs=0.12",
                    "eq=saturation=1.24:contrast=1.07:brightness=0.012*sin(t*7)",
-                   f"zoompan=z='min(zoom+0.00055,1.075)':x='iw/2-(iw/zoom/2)+sin(on/11)*2':y='ih/2-(ih/zoom/2)+cos(on/13)*2':d=1:s={width}x{height}:fps=30",
-                   "drawbox=x=0:y=ih*0.075:w=iw:h=3:color=0xff35c8@0.82:t=fill",
-                   "drawbox=x=0:y=ih*0.91:w=iw:h=3:color=0x00eaff@0.72:t=fill",
-                   "drawbox=x=iw*0.035:y=ih*0.035:w=iw*0.93:h=ih*0.93:color=0xff35c8@0.70:t=6",
-                   "drawbox=x=iw*0.045:y=ih*0.37:w=iw*0.91:h=ih*0.26:color=0x080b27@0.24:t=fill"]
-        if headline:
-            headline_file = _text_file(headline, work, "headline.txt")
-            filters.append(
-                f"drawtext=textfile='{headline_file.as_posix()}':expansion=none:fontcolor=white:fontsize=58:"
-                f"line_spacing=12:box=1:boxcolor=0x10051f@0.46:boxborderw=24:x=(w-text_w)/2:y=h*0.11:"
-                "borderw=2:bordercolor=0xff35c8@0.65"
-            )
+                   f"zoompan=z='min(zoom+0.00055,1.075)':x='iw/2-(iw/zoom/2)+sin(on/11)*2':y='ih/2-(ih/zoom/2)+cos(on/13)*2':d=1:s={width}x{height}:fps=30"]
         return "[0:v]" + ",".join(filters) + "[v]", "[v]", 1
     if layout != "streamer_split":
         raise ValueError(f"Unsupported layout: {layout}")
