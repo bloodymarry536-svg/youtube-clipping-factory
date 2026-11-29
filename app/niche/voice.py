@@ -85,49 +85,64 @@ def _ssml_segments(ssml: str):
                            node.attrib.get("pitch","+0Hz"),pause)); pause=0
     return result
 
+def _clean_edge_text(text: str) -> str:
+    """Return speakable text only; edge-tts must never receive raw SSML/XML."""
+    from html import unescape
+    cleaned = unescape(str(text or ""))
+    # Remove XML/SSML tags, including tags that arrived HTML-escaped.
+    cleaned = re.sub(r"<\\s*/?\\s*[A-Za-z][^>]*>", " ", cleaned)
+    cleaned = re.sub(r"\\s+", " ", cleaned).strip()
+    return cleaned
+
+
 class StudioVoice:
-    """Edge Neural beat prosody first; plain-text Edge/Kokoro fallback."""
+    """Edge Neural plain-text synthesis with a guaranteed Kokoro fallback attempt."""
     def __init__(self, voices: list[str] | None = None, kokoro_voice: str = "am_fenrir", speed: float = 1.06):
-        self.voices=voices or ["en-US-AndrewNeural","en-US-ChristopherNeural"]
-        self.kokoro=KokoroVoice(voice=os.environ.get("KOKORO_VOICE",kokoro_voice),speed=speed)
-        self.speed=speed; self.name="edge-tts:"+self.voices[0]
-    def _edge_segmented(self, edge_tts, text: str, out_wav: Path, voice: str) -> float:
-        import asyncio, subprocess, tempfile, wave
-        with tempfile.TemporaryDirectory(prefix="edge-tts-ssml-") as tmp:
-            root=Path(tmp); segments=_ssml_segments(build_narration_ssml(text,voice)); files=[]
-            for i,(part,rate,pitch,pause_ms) in enumerate(segments):
-                if pause_ms:
-                    silence=root/f"silence-{i}.wav"
-                    with wave.open(str(silence),"wb") as f:
-                        f.setnchannels(1); f.setsampwidth(2); f.setframerate(24000)
-                        f.writeframes(b"\x00\x00"*int(24000*pause_ms/1000))
-                    files.append(silence)
-                mp3=root/f"beat-{i}.mp3"; wav=root/f"beat-{i}.wav"
-                asyncio.run(edge_tts.Communicate(part,voice,rate=rate,pitch=pitch).save(str(mp3)))
-                subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),
-                                "-ac","1","-ar","24000",str(wav)],check=True,capture_output=True,timeout=90)
-                files.append(wav)
-            listing=root/"concat.txt"
-            listing.write_text("".join("file '"+str(p).replace("'","'\\''")+"'\n" for p in files),encoding="utf-8")
-            subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0",
-                            "-i",str(listing),"-c:a","pcm_s16le","-ac","1","-ar","24000",str(out_wav)],
-                           check=True,capture_output=True,timeout=90)
-        return wav_duration(out_wav)
-    def synth(self,text: str,out_wav: Path) -> float:
-        import asyncio,subprocess,tempfile
+        self.voices = voices or ["en-US-AndrewNeural", "en-US-ChristopherNeural"]
+        self.kokoro = KokoroVoice(voice=os.environ.get("KOKORO_VOICE", kokoro_voice), speed=speed)
+        self.speed = speed
+        self.name = "edge-tts:" + self.voices[0]
+
+    def synth(self, text: str, out_wav: Path) -> float:
+        import asyncio
+        import subprocess
+        import tempfile
+
+        clean_text = _clean_edge_text(text)
+        edge_error = None
         try:
             import edge_tts
+        except Exception as exc:
+            edge_tts = None
+            edge_error = exc
+
+        if edge_tts is not None and clean_text:
             for voice in self.voices:
                 try:
-                    duration=self._edge_segmented(edge_tts,text,out_wav,voice)
-                    self.name="edge-tts:"+voice+":ssml-prosody"; return duration
-                except Exception:
                     with tempfile.TemporaryDirectory(prefix="edge-tts-plain-") as tmp:
-                        mp3=Path(tmp)/"voice.mp3"; rate=f"{int((self.speed-1.0)*100):+d}%"
-                        asyncio.run(edge_tts.Communicate(text,voice,rate=rate).save(str(mp3)))
-                        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),
-                                        "-ac","1","-ar","24000",str(out_wav)],check=True,capture_output=True,timeout=90)
-                        self.name="edge-tts:"+voice+":plain-fallback"; return wav_duration(out_wav)
-        except ImportError: pass
-        self.kokoro.speed=self.speed; duration=self.kokoro.synth(text,out_wav); self.name=self.kokoro.name
+                        mp3 = Path(tmp) / "voice.mp3"
+                        # Use edge-tts' native prosody controls; pass plain text only.
+                        asyncio.run(edge_tts.Communicate(
+                            clean_text, voice, rate="+7%", pitch="+2Hz"
+                        ).save(str(mp3)))
+                        subprocess.run(
+                            ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
+                             "-y", "-i", str(mp3), "-ac", "1", "-ar", "24000", str(out_wav)],
+                            check=True, capture_output=True, timeout=90,
+                        )
+                    self.name = "edge-tts:" + voice + ":native-prosody"
+                    return wav_duration(out_wav)
+                except Exception as exc:
+                    # Includes NoAudioReceived, malformed/unsupported parameters,
+                    # transport errors, conversion errors, and other provider failures.
+                    edge_error = exc
+
+        # Edge failures are deliberately non-fatal: try the local default voice.
+        self.kokoro.speed = self.speed
+        try:
+            duration = self.kokoro.synth(clean_text or str(text), out_wav)
+        except Exception as exc:
+            detail = f"; Edge Neural also failed: {edge_error}" if edge_error else ""
+            raise VoiceError(f"Edge Neural and Kokoro speech synthesis failed: {exc}{detail}") from exc
+        self.name = self.kokoro.name
         return duration
