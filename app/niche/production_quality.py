@@ -1,0 +1,45 @@
+"""Shared production text validation and normalization for GTA Shorts."""
+from __future__ import annotations
+import hashlib
+import re
+import unicodedata
+
+_CTA = re.compile(r"subscribe|like\s+and|share\s+this|send\s+this\s+to\s+your|don't\s+scroll\s+past", re.I)
+_GTA = re.compile(r"\b(?:gta|grand\s+theft\s+auto|rockstar|vice\s+city|leonida|gta\s+online|gta\s+6|gta\s+vi)\b", re.I)
+
+def strip_spoken_ctas(text: str) -> str:
+    sentences = [s.strip() for s in re.split(r"(?<=[.!?])\s+|\n+", str(text)) if s.strip()]
+    kept = [s for s in sentences if not _CTA.search(s)]
+    if len(kept) > 1:
+        first = re.sub(r"[^a-z0-9]+", " ", kept[0].casefold()).strip()
+        last = re.sub(r"[^a-z0-9]+", " ", kept[-1].casefold()).strip()
+        if first and (last == first or (len(first.split()) >= 4 and last.startswith(first))):
+            kept.pop()
+    return " ".join(kept)
+
+def normalize_tts_text(text: str) -> str:
+    value = str(text)
+    for roman, digit in (("VI", "6"), ("IV", "4"), ("V", "5")):
+        value = re.sub(r"\bGTA\s+" + roman + r"\b", "GTA " + digit, value, flags=re.I)
+    value = re.sub(r"https?://\S+|www\.\S+", " ", value, flags=re.I)
+    value = re.sub(r"(?<!\w)#[\w-]+", " ", value)
+    value = re.sub(r"\bS\d+E\d+\b", " ", value, flags=re.I)
+    value = value.replace("—", " - ").replace("–", " - ").replace("…", "...")
+    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"\s+", " ", value).strip()
+
+def sanitize_overlay_text(text: str) -> str:
+    value = str(text).replace("“", '"').replace("”", '"').replace("‘", "'").replace("’", "'")
+    value = value.replace("—", "-").replace("–", "-").replace("…", "...")
+    value = unicodedata.normalize("NFKD", value).encode("ascii", "ignore").decode("ascii")
+    return re.sub(r"\s+", " ", value).strip()
+
+def normalize_title(text: str) -> str:
+    value = unicodedata.normalize("NFKC", str(text)).casefold()
+    return " ".join(re.findall(r"[a-z0-9]+", value))
+
+def title_fingerprint(text: str) -> str:
+    return hashlib.sha256(normalize_title(text).encode("utf-8")).hexdigest()[:20]
+
+def is_gta_relevant(title: str, summary: str = "") -> bool:
+    return bool(_GTA.search(f"{title} {summary}"))
