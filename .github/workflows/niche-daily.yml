@@ -41,6 +41,7 @@ jobs:
       FREE_LLM_ROUTER_URL: http://127.0.0.1:4000/v1
       VICE_CITY_SEASON_LEDGER: data/season_ledger.json
       GENERATED_BROLL_DIR: data/generated_broll
+      MAX_RENDER_ATTEMPTS: "2"
     steps:
       - uses: actions/checkout@v4
         with:
