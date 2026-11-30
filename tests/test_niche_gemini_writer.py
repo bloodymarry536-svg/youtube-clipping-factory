@@ -10,8 +10,8 @@ SOURCE = "Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetland
 VALID = (
  "Three wild clues frame GTA 6: Leonida wetlands, Grassrivers, and coastal roads, three concrete details that could change how players explore Vice City and approach every pursuit. "
  "Which one could truly rewrite a five-star escape, and what would experienced players need to rethink before their next run? "
- "Everyone assumes the biggest change is the size of the map until Grassrivers flips that expectation and points toward a deeper gameplay consequence. "
- "The reveal puts Grassrivers at the center, but if that clue changes the rules, what else has Rockstar left just beyond the next turn?"
+ "Everyone assumes the biggest change is the size of the map until coastal roads flips that expectation and points toward a deeper gameplay consequence. "
+ "The reveal puts Leonida wetlands at the center, but if that clue changes the rules, what else has Rockstar left just beyond the next turn?"
 )
 
 def test_valid_script_meets_four_beat_contract_and_word_window():
