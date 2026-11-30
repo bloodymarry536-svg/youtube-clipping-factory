@@ -162,8 +162,25 @@ def _transcribe_words(audio_path: Path, model_path: str | None) -> list[dict[str
         from faster_whisper import WhisperModel  # type: ignore[import-not-found]
     except ImportError as exc:
         raise RuntimeError("Install requirements-rendering.txt to enable local Whisper transcription.") from exc
+    import numpy as np  # type: ignore[import-not-found]
+
+    # Decode to the exact input format faster-whisper expects. Passing a file path
+    # makes faster-whisper call PyAV's av.open(), which is incompatible with some
+    # installed PyAV versions (metadata_errors kwarg).
+    decoded = subprocess.run(
+        [
+            "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
+            "-i", str(audio_path), "-f", "f32le", "-acodec", "pcm_f32le",
+            "-ac", "1", "-ar", "16000", "pipe:1",
+        ],
+        check=True, capture_output=True, timeout=120,
+    )
+    audio_array = np.frombuffer(decoded.stdout, dtype=np.float32)
+    if audio_array.size == 0:
+        raise RuntimeError(f"FFmpeg decoded no audio samples from {audio_path}")
+
     model = WhisperModel(str(model_dir), device="cpu", compute_type="int8", local_files_only=True)
-    segments, _ = model.transcribe(str(audio_path), word_timestamps=True, vad_filter=True)
+    segments, _ = model.transcribe(audio_array, word_timestamps=True, vad_filter=True)
     return [
         {"word": word.word, "start": float(word.start), "end": float(word.end)}
         for segment in segments for word in (segment.words or [])
