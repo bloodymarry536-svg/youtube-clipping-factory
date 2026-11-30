@@ -13,6 +13,8 @@ def test_niche_daily_defaults_to_public_autopilot_and_free_tier():
         assert f'cron: "{cron}"' in workflow
     assert 'name: Production telemetry card' in workflow
     assert 'GITHUB_STEP_SUMMARY' in workflow
+    assert 'Systran/faster-whisper-tiny.en' in workflow
+    assert 'WHISPER_MODEL_PATH' in workflow
     assert 'Publish quality-passed Shorts to YouTube' in workflow
     assert 'public_publish_approved=True' in workflow
     assert 'min(1, int(os.environ.get("MAX_NICHE_UPLOADS_PER_RUN", "1")))' in workflow
