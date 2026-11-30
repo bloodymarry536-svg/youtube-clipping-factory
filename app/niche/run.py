@@ -6,17 +6,17 @@ from datetime import date
 from pathlib import Path
 from app.config import settings
 from app.rendering import render_clips, transcribe_word_timestamps
-from .cinematic import CinematicRenderError, render_cinematic, generate_pollinations_visuals, fetch_article_visual, fetch_article_text
+from .cinematic import CinematicRenderError, render_cinematic, generate_pollinations_visuals, fetch_article_visual, fetch_article_text, fresh_broll_plan, split_scenes_into_visual_shots, _assets
 from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
-from .captions import word_timings, clip_word_timings
+from .captions import word_timings, clip_word_timings, post_cut_caption_lock
 from .commentary import commentary, debate_question
 from .gemini_writer import gemini_script
 from .tts_pronunciation import tts_text
 from .production_quality import strip_spoken_ctas, strip_publisher_names
-from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_showdown_music, generate_transition_sfx, generate_contextual_sfx
+from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_showdown_music, generate_transition_sfx, generate_contextual_sfx, contextual_sfx_schedule
 from .lanes import NEWS, evaluate
-from .voice import StudioVoice, VoiceError
+from .voice import StudioVoice, VoiceError, apply_breath_gap_edit
 from .planner import load_ledger, plan_day, record, canonical_url
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
@@ -81,6 +81,8 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     duration = 0.0
     for _ in range(4):
         duration = voice.synth(tts_text(spoken), wav)
+        if isinstance(voice, StudioVoice):
+            duration = apply_breath_gap_edit(wav, spoken)
         if 30.0 <= duration <= 38.0: return spoken, duration
         if not hasattr(voice, "speed"): break
         voice.speed = max(0.80, min(1.30, float(voice.speed) * duration / 34.0))
@@ -156,7 +158,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 # Optional FLUX is capped at two 12-second requests; local B-roll and
                 # the procedural skyline remain immediate visual fallbacks.
                 ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
-                    count=2,timeout=12,scene_prompts=item.get("scene_prompts"))
+                    count=12,timeout=12,scene_prompts=item.get("scene_prompts"))
                 from .synthwave import MUSIC_STYLES, choose_music_style
                 if archetype == "gta_showdown_rank":
                     beat_bpm=136
@@ -168,6 +170,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     broll_dir=broll_dir,generated_broll_dir=generated_broll_dir,
                     ai_image_path=ai_visuals,article_image_path=article_visual,
                     beat_bpm=beat_bpm)
+                _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
+                _visual_plan=fresh_broll_plan(len(_shots),_assets(generated_broll_dir),ai_visuals or [],_assets(broll_dir))
+                _fresh=sum(kind!="veo" for kind,_ in _visual_plan); _veo=sum(kind=="veo" for kind,_ in _visual_plan)
+                item["visual_mix"]={"fresh_flux_or_generated":_fresh,"veo":_veo,"total":len(_visual_plan),
+                                     "fresh_percent":round(100*_fresh/max(1,len(_visual_plan)),1),
+                                     "veo_percent":round(100*_veo/max(1,len(_visual_plan)),1)}
                 # The cinematic compositor already interleaves fresh stills and licensed
                 # B-roll. Run the extra fast-cut pass only for a WAN-only local fallback.
                 broll_ready=any(folder.is_dir() and (folder / "RIGHTS_CONFIRMED.txt").is_file()
@@ -180,9 +188,16 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),
                         cut_seconds=2.0)
                 custom_music=find_background_music(Path("assets/music"))
+                music_track=custom_music
+                _music_offset=None
                 if custom_music:
-                    try: custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=duration + 3.5)
-                    except Exception as exc: logger.warning("Music slice failed (%s); using the track from 0:00", exc)
+                    try:
+                        custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=duration + 3.5)
+                        item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
+                                       "slice_end_seconds":round(float(_music_offset)+duration+3.5,3),"slice_duration_seconds":round(duration+3.5,3)}
+                    except Exception as exc:
+                        logger.warning("Music slice failed (%s); using the track from 0:00", exc)
+                        custom_music=None
                 if archetype == "gta_showdown_rank":
                     # Rank reveals require the four-section era-switch arrangement even
                     # when a generic licensed background track is available.
@@ -190,7 +205,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 else:
                     music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
-                words=clip_word_timings(timed_words,duration)
+                words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
+                item["caption_alignment"]="post_cut_waveform_locked"
+                item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling"),story_beats))]
+                item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
                 transition_sfx=generate_contextual_sfx(
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
                 metadata=item["metadata"]
@@ -205,7 +223,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
                     "transition_sfx_path":str(transition_sfx),"mute_source_audio":True,
-                    "music_gain":0.334965,"music_post_gain":1.0,
+                    "music_gain":0.501187,"music_post_gain":1.0,
                     "music_outro_swell_seconds":3.0,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
@@ -227,7 +245,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     }
                 ok,why=evaluate(facts,NEWS["requirements"])
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
-                            cinematic_visuals=True,story_id=card.id)
+                            cinematic_visuals=True,story_id=card.id,
+                            music_gain_db=-6.0,voiceover_emotions=["excited","whisper","tense","thrilling"])
                 if not ok:
                     reason="; ".join(str(x) for x in why) if why else "production quality gate rejected candidate"
                     item["rejection_reason"]=reason
