@@ -172,10 +172,13 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                 "All free-tier script providers unavailable; using deterministic source-story fallback (%s)",
                 routed.detail[:240])
     if not generated:
+        _SCRIPT_STATUS["provider"]="fallback"
+        _SCRIPT_STATUS["error_reason"]=_SCRIPT_STATUS.get("error_reason") or "No live script provider returned a valid response"
         return deterministic_story_script(card, source_text=source)
     generated = generated.strip()
     if generated.upper() == "INSUFFICIENT_SOURCE":
         _SCRIPT_STATUS["provider"] = "fallback"
+        _SCRIPT_STATUS["error_reason"]="Provider marked source as insufficient"
         return deterministic_story_script(card, source_text=source)
     result = _valid_script(generated, card.title, "", card.title + " " + source)
     if result is None:
@@ -183,7 +186,8 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         logger=logging.getLogger(__name__)
         lines=_sentences(strip_spoken_ctas(generated))
         reason=casino_structure_rejection_reason(lines) if len(lines)==4 else f"expected 4 beats; parsed {len(lines)}"
-        _SCRIPT_STATUS["error_reason"]=f"Generated script rejected: {reason}"\n        logger.warning("Gemini story candidate rejected; reason=%s; using deterministic fallback",reason)
+        _SCRIPT_STATUS["error_reason"]=f"Generated script rejected: {reason}"
+        logger.warning("Gemini story candidate rejected; reason=%s; using deterministic fallback",reason)
         _SCRIPT_STATUS["provider"] = "fallback"
         return deterministic_story_script(card, source_text=source)
     return normalize_story_beats(result, card, source_text=source)
