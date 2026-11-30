@@ -128,3 +128,16 @@ def test_studio_voice_routes_four_beats_through_emotional_synth(monkeypatch, tmp
     )
     assert result == pytest.approx(1.0)
     assert len(calls) == 1 and calls[0][1] == "en-US-Test" and calls[0][2:] == ("+17%", "+4%")
+
+
+def test_consumer_behavior_summary_reports_learned_winners(tmp_path):
+    from app.niche.telemetry import build_consumer_behavior_summary
+    weights = tmp_path / "weights.json"
+    weights.write_text(json.dumps({
+        "last_analytics": {"mode": "youtube_analytics", "videos_scored": 7},
+        "weights": {"hook_style": {"reveal": 1.8, "question": 1.2},
+                    "music_track": {"track-3.mp3": 1.7}},
+    }), encoding="utf-8")
+    result = build_consumer_behavior_summary(weights)
+    assert "Consumer Behavior & Production Telemetry Summary" in result
+    assert "youtube_analytics" in result and "7" in result and "reveal" in result
