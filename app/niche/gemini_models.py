@@ -1,14 +1,8 @@
-"""Gemini REST model selection.
-
-Default order follows the owner's request (gemini-2.5-flash, then gemini-2.5-flash-lite). The Actions logs of
-2026-11-29 showed 404 for gemini-2.5-flash ("no longer available to new users") and gemini-2.0-flash, with the API
-suggesting gemini-3.8-flash, so the router's current names follow as further fallbacks. A model that returns 404 is
-skipped for the rest of the process instead of being retried for every call. Override with GEMINI_MODELS
-(comma-separated). Model names are never hard-failed: if all return 404 the caller falls back to local writing."""
+"""Gemini REST model selection with current 3.1 defaults and provider failover."""
 from __future__ import annotations
 import os
 
-DEFAULT_MODELS = ("gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash-lite")
+DEFAULT_MODELS = ("gemini-3.1-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash-lite")
 _DEAD: set[str] = set()
 
 def gemini_model_candidates(env: dict | None = None) -> list[str]:
