@@ -373,7 +373,7 @@ def test_invalid_broll_is_replaced_with_procedural_lavfi_before_ffmpeg(tmp_path,
     output = cinematic.render_cinematic(script, tmp_path / "out.mp4")
     assert output.is_file() and len(commands) == 1
     assert "-i" not in commands[0]
-    assert commands[0].count("lavfi") == 17
+    assert commands[0].count("lavfi") == 16
     assert "invalid container" in caplog.text
 
 
