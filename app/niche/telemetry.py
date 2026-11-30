@@ -43,6 +43,8 @@ def build_production_telemetry(manifest_paths, publish_results_path=None) -> str
             provider = status.get("provider", "fallback")
             http = status.get("http_status")
             lines += ["", f"**Short {index} — {provider}" + (f" (HTTP {http})" if http else "") + "**"]
+            if status.get("error_reason"):
+                lines.append("**Script provider fallback reason:** " + str(status["error_reason"]))
             lines.append("**Spoken script (emotion tags):**")
             tags = item.get("emotion_tags") or []
             if tags:
@@ -52,6 +54,9 @@ def build_production_telemetry(manifest_paths, publish_results_path=None) -> str
                 lines.append(str(item.get("commentary", "not recorded")))
             music = item.get("music") or {}
             lines.append("**Music:** " + str(music.get("track", "generated FluidSynth bed")))
+            feature=item.get("learning_features") or {}
+            if feature:
+                lines.append("**Learned dimensions:** " + ", ".join(f"{k}={v}" for k,v in feature.items()))
             if music.get("slice_start_seconds") is not None:
                 lines.append(f"- Slice: {music['slice_start_seconds']:.3f}s–{music.get('slice_end_seconds', 0):.3f}s")
             mix = item.get("visual_mix") or {}
