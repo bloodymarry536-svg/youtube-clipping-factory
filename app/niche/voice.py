@@ -170,6 +170,9 @@ def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str) -> float:
             asyncio.run(edge_tts.Communicate(beat,voice,rate=rate,pitch=pitch).save(str(mp3)))
             subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-af","volume="+str(gain),"-ar","24000","-ac","1","-c:a","pcm_s16le",str(wav)],check=True,capture_output=True,timeout=90)
             wavs.append(wav)
+        pause=root/"tense-pause.wav"
+        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","lavfi","-i","anullsrc=r=24000:cl=mono:d=0.150","-t","0.150","-ar","24000","-ac","1","-c:a","pcm_s16le",str(pause)],check=True,capture_output=True,timeout=30)
+        wavs.insert(2,pause)
         listing=root/"concat.txt"
         listing.write_text("".join("file "+chr(34)+str(p)+chr(34)+chr(10) for p in wavs),encoding="utf-8")
         subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(listing),"-c:a","pcm_s16le","-ar","24000","-ac","1",str(out_wav)],check=True,capture_output=True,timeout=90)
@@ -182,6 +185,7 @@ class StudioVoice:
         self.kokoro = KokoroVoice(voice=os.environ.get("KOKORO_VOICE", kokoro_voice), speed=speed)
         self.speed = speed
         self.name = "edge-tts:" + self.voices[0]
+        self.dramatic_pause_inserted = False
 
     def synth(self, text: str, out_wav: Path) -> float:
         import asyncio
@@ -196,12 +200,14 @@ class StudioVoice:
             edge_tts = None
             edge_error = exc
 
+        self.dramatic_pause_inserted = False
         if edge_tts is not None and clean_text:
             for voice in self.voices:
                 try:
                     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",clean_text) if part.strip()]
                     if len(beats)==4:
                         _synth_emotional_edge_beats(clean_text,out_wav,voice)
+                        self.dramatic_pause_inserted = True
                     else:
                         with tempfile.TemporaryDirectory(prefix="edge-tts-plain-") as tmp:
                             mp3 = Path(tmp) / "voice.mp3"
