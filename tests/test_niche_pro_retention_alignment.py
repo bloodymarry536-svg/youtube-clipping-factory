@@ -120,3 +120,9 @@ def test_niche_workflow_preinstalls_english_spacy_model_before_render():
     workflow = WORKFLOW.read_text(encoding="utf-8")
     assert "en_core_web_sm-3.8.0-py3-none-any.whl" in workflow
     assert workflow.index("en_core_web_sm-3.8.0-py3-none-any.whl") < workflow.index("Build quality-gated 1080p60 Shorts")
+
+
+def test_deprecated_gemini_environment_models_are_migrated_to_3_1():
+    assert gemini_model_candidates({
+        "GEMINI_MODELS": "gemini-2.5-flash,gemini-2.5-flash-lite"
+    }) == ["gemini-3.1-flash", "gemini-3.1-flash-lite"]
