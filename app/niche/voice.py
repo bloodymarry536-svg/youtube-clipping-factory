@@ -163,7 +163,7 @@ def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str) -> float:
     import asyncio, subprocess, tempfile, edge_tts
     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",str(text)) if part.strip()]
     if len(beats)!=4: raise ValueError("Four beats are required.")
-    settings=[("+8%","+4Hz",1.0),("-4%","-3Hz",0.72),("-2%","-1Hz",1.0),("+7%","+3Hz",1.0)]
+    settings=[("+17%","+4Hz",1.0),("+4%","+1Hz",0.72),("+4%","+1Hz",1.0),("+4%","+1Hz",1.0)]
     with tempfile.TemporaryDirectory(prefix="edge-beats-") as tmp:
         root=Path(tmp); wavs=[]
         for index,beat in enumerate(beats):
