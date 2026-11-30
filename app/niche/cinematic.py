@@ -183,7 +183,7 @@ def _valid_image(data: bytes) -> bool:
 def generate_pollinations_visuals(card, output_dir: Path, *, count: int = 2,
                                   timeout: int = 12, scene_prompts: list[str] | None = None) -> list[Path] | None:
     """Fetch at most two fresh FLUX frames; each request is hard-capped at 12 seconds."""
-    count = min(2, max(0, int(count)))
+    count = min(16, max(0, int(count)))
     timeout = min(12, max(1, int(timeout)))
     if count == 0:
         return []
@@ -193,7 +193,8 @@ def generate_pollinations_visuals(card, output_dir: Path, *, count: int = 2,
     seed_base = int.from_bytes(__import__("hashlib").sha256(
         f"{card.id}:{card.published}".encode("utf-8")).digest()[:4], "big")
     try:
-        for index, shot in enumerate(_SHOT_TYPES[:count]):
+        for index in range(count):
+            shot = _SHOT_TYPES[index % len(_SHOT_TYPES)]
             story_prompt = scene_prompts[index] if scene_prompts and index < len(scene_prompts) else _hf_story_prompt(card, shot)
             prompt = (f"{story_prompt} {shot}. Photorealistic live-action scene, "
                       "ARRI Alexa 65 camera, 85mm cinema lens, shallow depth of field, "
