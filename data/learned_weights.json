@@ -1,4 +1,9 @@
 {
-  "weights": {},
-  "video_features": {}
+  "last_analytics": {
+    "date": "2026-11-30",
+    "mode": "youtube_data_api",
+    "videos_scored": 0
+  },
+  "video_features": {},
+  "weights": {}
 }
