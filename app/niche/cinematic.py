@@ -289,7 +289,14 @@ def _fallback_layers(width: int, height: int, index: int) -> str:
       "drawbox=x=iw*0.18:y=ih*0.50:w=iw*0.64:h=ih*0.38:color=0x080b18:t=fill,drawbox=x=iw*0.28:y=ih*0.62:w=iw*0.44:h=ih*0.06:color=0xffb52e@0.9:t=fill",
       "drawbox=x=iw*0.48:y=ih*0.12:w=iw*0.04:h=ih*0.72:color=0x11162a:t=fill,drawbox=x=iw*0.30:y=ih*0.28:w=iw*0.40:h=7:color=0x00eaff@0.95:t=fill"
     ]
-    return ",".join(layers+[overlays[int(index)%6]])
+    shot=int(index)
+    marker_x=int(width*(0.04+(shot%19)*0.045))
+    marker_y=int(height*(0.42+(shot%7)*0.045))
+    marker_w=int(width*(0.04+(shot%3)*0.02))
+    marker_h=max(6,int(height*0.012))
+    marker_color=("ff35c8","00eaff","ffd34e")[shot%3]
+    shot_marker=f"drawbox=x={marker_x}:y={marker_y}:w={marker_w}:h={marker_h}:color=0x{marker_color}@0.92:t=fill"
+    return ",".join(layers+[overlays[shot%6],shot_marker])
 
 def beat_punch_zoom_expression(fps: int, bpm: int) -> str:
     """Pulse from 1.0x to 1.14x once every four FluidSynth beats."""
