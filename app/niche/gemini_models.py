@@ -3,7 +3,11 @@ from __future__ import annotations
 import os
 
 DEFAULT_MODELS = ("gemini-3.1-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash-lite")
-_DEPRECATED_MODEL_ALIASES = {\n    "gemini-2.5-flash": "gemini-3.1-flash",\n    "gemini-2.5-flash-lite": "gemini-3.1-flash-lite",\n}\n_DEAD: set[str] = set()
+_DEPRECATED_MODEL_ALIASES = {
+    "gemini-2.5-flash": "gemini-3.1-flash",
+    "gemini-2.5-flash-lite": "gemini-3.1-flash-lite",
+}
+_DEAD: set[str] = set()
 
 def gemini_model_candidates(env: dict | None = None) -> list[str]:
     env = os.environ if env is None else env
