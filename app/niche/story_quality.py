@@ -45,7 +45,7 @@ def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
     if not min_words<=count<=max_words: return f"word count {count} outside {min_words}-{max_words}"
     b1,b2,b3,b4=beats
     if not re.match(r"^Three wild clues frame GTA 6:",b1,re.I): return "Beat 1 missing the three-clue opening"
-    if not re.search(r"^Three wild clues frame GTA 6:\s*[^,]+,\s*[^,]+(?:,\s*and|\s+and)\s+[^,]+",b1,re.I): return "Beat 1 does not name three distinct stakes"
+    if not re.search(r"^Three wild clues frame GTA 6:\s*[^,]+,\s*[^,]+,\s*and\s+[^,]+,",b1,re.I): return "Beat 1 does not name three distinct stakes"
     if not b2.endswith("?"): return "Beat 2 is not an open curiosity question"
     overlap=hook_explanation_overlap(b1,b2)
     if overlap>=0.20: return f"Beat 2 hook overlap {overlap:.1%} is not below 20%"
@@ -103,7 +103,7 @@ def deterministic_story_script(card, source_text=None):
     raw=html.unescape(source+" "+str(getattr(card,"title","") or ""))
     raw=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail",raw,flags=re.I)
     raw=re.sub(r"<[^>]+>|https?://\S+"," ",raw)
-    stop={"gta","rockstar","vice","city","leonida","lucia","jason","the","and","for","with","from","that","this","which","about","reported","update","news","gameplay","detail","confirmed","three","regions","map","includes","distinct","playable","areas"}
+    stop={"gta","rockstar","vice","city","leonida","lucia","jason","the","and","for","with","from","that","this","which","about","reported","update","news","gameplay","detail","confirmed","three","regions","map","includes","distinct","playable","areas","concrete","latest","official","publisher","described","description","intended","effect","change","changes","details","detail","source","reports","report","article","material","streamer","completed","confirmed","three","players","explore","approach","every","pursuit","which","one","could","truly","rewrite","five","star","escape","experienced","need","rethink","before","next","run","everyone","assumes","biggest","size","until","flips","expectation","points","toward","deeper","consequence","reveal","puts","center","clue","rules","else","rockstar","left","just","beyond","turn","fresh","angle","separate","signals"}
     facts=[]
     for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
         if word.casefold() not in stop and word.casefold() not in {x.casefold() for x in facts}: facts.append(word.casefold())
@@ -111,7 +111,7 @@ def deterministic_story_script(card, source_text=None):
     if len(facts)<3: facts=["world systems","coastal routes","police behavior"]
     fact1,fact2,fact3=facts[:3]
     beats=[
-      f"Three wild clues frame GTA 6: {fact1}, {fact2}, and {fact3}, three concrete details that could change how players explore Vice City and approach every pursuit.",
+      f"Three wild clues frame GTA 6: {fact1}, {fact2}, and {fact3}, three separate signals that could change how players explore Vice City and approach every pursuit.",
       "Which one could truly rewrite a five-star escape, and what would experienced players need to rethink before their next run?",
       f"Everyone assumes the biggest change is the size of the map until {fact3} flips that expectation and points toward a deeper gameplay consequence.",
       f"The reveal puts {fact1} at the center, but if that clue changes the rules, what else has Rockstar left just beyond the next turn?",
