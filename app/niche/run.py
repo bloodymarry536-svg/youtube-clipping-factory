@@ -200,7 +200,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,generated_broll_dir=generated_broll_dir,
                     ai_image_path=ai_visuals,article_image_path=article_visual,
-                    beat_bpm=beat_bpm)
+                    beat_bpm=beat_bpm,timeout=90)
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 _licensed_veo=_assets(broll_dir)
                 _visual_plan=fresh_broll_plan(len(_shots),_assets(generated_broll_dir),ai_visuals or [],_licensed_veo)
