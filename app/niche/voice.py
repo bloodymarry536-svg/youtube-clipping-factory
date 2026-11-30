@@ -15,6 +15,48 @@ def wav_duration(path: Path) -> float:
     with wave.open(str(path), "rb") as w:
         return w.getnframes() / float(w.getframerate())
 
+
+def apply_breath_gap_edit(path: Path, text: str, *, pause_seconds: float = 0.150) -> float:
+    """Insert a 150ms dramatic beat before the tense third beat, then trim long breaths.
+
+    Word captions are transcribed only after this edit, so their timestamps use the final
+    waveform rather than the pre-edit narration timeline.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+    if not shutil.which("ffmpeg"):
+        return wav_duration(path)
+    beats=[part.strip() for part in re.split(r"(?<=[.!?])\\s+",str(text)) if part.strip()]
+    if len(beats)!=4:
+        return wav_duration(path)
+    words=[len(re.findall(r"\\b[\\w'-]+\\b",part)) for part in beats]
+    total=sum(words)
+    if total<=0:
+        return wav_duration(path)
+    current=wav_duration(path)
+    split_at=current*sum(words[:2])/total
+    with tempfile.TemporaryDirectory(prefix="post-cut-voice-") as tmp:
+        edited=Path(tmp)/"edited.wav"
+        # Preserve the deliberate 150ms dramatic beat; only compress longer breath gaps.
+        graph=(f"[0:a]atrim=0:{split_at:.6f},asetpts=PTS-STARTPTS[a];"
+               f"[0:a]atrim=start={split_at:.6f},asetpts=PTS-STARTPTS[b];"
+               f"anullsrc=r=24000:cl=mono:d={pause_seconds:.3f}[gap];"
+               "[a][gap][b]concat=n=3:v=0:a=1,"
+               "silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-45dB:stop_silence=0.15[out]")
+        try:
+            subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y",
+                            "-i",str(path),"-filter_complex",graph,"-map","[out]",
+                            "-ar","24000","-ac","1","-c:a","pcm_s16le",str(edited)],
+                           check=True,capture_output=True,timeout=90)
+            if edited.is_file() and edited.stat().st_size>44:
+                import shutil as _shutil
+                _shutil.copyfile(edited,path)
+        except (OSError,subprocess.SubprocessError):
+            # Never fail a Short solely because optional breath editing is unavailable.
+            pass
+    return wav_duration(path)
+
 class KokoroVoice:
     """Needs `pip install kokoro soundfile` and espeak-ng. Imports are lazy so tests run without them."""
     sample_rate = 24000
@@ -67,9 +109,9 @@ def build_narration_ssml(text: str, voice_name: str = "en-US-AndrewNeural") -> s
     if len(beats)!=4: beats=[str(text).strip()]
     root=ET.Element("speak",{"version":"1.0","xmlns":"http://www.w3.org/2001/10/synthesis","xml:lang":"en-US"})
     voice=ET.SubElement(root,"voice",{"name":voice_name})
-    settings=[("+7%","+4Hz"),("+0%","-2Hz"),("+0%","+0Hz"),("+5%","+2Hz")]
+    settings=[("+8%","+4Hz"),("-4%","-3Hz"),("-2%","-1Hz"),("+7%","+3Hz")]
     for i,beat in enumerate(beats):
-        if i==1: ET.SubElement(voice,"break",{"time":"140ms"})
+        if i==2: ET.SubElement(voice,"break",{"time":"150ms"})
         rate,pitch=settings[i] if len(beats)==4 else ("+0%","+0Hz")
         node=ET.SubElement(voice,"prosody",{"rate":rate,"pitch":pitch}); node.text=beat
     return ET.tostring(root,encoding="unicode")
