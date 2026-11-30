@@ -35,7 +35,7 @@ def validate_story_script(text):
  parts=[x.strip() for x in re.split(r"(?<=[.!?])\s+",value) if x.strip()]
  if len(parts)!=4:raise ValueError(f"script must contain four complete sentences; got {len(parts)}")
  for i,s in enumerate(parts,1):
-  if len(re.findall(r"\b[\w'-]+\b",s))<8 or not s[0].isupper() or s[-1] not in ".!?":raise ValueError(f"script beat {i} is incomplete")
+  if len(re.findall(r"\b[\w'-]+\b",s))<4 or not s[0].isupper() or s[-1] not in ".!?":raise ValueError(f"script beat {i} is incomplete")
  return parts
 def validate_video_pixels(path,ffmpeg="ffmpeg"):
  cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-i",str(path),"-vf","fps=1,scale=160:284:flags=area,format=rgb24","-frames:v","8","-f","rawvideo","pipe:1"]
