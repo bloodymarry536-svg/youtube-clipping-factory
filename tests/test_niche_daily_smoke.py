@@ -44,7 +44,7 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch, tts_
         frames=[]
         for index in range(16):
             frame=output_dir / f"flux-{index}.png"
-            frame.write_bytes(b"frame")
+            frame.write_bytes(f"frame-{index}".encode())
             frames.append(frame)
         return frames
     monkeypatch.setattr(pipeline, "generate_pollinations_visuals", fake_flux)
@@ -83,6 +83,9 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch, tts_
     monkeypatch.setattr(pipeline, "generate_sub_pad", fake_sub_pad)
     monkeypatch.setattr(pipeline, "render_cinematic", fake_cinematic)
     monkeypatch.setattr(pipeline, "probe", lambda _path: {"video_s": 34.0, "audio_s": 34.0})
+    monkeypatch.setattr(pipeline, "validate_video_pixels", lambda _path: {
+        "sampled_frames": 8, "unique_frames": 8, "minimum_pixel_variance": 400.0
+    })
     monkeypatch.setattr(pipeline, "render_clips", fake_render)
 
     output = tmp_path / "out" / "niche"
