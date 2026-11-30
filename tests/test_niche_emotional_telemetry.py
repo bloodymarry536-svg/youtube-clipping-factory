@@ -111,8 +111,8 @@ def test_studio_voice_routes_four_beats_through_emotional_synth(monkeypatch, tmp
     import types
     from app.niche import voice
     calls = []
-    def fake_emotional(text, output, voice_name):
-        calls.append((text, voice_name))
+    def fake_emotional(text, output, voice_name, hook_rate="+17%", story_rate="+4%"):
+        calls.append((text, voice_name, hook_rate, story_rate))
         with wave.open(str(output), "wb") as audio:
             audio.setnchannels(1)
             audio.setsampwidth(2)
@@ -127,4 +127,4 @@ def test_studio_voice_routes_four_beats_through_emotional_synth(monkeypatch, tmp
         tmp_path / "emotional.wav",
     )
     assert result == pytest.approx(1.0)
-    assert len(calls) == 1 and calls[0][1] == "en-US-Test"
+    assert len(calls) == 1 and calls[0][1] == "en-US-Test" and calls[0][2:] == ("+17%", "+4%")
