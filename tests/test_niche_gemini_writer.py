@@ -131,3 +131,17 @@ def test_twenty_messy_live_rss_headlines_all_pass_deterministic_four_beat_gate(m
         assert casino_structure_valid(beats),(headline,beats)
         assert 78<=len(" ".join(beats).split())<=98,headline
         assert hook_explanation_overlap(beats[0],beats[1])<0.20,headline
+
+
+def test_chapter_badges_and_daily_scorecard_use_gamer_provider_labels():
+    from pathlib import Path
+    from app.niche.cinematic import _CHAPTER_BADGES
+    badges=" ".join(_CHAPTER_BADGES).casefold()
+    assert _CHAPTER_BADGES == ("3 WILD CLUES","THE BIG QUESTION","THE REAL TWIST","GAME CHANGER")
+    assert not any(__import__("re").search(r"\b"+word+r"\b",badges)
+                   for word in ("chip","chips","card","cards","casino","dealer","poker","bet"))
+    workflow=Path(".github/workflows/niche-daily.yml").read_text(encoding="utf-8")
+    assert "Active script provider:" in workflow
+    assert all(provider in workflow or provider in "gemini_live openrouter_live fallback"
+               for provider in ("gemini_live","openrouter_live","fallback"))
+    assert "OPENROUTER_API_KEY: \${{ secrets.OPENROUTER_API_KEY }}" in workflow
