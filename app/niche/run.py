@@ -157,9 +157,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 generated_broll_dir=Path(os.environ.get("GENERATED_BROLL_DIR", "data/generated_broll"))
                 # Twelve unique FLUX frames fill the fresh 70% of the 17-shot timeline.
                 ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
-                    count=12,timeout=12,scene_prompts=item.get("scene_prompts"))
-                if not ai_visuals or len(ai_visuals)<12:
-                    raise CinematicRenderError("A Short requires 12 fresh Pollinations FLUX frames to guarantee its 70% fresh-motion allocation.")
+                    count=16,timeout=12,scene_prompts=item.get("scene_prompts"))
+                if not ai_visuals or len(ai_visuals)<16:
+                    raise CinematicRenderError("A Short requires 16 fresh Pollinations FLUX frames to guarantee its 70% fresh-motion allocation.")
                 from .synthwave import MUSIC_STYLES, choose_music_style
                 if archetype == "gta_showdown_rank":
                     beat_bpm=136
@@ -174,7 +174,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 _visual_plan=fresh_broll_plan(len(_shots),_assets(generated_broll_dir),ai_visuals or [],_assets(broll_dir))
                 _fresh=sum(kind!="veo" for kind,_ in _visual_plan); _veo=sum(kind=="veo" for kind,_ in _visual_plan)
-                if _fresh < int(len(_shots)*0.70+0.999) or _veo < int(len(_shots)*0.30):
+                if _fresh < int(len(_shots)*0.70+0.5) or _veo < len(_shots)-int(len(_shots)*0.70+0.5):
                     raise CinematicRenderError(f"Licensed B-roll pool cannot meet the required 70/30 visual mix ({_fresh} fresh, {_veo} Veo).")
                 item["visual_mix"]={"fresh_flux_or_generated":_fresh,"veo":_veo,"total":len(_visual_plan),
                                      "fresh_percent":round(100*_fresh/max(1,len(_visual_plan)),1),
