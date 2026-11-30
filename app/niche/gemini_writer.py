@@ -132,7 +132,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
     """Generate a source-grounded 78-98 word story; fail over to local deterministic writing."""
     _SCRIPT_STATUS.update(provider="fallback", http_status=None, error_reason=None)
     source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail"," ".join(x for x in (card.summary,source_text or "") if x).strip(),flags=re.I)[:6500]
-    if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return deterministic_story_script(card, source_text=source)
+    if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12:\n        _SCRIPT_STATUS["error_reason"]="Insufficient source text; deterministic story fallback selected"\n        return deterministic_story_script(card, source_text=source)
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
     if story_tag == "CREATOR_STORY":
         angle_guidance=("STORY ANGLE: CREATOR_STORY. Tell the human story: identify the streamer/creator when the source names them, "
@@ -183,7 +183,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         logger=logging.getLogger(__name__)
         lines=_sentences(strip_spoken_ctas(generated))
         reason=casino_structure_rejection_reason(lines) if len(lines)==4 else f"expected 4 beats; parsed {len(lines)}"
-        logger.warning("Gemini story candidate rejected; reason=%s; using deterministic fallback",reason)
+        _SCRIPT_STATUS["error_reason"]=f"Generated script rejected: {reason}"\n        logger.warning("Gemini story candidate rejected; reason=%s; using deterministic fallback",reason)
         _SCRIPT_STATUS["provider"] = "fallback"
         return deterministic_story_script(card, source_text=source)
     return normalize_story_beats(result, card, source_text=source)
