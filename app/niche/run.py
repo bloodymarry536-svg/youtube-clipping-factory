@@ -155,7 +155,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
                 broll_dir=Path("assets/broll")
                 generated_broll_dir=Path(os.environ.get("GENERATED_BROLL_DIR", "data/generated_broll"))
-                # Twelve unique FLUX frames fill the fresh 70% of the 17-shot timeline.
+                # Sixteen unique FLUX frames cover the fresh 70% of the 17-shot timeline.
                 ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
                     count=16,timeout=12,scene_prompts=item.get("scene_prompts"))
                 if not ai_visuals or len(ai_visuals)<16:
