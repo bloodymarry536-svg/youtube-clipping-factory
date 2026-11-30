@@ -31,7 +31,7 @@ def build_production_telemetry(manifest_paths, publish_results_path=None) -> str
             publish = json.loads(Path(publish_results_path).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             publish = []
-    lines = ["## Consumer Behavior & Production Telemetry Summary", "", "### Daily Shorts production telemetry", ""]
+    lines = ["## Daily Shorts production telemetry", ""]
     for manifest_path in manifest_paths:
         try:
             data = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
