@@ -369,8 +369,6 @@ def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
             plan.append(fresh[fresh_index]);fresh_index+=1
         else:
             plan.append(("procedural",Path(".")))
-        elif veo:
-            plan.append(("veo",veo[veo_index%len(veo)])); veo_index+=1
     return plan
 
 
