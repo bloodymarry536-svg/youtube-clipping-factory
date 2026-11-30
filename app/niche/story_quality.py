@@ -5,7 +5,7 @@ import html
 from collections import Counter
 _WORD = re.compile(r"\b[\w'-]+\b")
 _CONTENT = re.compile(r"\b[a-z][a-z'-]{3,}\b", re.I)
-_EXEMPT = {"gta", "vice", "city", "six", "map", "that", "three"}
+_EXEMPT = {"gta", "vice", "city", "six", "map", "that", "three", "what"}
 _OVERLAP_STOP = {"this","that","with","from","about","which","their","there","what","when","where","while","would","could","should","everything","changes","detail","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","three","chips","hit","table","clue","card","final","everyone","assumes","until","reveal","opening","map"}
 
 def _sentences(text):
@@ -103,7 +103,7 @@ def deterministic_story_script(card, source_text=None):
     raw=html.unescape(source+" "+str(getattr(card,"title","") or ""))
     raw=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail",raw,flags=re.I)
     raw=re.sub(r"<[^>]+>|https?://\S+"," ",raw)
-    stop={"gta","rockstar","vice","city","leonida","lucia","jason","the","and","for","with","from","that","this","which","about","reported","update","news","gameplay","detail","confirmed"}
+    stop={"gta","rockstar","vice","city","leonida","lucia","jason","the","and","for","with","from","that","this","which","about","reported","update","news","gameplay","detail","confirmed","three","regions","map","includes","distinct","playable","areas"}
     facts=[]
     for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
         if word.casefold() not in stop and word.casefold() not in {x.casefold() for x in facts}: facts.append(word.casefold())
