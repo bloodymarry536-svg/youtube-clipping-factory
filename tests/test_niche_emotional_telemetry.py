@@ -104,3 +104,27 @@ def test_shared_renderer_default_music_gain_is_minus_six_db():
     assert "volume=0.501187[musicbase]" in graph
     assert "max(t-30.000" in graph
     assert label == "[aout]"
+
+
+def test_studio_voice_routes_four_beats_through_emotional_synth(monkeypatch, tmp_path):
+    import sys
+    import types
+    from app.niche import voice
+    calls = []
+    def fake_emotional(text, output, voice_name):
+        calls.append((text, voice_name))
+        with wave.open(str(output), "wb") as audio:
+            audio.setnchannels(1)
+            audio.setsampwidth(2)
+            audio.setframerate(24000)
+            audio.writeframes(b"\x00\x20" * 24000)
+        return 1.0
+    monkeypatch.setitem(sys.modules, "edge_tts", types.SimpleNamespace())
+    monkeypatch.setattr(voice, "_synth_emotional_edge_beats", fake_emotional)
+    studio = voice.StudioVoice(voices=["en-US-Test"])
+    result = studio.synth(
+        "First excited reveal. Then a quiet whisper. The tense twist changes everything. Finally the thrilling payoff lands.",
+        tmp_path / "emotional.wav",
+    )
+    assert result == pytest.approx(1.0)
+    assert len(calls) == 1 and calls[0][1] == "en-US-Test"
