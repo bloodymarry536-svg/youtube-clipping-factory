@@ -1,5 +1,6 @@
 """Daily GTA NEXT run: source selection -> Kokoro -> cinematic compositor -> quality gate."""
 from __future__ import annotations
+import shutil
 import argparse, hashlib, json, logging, os, re, subprocess, sys
 from datetime import date
 from pathlib import Path
@@ -32,6 +33,20 @@ def _sha256(path: Path) -> str:
     with Path(path).open("rb") as f:
         for chunk in iter(lambda:f.read(1024*1024),b""): h.update(chunk)
     return h.hexdigest()
+
+def retime_wav(wav: Path, target_s: float) -> float:
+    """Stretch/compress a WAV in place with ffmpeg atempo (<= ~25 % change) and return its new length."""
+    import subprocess, tempfile
+    from .voice import wav_duration
+    wav=Path(wav); current=wav_duration(wav)
+    factor=max(0.75,min(1.33,current/target_s))
+    with tempfile.TemporaryDirectory(prefix="retime-") as tmp:
+        out=Path(tmp)/"retimed.wav"
+        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(wav),
+                        "-filter:a",f"atempo={factor:.4f}","-ar","24000","-ac","1",str(out)],
+                       check=True,capture_output=True,timeout=90)
+        shutil.copyfile(out,wav)
+    return wav_duration(wav)
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None, archetype: str | None = None) -> tuple[str,float]:
@@ -68,6 +83,10 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
         if 30.0 <= duration <= 38.0: return spoken, duration
         if not hasattr(voice, "speed"): break
         voice.speed = max(0.80, min(1.30, float(voice.speed) * duration / 34.0))
+    if 26.0 <= duration < 30.0 or 38.0 < duration <= 42.0:
+        # Last resort for voices that ignore speed: pitch-preserving retime to the 34 s centre.
+        duration = retime_wav(wav, 34.0)
+        if 30.0 <= duration <= 38.0: return spoken, duration
     raise VoiceError(f"Measured narration must be 30-38 seconds after TTS speed calibration; got {duration:.1f}s.")
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,

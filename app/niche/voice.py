@@ -103,6 +103,16 @@ def _clean_edge_text(text: str) -> str:
     return cleaned
 
 
+def edge_rate(speed: float) -> str:
+    """Edge prosody rate that follows the calibrated speed (1.06 keeps the long-standing +7%).
+
+    Run niche-daily #31 failed because Edge used a hard-coded +7%: the 30-38 s
+    calibration loop changed ``speed`` but Edge ignored it, so 29.4-29.8 s never moved.
+    """
+    pct = round((float(speed) * 1.07 / 1.06 - 1.0) * 100)
+    return f"{max(-50, min(100, pct)):+d}%"
+
+
 class StudioVoice:
     """Edge Neural plain-text synthesis with a guaranteed Kokoro fallback attempt."""
     def __init__(self, voices: list[str] | None = None, kokoro_voice: str = "am_fenrir", speed: float = 1.06):
@@ -131,7 +141,7 @@ class StudioVoice:
                         mp3 = Path(tmp) / "voice.mp3"
                         # Use edge-tts' native prosody controls; pass plain text only.
                         asyncio.run(edge_tts.Communicate(
-                            clean_text, voice, rate="+7%", pitch="+2Hz"
+                            clean_text, voice, rate=edge_rate(self.speed), pitch="+2Hz"
                         ).save(str(mp3)))
                         subprocess.run(
                             ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
