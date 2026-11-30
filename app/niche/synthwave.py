@@ -4,6 +4,7 @@ from __future__ import annotations
 import hashlib
 import logging
 import math
+import random
 import shutil
 import struct
 import subprocess
@@ -87,7 +88,8 @@ def build_original_gta_midi(style: str, seed: str | int | None = None,
     bass,pad,lead,drums=[],[],[],[]
     for events,channel,program in ((bass,0,profile["programs"][0]),(pad,1,profile["programs"][1]),(lead,2,profile["programs"][2])):
         events.append((0,0,bytes((0xC0|channel,program))))
-    progression=profile["progression"]
+    progression=list(profile["progression"])
+    random.Random(digest[2:10]).shuffle(progression)
     # Seed-dependent chord voicings and melodic motifs ensure per-video variation.
     for bar in range(bars):
         base=bar*1920
@@ -202,7 +204,7 @@ def render_midi(midi: bytes, path: Path, duration: float, sample_rate: int = _RA
 
 def generate_synthwave_loop(path: Path, duration: float, sample_rate: int = _RATE,
                             seed: str | int | None = None) -> Path:
-    """Choose one of four original GTA-inspired arrangements for each video seed."""
+    """Choose and render one of four original FluidSynth GTA-inspired arrangements per video."""
     if not 1 <= duration <= 60: raise ValueError("Synthwave duration must be between 1 and 60 seconds.")
     if not 8000 <= int(sample_rate) <= 96000: raise ValueError("Sample rate must be between 8000 and 96000 Hz.")
     digest=hashlib.sha256(str(seed if seed is not None else "vice-city").encode()).digest()
