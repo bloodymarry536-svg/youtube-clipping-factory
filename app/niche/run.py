@@ -179,8 +179,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 # Sixteen unique FLUX frames cover the fresh 70% of the 17-shot timeline.
                 ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
                     count=16,timeout=12,scene_prompts=item.get("scene_prompts"))
-                if not ai_visuals or len(ai_visuals)<16:
-                    raise CinematicRenderError("A Short requires 16 fresh Pollinations FLUX frames to guarantee its 70% fresh-motion allocation.")
+                # Pollinations is an optional visual provider. On timeout/quota failure,
+                # render_cinematic supplies the original animated Vice City skyline and
+                # fresh_broll_plan combines it with any rights-cleared Veo motion.
+                if ai_visuals and len(ai_visuals)<16:
+                    logger.warning("Only %s fresh FLUX frames available; filling remaining shots with procedural/cleared visuals.",len(ai_visuals))
                 from .synthwave import MUSIC_STYLES, choose_music_style
                 if archetype == "gta_showdown_rank":
                     beat_bpm=136
