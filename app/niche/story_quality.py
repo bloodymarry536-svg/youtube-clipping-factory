@@ -49,7 +49,7 @@ def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
     if not b2.endswith("?"): return "Beat 2 is not an open curiosity question"
     overlap=hook_explanation_overlap(b1,b2)
     if overlap>=0.20: return f"Beat 2 hook overlap {overlap:.1%} is not below 20%"
-    if not re.search(r"\b(?:however|yet|but|instead|the catch|what changes|the overlooked part|look closer|here is the turn|the twist)\\b",b3,re.I):
+    if not re.search(r"\b(?:however|yet|but|instead|the catch|what changes|the overlooked part|look closer|here is the turn|here is what the headline misses|the twist)\\b",b3,re.I):
         return "Beat 3 lacks a varied expectation-flipping pivot"
     if not re.search(r"\breveal\\b",b4,re.I) or not b4.endswith("?"): return "Beat 4 is missing the reveal and cliffhanger question"
     stake_terms={w for w in re.findall(r"[a-z0-9]+",b1.casefold()) if len(w)>3 and w not in _OVERLAP_STOP}
