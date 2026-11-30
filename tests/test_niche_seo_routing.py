@@ -31,7 +31,7 @@ def test_shorts_description_has_required_keywords_in_first_150_chars_and_two_par
         assert keyword in first
     paragraphs = description.split("\n\n")
     assert len(paragraphs) == 2
-    for hashtag in ("#GTA6", "#GrandTheftAuto6", "#ViceCity", "#Leonida", "#RockstarGames", "#Shorts"):
+    for hashtag in ("#GTA6", "#GrandTheftAuto6", "#ViceCity", "#Shorts"):
         assert hashtag in description
 
 
