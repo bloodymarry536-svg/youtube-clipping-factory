@@ -53,7 +53,7 @@ def retime_wav(wav: Path, target_s: float) -> float:
     return wav_duration(wav)
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
-                   source_text: str | None = None, archetype: str | None = None) -> tuple[str,float]:
+                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None) -> tuple[str,float]:
     """Synthesize a normalized four-beat 78-98 word story lasting 30-38 seconds."""
     if archetype == "gta_showdown_rank":
         from .story_archetypes import build_gta_showdown_rank
@@ -68,7 +68,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
             parts=gemini_script(card,hook=hook,source_text=source_text,archetype=None)
             parts=normalize_story_beats(parts or [],card,source_text=source_text)
     else:
-        parts = gemini_script(card, hook=hook, source_text=source_text, archetype=archetype)
+        parts = gemini_script(card, hook=hook, source_text=source_text, archetype=archetype, story_format=story_format)
         parts = normalize_story_beats(parts or [], card, source_text=source_text)
     raw_script = " ".join(p.strip() if p.strip().endswith((".", "!", "?")) else p.strip()+"." for p in parts)
     spoken = strip_publisher_names(strip_spoken_ctas(raw_script), getattr(card, "source_name", None))
@@ -154,7 +154,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         episode=episode_context(season_state,card)
         archetype=choose_archetype(card, rotation=len(items))
-        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"archetype":archetype,"voice":voice.name,
+        from .story_archetypes import choose_story_format
+        story_format=choose_story_format(card,rotation=len(items),learned_weights=learned_weights)
+        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"archetype":archetype,"story_format":story_format,"voice":voice.name,
               "learning_features":{"hook_style":hook_key,"topic_angle":str(card.story_tag),"pacing":pacing_key},
               "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
@@ -163,7 +165,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             if render:
                 wav=base.with_suffix(".wav")
                 article_text=fetch_article_text(card)
-                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype)
+                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format)
                 from .gemini_writer import get_script_status
                 item["script_status"]=get_script_status()
                 item["voice"]=voice.name

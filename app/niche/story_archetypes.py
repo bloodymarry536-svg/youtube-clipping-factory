@@ -98,3 +98,39 @@ def make_story(card: Card, beats: list[str] | tuple[str, ...], archetype: str | 
         raise ValueError("Story must contain four distinct beats, 78-98 words and an A/B debate loop.")
     prompts = build_scene_prompts(card, beats)
     return GamerStory(selected, beats[0], tuple(beats), beats[-1], prompts)
+
+
+# Dynamic creator storytelling formats are separate from topic archetypes.
+STORY_FORMATS = ("cold_reveal", "single_burning_question", "myth_vs_reality", "countdown_hidden_detail", "timeline_stakes")
+
+_FORMAT_GUIDANCE = {
+ "cold_reveal": "FORMAT A — COLD REVEAL: sentence 1 makes a bold but source-supported surprising claim; sentence 2 gives quick evidence; sentence 3 explains the gameplay consequence; sentence 4 lands the GTA 6 implication and a natural loop. Do not open with a question.",
+ "single_burning_question": "FORMAT B — SINGLE BURNING QUESTION: use exactly one sharp question as sentence 1 or 2, then leave a dramatic 450ms audio beat before a crisp, authoritative answer. Do not stack rhetorical questions.",
+ "myth_vs_reality": "FORMAT C — MYTH VS REALITY: sentence 1 states what players commonly assume; sentence 2 creates a short turn; sentence 3 states what the supplied Rockstar/source evidence actually establishes; sentence 4 explains the real consequence. Label speculation clearly.",
+ "countdown_hidden_detail": "FORMAT D — COUNTDOWN / HIDDEN DETAIL: open with a specific overlooked clue in a Vice City frame or source detail; guide the listener to the clue; reveal its supported meaning; finish with why it matters. Never invent a visual clue absent from the source.",
+ "timeline_stakes": "FORMAT E — TIMELINE / STAKES: establish what just changed or was reported; explain why fans or players may be divided only when source evidence supports it; state what happens next or remains unknown; close on the stakes.",
+}
+
+def choose_story_format(card: Card, rotation: int = 0, learned_weights: dict | None = None) -> str:
+    """Choose a five-format structure using topic fit, persisted learning, and stable rotation."""
+    text=f"{card.title} {card.summary}".casefold()
+    if any(k in text for k in ("leak","rumor","confirmed","denied","update","patch","timeline")):
+        preferred="timeline_stakes"
+    elif any(k in text for k in ("myth","actually","misconception","rumour","fake")):
+        preferred="myth_vs_reality"
+    elif any(k in text for k in ("hidden","easter egg","clue","frame","noticed","detail")):
+        preferred="countdown_hidden_detail"
+    elif any(k in text for k in ("why","how","question","could it")):
+        preferred="single_burning_question"
+    else:
+        preferred=STORY_FORMATS[(rotation + int(hashlib.sha256(card.id.encode()).hexdigest()[:8],16)) % len(STORY_FORMATS)]
+    weights=(learned_weights or {}).get("story_format",{})
+    if isinstance(weights,dict) and weights:
+        ranked=sorted((k for k in STORY_FORMATS if k in weights),key=lambda k:float(weights[k]),reverse=True)
+        if ranked and float(weights.get(ranked[0],0))>float(weights.get(preferred,0)):
+            preferred=ranked[0]
+    return preferred
+
+def story_format_instructions(story_format: str) -> str:
+    try: return _FORMAT_GUIDANCE[story_format]
+    except KeyError: raise ValueError(f"Unknown story format: {story_format}")
