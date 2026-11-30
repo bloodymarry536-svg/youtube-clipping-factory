@@ -144,7 +144,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         pair[1]=="strict"), reverse=True)
     # A bounded retry pool prevents hundreds of RSS candidates being rendered after
     # the daily target is failing; strict candidates always get first priority.
-    candidate_limit=min(len(candidates),max(count,count*3))
+    max_render_attempts = min(2, max(1, int(os.environ.get("MAX_RENDER_ATTEMPTS", "2"))))
+    candidate_limit=min(len(candidates),max(count,count*max_render_attempts))
     attempted=0
     fallback_used=False
     for card,selection_pass in candidates[:candidate_limit]:
@@ -199,7 +200,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,generated_broll_dir=generated_broll_dir,
                     ai_image_path=ai_visuals,article_image_path=article_visual,
-                    beat_bpm=beat_bpm)
+                    beat_bpm=beat_bpm,timeout=90)
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 _licensed_veo=_assets(broll_dir)
                 _visual_plan=fresh_broll_plan(len(_shots),_assets(generated_broll_dir),ai_visuals or [],_licensed_veo)
@@ -312,7 +313,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             item.update(error=reason,rejection_reason=reason)
             logger.warning("Candidate skipped: title=%r reason=%s",card.title,reason)
             rejected.append(item); continue
-    manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,
+    manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,"max_render_attempts":max_render_attempts,
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
               "sources":status,"radar":radar_status,"consumer_learning":analytics_status,"hook_template":hook_key,"items":items,"rejected":rejected}

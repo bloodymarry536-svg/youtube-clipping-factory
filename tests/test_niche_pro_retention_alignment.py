@@ -23,10 +23,10 @@ def _clean_dead_models():
     reset_unavailable()
 
 
-def test_default_models_start_with_owner_requested_2_5_flash_then_lite():
-    assert DEFAULT_MODELS[:2] == ("gemini-2.5-flash", "gemini-2.5-flash-lite")
-    assert gemini_model_candidates({})[:2] == ["gemini-2.5-flash", "gemini-2.5-flash-lite"]
-    assert endpoint("gemini-2.5-flash") == "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
+def test_default_models_start_with_gemini_3_1_flash_then_lite():
+    assert DEFAULT_MODELS[:2] == ("gemini-3.1-flash", "gemini-3.1-flash-lite")
+    assert gemini_model_candidates({})[:2] == ["gemini-3.1-flash", "gemini-3.1-flash-lite"]
+    assert endpoint("gemini-3.1-flash") == "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash:generateContent"
 
 
 def test_env_override_dedupes_and_rejects_unsafe_names():
@@ -36,8 +36,8 @@ def test_env_override_dedupes_and_rejects_unsafe_names():
 
 
 def test_404_model_is_skipped_for_the_rest_of_the_process():
-    mark_unavailable("gemini-2.5-flash")
-    assert "gemini-2.5-flash" not in gemini_model_candidates({})
+    mark_unavailable("gemini-3.1-flash")
+    assert "gemini-3.1-flash" not in gemini_model_candidates({})
     for m in DEFAULT_MODELS: mark_unavailable(m)
     assert gemini_model_candidates({}) == list(DEFAULT_MODELS)   # all dead: try the full list again
 
@@ -64,7 +64,7 @@ def test_direct_gemini_falls_through_404_models_to_a_live_one(monkeypatch):
     import urllib.request as ur
     monkeypatch.setattr(ur, "urlopen", fake)
     assert gemini_writer._gemini_direct("prompt") == "Live human story."
-    assert seen == ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-3.8-flash"]
+    assert seen == ["gemini-3.1-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"]
     seen.clear()
     assert gemini_writer._gemini_direct("prompt") == "Live human story."
     assert seen == ["gemini-3.8-flash"]    # 404 models are not retried
@@ -114,3 +114,15 @@ def test_fallback_is_complete_sentences_without_robotic_filler():
         for bad in ("the source's detail about", "reported material", "source detail", "  "):
             assert bad not in text
         assert all(b.rstrip()[-1] in ".?!" for b in beats) and not any(b.rstrip().endswith(("the", "of", "and", "a", "to")) for b in beats)
+
+
+def test_niche_workflow_preinstalls_english_spacy_model_before_render():
+    workflow = WORKFLOW.read_text(encoding="utf-8")
+    assert "en_core_web_sm-3.8.0-py3-none-any.whl" in workflow
+    assert workflow.index("en_core_web_sm-3.8.0-py3-none-any.whl") < workflow.index("Build quality-gated 1080p60 Shorts")
+
+
+def test_deprecated_gemini_environment_models_are_migrated_to_3_1():
+    assert gemini_model_candidates({
+        "GEMINI_MODELS": "gemini-2.5-flash,gemini-2.5-flash-lite"
+    }) == ["gemini-3.1-flash", "gemini-3.1-flash-lite"]

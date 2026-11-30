@@ -1,6 +1,6 @@
 """Generate moving Vice City-inspired plates with an optional original AI story image fallback."""
 from __future__ import annotations
-import base64, json, os, re, shutil, subprocess, urllib.request
+import base64, json, logging, os, re, shutil, subprocess, urllib.request
 from pathlib import Path
 from urllib.parse import quote, urljoin, urlparse
 
@@ -18,6 +18,37 @@ def _assets(directory: Path | list[Path] | tuple[Path, ...]) -> list[Path]:
             continue
         clips.extend(p for p in folder.iterdir() if p.is_file() and not p.is_symlink() and p.suffix.lower() in VIDEO_EXTS)
     return sorted(set(clips))
+
+
+def _probe_broll_asset(path: Path, *, ffprobe: str = "ffprobe", timeout: int = 15) -> tuple[bool, str]:
+    """Accept readable video assets with a video stream, >0.5s duration and 8-bit 4:2:0 pixels."""
+    path = Path(path)
+    if not path.is_file() or shutil.which(ffprobe) is None:
+        return False, "file or ffprobe is unavailable"
+    try:
+        result = subprocess.run(
+            [ffprobe, "-v", "error", "-show_entries",
+             "format=duration:stream=codec_type,duration,pix_fmt",
+             "-of", "json", str(path)],
+            check=True, capture_output=True, text=True, timeout=timeout,
+        )
+        payload = json.loads(result.stdout or "{}")
+        streams = [item for item in payload.get("streams", []) if item.get("codec_type") == "video"]
+        if not streams:
+            return False, "no valid video stream"
+        stream = streams[0]
+        duration = float(stream.get("duration") or payload.get("format", {}).get("duration"))
+        if duration <= 0.5:
+            return False, f"duration must exceed 0.5s (got {duration:.3f}s)"
+        pixel_format = str(stream.get("pix_fmt") or "")
+        if pixel_format not in {"yuv420p", "yuvj420p", "nv12", "nv21"}:
+            return False, f"incompatible pixel format {pixel_format or 'unknown'}"
+        return True, ""
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        stderr = getattr(exc, "stderr", "") or str(exc)
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode("utf-8", "replace")
+        return False, str(stderr).strip()[:300] or type(exc).__name__
 
 def _story_prompt(card) -> str:
     title=" ".join(str(card.title).split())[:180]
@@ -440,59 +471,107 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
-    cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
-    filters=[]
-    labels=[]
-    for index,shot in enumerate(shots):
-        beat_index=int(shot["beat_index"])
-        duration=float(shot["duration"])
-        input_duration=duration+(transition if index<len(shots)-1 else 0.0)
-        source_kind,asset=plan[index] if index<len(plan) else ("article",article_image)
-        if source_kind in {"generated_broll","veo"} and asset is not None:
-            cmd += ["-stream_loop","-1","-t",f"{input_duration:.3f}","-i",str(asset)]
-            base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                         f"crop={width}:{height},setsar=1,fps={fps},"
-                         "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                         "eq=saturation=1.30:contrast=1.08:brightness=0.02")
-        elif source_kind=="flux" and asset is not None:
-            cmd += ["-loop","1","-t",f"{input_duration:.3f}","-i",str(asset)]
-            base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                         f"crop={width}:{height},setsar=1,fps={fps},"
-                         "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                         "eq=saturation=1.35:contrast=1.10:brightness=0.02")
-        else:
-            cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,input_duration)]
-            base_filter=f"[{index}:v]{_fallback_layers(width,height,index)}"
-        accent="ff35c8" if beat_index%2==0 else "00eaff"
-        badge=chapter_badge_filter(beat_index)
-        filters.append(
-            base_filter+","
-            f"zoompan=z='{punch}':"
-            f"x='iw/2-(iw/zoom/2)+sin(on/9)*3':"
-            f"y='ih/2-(ih/zoom/2)+cos(on/11)*3':"
-            f"d=1:s={width}x{height}:fps={fps},"
-            f"{badge},"
-            f"drawbox=x='mod(t*230,iw)':y=ih*0.16:w=iw*0.16:h=5:color=0x{accent}@0.75:t=fill,"
-            "noise=alls=6:allf=t+u,vignette=PI/5,"
-            "setpts=PTS-STARTPTS,format=yuv420p,settb=AVTB"
-            f"[v{index}]"
-        )
-        labels.append(f"[v{index}]")
-    xfade_filters,final_label=xfade_filter_chain(labels,[shot["duration"] for shot in shots],transition)
-    filters.extend(xfade_filters)
-    filters.append(f"{final_label}trim=duration={total:.3f},setpts=PTS-STARTPTS,format=yuv420p[vout]")
-    cmd += ["-filter_complex",";".join(filters),"-map","[vout]","-an",
-            "-t",f"{total:.3f}","-c:v","libx264","-preset","veryfast",
-            "-crf","19","-pix_fmt","yuv420p","-r","60","-movflags","+faststart",
-            "-f","mp4",str(partial)]
+
+    logger = logging.getLogger(__name__)
+    def build_command(render_plan):
+        cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
+        filters=[]
+        labels=[]
+        for index,shot in enumerate(shots):
+            beat_index=int(shot["beat_index"])
+            duration=float(shot["duration"])
+            input_duration=duration+(transition if index<len(shots)-1 else 0.0)
+            source_kind,asset=render_plan[index] if index<len(render_plan) else ("procedural",Path("."))
+            if source_kind in {"generated_broll","veo"} and asset is not None:
+                cmd += ["-stream_loop","-1","-t",f"{input_duration:.3f}","-i",str(asset)]
+                base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                             f"crop={width}:{height},setsar=1,fps={fps},"
+                             "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
+                             "eq=saturation=1.30:contrast=1.08:brightness=0.02")
+            elif source_kind=="flux" and asset is not None:
+                cmd += ["-loop","1","-t",f"{input_duration:.3f}","-i",str(asset)]
+                base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                             f"crop={width}:{height},setsar=1,fps={fps},"
+                             "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
+                             "eq=saturation=1.35:contrast=1.10:brightness=0.02")
+            else:
+                cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,input_duration)]
+                base_filter=f"[{index}:v]{_fallback_layers(width,height,index)}"
+            accent="ff35c8" if beat_index%2==0 else "00eaff"
+            badge=chapter_badge_filter(beat_index)
+            filters.append(
+                base_filter+","
+                f"zoompan=z='{punch}':"
+                f"x='iw/2-(iw/zoom/2)+sin(on/9)*3':"
+                f"y='ih/2-(ih/zoom/2)+cos(on/11)*3':"
+                f"d=1:s={width}x{height}:fps={fps},"
+                f"{badge},"
+                f"drawbox=x='mod(t*230,iw)':y=ih*0.16:w=iw*0.16:h=5:color=0x{accent}@0.75:t=fill,"
+                "noise=alls=6:allf=t+u,vignette=PI/5,"
+                "setpts=PTS-STARTPTS,format=yuv420p,settb=AVTB"
+                f"[v{index}]"
+            )
+            labels.append(f"[v{index}]")
+        xfade_filters,final_label=xfade_filter_chain(labels,[shot["duration"] for shot in shots],transition)
+        filters.extend(xfade_filters)
+        filters.append(f"{final_label}trim=duration={total:.3f},setpts=PTS-STARTPTS,format=yuv420p[vout]")
+        cmd += ["-filter_complex",";".join(filters),"-map","[vout]","-an",
+                "-t",f"{total:.3f}","-c:v","libx264","-preset","veryfast",
+                "-crf","19","-pix_fmt","yuv420p","-r","60","-movflags","+faststart",
+                "-f","mp4",str(partial)]
+        return cmd
+
+    # Probe each MP4 before it enters the filtergraph; bad cache assets become lavfi shots.
+    probe_cache={}
+    validated_plan=[]
+    for kind,asset in plan:
+        if kind in {"generated_broll","veo"} and asset is not None:
+            key=str(Path(asset))
+            if key not in probe_cache:
+                probe_cache[key]=_probe_broll_asset(Path(asset))
+            valid,reason=probe_cache[key]
+            if not valid:
+                logger.warning("Skipping unreadable/incompatible B-roll %s: %s; using procedural frame",
+                               asset,reason)
+                validated_plan.append(("procedural",Path(".")))
+                continue
+        validated_plan.append((kind,asset))
+
     try:
-        subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=timeout)
+        cmd=build_command(validated_plan)
+        try:
+            subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=timeout)
+        except subprocess.CalledProcessError as exc:
+            stderr=exc.stderr or exc.stdout or str(exc)
+            if isinstance(stderr,bytes):
+                stderr=stderr.decode("utf-8","replace")
+            logger.error("Cinematic FFmpeg render failed; stderr: %s",str(stderr).strip()[-5000:])
+            if not any(kind in {"generated_broll","veo"} for kind,_ in validated_plan):
+                raise
+            fallback_plan=[("procedural",Path(".")) if kind in {"generated_broll","veo"} else (kind,asset)
+                           for kind,asset in validated_plan]
+            partial.unlink(missing_ok=True)
+            cmd=build_command(fallback_plan)
+            try:
+                subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=timeout)
+                logger.warning("Cinematic render recovered using procedural frames after B-roll FFmpeg failure.")
+            except subprocess.CalledProcessError as fallback_exc:
+                fallback_stderr=fallback_exc.stderr or fallback_exc.stdout or str(fallback_exc)
+                if isinstance(fallback_stderr,bytes):
+                    fallback_stderr=fallback_stderr.decode("utf-8","replace")
+                raise CinematicRenderError(
+                    "Cinematic FFmpeg render failed even with procedural fallback: "
+                    + str(fallback_stderr).strip()[-3000:]
+                ) from fallback_exc
         if not partial.is_file() or partial.stat().st_size<1024:
             raise CinematicRenderError("FFmpeg did not produce a usable cinematic MP4.")
         partial.replace(output_path)
     except (OSError,subprocess.SubprocessError) as exc:
         partial.unlink(missing_ok=True)
-        raise CinematicRenderError(f"Cinematic FFmpeg render failed: {exc}") from exc
+        stderr=getattr(exc,"stderr","") or str(exc)
+        if isinstance(stderr,bytes):
+            stderr=stderr.decode("utf-8","replace")
+        raise CinematicRenderError(f"Cinematic FFmpeg render failed: {str(stderr).strip()[-3000:]}") from exc
     except CinematicRenderError:
         partial.unlink(missing_ok=True)
         raise
