@@ -330,6 +330,11 @@ def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
     veo=[Path(p) for p in veo_clips]
     fresh=[("flux",path) for path in flux]
     fresh.extend(("generated_broll",path) for path in generated)
+    # A provider outage must not block a Short: render_cinematic has an original,
+    # animated procedural skyline for this source kind. Count it as fresh motion so
+    # the 70/30 policy can still be met when licensed Veo clips are available.
+    if not fresh:
+        fresh=[("procedural",Path("."))]
     fresh_target=int(scene_count*0.70+0.5)
     if not fresh:
         fresh_target=0
