@@ -183,7 +183,7 @@ jobs:
               print(json.dumps(result, sort_keys=True))
               published += 1
           Path("out/niche/youtube-publish-results.json").write_text(
-              json.dumps(results, indent=2, default=str) + "\\n", encoding="utf-8")
+              json.dumps(results, indent=2, default=str) + "\n", encoding="utf-8")
           from app.niche.consumer_learning import load_weights, register_video_features, save_weights
           weights = load_weights()
           daily = json.loads(manifest.read_text(encoding="utf-8"))["items"]
