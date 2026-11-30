@@ -37,8 +37,8 @@ class _Channels:
         return Req()
 
 class _Youtube:
-    videos=_Videos()
-    channels=_Channels()
+    def videos(self): return _Videos()
+    def channels(self): return _Channels()
 
 
 def test_analytics_scope_fallback_uses_data_api_and_learns_per_video_dimensions():
@@ -47,3 +47,15 @@ def test_analytics_scope_fallback_uses_data_api_and_learns_per_video_dimensions(
     assert status["enabled"] is True and status["mode"]=="youtube_data_api"
     for dimension,key in (("hook_style","reveal"),("music_track","track-1.mp3"),("topic_angle","CREATOR_STORY"),("pacing","fast")):
         assert weights["weights"][dimension][key]>0
+
+
+def test_twelve_deterministic_fallbacks_use_distinct_opening_structures():
+    from app.niche.cards import Card
+    from app.niche.story_quality import deterministic_story_script
+    hooks=set()
+    for index in range(12):
+        card=Card(f"GTA 6 story angle {index}",f"https://example.test/story-{index}","Test","2026-11-30",summary="Leonida coastal routes and police response reshape the mission approach.")
+        beats=deterministic_story_script(card,card.summary)
+        hooks.add(beats[0])
+        assert 8 <= len(beats[0].split()) <= 11
+    assert len(hooks)==12
