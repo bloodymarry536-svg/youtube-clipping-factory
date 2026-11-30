@@ -111,9 +111,9 @@ def build_narration_ssml(text: str, voice_name: str = "en-US-AndrewNeural") -> s
     if len(beats)!=4: beats=[str(text).strip()]
     root=ET.Element("speak",{"version":"1.0","xmlns":"http://www.w3.org/2001/10/synthesis","xml:lang":"en-US"})
     voice=ET.SubElement(root,"voice",{"name":voice_name})
-    settings=[("+17%","+4Hz"),("+4%","+1Hz"),("+4%","+1Hz"),("+4%","+1Hz")]
+    settings=[("+6%","+3Hz"),("+0%","+4Hz"),("-2%","-2Hz"),("+0%","-1Hz")]
     for i,beat in enumerate(beats):
-        if i==2: ET.SubElement(voice,"break",{"time":"150ms"})
+        if i==2: ET.SubElement(voice,"break",{"time":"450ms"})
         rate,pitch=settings[i] if len(beats)==4 else ("+0%","+0Hz")
         node=ET.SubElement(voice,"prosody",{"rate":rate,"pitch":pitch}); node.text=beat
     return ET.tostring(root,encoding="unicode")
@@ -163,7 +163,7 @@ def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str, hook_rate:
     import asyncio, subprocess, tempfile, edge_tts
     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",str(text)) if part.strip()]
     if len(beats)!=4: raise ValueError("Four beats are required.")
-    settings=[(hook_rate,"+4Hz",1.0),(story_rate,"+1Hz",0.72),(story_rate,"+1Hz",1.0),(story_rate,"+1Hz",1.0)]
+    settings=[("+6%","+3Hz",1.0),("+0%","+4Hz",0.92),("-2%","-2Hz",1.0),("+0%","-1Hz",1.0)]
     with tempfile.TemporaryDirectory(prefix="edge-beats-") as tmp:
         root=Path(tmp); wavs=[]
         for index,beat in enumerate(beats):
@@ -173,7 +173,7 @@ def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str, hook_rate:
             subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-af","volume="+str(gain),"-ar","24000","-ac","1","-c:a","pcm_s16le",str(wav)],check=True,capture_output=True,timeout=90)
             wavs.append(wav)
         pause=root/"tense-pause.wav"
-        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","lavfi","-i","anullsrc=r=24000:cl=mono:d=0.150","-t","0.150","-ar","24000","-ac","1","-c:a","pcm_s16le",str(pause)],check=True,capture_output=True,timeout=30)
+        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","lavfi","-i","anullsrc=r=24000:cl=mono:d=0.450","-t","0.450","-ar","24000","-ac","1","-c:a","pcm_s16le",str(pause)],check=True,capture_output=True,timeout=30)
         wavs.insert(2,pause)
         listing=root/"concat.txt"
         listing.write_text("".join("file "+chr(34)+str(p)+chr(34)+chr(10) for p in wavs),encoding="utf-8")
@@ -188,8 +188,8 @@ class StudioVoice:
         self.speed = speed
         self.name = "edge-tts:" + self.voices[0]
         self.dramatic_pause_inserted = False
-        self.hook_rate = "+17%"
-        self.story_rate = "+4%"
+        self.hook_rate = "+6%"
+        self.story_rate = "+0%"
 
     def synth(self, text: str, out_wav: Path) -> float:
         import asyncio

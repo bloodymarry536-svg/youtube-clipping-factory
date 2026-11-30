@@ -45,7 +45,8 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     lines=_sentences(cleaned)
     if len(lines)!=4: return None
     lines=[line.strip() for line in lines]
-    if not casino_structure_valid(lines): return None
+    if not (78 <= len(_WORD_RE.findall(" ".join(lines))) <= 98): return None
+    if any(not line[:1].isupper() or line[-1:] not in ".!?" for line in lines): return None
     source_tokens=_tokens(source_text)
     contrast_tokens=_tokens(lines[2])
     source_specific=source_tokens-_STOP
@@ -143,7 +144,7 @@ def _openrouter_direct(prompt: str, timeout: float = 12.0) -> str | None:
 
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None,
-                  archetype: str|None=None) -> list[str]|None:
+                  archetype: str|None=None, story_format: str|None=None) -> list[str]|None:
     """Generate a source-grounded 78-98 word story; fail over to local deterministic writing."""
     _SCRIPT_STATUS.update(provider="fallback", http_status=None, error_reason=None)
     source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail"," ".join(x for x in (card.summary,source_text or "") if x).strip(),flags=re.I)[:6500]
@@ -162,15 +163,18 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
     if archetype:
         from .story_archetypes import archetype_instructions
         angle_guidance += "CREATOR ARCHETYPE: " + archetype_instructions(archetype) + " "
+    if story_format:
+        from .story_archetypes import story_format_instructions
+        angle_guidance += "DYNAMIC STORY FORMAT: " + story_format_instructions(story_format) + " "
 
     prompt=(angle_guidance+
       "Write a source-faithful GTA 6 / Vice City / Leonida Short designed for 30-38 seconds. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
       "Return exactly FOUR distinct sentences, one sentence per beat, and 78-98 spoken words total. "
       "INVISIBLE FOUR-BEAT GTA GAMER PSYCHOLOGY — no gambling metaphors or table-game vocabulary: "
       "BEAT 1 (0-3.5s, URGENT HOOK): deliver one clean 8-11-word opening sentence, no throat-clearing, naming a source-backed gameplay stake; speak it at 1.17x. Do not use a headline fragment. Beats 2-4 settle to 1.04x storytelling pace. "
-      "BEAT 2 (3.5-10s, OPEN CURIOSITY QUESTION): ask which opening detail truly changes gameplay or player survival; do not answer yet; keep meaningful word overlap with Beat 1 below 20%. "
-      "BEAT 3 (10-24s, EXPECTATION-FLIPPING HEAD-FAKE): use a fresh, natural pivot structure that challenges the obvious assumption with a specific source-backed counter-detail; vary the sentence opening and avoid a repeated stock phrase. "
-      "BEAT 4 (24-32s, PUNCHY REVEAL + LOOP): deliver the sharpest supported takeaway and end on a natural cliffhanger that loops to one opening clue. "
+      "BEAT 2: follow the selected format; use no more than one purposeful question, and never force three rhetorical questions. "
+      "BEAT 3: deliver the evidence, reality check, hidden-detail payoff, or next timeline step required by the selected format; vary syntax naturally. "
+      "BEAT 4: land the selected format's consequence and close with a memorable, natural creator-style payoff; a loop is optional, never forced. "
       "Keep the four sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No headings, timestamps, markdown, filler, or extra sentences; use zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 78-98 words and must time to 30-38 seconds after TTS calibration; the existing 3-second full-volume music outro remains after narration. "
       "If the source cannot support a meaningful contrast, return exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"

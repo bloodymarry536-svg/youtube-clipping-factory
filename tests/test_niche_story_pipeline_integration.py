@@ -13,8 +13,8 @@ RSS = """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><titl
 
 class FixedDurationVoice:
     name = "integration-edge-voice"
-    hook_rate = "+17%"
-    story_rate = "+4%"
+    hook_rate = "+6%"
+    story_rate = "+0%"
     def synth(self, text, wav):
         wav.parent.mkdir(parents=True, exist_ok=True)
         wav.write_bytes(b"test-wav")
@@ -78,7 +78,7 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert exit_code==0, json.dumps(manifest.get("rejected",[]),indent=2)
     assert manifest["produced"]>=1
     assert manifest["consumer_learning"]["mode"] == "offline"
-    assert voice.hook_rate == "+17%" and voice.story_rate == "+4%"
+    assert voice.hook_rate == "+6%" and voice.story_rate == "+0%"
     assert manifest["items"][0]["learning_features"]["music_track"] in {p.name for p in music_tracks}
     assert manifest["items"][0]["music"]["slice_start_seconds"] == 4.25
     assert manifest["items"][0]["visual_mix"]["fresh_flux_or_generated"] == 17
@@ -88,7 +88,9 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert len(beats)==4 and 78<=len(spoken.split())<=98
     ssml=build_narration_ssml(spoken)
     segments=_ssml_segments(ssml)
-    assert len(segments)==4 and segments[0][1]=="+17%"
-    assert all(segment[1]=="+4%" for segment in segments[1:])
-    assert segments[2][3]==150
+    assert len(segments)==4 and segments[0][1]=="+6%"
+    assert segments[1][1]=="+0%" and segments[1][2]=="+4Hz"
+    assert segments[2][1:3]==("-2%","-2Hz")
+    assert segments[3][1:3]==("+0%","-1Hz")
+    assert segments[2][3]==450
     assert manifest["items"][0]["check_passed"] is True
