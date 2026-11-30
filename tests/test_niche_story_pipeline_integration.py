@@ -60,9 +60,13 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
         return [{"path":str(final)}]
     monkeypatch.setattr(pipeline, "render_clips", fake_render)
     monkeypatch.setattr(pipeline, "probe", lambda _p: {"video_s":34.0,"audio_s":34.0})
+    for name in ("YOUTUBE_CLIENT_ID","YOUTUBE_CLIENT_SECRET","YOUTUBE_OAUTH_CLIENT_ID",
+                 "YOUTUBE_OAUTH_CLIENT_SECRET","YOUTUBE_REFRESH_TOKEN"):
+        monkeypatch.delenv(name, raising=False)
+    voice = FixedDurationVoice()
     real_run = pipeline.run
     monkeypatch.setattr(pipeline, "run", lambda *a, **k: real_run(
-        *a, fetcher=lambda _url: RSS, voice=FixedDurationVoice(), **k))
+        *a, fetcher=lambda _url: RSS, voice=voice, **k))
     exit_code = pipeline.main(["--sources",str(source_file),"--out",str(tmp_path/"out"),
         "--ledger",str(tmp_path/"ledger.json"),"--season-ledger",str(tmp_path/"season.json"),"--count","1"])
     manifests=list((tmp_path/"out").glob("manifest_*.json"))
