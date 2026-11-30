@@ -84,9 +84,9 @@ def test_direct_gemini_sends_key_in_header_not_url(monkeypatch):
 
 def test_one_short_per_run_three_windows_stays_under_the_five_upload_cap():
     wf = WORKFLOW.read_text(encoding="utf-8")
-    cron = re.search(r'cron: "([^"]+)"', wf).group(1)
-    assert cron == "0 1,4,17 * * *"
-    runs_per_day = len(cron.split()[1].split(","))
+    crons = re.findall(r'^\s*- cron: "([^"]+)"', wf, re.M)
+    assert crons == ["0 7 * * *", "0 8 * * *", "0 9 * * *"]   # temporary test windows (IST afternoon)
+    runs_per_day = len(crons)
     per_run = int(re.search(r'MAX_NICHE_UPLOADS_PER_RUN: "(\d+)"', wf).group(1))
     cap = int(re.search(r'YOUTUBE_DAILY_UPLOAD_LIMIT: "(\d+)"', wf).group(1))
     assert "--count 1" in wf and per_run == 1 and NEWS["daily_count"] == 1
