@@ -41,7 +41,7 @@ def test_breath_gap_edit_inserts_dramatic_pause_and_keeps_final_waveform(tmp_pat
         audio.setnchannels(1)
         audio.setsampwidth(2)
         audio.setframerate(rate)
-        audio.writeframes(b"\x10\x00" * (rate * 4))
+        audio.writeframes(b"\x00\x20" * (rate * 4))
     before = wav_duration(source)
     after = apply_breath_gap_edit(
         source,
