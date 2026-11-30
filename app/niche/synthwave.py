@@ -68,6 +68,12 @@ MUSIC_STYLES = {
     "leonida_midnight_drop": {"bpm":126,"programs":(38,89,81),"progression":(0,6,3,5),"drums":"drop"},
 }
 
+def choose_music_style(seed: str | int | None = None) -> str:
+    """Select a reproducible but per-video varied style from the video-specific seed."""
+    digest=hashlib.sha256(str(seed if seed is not None else "vice-city").encode()).digest()
+    return tuple(MUSIC_STYLES)[digest[0] % len(MUSIC_STYLES)]
+
+
 def build_original_gta_midi(style: str, seed: str | int | None = None,
                             duration: float = 32.0) -> tuple[bytes, int]:
     """Compose an original, seed-varied GTA-inspired arrangement using GM instruments only."""
@@ -200,8 +206,7 @@ def generate_synthwave_loop(path: Path, duration: float, sample_rate: int = _RAT
     if not 1 <= duration <= 60: raise ValueError("Synthwave duration must be between 1 and 60 seconds.")
     if not 8000 <= int(sample_rate) <= 96000: raise ValueError("Sample rate must be between 8000 and 96000 Hz.")
     digest=hashlib.sha256(str(seed if seed is not None else "vice-city").encode()).digest()
-    style_names=tuple(MUSIC_STYLES)
-    style=style_names[digest[0]%len(style_names)]
+    style=choose_music_style(seed)
     midi,bpm=build_original_gta_midi(style,seed,duration)
     log.info("Rendering original %s arrangement at %s BPM through FluidSynth.",style,bpm)
     render_midi(midi,Path(path),duration,sample_rate)
