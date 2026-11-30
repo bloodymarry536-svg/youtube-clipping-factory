@@ -185,10 +185,11 @@ jobs:
           Path("out/niche/youtube-publish-results.json").write_text(
               json.dumps(results, indent=2, default=str) + "\n", encoding="utf-8")
           from app.niche.consumer_learning import load_weights, register_video_features, save_weights
+          from app.niche.telemetry import _video_id
           weights = load_weights()
           daily = json.loads(manifest.read_text(encoding="utf-8"))["items"]
           for item, result in zip(daily, results):
-              video_id = result.get("video_id") or result.get("videoId")
+              video_id = _video_id(result)
               register_video_features(weights, video_id, item.get("learning_features", {}))
           save_weights(weights)
           print(f"Public YouTube uploads started: {published}/{limit}")
