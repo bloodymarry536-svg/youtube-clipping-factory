@@ -82,7 +82,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     for _ in range(4):
         duration = voice.synth(tts_text(spoken), wav)
         if isinstance(voice, StudioVoice):
-            duration = apply_breath_gap_edit(wav, spoken)
+            duration = apply_breath_gap_edit(wav, spoken, pause_seconds=0.0 if getattr(voice, "dramatic_pause_inserted", False) else 0.150)
         if 30.0 <= duration <= 38.0: return spoken, duration
         if not hasattr(voice, "speed"): break
         voice.speed = max(0.80, min(1.30, float(voice.speed) * duration / 34.0))
