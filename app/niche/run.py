@@ -25,6 +25,7 @@ from .video_backend import build_fast_cut_reel
 from .project_router import route_stages, DEFAULT_PROFILE
 from .story_archetypes import choose_archetype, build_scene_prompts
 from .story_quality import normalize_story_beats
+from .music_slice import slice_music
 
 logger = logging.getLogger(__name__)
 
@@ -179,6 +180,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),
                         cut_seconds=2.0)
                 custom_music=find_background_music(Path("assets/music"))
+                if custom_music:
+                    try: custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=duration + 3.5)
+                    except Exception as exc: logger.warning("Music slice failed (%s); using the track from 0:00", exc)
                 if archetype == "gta_showdown_rank":
                     # Rank reveals require the four-section era-switch arrangement even
                     # when a generic licensed background track is available.

@@ -3,7 +3,11 @@ name: niche-daily
 on:
   workflow_dispatch:
   schedule:
-    - cron: "0 1,4,17 * * *"
+    # TEMPORARY (2026-11-30 test): 12:30/13:30/14:30 IST to verify scheduled triggers.
+    # Restore the US-prime windows `0 1,4,17 * * *` afterwards.
+    - cron: "0 7 * * *"
+    - cron: "0 8 * * *"
+    - cron: "0 9 * * *"
 
 concurrency:
   group: niche-daily-studio

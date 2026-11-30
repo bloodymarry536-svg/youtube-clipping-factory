@@ -107,6 +107,11 @@ def compose(video: Path, wav: Path, ass_text: str, out: Path, duration: float,
     return out
 
 
+def probe_duration_s(path: Path) -> float:
+    return float(_run(["ffprobe", "-v", "error", "-show_entries", "format=duration",
+                       "-of", "default=nw=1:nk=1", str(path)]).strip() or 0.0)
+
+
 def probe(path: Path) -> dict:
     data = json.loads(_run(["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration",
                             "-show_entries", "format=duration", "-of", "json", str(path)]))
