@@ -92,10 +92,10 @@ def test_shared_renderer_keeps_music_low_under_voice_and_swell_at_close():
 
 def test_transition_gain_is_minus9db_and_music_bed_is_steady():
     graph, output = _audio_graph(
-        {"mute_source_audio": True, "music_gain": 0.334965, "music_post_gain": 1.0,
+        {"mute_source_audio": True, "music_gain": 0.501187, "music_post_gain": 1.0,
          "music_release_ms": 500}, True, Path("voice.wav"), Path("music.wav"), 1, 2,
         transition_input=3)
-    assert "volume=0.334965" in graph and "sidechaincompress" not in graph
+    assert "volume=0.501187" in graph and "sidechaincompress" not in graph
     assert "volume=0.3548[transition]" in graph and output == "[aout]"
 
 
