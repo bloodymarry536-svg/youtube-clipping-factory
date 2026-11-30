@@ -64,7 +64,7 @@ def test_missing_fluidsynth_has_test_safe_silent_wav_fallback(tmp_path, monkeypa
 
 def test_generator_uses_midi_not_procedural_oscillators():
     source = inspect.getsource(synthwave.generate_synthwave_loop)
-    assert "build_dark_trap_midi" in source
+    assert "build_original_gta_midi" in source and "choose_music_style" in source
     assert "fluidsynth" in source.lower()
     assert "aevalsrc" not in source and "sin(" not in source
 
@@ -120,3 +120,29 @@ def test_transition_effect_generator_uses_fluid_midi_stems_not_white_noise(tmp_p
         assert abs(audio.getnframes() / audio.getframerate() - 4.2) < 0.02
     impact, cymbal = synthwave.build_transition_midis()
     assert impact.startswith(b"MThd") and cymbal.startswith(b"MThd")
+
+
+def test_four_original_gta_music_styles_have_distinct_midi_and_exact_tempos():
+    expected = {
+        "vice_city_80s_synthwave": 118,
+        "west_coast_gfunk": 94,
+        "liberty_dark_heist": 136,
+        "leonida_midnight_drop": 126,
+    }
+    compositions = []
+    for style, bpm in expected.items():
+        midi, actual_bpm = synthwave.build_original_gta_midi(style, seed="video-"+style, duration=18)
+        assert midi.startswith(b"MThd") and actual_bpm == bpm
+        assert struct.unpack(">H", midi[10:12])[0] == 5
+        compositions.append(hashlib.sha256(midi).digest())
+    assert len(set(compositions)) == 4
+
+
+def test_video_seed_rotates_music_styles_and_keeps_style_specific_tempo():
+    seeds = [f"daily-video-{i}" for i in range(40)]
+    selected = {synthwave.choose_music_style(seed) for seed in seeds}
+    assert selected == set(synthwave.MUSIC_STYLES)
+    for style, profile in synthwave.MUSIC_STYLES.items():
+        midi, bpm = synthwave.build_original_gta_midi(style, seed="fresh-"+style, duration=12)
+        assert bpm == profile["bpm"]
+        assert midi != synthwave.build_original_gta_midi(style, seed="different-"+style, duration=12)[0]
