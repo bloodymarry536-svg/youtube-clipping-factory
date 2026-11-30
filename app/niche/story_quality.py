@@ -40,7 +40,7 @@ def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
     """Validate a fast 8-11 word hook followed by three varied story beats."""
     if len(beats)!=4: return f"expected 4 beats; got {len(beats)}"
     text=" ".join(beats)
-    if re.search(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\\b",text,re.I): return "legacy table-game vocabulary is forbidden"
+    if re.search(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b",text,re.I): return "legacy table-game vocabulary is forbidden"
     count=len(_WORD.findall(text))
     if not min_words<=count<=max_words: return f"word count {count} outside {min_words}-{max_words}"
     b1,b2,b3,b4=beats
@@ -49,9 +49,9 @@ def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
     if not b2.endswith("?"): return "Beat 2 is not an open curiosity question"
     overlap=hook_explanation_overlap(b1,b2)
     if overlap>=0.20: return f"Beat 2 hook overlap {overlap:.1%} is not below 20%"
-    if not re.search(r"\b(?:however|yet|but|instead|the catch|what changes|the overlooked part|look closer|here is the turn|here is what the headline misses|the twist)\\b",b3,re.I):
+    if not re.search(r"\b(?:however|yet|but|instead|the catch|what changes|the overlooked part|look closer|here is the turn|here is what the headline misses|the twist)\b",b3,re.I):
         return "Beat 3 lacks a varied expectation-flipping pivot"
-    if not re.search(r"\breveal\\b",b4,re.I) or not b4.endswith("?"): return "Beat 4 is missing the reveal and cliffhanger question"
+    if not re.search(r"\breveal\b",b4,re.I) or not b4.endswith("?"): return "Beat 4 is missing the reveal and cliffhanger question"
     stake_terms={w for w in re.findall(r"[a-z0-9]+",b1.casefold()) if len(w)>3 and w not in _OVERLAP_STOP}
     loop_terms=set(re.findall(r"[a-z0-9]+",b4.casefold()))
     if not stake_terms.intersection(loop_terms): return "Beat 4 does not loop back to the opening stake"
@@ -101,12 +101,12 @@ def deterministic_story_script(card, source_text=None):
     import hashlib
     source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "") if x).strip()
     raw=html.unescape(source+" "+str(getattr(card,"title","") or ""))
-    raw=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\\b","gameplay detail",raw,flags=re.I)
+    raw=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail",raw,flags=re.I)
     facts=[]
     for phrase in (_source_fact(source,getattr(card,"title","")),):
         facts.extend(phrase.split())
     # Prefer clean noun-like phrases from the source; never slice a headline mid-word.
-    candidates=re.findall(r"\b[A-Za-z][A-Za-z'-]{2,}(?:\\s+[A-Za-z][A-Za-z'-]{2,}){0,2}\\b",raw)
+    candidates=re.findall(r"\b[A-Za-z][A-Za-z'-]{2,}(?:\s+[A-Za-z][A-Za-z'-]{2,}){0,2}\b",raw)
     stop={"gta","rockstar","vice","city","leonida","lucia","jason","the","and","for","with","from","that","this","which","about","reported","update","news","gameplay","detail","confirmed","latest","official","publisher","source","reports","report","article","material","players","every","could","before","next","everyone","assumes","biggest","size","until","reveal"}
     nouns=[]
     for phrase in candidates:
