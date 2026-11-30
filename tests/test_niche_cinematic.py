@@ -351,3 +351,76 @@ def test_procedural_skyline_preserves_70_30_mix_when_flux_is_unavailable(tmp_pat
     assert len(plan)==17
     assert sum(kind=="procedural" for kind,_ in plan)==12
     assert sum(kind=="veo" for kind,_ in plan)==5
+
+
+def test_invalid_broll_is_replaced_with_procedural_lavfi_before_ffmpeg(tmp_path, monkeypatch, caplog):
+    from app.niche import cinematic
+    asset = tmp_path / "broken.mp4"
+    asset.write_bytes(b"not an mp4")
+    script = tmp_path / "script.json"
+    script.write_text(json.dumps({"width":1080,"height":1920,"fps":60,
+        "scenes":[{"duration":8.0,"text":str(i)} for i in range(4)]}))
+    monkeypatch.setattr(cinematic.shutil, "which", lambda _name: "/usr/bin/ffmpeg")
+    monkeypatch.setattr(cinematic, "_assets", lambda folder: [asset] if str(folder) == "assets/broll" else [])
+    monkeypatch.setattr(cinematic, "fresh_broll_plan",
+        lambda count, generated, flux, veo: [("veo", asset)] * count)
+    monkeypatch.setattr(cinematic, "_probe_broll_asset", lambda _path: (False, "invalid container"))
+    commands = []
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        Path(command[-1]).write_bytes(b"x" * 2048)
+    monkeypatch.setattr(cinematic.subprocess, "run", fake_run)
+    output = cinematic.render_cinematic(script, tmp_path / "out.mp4")
+    assert output.is_file() and len(commands) == 1
+    assert "-i" not in commands[0]
+    assert commands[0].count("lavfi") == 17
+    assert "invalid container" in caplog.text
+
+
+def test_ffmpeg_broll_failure_logs_stderr_and_retries_procedural(tmp_path, monkeypatch, caplog):
+    import subprocess
+    from app.niche import cinematic
+    asset = tmp_path / "valid.mp4"
+    asset.write_bytes(b"placeholder")
+    script = tmp_path / "script.json"
+    script.write_text(json.dumps({"width":1080,"height":1920,"fps":60,
+        "scenes":[{"duration":8.0,"text":str(i)} for i in range(4)]}))
+    monkeypatch.setattr(cinematic.shutil, "which", lambda _name: "/usr/bin/ffmpeg")
+    monkeypatch.setattr(cinematic, "_assets", lambda folder: [asset] if str(folder) == "assets/broll" else [])
+    monkeypatch.setattr(cinematic, "fresh_broll_plan",
+        lambda count, generated, flux, veo: [("veo", asset)] * count)
+    monkeypatch.setattr(cinematic, "_probe_broll_asset", lambda _path: (True, ""))
+    commands = []
+    def fake_run(command, **kwargs):
+        commands.append(command)
+        if len(commands) == 1:
+            raise subprocess.CalledProcessError(1, command, stderr="Invalid data found when processing input")
+        Path(command[-1]).write_bytes(b"x" * 2048)
+    monkeypatch.setattr(cinematic.subprocess, "run", fake_run)
+    output = cinematic.render_cinematic(script, tmp_path / "out.mp4")
+    assert output.is_file() and len(commands) == 2
+    assert "-i" in commands[0]
+    assert "-i" not in commands[1]
+    assert "Invalid data found when processing input" in caplog.text
+    assert "recovered using procedural frames" in caplog.text
+
+
+def test_broll_probe_requires_video_stream_duration_and_yuv420_compatibility(tmp_path, monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from app.niche import cinematic
+    asset = tmp_path / "clip.mp4"
+    asset.write_bytes(b"fixture")
+    monkeypatch.setattr(cinematic.shutil, "which", lambda _name: "/usr/bin/ffprobe")
+    payload = {"streams":[{"codec_type":"video","duration":"1.2","pix_fmt":"yuv420p"}],
+               "format":{"duration":"1.2"}}
+    monkeypatch.setattr(cinematic.subprocess, "run", lambda *a, **k:
+        SimpleNamespace(stdout=json.dumps(payload)))
+    assert cinematic._probe_broll_asset(asset) == (True, "")
+    payload["streams"][0]["duration"] = "0.4"
+    monkeypatch.setattr(cinematic.subprocess, "run", lambda *a, **k:
+        SimpleNamespace(stdout=json.dumps(payload)))
+    assert cinematic._probe_broll_asset(asset)[0] is False
+    payload["streams"][0]["duration"] = "1.2"
+    payload["streams"][0]["pix_fmt"] = "yuv420p10le"
+    assert cinematic._probe_broll_asset(asset)[0] is False
