@@ -24,7 +24,7 @@ def test_opening_hook_must_be_eight_to_eleven_words():
     assert _valid_script(VALID.replace("Leonida's coastal roads could change every escape tonight.","Leonida could change"),source_text=SOURCE) is None
 
 def test_big_question_must_have_low_hook_overlap():
-    crowded=VALID.replace("Which one could truly rewrite a five-star escape, and what would experienced players need to rethink before their next run?",
+    crowded=VALID.replace("Which hidden route matters most when police response meets the wetlands, and what should players test before trusting the obvious explanation during a high-pressure escape?",
       "Which coastal roads, coastal routes, and coastal escapes matter most for players?")
     assert _valid_script(crowded,source_text=SOURCE) is None
 
