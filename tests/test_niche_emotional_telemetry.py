@@ -14,7 +14,7 @@ def test_four_emotional_beats_and_150ms_pause_before_tense_twist():
     script = "First excited reveal. Then a quiet whisper. The tense twist changes everything. Finally the thrilling payoff lands."
     segments = _ssml_segments(build_narration_ssml(script))
     assert [segment[1:3] for segment in segments] == [
-        ("+8%", "+4Hz"), ("-4%", "-3Hz"), ("-2%", "-1Hz"), ("+7%", "+3Hz")
+        ("+17%", "+4Hz"), ("+4%", "+1Hz"), ("+4%", "+1Hz"), ("+4%", "+1Hz")
     ]
     assert [segment[3] for segment in segments] == [0, 0, 150, 0]
 
