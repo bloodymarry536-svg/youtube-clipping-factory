@@ -56,3 +56,5 @@ def test_video_pixel_gate_decodes_real_distinct_frames(tmp_path):
 # CI refresh after metadata and fixture regression updates.
 
 # Re-run CI after relaxing duplicate per-beat length checks; story structure validates hooks.
+
+# Trigger CI after hard-gate fixture alignment.
