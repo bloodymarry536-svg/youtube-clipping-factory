@@ -248,7 +248,7 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
             labels.append("[voice]")
     if music is not None and music_input is not None:
         if narration is not None:
-            music_gain = float(clip.get("music_gain", 0.334965))
+            music_gain = float(clip.get("music_gain", 0.501187))
             music_post_gain = float(clip.get("music_post_gain", 1.0))
             swell_at = max(0.0, float(clip.get("narration_end_seconds", narration_end or 0.0)))
             swell_seconds = float(clip.get("music_outro_swell_seconds", 3.0))
