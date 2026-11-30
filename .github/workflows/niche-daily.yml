@@ -201,7 +201,8 @@ jobs:
           from pathlib import Path
           print(build_production_telemetry(
               sorted(Path("out/niche").glob("manifest_*.json")),
-              "out/niche/youtube-publish-results.json"), end="")\n          print(build_consumer_behavior_summary(), end="")
+              "out/niche/youtube-publish-results.json"), end="")
+          print(build_consumer_behavior_summary(), end="")
           PY
       - name: Routing, quota and cost scorecard
         if: always()
