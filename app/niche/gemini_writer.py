@@ -76,19 +76,22 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
                 _SCRIPT_STATUS.update(provider="gemini_live", http_status=200)
                 logger.info("Gemini direct REST success: model=%s",model)
                 return text.strip()
-            _SCRIPT_STATUS["error_reason"]="Gemini returned no candidate text"\n            logger.warning("Gemini direct REST returned no candidate text: model=%s",model)
+            _SCRIPT_STATUS["error_reason"]="Gemini returned no candidate text"
+            logger.warning("Gemini direct REST returned no candidate text: model=%s",model)
         except urllib.error.HTTPError as exc:
             _SCRIPT_STATUS["http_status"] = int(exc.code)
             detail=exc.read(1200).decode("utf-8","replace")
             error_kind="quota/rate-limit" if exc.code==429 else "provider"
-            _SCRIPT_STATUS["error_reason"]=f"Gemini HTTP {exc.code}: "+re.sub(r"[^A-Za-z0-9 _.,:-]","",detail)[:180]\n            logger.warning("Gemini direct REST %s error: model=%s status=%s detail=%s",
+            _SCRIPT_STATUS["error_reason"]=f"Gemini HTTP {exc.code}: "+re.sub(r"[^A-Za-z0-9 _.,:-]","",detail)[:180]
+            logger.warning("Gemini direct REST %s error: model=%s status=%s detail=%s",
                            error_kind,model,exc.code,re.sub(r"[^A-Za-z0-9 _.,:-]","",detail)[:240])
             if exc.code==404:
                 mark_unavailable(model)
             if exc.code not in (404,429,500,502,503,504):
                 break
         except (OSError,TimeoutError,ValueError,json.JSONDecodeError) as exc:
-            _SCRIPT_STATUS["error_reason"]=f"Gemini {type(exc).__name__}: {str(exc)[:180]}"\n            logger.warning("Gemini direct REST transport/response error: model=%s error=%s",
+            _SCRIPT_STATUS["error_reason"]=f"Gemini {type(exc).__name__}: {str(exc)[:180]}"
+            logger.warning("Gemini direct REST transport/response error: model=%s error=%s",
                            model,type(exc).__name__)
             break
     return None
@@ -132,7 +135,9 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
     """Generate a source-grounded 78-98 word story; fail over to local deterministic writing."""
     _SCRIPT_STATUS.update(provider="fallback", http_status=None, error_reason=None)
     source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail"," ".join(x for x in (card.summary,source_text or "") if x).strip(),flags=re.I)[:6500]
-    if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12:\n        _SCRIPT_STATUS["error_reason"]="Insufficient source text; deterministic story fallback selected"\n        return deterministic_story_script(card, source_text=source)
+    if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12:
+        _SCRIPT_STATUS["error_reason"]="Insufficient source text; deterministic story fallback selected"
+        return deterministic_story_script(card, source_text=source)
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
     if story_tag == "CREATOR_STORY":
         angle_guidance=("STORY ANGLE: CREATOR_STORY. Tell the human story: identify the streamer/creator when the source names them, "
