@@ -43,3 +43,12 @@ def test_procedural_fallback_has_six_distinct_compositions():
  assert len(set(filters))==6
 
 # Regression coverage for the procedural fallback control-flow fix.
+
+def test_video_pixel_gate_decodes_real_distinct_frames(tmp_path):
+ import shutil,subprocess
+ from app.niche.quality_gate import validate_video_pixels
+ if not shutil.which("ffmpeg"): pytest.skip("ffmpeg unavailable")
+ video=tmp_path/"pixel-test.mp4"
+ subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","lavfi","-i","testsrc2=size=320x568:rate=12:duration=4","-pix_fmt","yuv420p","-c:v","libx264",str(video)],check=True)
+ result=validate_video_pixels(video)
+ assert result["sampled_frames"]>=3 and result["unique_frames"]>=3

@@ -22,7 +22,7 @@ class FakeResponse:
 
 def test_fetch_article_visual_downloads_og_image_with_valid_image_signature(tmp_path, monkeypatch):
     import app.niche.cinematic as cinematic
-    image = b"\xff\xd8\xff" + b"image-bytes"
+    image = _valid_png_bytes()
     responses = [
         FakeResponse(b'<html><meta property="og:image" content="/preview.jpg"></html>',
                      "https://publisher.example/story"),

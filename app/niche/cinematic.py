@@ -58,7 +58,7 @@ def fetch_article_visual(card, output_path: Path, *, timeout: int = 12) -> Path 
                 continue
             req = urllib.request.Request(image_url, headers={"User-Agent": "Mozilla/5.0", "Accept": "image/*"})
             with urllib.request.urlopen(req, timeout=timeout) as response:
-                if urlparse(response.geturl()).scheme != "https":
+                if urlparse(response.geturl()).scheme != "https" or reject_google_news_image_url(response.geturl()):
                     continue
                 kind = response.headers.get("Content-Type", "").split(";")[0].lower()
                 if kind not in {"image/jpeg", "image/png", "image/webp"}:
@@ -134,6 +134,9 @@ def generate_story_visual(card, output_path: Path, *, timeout: int = 35) -> Path
         encoded=data["data"][0]["b64_json"]
         image=base64.b64decode(encoded,validate=True)
         if not image.startswith(b"\x89PNG\r\n\x1a\n") or len(image)<8192:
+            return None
+        from .quality_gate import inspect_image_bytes
+        if not inspect_image_bytes(image).get("ok"):
             return None
         output_path=Path(output_path)
         output_path.parent.mkdir(parents=True,exist_ok=True)
