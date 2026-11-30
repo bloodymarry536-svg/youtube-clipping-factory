@@ -5,6 +5,8 @@ import html
 from collections import Counter
 _WORD = re.compile(r"\b[\w'-]+\b")
 _CONTENT = re.compile(r"\b[a-z][a-z'-]{3,}\b", re.I)
+_FALLBACK_TEMPLATE_COUNTER = 0
+_FALLBACK_TEMPLATE_START = None
 _EXEMPT = {"gta","vice","city","six","map","that","three","what","when","where","which","this","with","from","about","their","there","would","could","should","everything","changes","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","once","other","same","real","only","after","because","under","pressure","how","may","might","will","does","than","more","while","while","into","every","familiar","next","actual","during","available","connection","unconfirmed","effect","report","mission","missions","route","routes","response","system","systems","strategy","outcome","result","choice","choices"}
 _OVERLAP_STOP = {"this","that","with","from","about","which","their","there","what","when","where","while","would","could","should","everything","changes","detail","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","three","chips","hit","table","clue","card","final","everyone","assumes","until","reveal","opening","map"}
 
@@ -103,6 +105,7 @@ def _source_fact(source, title):
 
 def deterministic_story_script(card, source_text=None):
     """Choose among twelve distinct, source-grounded four-beat story structures."""
+    global _FALLBACK_TEMPLATE_COUNTER, _FALLBACK_TEMPLATE_START
     import hashlib
     source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "") if x).strip()
     raw=html.unescape(source+" "+str(getattr(card,"title","") or ""))
@@ -144,7 +147,11 @@ def deterministic_story_script(card, source_text=None):
       (f"That {f1} detail deserves more than a headline.",f"What changes when {f2} meets {f3}, and which part would experienced players test first?",f"Here is what the headline misses: {f3} could alter the result after the obvious choice is already made.",f"The reveal returns to {f1}; what second-order effect should fans watch for?"),
       (f"GTA six's {f1} could redefine one familiar move.",f"Is {f2} the decisive factor, or does {f3} change the outcome once the situation gets complicated?",f"Yet the real pivot is {f3}, because it changes the consequence rather than the surface feature.",f"The reveal points back to {f1}; what other move could become risky?")
     ]
-    index=int(hashlib.sha256((str(getattr(card,"id",""))+str(getattr(card,"title",""))).encode()).hexdigest()[:8],16)%len(templates)
+    if _FALLBACK_TEMPLATE_START is None:
+        seed=int(hashlib.sha256((str(getattr(card,"id",""))+str(getattr(card,"title",""))).encode()).hexdigest()[:8],16)
+        _FALLBACK_TEMPLATE_START=seed%len(templates)
+    index=(_FALLBACK_TEMPLATE_START+_FALLBACK_TEMPLATE_COUNTER)%len(templates)
+    _FALLBACK_TEMPLATE_COUNTER+=1
     beats=list(templates[index])
     # Add distinct, source-cautious context only where the short hook leaves runtime room.
     extensions=[
