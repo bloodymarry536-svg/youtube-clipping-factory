@@ -31,12 +31,15 @@ def build_production_telemetry(manifest_paths, publish_results_path=None) -> str
             publish = json.loads(Path(publish_results_path).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             publish = []
-    lines = ["## Daily Shorts production telemetry", ""]
+    lines = ["## Consumer Behavior & Production Telemetry Summary", "", "### Daily Shorts production telemetry", ""]
     for manifest_path in manifest_paths:
         try:
             data = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
         except (OSError, ValueError):
             continue
+        learning=data.get("consumer_learning") or {}
+        if learning:
+            lines.append("**Analytics learner:** " + str(learning.get("mode", "unavailable")) + f"; {learning.get('videos_scored', 0)} videos scored")
         lines.append(f"### {Path(manifest_path).name}: {data.get('produced', 0)}/{data.get('requested', 0)} produced")
         for index, item in enumerate(data.get("items", []), 1):
             status = item.get("script_status") or {}
@@ -79,3 +82,18 @@ def write_github_step_summary(manifest_dir="out/niche", publish_results_path="ou
         with target.open("a", encoding="utf-8") as stream:
             stream.write(summary)
     return summary
+
+
+def build_consumer_behavior_summary(weights_path="data/learned_weights.json") -> str:
+    """Render the latest learned winners for the GitHub Actions run summary."""
+    try:
+        data=json.loads(Path(weights_path).read_text(encoding="utf-8"))
+    except (OSError,ValueError):
+        data={}
+    lines=["## Consumer Behavior & Production Telemetry Summary","",
+           f"- Analytics mode: {(data.get('last_analytics') or {}).get('mode','not yet available')}",
+           f"- Videos scored: {(data.get('last_analytics') or {}).get('videos_scored',0)}"]
+    for dimension,table in (data.get("weights") or {}).items():
+        winners=sorted(table.items(),key=lambda pair:float(pair[1]),reverse=True)[:3]
+        if winners: lines.append("- "+dimension+" winners: "+", ".join(f"{key} ({value})" for key,value in winners))
+    return "\\n".join(lines)+"\\n"
