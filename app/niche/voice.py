@@ -155,6 +155,26 @@ def edge_rate(speed: float) -> str:
     return f"{max(-50, min(100, pct)):+d}%"
 
 
+
+def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str) -> float:
+    """Synthesize four narration beats with distinct emotional prosody."""
+    import asyncio, subprocess, tempfile, edge_tts
+    beats=[part.strip() for part in re.split(r"(?<=[.!?])\\s+",str(text)) if part.strip()]
+    if len(beats)!=4: raise ValueError("Four beats are required.")
+    settings=[("+8%","+4Hz",1.0),("-4%","-3Hz",0.72),("-2%","-1Hz",1.0),("+7%","+3Hz",1.0)]
+    with tempfile.TemporaryDirectory(prefix="edge-beats-") as tmp:
+        root=Path(tmp); wavs=[]
+        for index,beat in enumerate(beats):
+            rate,pitch,gain=settings[index]
+            mp3=root/("beat-"+str(index)+".mp3"); wav=root/("beat-"+str(index)+".wav")
+            asyncio.run(edge_tts.Communicate(beat,voice,rate=rate,pitch=pitch).save(str(mp3)))
+            subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-af","volume="+str(gain),"-ar","24000","-ac","1","-c:a","pcm_s16le",str(wav)],check=True,capture_output=True,timeout=90)
+            wavs.append(wav)
+        listing=root/"concat.txt"
+        listing.write_text("".join("file "+chr(34)+str(p)+chr(34)+chr(10) for p in wavs),encoding="utf-8")
+        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(listing),"-c:a","pcm_s16le","-ar","24000","-ac","1",str(out_wav)],check=True,capture_output=True,timeout=90)
+    return wav_duration(out_wav)
+
 class StudioVoice:
     """Edge Neural plain-text synthesis with a guaranteed Kokoro fallback attempt."""
     def __init__(self, voices: list[str] | None = None, kokoro_voice: str = "am_fenrir", speed: float = 1.06):
@@ -179,17 +199,14 @@ class StudioVoice:
         if edge_tts is not None and clean_text:
             for voice in self.voices:
                 try:
-                    with tempfile.TemporaryDirectory(prefix="edge-tts-plain-") as tmp:
-                        mp3 = Path(tmp) / "voice.mp3"
-                        # Use edge-tts' native prosody controls; pass plain text only.
-                        asyncio.run(edge_tts.Communicate(
-                            clean_text, voice, rate=edge_rate(self.speed), pitch="+2Hz"
-                        ).save(str(mp3)))
-                        subprocess.run(
-                            ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
-                             "-y", "-i", str(mp3), "-ac", "1", "-ar", "24000", str(out_wav)],
-                            check=True, capture_output=True, timeout=90,
-                        )
+                    beats=[part.strip() for part in re.split(r"(?<=[.!?])\\s+",clean_text) if part.strip()]
+                    if len(beats)==4:
+                        _synth_emotional_edge_beats(clean_text,out_wav,voice)
+                    else:
+                        with tempfile.TemporaryDirectory(prefix="edge-tts-plain-") as tmp:
+                            mp3 = Path(tmp) / "voice.mp3"
+                            asyncio.run(edge_tts.Communicate(clean_text, voice, rate=edge_rate(self.speed), pitch="+2Hz").save(str(mp3)))
+                            subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-ac","1","-ar","24000",str(out_wav)],check=True,capture_output=True,timeout=90)
                     self.name = "edge-tts:" + voice + ":native-prosody"
                     return wav_duration(out_wav)
                 except Exception as exc:
