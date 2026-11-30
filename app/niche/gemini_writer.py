@@ -40,7 +40,7 @@ def _sentences(text: str) -> list[str]:
     return [re.sub(r"\s+", " ", x).strip(" -•") for x in re.split(r"(?<=[.!?])\s+|\n+", text) if x.strip()]
 
 def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") -> list[str] | None:
-    """Accept only four casino-retention beats with a source-grounded contrast."""
+    """Accept only four GTA gamer beats with a source-grounded contrast."""
     cleaned=strip_spoken_ctas(text)
     lines=_sentences(cleaned)
     if len(lines)!=4: return None
@@ -131,7 +131,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   archetype: str|None=None) -> list[str]|None:
     """Generate a source-grounded 78-98 word story; fail over to local deterministic writing."""
     _SCRIPT_STATUS.update(provider="fallback", http_status=None)
-    source=re.sub(r"\\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\\b","gameplay detail"," ".join(x for x in (card.summary,source_text or "") if x).strip(),flags=re.I)[:6500]
+    source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail"," ".join(x for x in (card.summary,source_text or "") if x).strip(),flags=re.I)[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return deterministic_story_script(card, source_text=source)
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
     if story_tag == "CREATOR_STORY":
@@ -158,7 +158,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "If the source cannot support a meaningful contrast, return exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
-    prompt = re.sub(r"\\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\\b", "gameplay detail", prompt, flags=re.I)
+    prompt = re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b", "gameplay detail", prompt, flags=re.I)
     generated = _gemini_direct(prompt, timeout=timeout)
     if not generated and os.environ.get("OPENROUTER_API_KEY","").strip():
         generated = _openrouter_direct(prompt, timeout=timeout)
