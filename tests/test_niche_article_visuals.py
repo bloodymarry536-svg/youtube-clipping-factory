@@ -1,4 +1,13 @@
 import io
+def _valid_png_bytes():
+    import io
+    import numpy as np
+    from PIL import Image
+    pixels=np.random.default_rng(123).integers(0,256,(128,128,3),dtype=np.uint8)
+    stream=io.BytesIO()
+    Image.fromarray(pixels).save(stream,format="PNG")
+    return stream.getvalue()
+
 from pathlib import Path
 from app.niche.cards import Card
 from app.niche.cinematic import fetch_article_visual

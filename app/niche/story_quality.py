@@ -104,25 +104,48 @@ def _source_fact(source, title):
     return " ".join(words) if len(words)>=2 else (" ".join(words)+" reported material" if words else "reported material")
 
 def deterministic_story_script(card, source_text=None):
-    """Generate four complete grammatical beats without headline-fragment templates."""
+    """Choose from twelve complete, grammatical four-beat stories; never splice headline fragments."""
+    global _FALLBACK_TEMPLATE_COUNTER, _FALLBACK_TEMPLATE_START
+    import hashlib
     source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "",getattr(card,"title","") or "") if x)
     source=html.unescape(re.sub(r"<[^>]+>"," ",source))
     source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail",source,flags=re.I)
-    stop={"gta","gta6","six","grand","theft","auto","rockstar","trailer","reveals","revealed","latest","news","vice","city","leonida","lucia","jason","this","that","with","from","about","which","their","there","what","when","where","report","reports","source","headline","update","latest","official","confirmed","players","could","would","should","have","will","into","after","before","while"}
+    stop={"gta","gta6","six","grand","theft","auto","rockstar","trailer","reveals","revealed","latest","news","vice","city","leonida","lucia","jason","this","that","with","from","about","which","their","there","what","when","where","report","reports","source","headline","update","official","confirmed","players","could","would","should","have","will","into","after","before","while"}
     words=[]
     for word in re.findall(r"\b[A-Za-z][A-Za-z'-]{3,}\b",source):
         key=word.casefold()
-        if key not in stop and key not in words:words.append(key)
+        if key not in stop and key not in words: words.append(key)
     phrases=[" ".join(words[i:i+2]) for i in range(0,min(len(words),6),2)]
-    f1=phrases[0] if phrases else "coastal routes";f2=phrases[1] if len(phrases)>1 else "police response";f3=phrases[2] if len(phrases)>2 else "mission choices"
-    beats=[
+    f1=phrases[0] if phrases else "coastal routes"
+    f2=phrases[1] if len(phrases)>1 else "police response"
+    f3=phrases[2] if len(phrases)>2 else "mission choices"
+    templates=[
       f"GTA six makes {f1} matter when every second counts.",
+      f"Vice City makes {f1} central to one risky escape.",
+      f"Players must rethink {f1} when the pressure rises.",
+      f"One {f1} detail could change the next mission.",
+      f"The {f1} clue raises a new question for players.",
+      f"A closer look at {f1} changes this entire story.",
+      f"{f1} could make familiar escape plans feel very different.",
+      f"GTA six gives {f1} a bigger role than expected.",
+      f"The {f1} clue may reshape one familiar player decision.",
+      f"Every {f1} clue points toward a tougher choice ahead.",
+      f"A new {f1} detail puts mission planning under pressure.",
+      f"{f1} sits at the center of a bigger gameplay question."
+    ]
+    if _FALLBACK_TEMPLATE_START is None:
+        seed=int(hashlib.sha256((str(getattr(card,"id",""))+str(getattr(card,"title",""))).encode()).hexdigest()[:8],16)
+        _FALLBACK_TEMPLATE_START=seed%len(templates)
+    index=(_FALLBACK_TEMPLATE_START+_FALLBACK_TEMPLATE_COUNTER)%len(templates)
+    _FALLBACK_TEMPLATE_COUNTER+=1
+    beats=[
+      templates[index],
       f"Which part of {f2} changes the plan, and what does the report confirm about the choices players face during a difficult escape?",
       f"But {f3} adds a different pressure, because the report describes a practical trade-off rather than a simple upgrade once the action moves beyond the opening moment.",
       f"The reveal circles back to {f1}; what should players watch before deciding how this detail could change the next mission when more official footage becomes available?"
     ]
     reason=casino_structure_rejection_reason(beats)
-    if reason:raise ValueError(f"Deterministic GTA story failed quality gate: {reason}")
+    if reason: raise ValueError(f"Deterministic GTA story failed quality gate: {reason}")
     return beats
 
 def normalize_story_beats(beats,card,source_text=None):

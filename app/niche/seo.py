@@ -32,7 +32,7 @@ def _shorts_title(card: Card, episode: dict | None = None) -> str:
     head = re.sub(r"\s*#shorts\s*$", "", clean_title(card.title, card.source_name), flags=re.I).strip()
     if not re.match(r"^GTA\s*(?:6|VI)\b", head, flags=re.I):
         head = "GTA 6: " + head
-    head = re.sub(r"\s*\\|?\s*S\\d+E\\d+\\b|\s*Season\s+\\d+\\b", "", head, flags=re.I).strip()
+    head = re.sub(r"\s*\|?\s*S\d+E\d+\b|\s*Season\s+\d+\b", "", head, flags=re.I).strip()
     suffix = " #Shorts"
     room = TITLE_MAX - len(suffix)
     if len(head) > room:
