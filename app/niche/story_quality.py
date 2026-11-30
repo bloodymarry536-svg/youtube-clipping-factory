@@ -45,7 +45,7 @@ def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
     if not min_words<=count<=max_words: return f"word count {count} outside {min_words}-{max_words}"
     b1,b2,b3,b4=beats
     if not re.match(r"^Three wild clues frame GTA 6:",b1,re.I): return "Beat 1 missing the three-clue opening"
-    if len(re.findall(r",|\band\b",b1))<2: return "Beat 1 does not name three distinct stakes"
+    if not re.search(r"^Three wild clues frame GTA 6:\s*[^,]+,\s*[^,]+(?:,\s*and|\s+and)\s+[^,]+",b1,re.I): return "Beat 1 does not name three distinct stakes"
     if not b2.endswith("?"): return "Beat 2 is not an open curiosity question"
     overlap=hook_explanation_overlap(b1,b2)
     if overlap>=0.20: return f"Beat 2 hook overlap {overlap:.1%} is not below 20%"
