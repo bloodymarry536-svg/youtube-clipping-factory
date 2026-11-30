@@ -91,3 +91,16 @@ def test_github_step_summary_writer_appends_card(tmp_path):
     result = write_github_step_summary(tmp_path / "missing", tmp_path / "missing.json", summary)
     assert "Daily Shorts production telemetry" in result
     assert summary.read_text(encoding="utf-8") == result
+
+
+def test_shared_renderer_default_music_gain_is_minus_six_db():
+    from pathlib import Path
+    from app.rendering import _audio_graph
+    graph, label = _audio_graph(
+        {"mute_source_audio": True, "music_outro_swell_seconds": 3.0},
+        False, Path("voice.wav"), Path("music.wav"), 1, 2,
+        narration_end=30.0,
+    )
+    assert "volume=0.501187[musicbase]" in graph
+    assert "max(t-30.000" in graph
+    assert label == "[aout]"
