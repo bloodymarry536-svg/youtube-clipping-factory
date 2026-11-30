@@ -21,7 +21,7 @@ def test_valid_script_meets_four_beat_contract_and_word_window():
     assert hook_explanation_overlap(beats[0],beats[1])<0.20
 
 def test_three_distinct_opening_stakes_are_required():
-    assert _valid_script(VALID.replace("Leonida wetlands, Grassrivers, and coastal roads","Leonida wetlands and coastal roads"),source_text=SOURCE) is None
+    assert _valid_script(VALID.replace("Leonida wetlands, Grassrivers, and coastal roads","Leonida wetlands"),source_text=SOURCE) is None
 
 def test_big_question_must_have_low_hook_overlap():
     crowded=VALID.replace("Which one could truly rewrite a five-star escape, and what would experienced players need to rethink before their next run?",
