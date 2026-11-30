@@ -195,7 +195,7 @@ jobs:
                   provider = status.get("provider", "fallback")
                   http_status = status.get("http_status")
                   suffix = f" (HTTP {http_status})" if http_status else ""
-                  print(f"- Script generation: {provider}{suffix}")
+                  print(f"- Active script provider: {provider}{suffix}")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
