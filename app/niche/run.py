@@ -117,7 +117,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     hook_key=choose_weighted("hook_style",list(HOOKS),learned_weights) or hook_key
     hook_text=HOOKS[hook_key]
     voice=voice or StudioVoice()
-    pacing_options={"urgent_hook_1.16x_story_1.04x":"+16%","urgent_hook_1.17x_story_1.04x":"+17%","urgent_hook_1.18x_story_1.04x":"+18%"}
+    # Keep 1.17x as the deterministic default when learned pacing scores are tied.
+    pacing_options={"urgent_hook_1.17x_story_1.04x":"+17%","urgent_hook_1.16x_story_1.04x":"+16%","urgent_hook_1.18x_story_1.04x":"+18%"}
     pacing_key=choose_weighted("pacing",list(pacing_options),learned_weights) or "urgent_hook_1.17x_story_1.04x"
     if hasattr(voice,"hook_rate"):
         voice.hook_rate=pacing_options[pacing_key]
