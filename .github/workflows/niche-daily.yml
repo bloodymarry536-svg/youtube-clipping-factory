@@ -197,11 +197,11 @@ jobs:
         if: always()
         run: |
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
-          from app.niche.telemetry import build_production_telemetry
+          from app.niche.telemetry import build_production_telemetry, build_consumer_behavior_summary
           from pathlib import Path
           print(build_production_telemetry(
               sorted(Path("out/niche").glob("manifest_*.json")),
-              "out/niche/youtube-publish-results.json"), end="")
+              "out/niche/youtube-publish-results.json"), end="")\n          print(build_consumer_behavior_summary(), end="")
           PY
       - name: Routing, quota and cost scorecard
         if: always()
