@@ -52,7 +52,7 @@ def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
     if not re.search(r"\b(?:however|yet|but|instead|the catch|what changes|the overlooked part|look closer|here is the turn|here is what the headline misses|the twist)\b",b3,re.I):
         return "Beat 3 lacks a varied expectation-flipping pivot"
     if not re.search(r"\breveal\b",b4,re.I) or not b4.endswith("?"): return "Beat 4 is missing the reveal and cliffhanger question"
-    if not re.search(r"\\b(?:back to|returns to|points straight at|starts with|brings us back to|loops to|begins with|circles back to|links back to)\\b",b4,re.I):
+    if not re.search(r"\b(?:back to|returns to|points straight at|starts with|brings us back to|loops to|begins with|circles back to|links back to)\b",b4,re.I):
         return "Beat 4 does not loop back to the opening clue"
     if not is_non_repetitive(text): return "script failed anti-repetition gate"
     return None
