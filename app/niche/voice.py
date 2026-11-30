@@ -158,12 +158,12 @@ def edge_rate(speed: float) -> str:
 
 
 
-def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str) -> float:
+def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str, hook_rate: str = "+17%", story_rate: str = "+4%") -> float:
     """Synthesize four narration beats with distinct emotional prosody."""
     import asyncio, subprocess, tempfile, edge_tts
     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",str(text)) if part.strip()]
     if len(beats)!=4: raise ValueError("Four beats are required.")
-    settings=[("+17%","+4Hz",1.0),("+4%","+1Hz",0.72),("+4%","+1Hz",1.0),("+4%","+1Hz",1.0)]
+    settings=[(hook_rate,"+4Hz",1.0),(story_rate,"+1Hz",0.72),(story_rate,"+1Hz",1.0),(story_rate,"+1Hz",1.0)]
     with tempfile.TemporaryDirectory(prefix="edge-beats-") as tmp:
         root=Path(tmp); wavs=[]
         for index,beat in enumerate(beats):
@@ -208,7 +208,7 @@ class StudioVoice:
                 try:
                     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",clean_text) if part.strip()]
                     if len(beats)==4:
-                        _synth_emotional_edge_beats(clean_text,out_wav,voice)
+                        _synth_emotional_edge_beats(clean_text,out_wav,voice,self.hook_rate,self.story_rate)
                         self.dramatic_pause_inserted = True
                     else:
                         with tempfile.TemporaryDirectory(prefix="edge-tts-plain-") as tmp:
