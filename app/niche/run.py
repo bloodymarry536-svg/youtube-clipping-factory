@@ -117,7 +117,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     hook_key=choose_weighted("hook_style",list(HOOKS),learned_weights) or hook_key
     hook_text=HOOKS[hook_key]
     voice=voice or StudioVoice()
-    pacing_options={"urgent_hook_1.16x_story_1.04x":"+16%","urgent_hook_1.17x_story_1.04x":"+17%","urgent_hook_1.18x_story_1.04x":"+18%"}
+    # Keep 1.17x as the deterministic default when learned pacing scores are tied.
+    pacing_options={"urgent_hook_1.17x_story_1.04x":"+17%","urgent_hook_1.16x_story_1.04x":"+16%","urgent_hook_1.18x_story_1.04x":"+18%"}
     pacing_key=choose_weighted("pacing",list(pacing_options),learned_weights) or "urgent_hook_1.17x_story_1.04x"
     if hasattr(voice,"hook_rate"):
         voice.hook_rate=pacing_options[pacing_key]
@@ -179,8 +180,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 # Sixteen unique FLUX frames cover the fresh 70% of the 17-shot timeline.
                 ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
                     count=16,timeout=12,scene_prompts=item.get("scene_prompts"))
-                if not ai_visuals or len(ai_visuals)<16:
-                    raise CinematicRenderError("A Short requires 16 fresh Pollinations FLUX frames to guarantee its 70% fresh-motion allocation.")
+                # Pollinations is an optional visual provider. On timeout/quota failure,
+                # render_cinematic supplies the original animated Vice City skyline and
+                # fresh_broll_plan combines it with any rights-cleared Veo motion.
+                if ai_visuals and len(ai_visuals)<16:
+                    logger.warning("Only %s fresh FLUX frames available; filling remaining shots with procedural/cleared visuals.",len(ai_visuals))
                 from .synthwave import MUSIC_STYLES, choose_music_style
                 if archetype == "gta_showdown_rank":
                     beat_bpm=136
@@ -193,10 +197,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     ai_image_path=ai_visuals,article_image_path=article_visual,
                     beat_bpm=beat_bpm)
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
-                _visual_plan=fresh_broll_plan(len(_shots),_assets(generated_broll_dir),ai_visuals or [],_assets(broll_dir))
+                _licensed_veo=_assets(broll_dir)
+                _visual_plan=fresh_broll_plan(len(_shots),_assets(generated_broll_dir),ai_visuals or [],_licensed_veo)
                 _fresh=sum(kind!="veo" for kind,_ in _visual_plan); _veo=sum(kind=="veo" for kind,_ in _visual_plan)
-                if _fresh < int(len(_shots)*0.70+0.5) or _veo < len(_shots)-int(len(_shots)*0.70+0.5):
-                    raise CinematicRenderError(f"Licensed B-roll pool cannot meet the required 70/30 visual mix ({_fresh} fresh, {_veo} Veo).")
+                _required_veo=(len(_shots)-int(len(_shots)*0.70+0.5)) if _licensed_veo else 0
+                _required_fresh=len(_shots)-_required_veo
+                if _fresh < _required_fresh or _veo < _required_veo:
+                    raise CinematicRenderError(
+                        f"Visual mix cannot meet the available-asset policy "
+                        f"({_fresh}/{_required_fresh} fresh, {_veo}/{_required_veo} licensed Veo).")
                 item["visual_mix"]={"fresh_flux_or_generated":_fresh,"veo":_veo,"total":len(_visual_plan),
                                      "fresh_percent":round(100*_fresh/max(1,len(_visual_plan)),1),
                                      "veo_percent":round(100*_veo/max(1,len(_visual_plan)),1)}

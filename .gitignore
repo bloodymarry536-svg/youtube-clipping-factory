@@ -5,6 +5,10 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 data/
+!data/
+data/*
+!data/learned_weights.json
+!data/music_history.json
 output/
 intake/*
 !intake/.gitkeep

@@ -236,7 +236,13 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/music_history.json data/learned_weights.json
+          # Only stage the two explicitly allowlisted JSON state files. The rest of data/
+          # remains ignored (SQLite databases, caches, generated media and provider state).
+          for state_file in data/music_history.json data/learned_weights.json; do
+            if [[ -f "$state_file" ]]; then
+              git add -f -- "$state_file"
+            fi
+          done
           if ! git diff --cached --quiet; then
             git commit -m "Update persistent Shorts consumer-learning state"
             git push origin HEAD:main

@@ -326,3 +326,19 @@ def test_daily_flux_generation_can_create_twelve_unique_fresh_frames(tmp_path, m
     assert frames is not None and len(frames) == 12
     assert len(set(urls)) == 12
     assert all("model=flux" in url and "width=1080" in url and "height=1920" in url for url in urls)
+
+
+def test_procedural_skyline_is_fresh_motion_fallback_when_flux_and_broll_are_unavailable():
+    from app.niche.cinematic import fresh_broll_plan
+    plan=fresh_broll_plan(17,[],[],[])
+    assert len(plan)==17
+    assert all(kind=="procedural" for kind,_ in plan)
+
+
+def test_procedural_skyline_preserves_70_30_mix_when_flux_is_unavailable(tmp_path):
+    from app.niche.cinematic import fresh_broll_plan
+    veo=tmp_path/"veo.mp4"; veo.write_bytes(b"licensed")
+    plan=fresh_broll_plan(17,[],[],[veo])
+    assert len(plan)==17
+    assert sum(kind=="procedural" for kind,_ in plan)==12
+    assert sum(kind=="veo" for kind,_ in plan)==5
