@@ -6,7 +6,11 @@ from app.niche.cards import Card
 import app.niche.run as pipeline
 
 
-def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
+import pytest
+
+
+@pytest.mark.parametrize("tts_seconds", [34.0, 29.7])  # 29.7 s = run #31 failure (voice ignores speed)
+def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch, tts_seconds):
     today = date.today().isoformat()
     cards = [
         Card("Rockstar confirms GTA 6 Vice City map details",
@@ -43,8 +47,12 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch):
         name = "smoke-voice"
         def synth(self, text, wav):
             wav.parent.mkdir(parents=True, exist_ok=True)
-            wav.write_bytes(b"mock-wav")
-            return 34.0
+            import wave
+            with wave.open(str(wav), "wb") as w:
+                w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000)
+                w.writeframes(b"\x00\x01" * int(24000 * tts_seconds))
+            return tts_seconds
+        speed = 1.06
 
     def fake_sub_pad(path, duration):
         path = path if hasattr(path, "write_bytes") else __import__("pathlib").Path(path)
