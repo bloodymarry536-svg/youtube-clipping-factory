@@ -41,3 +41,5 @@ def test_procedural_fallback_has_six_distinct_compositions():
  from app.niche.cinematic import _fallback_layers
  filters=[_fallback_layers(1080,1920,i) for i in range(6)]
  assert len(set(filters))==6
+
+# Regression coverage for the procedural fallback control-flow fix.
