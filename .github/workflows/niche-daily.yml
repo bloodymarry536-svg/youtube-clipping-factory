@@ -2,18 +2,13 @@ name: niche-daily
 # Public autopilot: quality-gated Shorts publish to YouTube; free-tier routing is enabled by default.
 on:
   workflow_dispatch:
-  schedule:
-    # 6:30 AM, 9:30 AM and 10:30 PM IST.
-    - cron: "0 1 * * *"
-    - cron: "0 4 * * *"
-    - cron: "0 17 * * *"
 
 concurrency:
   group: niche-daily-studio
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   pipeline:
@@ -33,7 +28,9 @@ jobs:
       YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
       MAX_NICHE_UPLOADS_PER_RUN: "1"
       YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
       YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
       YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       YOUTUBE_EXPECTED_CHANNEL_ID: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
       PROVIDER_QUOTA_LEDGER: data/provider_quota.sqlite3
@@ -187,6 +184,13 @@ jobs:
               published += 1
           Path("out/niche/youtube-publish-results.json").write_text(
               json.dumps(results, indent=2, default=str) + "\\n", encoding="utf-8")
+          from app.niche.consumer_learning import load_weights, register_video_features, save_weights
+          weights = load_weights()
+          daily = json.loads(manifest.read_text(encoding="utf-8"))["items"]
+          for item, result in zip(daily, results):
+              video_id = result.get("video_id") or result.get("videoId")
+              register_video_features(weights, video_id, item.get("learning_features", {}))
+          save_weights(weights)
           print(f"Public YouTube uploads started: {published}/{limit}")
           PY
       - name: Production telemetry card
@@ -224,6 +228,19 @@ jobs:
                   suffix = f" (HTTP {http_status})" if http_status else ""
                   print(f"- Active script provider: {provider}{suffix}")
           PY
+      - name: Commit persistent consumer-learning state to main
+        if: always() && github.ref == 'refs/heads/main'
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/music_history.json data/learned_weights.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update persistent Shorts consumer-learning state"
+            git push origin HEAD:main
+          else
+            echo "No consumer-learning state changes to commit."
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
