@@ -155,10 +155,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
                 broll_dir=Path("assets/broll")
                 generated_broll_dir=Path(os.environ.get("GENERATED_BROLL_DIR", "data/generated_broll"))
-                # Optional FLUX is capped at two 12-second requests; local B-roll and
-                # the procedural skyline remain immediate visual fallbacks.
+                # Twelve unique FLUX frames fill the fresh 70% of the 17-shot timeline.
                 ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
                     count=12,timeout=12,scene_prompts=item.get("scene_prompts"))
+                if not ai_visuals or len(ai_visuals)<12:
+                    raise CinematicRenderError("A Short requires 12 fresh Pollinations FLUX frames to guarantee its 70% fresh-motion allocation.")
                 from .synthwave import MUSIC_STYLES, choose_music_style
                 if archetype == "gta_showdown_rank":
                     beat_bpm=136
@@ -173,6 +174,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 _visual_plan=fresh_broll_plan(len(_shots),_assets(generated_broll_dir),ai_visuals or [],_assets(broll_dir))
                 _fresh=sum(kind!="veo" for kind,_ in _visual_plan); _veo=sum(kind=="veo" for kind,_ in _visual_plan)
+                if _fresh < int(len(_shots)*0.70+0.999) or _veo < int(len(_shots)*0.30):
+                    raise CinematicRenderError(f"Licensed B-roll pool cannot meet the required 70/30 visual mix ({_fresh} fresh, {_veo} Veo).")
                 item["visual_mix"]={"fresh_flux_or_generated":_fresh,"veo":_veo,"total":len(_visual_plan),
                                      "fresh_percent":round(100*_fresh/max(1,len(_visual_plan)),1),
                                      "veo_percent":round(100*_veo/max(1,len(_visual_plan)),1)}
@@ -204,6 +207,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),duration + 3.5)
                 else:
                     music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
+                if "music" not in item:
+                    item["music"]={"track":str(music_track) if music_track else "generated FluidSynth synthwave bed",
+                                   "slice_start_seconds":round(float(_music_offset or 0.0),3),
+                                   "slice_end_seconds":round(float(_music_offset or 0.0)+duration+3.5,3),
+                                   "slice_duration_seconds":round(duration+3.5,3)}
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
