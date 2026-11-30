@@ -9,8 +9,12 @@ def test_niche_daily_defaults_to_public_autopilot_and_free_tier():
     assert 'YOUTUBE_DEFAULT_VISIBILITY: public' in workflow
     assert 'YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"' in workflow
     assert 'MAX_NICHE_UPLOADS_PER_RUN: "1"' in workflow
-    for cron in ('0 1 * * *', '0 4 * * *', '0 17 * * *'):
-        assert f'cron: "{cron}"' in workflow
+    assert "schedule:" not in workflow
+    assert "workflow_dispatch:" in workflow
+    assert "contents: write" in workflow
+    assert "Commit persistent consumer-learning state to main" in workflow
+    assert "git push origin HEAD:main" in workflow
+    assert "YOUTUBE_CLIENT_ID" in workflow and "YOUTUBE_CLIENT_SECRET" in workflow
     assert 'name: Production telemetry card' in workflow
     assert 'GITHUB_STEP_SUMMARY' in workflow
     assert 'Systran/faster-whisper-tiny.en' in workflow

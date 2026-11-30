@@ -14,7 +14,7 @@ def test_four_emotional_beats_and_150ms_pause_before_tense_twist():
     script = "First excited reveal. Then a quiet whisper. The tense twist changes everything. Finally the thrilling payoff lands."
     segments = _ssml_segments(build_narration_ssml(script))
     assert [segment[1:3] for segment in segments] == [
-        ("+8%", "+4Hz"), ("-4%", "-3Hz"), ("-2%", "-1Hz"), ("+7%", "+3Hz")
+        ("+17%", "+4Hz"), ("+4%", "+1Hz"), ("+4%", "+1Hz"), ("+4%", "+1Hz")
     ]
     assert [segment[3] for segment in segments] == [0, 0, 150, 0]
 
@@ -111,8 +111,8 @@ def test_studio_voice_routes_four_beats_through_emotional_synth(monkeypatch, tmp
     import types
     from app.niche import voice
     calls = []
-    def fake_emotional(text, output, voice_name):
-        calls.append((text, voice_name))
+    def fake_emotional(text, output, voice_name, hook_rate="+17%", story_rate="+4%"):
+        calls.append((text, voice_name, hook_rate, story_rate))
         with wave.open(str(output), "wb") as audio:
             audio.setnchannels(1)
             audio.setsampwidth(2)
@@ -127,4 +127,17 @@ def test_studio_voice_routes_four_beats_through_emotional_synth(monkeypatch, tmp
         tmp_path / "emotional.wav",
     )
     assert result == pytest.approx(1.0)
-    assert len(calls) == 1 and calls[0][1] == "en-US-Test"
+    assert len(calls) == 1 and calls[0][1] == "en-US-Test" and calls[0][2:] == ("+17%", "+4%")
+
+
+def test_consumer_behavior_summary_reports_learned_winners(tmp_path):
+    from app.niche.telemetry import build_consumer_behavior_summary
+    weights = tmp_path / "weights.json"
+    weights.write_text(json.dumps({
+        "last_analytics": {"mode": "youtube_analytics", "videos_scored": 7},
+        "weights": {"hook_style": {"reveal": 1.8, "question": 1.2},
+                    "music_track": {"track-3.mp3": 1.7}},
+    }), encoding="utf-8")
+    result = build_consumer_behavior_summary(weights)
+    assert "Consumer Behavior & Production Telemetry Summary" in result
+    assert "youtube_analytics" in result and "7" in result and "reveal" in result

@@ -8,10 +8,10 @@ from app.niche.story_quality import casino_structure_valid, deterministic_story_
 
 SOURCE = "Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. The map includes three distinct playable areas, with coastal roads and different terrain."
 VALID = (
- "Three wild clues frame GTA 6: Leonida wetlands, Grassrivers, and coastal roads, three concrete details that could change how players explore Vice City and approach every pursuit. "
- "Which one could truly rewrite a five-star escape, and what would experienced players need to rethink before their next run? "
- "Everyone assumes the biggest change is the size of the map until coastal roads flips that expectation and points toward a deeper gameplay consequence. "
- "The reveal puts Leonida wetlands at the center, but if that clue changes the rules, what else has Rockstar left just beyond the next turn?"
+ "Leonida's coastal roads could change every escape tonight. "
+ "Which hidden route matters most when police response meets the wetlands, and what should players test before trusting the obvious explanation during a high-pressure escape? "
+ "Yet the overlooked consequence is how the wetlands reshape mission choices; that interaction could reverse the expected outcome without changing the headline feature or revealing every possible result. "
+ "The reveal circles back to coastal roads, but what other pursuit detail could shift once that system reacts?"
 )
 
 def test_valid_script_meets_four_beat_contract_and_word_window():
@@ -20,16 +20,16 @@ def test_valid_script_meets_four_beat_contract_and_word_window():
     assert 78<=len(" ".join(beats).split())<=98
     assert hook_explanation_overlap(beats[0],beats[1])<0.20
 
-def test_three_distinct_opening_stakes_are_required():
-    assert _valid_script(VALID.replace("Leonida wetlands, Grassrivers, and coastal roads","Leonida wetlands"),source_text=SOURCE) is None
+def test_opening_hook_must_be_eight_to_eleven_words():
+    assert _valid_script(VALID.replace("Leonida's coastal roads could change every escape tonight.","Leonida could change"),source_text=SOURCE) is None
 
 def test_big_question_must_have_low_hook_overlap():
-    crowded=VALID.replace("Which one could truly rewrite a five-star escape, and what would experienced players need to rethink before their next run?",
-      "Which Leonida wetlands, Grassrivers, and coastal roads actually change how players explore Vice City?")
+    crowded=VALID.replace("Which hidden route matters most when police response meets the wetlands, and what should players test before trusting the obvious explanation during a high-pressure escape?",
+      "Which coastal roads, coastal routes, and coastal escapes matter most for players?")
     assert _valid_script(crowded,source_text=SOURCE) is None
 
-def test_head_fake_requires_obvious_assumption_and_contrast_pivot():
-    assert _valid_script(VALID.replace("until coastal roads flips","and coastal roads confirms"),source_text=SOURCE) is None
+def test_head_fake_requires_a_contrast_pivot():
+    assert _valid_script(VALID.replace("Yet the overlooked consequence","The obvious outcome"),source_text=SOURCE) is None
 
 def test_final_reveal_must_rehook_to_opening_clue():
     bad=VALID.rsplit("The reveal",1)[0]+"The reveal points to an unrelated subject, but what other mystery waits beyond the next turn?"
@@ -56,7 +56,7 @@ def test_gemini_prompt_uses_invisible_four_beat_gamer_psychology(monkeypatch):
     prompt=captured["prompt"].casefold()
     assert len(result)==4 and 78<=len(" ".join(result).split())<=98
     assert all(word not in prompt for word in ("chips","cards","casino","dealer","poker"," bet"))
-    for phrase in ("three rapid stakes","open curiosity question","expectation-flipping head-fake","punchy reveal + loop","below 20%"):
+    for phrase in ("8-11-word opening sentence","open curiosity question","expectation-flipping head-fake","punchy reveal + loop","below 20%"):
         assert phrase in prompt
     assert get_script_status()["provider"]=="fallback"
 
@@ -64,9 +64,9 @@ def test_deterministic_fallback_uses_gamer_beats_and_never_table_game_words():
     card=Card("GTA 6 Vice City map details","https://stories.example/map","Newswire","2026-11-29",summary=SOURCE)
     beats=deterministic_story_script(card,source_text=SOURCE)
     assert casino_structure_valid(beats)
-    assert beats[0].startswith("Three wild clues frame GTA 6:")
+    assert 8 <= len(beats[0].split()) <= 11
     assert beats[1].endswith("?")
-    assert beats[2].startswith("Everyone assumes") and "until" in beats[2]
+    assert "Everyone assumes" not in beats[2] and any(p in beats[2].casefold() for p in ("however","yet","but","instead","the catch","the overlooked part"))
     assert "reveal" in beats[3].casefold() and beats[3].endswith("?")
     assert 78<=len(" ".join(beats).split())<=98
     assert all(not __import__("re").search(r"\b"+word+r"\b"," ".join(beats),__import__("re").I)

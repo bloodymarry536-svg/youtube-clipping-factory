@@ -111,7 +111,7 @@ def build_narration_ssml(text: str, voice_name: str = "en-US-AndrewNeural") -> s
     if len(beats)!=4: beats=[str(text).strip()]
     root=ET.Element("speak",{"version":"1.0","xmlns":"http://www.w3.org/2001/10/synthesis","xml:lang":"en-US"})
     voice=ET.SubElement(root,"voice",{"name":voice_name})
-    settings=[("+8%","+4Hz"),("-4%","-3Hz"),("-2%","-1Hz"),("+7%","+3Hz")]
+    settings=[("+17%","+4Hz"),("+4%","+1Hz"),("+4%","+1Hz"),("+4%","+1Hz")]
     for i,beat in enumerate(beats):
         if i==2: ET.SubElement(voice,"break",{"time":"150ms"})
         rate,pitch=settings[i] if len(beats)==4 else ("+0%","+0Hz")
@@ -158,12 +158,12 @@ def edge_rate(speed: float) -> str:
 
 
 
-def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str) -> float:
+def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str, hook_rate: str = "+17%", story_rate: str = "+4%") -> float:
     """Synthesize four narration beats with distinct emotional prosody."""
     import asyncio, subprocess, tempfile, edge_tts
     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",str(text)) if part.strip()]
     if len(beats)!=4: raise ValueError("Four beats are required.")
-    settings=[("+8%","+4Hz",1.0),("-4%","-3Hz",0.72),("-2%","-1Hz",1.0),("+7%","+3Hz",1.0)]
+    settings=[(hook_rate,"+4Hz",1.0),(story_rate,"+1Hz",0.72),(story_rate,"+1Hz",1.0),(story_rate,"+1Hz",1.0)]
     with tempfile.TemporaryDirectory(prefix="edge-beats-") as tmp:
         root=Path(tmp); wavs=[]
         for index,beat in enumerate(beats):
@@ -188,6 +188,8 @@ class StudioVoice:
         self.speed = speed
         self.name = "edge-tts:" + self.voices[0]
         self.dramatic_pause_inserted = False
+        self.hook_rate = "+17%"
+        self.story_rate = "+4%"
 
     def synth(self, text: str, out_wav: Path) -> float:
         import asyncio
@@ -208,7 +210,7 @@ class StudioVoice:
                 try:
                     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",clean_text) if part.strip()]
                     if len(beats)==4:
-                        _synth_emotional_edge_beats(clean_text,out_wav,voice)
+                        _synth_emotional_edge_beats(clean_text,out_wav,voice,self.hook_rate,self.story_rate)
                         self.dramatic_pause_inserted = True
                     else:
                         with tempfile.TemporaryDirectory(prefix="edge-tts-plain-") as tmp:

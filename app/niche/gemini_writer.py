@@ -6,7 +6,7 @@ from .production_quality import strip_spoken_ctas, normalize_title
 from .story_quality import deterministic_story_script, normalize_story_beats, casino_structure_valid, casino_structure_rejection_reason, sanitize_headline
 
 _WORD_RE = re.compile(r"\b[\w'-]+\b")
-_SCRIPT_STATUS = {"provider": "fallback", "http_status": None}
+_SCRIPT_STATUS = {"provider": "fallback", "http_status": None, "error_reason": None}
 
 def get_script_status() -> dict:
     """Return safe, non-secret provenance for the most recently generated script."""
@@ -76,11 +76,13 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
                 _SCRIPT_STATUS.update(provider="gemini_live", http_status=200)
                 logger.info("Gemini direct REST success: model=%s",model)
                 return text.strip()
+            _SCRIPT_STATUS["error_reason"]="Gemini returned no candidate text"
             logger.warning("Gemini direct REST returned no candidate text: model=%s",model)
         except urllib.error.HTTPError as exc:
             _SCRIPT_STATUS["http_status"] = int(exc.code)
             detail=exc.read(1200).decode("utf-8","replace")
             error_kind="quota/rate-limit" if exc.code==429 else "provider"
+            _SCRIPT_STATUS["error_reason"]=f"Gemini HTTP {exc.code}: "+re.sub(r"[^A-Za-z0-9 _.,:-]","",detail)[:180]
             logger.warning("Gemini direct REST %s error: model=%s status=%s detail=%s",
                            error_kind,model,exc.code,re.sub(r"[^A-Za-z0-9 _.,:-]","",detail)[:240])
             if exc.code==404:
@@ -88,6 +90,7 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
             if exc.code not in (404,429,500,502,503,504):
                 break
         except (OSError,TimeoutError,ValueError,json.JSONDecodeError) as exc:
+            _SCRIPT_STATUS["error_reason"]=f"Gemini {type(exc).__name__}: {str(exc)[:180]}"
             logger.warning("Gemini direct REST transport/response error: model=%s error=%s",
                            model,type(exc).__name__)
             break
@@ -130,9 +133,11 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None,
                   archetype: str|None=None) -> list[str]|None:
     """Generate a source-grounded 78-98 word story; fail over to local deterministic writing."""
-    _SCRIPT_STATUS.update(provider="fallback", http_status=None)
+    _SCRIPT_STATUS.update(provider="fallback", http_status=None, error_reason=None)
     source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail"," ".join(x for x in (card.summary,source_text or "") if x).strip(),flags=re.I)[:6500]
-    if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return deterministic_story_script(card, source_text=source)
+    if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12:
+        _SCRIPT_STATUS["error_reason"]="Insufficient source text; deterministic story fallback selected"
+        return deterministic_story_script(card, source_text=source)
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
     if story_tag == "CREATOR_STORY":
         angle_guidance=("STORY ANGLE: CREATOR_STORY. Tell the human story: identify the streamer/creator when the source names them, "
@@ -150,9 +155,9 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "Write a source-faithful GTA 6 / Vice City / Leonida Short designed for 30-38 seconds. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
       "Return exactly FOUR distinct sentences, one sentence per beat, and 78-98 spoken words total. "
       "INVISIBLE FOUR-BEAT GTA GAMER PSYCHOLOGY — no gambling metaphors or table-game vocabulary: "
-      "BEAT 1 (0-4s, THREE RAPID STAKES): open with three concrete, source-supported GTA 6 / Vice City / Leonida details that feel like gameplay-changing clues. "
-      "BEAT 2 (4-10s, OPEN CURIOSITY QUESTION): ask which opening detail truly changes gameplay or player survival; do not answer yet; keep meaningful word overlap with Beat 1 below 20%. "
-      "BEAT 3 (10-24s, EXPECTATION-FLIPPING HEAD-FAKE): begin 'Everyone assumes ... until ...', then flip the obvious assumption with a specific source-backed counter-detail and an explicit verb such as 'flips' or 'reverses'. "
+      "BEAT 1 (0-3.5s, URGENT HOOK): deliver one clean 8-11-word opening sentence, no throat-clearing, naming a source-backed gameplay stake; speak it at 1.17x. Do not use a headline fragment. Beats 2-4 settle to 1.04x storytelling pace. "
+      "BEAT 2 (3.5-10s, OPEN CURIOSITY QUESTION): ask which opening detail truly changes gameplay or player survival; do not answer yet; keep meaningful word overlap with Beat 1 below 20%. "
+      "BEAT 3 (10-24s, EXPECTATION-FLIPPING HEAD-FAKE): use a fresh, natural pivot structure that challenges the obvious assumption with a specific source-backed counter-detail; vary the sentence opening and avoid a repeated stock phrase. "
       "BEAT 4 (24-32s, PUNCHY REVEAL + LOOP): deliver the sharpest supported takeaway and end on a natural cliffhanger that loops to one opening clue. "
       "Keep the four sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No headings, timestamps, markdown, filler, or extra sentences; use zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 78-98 words and must time to 30-38 seconds after TTS calibration; the existing 3-second full-volume music outro remains after narration. "
       "If the source cannot support a meaningful contrast, return exactly INSUFFICIENT_SOURCE.\n"
@@ -172,10 +177,13 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                 "All free-tier script providers unavailable; using deterministic source-story fallback (%s)",
                 routed.detail[:240])
     if not generated:
+        _SCRIPT_STATUS["provider"]="fallback"
+        _SCRIPT_STATUS["error_reason"]=_SCRIPT_STATUS.get("error_reason") or "No live script provider returned a valid response"
         return deterministic_story_script(card, source_text=source)
     generated = generated.strip()
     if generated.upper() == "INSUFFICIENT_SOURCE":
         _SCRIPT_STATUS["provider"] = "fallback"
+        _SCRIPT_STATUS["error_reason"]="Provider marked source as insufficient"
         return deterministic_story_script(card, source_text=source)
     result = _valid_script(generated, card.title, "", card.title + " " + source)
     if result is None:
@@ -183,6 +191,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         logger=logging.getLogger(__name__)
         lines=_sentences(strip_spoken_ctas(generated))
         reason=casino_structure_rejection_reason(lines) if len(lines)==4 else f"expected 4 beats; parsed {len(lines)}"
+        _SCRIPT_STATUS["error_reason"]=f"Generated script rejected: {reason}"
         logger.warning("Gemini story candidate rejected; reason=%s; using deterministic fallback",reason)
         _SCRIPT_STATUS["provider"] = "fallback"
         return deterministic_story_script(card, source_text=source)

@@ -26,6 +26,8 @@ from .project_router import route_stages, DEFAULT_PROFILE
 from .story_archetypes import choose_archetype, build_scene_prompts
 from .story_quality import normalize_story_beats
 from .music_slice import slice_music
+from .consumer_learning import load_weights, choose_track, choose_weighted, save_weights, register_video_features
+from .analytics_learner import refresh_consumer_learning
 
 logger = logging.getLogger(__name__)
 
@@ -101,13 +103,25 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     out_dir.mkdir(parents=True,exist_ok=True)
     cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
+    weights_path=Path("data/learned_weights.json")
+    music_history_path=Path("data/music_history.json")
+    learned_weights=load_weights(weights_path)
+    analytics_status=refresh_consumer_learning(learned_weights)
     season_state=load_season_state(season_ledger_path)
     try:
         radar_status=refresh_learning(ledger)
     except Exception as exc:
         radar_status={'enabled':False,'reason':f'{type(exc).__name__}: {exc}'[:180]}
     hook_text,hook_key=choose_hook(ledger,today.isoformat())
+    from .youtube_learning import HOOKS
+    hook_key=choose_weighted("hook_style",list(HOOKS),learned_weights) or hook_key
+    hook_text=HOOKS[hook_key]
     voice=voice or StudioVoice()
+    pacing_options={"urgent_hook_1.16x_story_1.04x":"+16%","urgent_hook_1.17x_story_1.04x":"+17%","urgent_hook_1.18x_story_1.04x":"+18%"}
+    pacing_key=choose_weighted("pacing",list(pacing_options),learned_weights) or "urgent_hook_1.17x_story_1.04x"
+    if hasattr(voice,"hook_rate"):
+        voice.hook_rate=pacing_options[pacing_key]
+        voice.story_rate="+4%"
     items,accepted,rejected=[],[],[]
     # Strict pass keeps conservative cross-run topic deduplication.
     strict=plan_day(cards,today,ledger,max(count,len(cards)),
@@ -119,6 +133,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     max_per_kind=max(count,len(cards)),max_per_domain=max(2,len(cards)))
              if canonical_url(c.source_url) not in strict_urls]
     candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
+    # Consumer-learning bias nudges topic selection without defeating URL deduplication.
+    topic_options=sorted({str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")) for pair in candidates})
+    topic_choice=choose_weighted("topic_angle",topic_options,learned_weights)
+    candidates.sort(key=lambda pair: (str(getattr(pair[0],"story_tag","OFFICIAL_NEWS"))==topic_choice,
+        float(learned_weights.get("weights",{}).get("topic_angle",{}).get(str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")),1.0)),
+        pair[1]=="strict"), reverse=True)
     # A bounded retry pool prevents hundreds of RSS candidates being rendered after
     # the daily target is failing; strict candidates always get first priority.
     candidate_limit=min(len(candidates),max(count,count*3))
@@ -132,6 +152,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         episode=episode_context(season_state,card)
         archetype=choose_archetype(card, rotation=len(items))
         item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"archetype":archetype,"voice":voice.name,
+              "learning_features":{"hook_style":hook_key,"topic_angle":str(card.story_tag),"pacing":pacing_key},
               "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
               "season":episode}
@@ -190,7 +211,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     background=build_fast_cut_reel(background,base.with_suffix(".fast-cuts.mp4"),
                         duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),
                         cut_seconds=2.0)
-                custom_music=find_background_music(Path("assets/music"))
+                music_pool=sorted(Path("assets/music").glob("*.mp3"))
+                custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
+                item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
                 music_track=custom_music
                 _music_offset=None
                 if custom_music:
@@ -274,12 +297,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
-              "sources":status,"radar":radar_status,"hook_template":hook_key,"items":items,"rejected":rejected}
+              "sources":status,"radar":radar_status,"consumer_learning":analytics_status,"hook_template":hook_key,"items":items,"rejected":rejected}
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     if accepted:
         ledger=record(ledger,accepted,today)
     ledger_path.parent.mkdir(parents=True,exist_ok=True)
     ledger_path.write_text(json.dumps(ledger,indent=2),encoding="utf-8")
+    save_weights(learned_weights,weights_path)
     return manifest
 
 def main(argv=None) -> int:

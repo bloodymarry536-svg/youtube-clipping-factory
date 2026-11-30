@@ -28,10 +28,10 @@ def test_ssml_beat_prosody_and_reveal_pause():
           "The reveal points back to the map; but is that opening chip the real game-changer, or is another clue waiting?")
     ssml=build_narration_ssml(text); segments=_ssml_segments(ssml)
     assert len(segments)==4
-    assert segments[0][1:3]==("+8%","+4Hz")
-    assert segments[1][1:3]==("-4%","-3Hz") and segments[1][3]==0
-    assert segments[2][1:3]==("-2%","-1Hz") and segments[2][3]==150
-    assert segments[3][1:3]==("+7%","+3Hz")
+    assert segments[0][1:3]==("+17%","+4Hz")
+    assert segments[1][1:3]==("+4%","+1Hz") and segments[1][3]==0
+    assert segments[2][1:3]==("+4%","+1Hz") and segments[2][3]==150
+    assert segments[3][1:3]==("+4%","+1Hz")
     assert "<break" in ssml and "<prosody" in ssml
 
 def test_publisher_cleanup_preserves_vice_city_but_removes_vice_outlet_attribution():
