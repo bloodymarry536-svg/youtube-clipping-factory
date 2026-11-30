@@ -156,11 +156,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 # the procedural skyline remain immediate visual fallbacks.
                 ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
                     count=2,timeout=12,scene_prompts=item.get("scene_prompts"))
-                from .synthwave import build_dark_trap_midi
+                from .synthwave import MUSIC_STYLES, choose_music_style
                 if archetype == "gta_showdown_rank":
                     beat_bpm=136
                 else:
-                    _,beat_bpm=build_dark_trap_midi(f"vice-city:{base.name}.warm-pad",duration+3.5)
+                    music_style=choose_music_style(f"vice-city:{base.name}.warm-pad")
+                    beat_bpm=MUSIC_STYLES[music_style]["bpm"]
+                    item["music_style"]=music_style
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,generated_broll_dir=generated_broll_dir,
                     ai_image_path=ai_visuals,article_image_path=article_visual,

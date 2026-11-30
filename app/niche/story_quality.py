@@ -1,11 +1,11 @@
-"""Casino-style four-beat narration with source-grounded fallback and anti-repetition checks."""
+"""Four-beat GTA gamer storytelling with source-grounded fallback and anti-repetition checks."""
 from __future__ import annotations
 import re
 import html
 from collections import Counter
 _WORD = re.compile(r"\b[\w'-]+\b")
 _CONTENT = re.compile(r"\b[a-z][a-z'-]{3,}\b", re.I)
-_EXEMPT = {"gta", "vice", "city", "six", "map", "that", "three"}
+_EXEMPT = {"gta", "vice", "city", "six", "map", "that", "three", "what"}
 _OVERLAP_STOP = {"this","that","with","from","about","which","their","there","what","when","where","while","would","could","should","everything","changes","detail","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","three","chips","hit","table","clue","card","final","everyone","assumes","until","reveal","opening","map"}
 
 def _sentences(text):
@@ -37,22 +37,21 @@ def hook_explanation_overlap(hook: str, explanation: str) -> float:
     return len(left & right) / max(1,len(left))
 
 def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
-    """Return the precise reason a four-beat casino script fails its quality gate."""
+    """Return the precise reason a four-beat gamer script fails its quality gate."""
     if len(beats)!=4: return f"expected 4 beats; got {len(beats)}"
     text=" ".join(beats)
+    if re.search(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b",text,re.I): return "legacy table-game vocabulary is forbidden"
     count=len(_WORD.findall(text))
     if not min_words<=count<=max_words: return f"word count {count} outside {min_words}-{max_words}"
     b1,b2,b3,b4=beats
-    if not re.match(r"^Three chips hit the table:",b1,re.I): return "Beat 1 missing the three-chip opening"
-    stakes=re.search(r"table:\s*(.+?)[—-]",b1,re.I)
-    if not stakes or len([x for x in re.split(r",|\band\b",stakes.group(1)) if x.strip()])<3: return "Beat 1 does not name three distinct stakes"
-    if not re.search(r"\bby the (?:end|final card)\b",b2,re.I) or not b2.endswith("?"): return "Beat 2 is not a properly framed open question"
+    if not re.match(r"^Three wild clues frame GTA 6:",b1,re.I): return "Beat 1 missing the three-clue opening"
+    if not re.search(r"^Three wild clues frame GTA 6:\s*[^,]+,\s*[^,]+,\s*and\s+[^,]+,",b1,re.I): return "Beat 1 does not name three distinct stakes"
+    if not b2.endswith("?"): return "Beat 2 is not an open curiosity question"
     overlap=hook_explanation_overlap(b1,b2)
     if overlap>=0.20: return f"Beat 2 hook overlap {overlap:.1%} is not below 20%"
     if not re.search(r"^Everyone assumes .+?\buntil\b",b3,re.I): return "Beat 3 is missing the assumption-to-until pivot"
-    if not re.search(r"\b(?:flips?|reverses?|turns?)\b",b3,re.I): return "Beat 3 is missing an explicit contrast verb"
-    if not re.search(r"\b(?:reveal|final card)\b",b4,re.I) or not b4.endswith("?"): return "Beat 4 is missing the reveal and cliffhanger question"
-    if not re.search(r"\b(?:chip|clue|opening)\b",b4,re.I): return "Beat 4 does not loop back to an opening clue"
+    if not re.search(r"\breveal\b",b4,re.I) or not b4.endswith("?"): return "Beat 4 is missing the reveal and cliffhanger question"
+    if not re.search(r"\b(?:clue|detail|island|wreck|signal|pursuit|chase)\b",b4,re.I): return "Beat 4 does not loop back to an opening clue"
     stake_terms={w for w in re.findall(r"[a-z0-9]+",b1.casefold())
                  if len(w)>2 and w not in {"three","chips","hit","table","the","and","for","your","you","one","gta","vice","city","six","different","distinct","angles","could","change","what","players","notice","first"}}
     loop_terms=set(re.findall(r"[a-z0-9]+",b4.casefold()))
@@ -61,7 +60,7 @@ def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
     return None
 
 def casino_structure_valid(beats, *, min_words=78, max_words=98):
-    """Validate the four casino-retention beats, including the low-overlap curiosity question."""
+    """Validate the four-beat GTA gamer retention contract."""
     return casino_structure_rejection_reason(beats,min_words=min_words,max_words=max_words) is None
 
 def sanitize_headline(value):
@@ -90,8 +89,6 @@ def _source_fact(source, title):
     raw=re.sub(r"\b\d{1,4}\b", " ", raw)
     raw=re.sub(r"[^A-Za-z'-]+", " ", raw)
     stop={"a","an","the","source","discusses","describes","announced","about","report","reports","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason","vehicle","choices","character","loyalties","angles","players","for","to","is","in","of","on","as","by","at","notice","first","opening","clues","detail","expectation","changes","meaning","read","final","card","game","chip","real","another","waiting","corner","central","headline","material","reported","map"}
-    reserved="Three chips hit the table: the map, vehicle choices, and character loyalties, three different GTA six angles that could change what players notice first in Vice City. By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects? Everyone assumes the map covers every angle until the source detail about flips that expectation and changes what the opening clues mean. The reveal is but is that opening map chip the real game changer, or is another clue waiting around the corner."
-    stop.update(w.casefold() for w in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",reserved))
     words=[]
     for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
         key=word.casefold()
@@ -101,23 +98,26 @@ def _source_fact(source, title):
     return " ".join(words) if len(words)>=2 else (" ".join(words)+" reported material" if words else "reported material")
 
 def deterministic_story_script(card, source_text=None):
-    """Create four distinct retention beats; generic stakes are framed as angles, not asserted facts."""
-    title=re.sub(r"\s+"," ",str(getattr(card,"title","") or "")).strip()
+    """Create four source-grounded GTA gamer beats with an invisible retention arc."""
     source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "") if x).strip()
-    fact=_source_fact(source,title)
+    raw=html.unescape(source+" "+str(getattr(card,"title","") or ""))
+    raw=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail",raw,flags=re.I)
+    raw=re.sub(r"<[^>]+>|https?://\S+"," ",raw)
+    stop={"gta","rockstar","vice","city","leonida","lucia","jason","the","and","for","with","from","that","this","which","about","reported","update","news","gameplay","detail","confirmed","three","regions","map","includes","distinct","playable","areas","concrete","latest","official","publisher","described","describes","description","intended","effect","its","change","changes","details","detail","source","reports","report","article","material","streamer","completed","confirmed","three","players","explore","approach","every","pursuit","which","one","could","truly","rewrite","five","star","escape","experienced","need","rethink","before","next","run","everyone","assumes","biggest","size","until","flips","expectation","points","toward","deeper","consequence","reveal","puts","center","clue","rules","else","rockstar","left","just","beyond","turn","fresh","angle","separate","signals"}
+    facts=[]
+    for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
+        if word.casefold() not in stop and word.casefold() not in {x.casefold() for x in facts}: facts.append(word.casefold())
+        if len(facts)==3: break
+    if len(facts)<3: facts=["world systems","coastal routes","police behavior"]
+    fact1,fact2,fact3=facts[:3]
     beats=[
-      "Three chips hit the table: the map, vehicle choices, and character loyalties—three different GTA 6 angles that could change what players notice first in Vice City.",
-      "By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects?",
-      (f"Everyone assumes the map tells the whole story until the report's focus on {fact} flips the obvious answer."
-       if fact!="reported material" else
-       "Everyone assumes the map tells the whole story until one reported detail flips the obvious answer."),
-      f"The reveal changes the board: that detail now matters, but does the opening map chip still win, or is another angle waiting around the corner?",
+      f"Three wild clues frame GTA 6: {fact1}, {fact2}, and {fact3}, three separate signals that could change how players explore Vice City and approach every pursuit.",
+      "Which one could truly rewrite a five-star escape, and what would experienced players need to rethink before their next run?",
+      f"Everyone assumes the biggest change is the size of the map until {fact3} flips that expectation and points toward a deeper gameplay consequence.",
+      f"The reveal puts {fact1} at the center, but if that clue changes the rules, what else has Rockstar left just beyond the next turn?",
     ]
-    while len(_WORD.findall(" ".join(beats)))>98:
-        beats[2]=beats[2].replace(" and changes what the opening clues mean","")
     reason=casino_structure_rejection_reason(beats)
-    if reason:
-        raise ValueError(f"Deterministic casino story rejected by quality gate: {reason}")
+    if reason: raise ValueError(f"Deterministic gamer story rejected by quality gate: {reason}")
     return beats
 
 def normalize_story_beats(beats,card,source_text=None):

@@ -40,7 +40,7 @@ def _sentences(text: str) -> list[str]:
     return [re.sub(r"\s+", " ", x).strip(" -•") for x in re.split(r"(?<=[.!?])\s+|\n+", text) if x.strip()]
 
 def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") -> list[str] | None:
-    """Accept only four casino-retention beats with a source-grounded contrast."""
+    """Accept only four GTA gamer beats with a source-grounded contrast."""
     cleaned=strip_spoken_ctas(text)
     lines=_sentences(cleaned)
     if len(lines)!=4: return None
@@ -94,12 +94,44 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
     return None
 
 
+def _openrouter_direct(prompt: str, timeout: float = 12.0) -> str | None:
+    """Try three free OpenRouter models in priority order."""
+    import logging, urllib.error
+    key=os.environ.get("OPENROUTER_API_KEY","").strip()
+    if not key: return None
+    models=("meta-llama/llama-3.3-70b-instruct:free","google/gemma-3-27b-it:free","openrouter/free")
+    for model in models:
+        payload={"model":model,"messages":[{"role":"user","content":prompt}],"temperature":0.72,"max_tokens":900}
+        request=urllib.request.Request("https://openrouter.ai/api/v1/chat/completions",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type":"application/json","Authorization":"Bearer "+key,
+                     "HTTP-Referer":"https://github.com/bloodymarry536-svg/youtube-clipping-factory",
+                     "X-Title":"GTA NEXT Shorts Studio"},method="POST")
+        try:
+            with urllib.request.urlopen(request,timeout=min(12.0,max(1.0,float(timeout)))) as response:
+                data=json.loads(response.read(1500000).decode("utf-8"))
+            value=data.get("choices",[{}])[0].get("message",{}).get("content","")
+            if isinstance(value,list): value=" ".join(p.get("text","") for p in value if isinstance(p,dict))
+            if value.strip():
+                _SCRIPT_STATUS.update(provider="openrouter_live",http_status=200)
+                logging.getLogger(__name__).info("OpenRouter script success: model=%s",model)
+                return value.strip()
+        except urllib.error.HTTPError as exc:
+            _SCRIPT_STATUS["http_status"]=int(exc.code)
+            logging.getLogger(__name__).warning("OpenRouter model failed: model=%s status=%s",model,exc.code)
+            if exc.code not in (404,429,500,502,503,504): break
+        except (OSError,TimeoutError,ValueError,json.JSONDecodeError) as exc:
+            logging.getLogger(__name__).warning("OpenRouter request failed: model=%s error=%s",model,type(exc).__name__)
+            break
+    return None
+
+
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None,
                   archetype: str|None=None) -> list[str]|None:
     """Generate a source-grounded 78-98 word story; fail over to local deterministic writing."""
     _SCRIPT_STATUS.update(provider="fallback", http_status=None)
-    source=" ".join(x for x in (card.summary,source_text or "") if x).strip()[:6500]
+    source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail"," ".join(x for x in (card.summary,source_text or "") if x).strip(),flags=re.I)[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12: return deterministic_story_script(card, source_text=source)
     story_tag=getattr(card,"story_tag","OFFICIAL_NEWS")
     if story_tag == "CREATOR_STORY":
@@ -117,16 +149,19 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
     prompt=(angle_guidance+
       "Write a source-faithful GTA 6 / Vice City / Leonida Short designed for 30-38 seconds. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
       "Return exactly FOUR distinct sentences, one sentence per beat, and 78-98 spoken words total. "
-      "CASINO DOPAMINE RETENTION STRUCTURE — follow this sequence exactly: "
-      "STEP 1 / BEAT 1 (0-4s, STAKE THREE CHIPS): open immediately with exactly three distinct high-stakes GTA 6 / Vice City elements, clues, angles, or possible outcomes. Name all three in the first sentence; use a clear three-item list and make the stakes concrete. "
-      "STEP 2 / BEAT 2 (4-10s, THE BIG QUESTION): ask one open curiosity question such as 'By the end of this clip, figure out which one actually changes GTA 6...' The sentence must begin 'By the end' or 'By the final card', end with a question mark, and have under 20% meaningful word overlap with Beat 1. Do not answer it yet. "
-      "STEP 3 / BEAT 3 (10-24s, HEAD-FAKE / CONTRAST): begin 'Everyone assumes ... until ...' Build the obvious assumption, then pivot 180 degrees with a specific, source-backed counter-detail. Include an explicit contrast verb such as 'flips' or 'reverses'. This beat is the suspense_riser / slap_hit moment. "
-      "STEP 4 / BEAT 4 (24-32s, INSTANT RE-HOOK): deliver the source-backed reveal, then immediately ask a cliffhanger question that refers back to one of the three opening chips so the ending loops naturally into Beat 1. This is the cash_ching / bass_boom reveal moment. "
+      "INVISIBLE FOUR-BEAT GTA GAMER PSYCHOLOGY — no gambling metaphors or table-game vocabulary: "
+      "BEAT 1 (0-4s, THREE RAPID STAKES): open with three concrete, source-supported GTA 6 / Vice City / Leonida details that feel like gameplay-changing clues. "
+      "BEAT 2 (4-10s, OPEN CURIOSITY QUESTION): ask which opening detail truly changes gameplay or player survival; do not answer yet; keep meaningful word overlap with Beat 1 below 20%. "
+      "BEAT 3 (10-24s, EXPECTATION-FLIPPING HEAD-FAKE): begin 'Everyone assumes ... until ...', then flip the obvious assumption with a specific source-backed counter-detail and an explicit verb such as 'flips' or 'reverses'. "
+      "BEAT 4 (24-32s, PUNCHY REVEAL + LOOP): deliver the sharpest supported takeaway and end on a natural cliffhanger that loops to one opening clue. "
       "Keep the four sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No headings, timestamps, markdown, filler, or extra sentences; use zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 78-98 words and must time to 30-38 seconds after TTS calibration; the existing 3-second full-volume music outro remains after narration. "
       "If the source cannot support a meaningful contrast, return exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
+    prompt = re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b", "gameplay detail", prompt, flags=re.I)
     generated = _gemini_direct(prompt, timeout=timeout)
+    if not generated and os.environ.get("OPENROUTER_API_KEY","").strip():
+        generated = _openrouter_direct(prompt, timeout=timeout)
     if not generated and not os.environ.get("GEMINI_API_KEY"):
         from .provider_router import generate_with_failover
         routed = generate_with_failover(prompt, timeout=timeout)

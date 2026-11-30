@@ -268,7 +268,7 @@ def test_beat_punch_zoom_is_tempo_synced_and_reaches_1_14x():
 
 def test_top_chapter_badges_stay_in_safe_zone_and_use_four_story_labels():
     from app.niche.cinematic import chapter_badge_filter
-    labels=("3 CHIPS ON TABLE","THE BIG QUESTION","THE HEAD-FAKE","FINAL CARD")
+    labels=("3 WILD CLUES","THE BIG QUESTION","THE REAL TWIST","GAME CHANGER")
     for index,label in enumerate(labels):
         graph=chapter_badge_filter(index)
         assert f"text='{label}'" in graph

@@ -23,6 +23,7 @@ jobs:
       FREE_TIER_APIS_ENABLED: "true"
       FREE_AUTORUN_ENABLED: "true"
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       YOUTUBE_UPLOAD_ENABLED: "true"
       YOUTUBE_DEFAULT_VISIBILITY: public
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
@@ -48,12 +49,13 @@ jobs:
         shell: bash
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
           YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_EXPECTED_CHANNEL_ID: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
         run: |
-          for name in GEMINI_API_KEY YOUTUBE_OAUTH_CLIENT_ID YOUTUBE_OAUTH_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN YOUTUBE_EXPECTED_CHANNEL_ID; do
+          for name in GEMINI_API_KEY OPENROUTER_API_KEY YOUTUBE_OAUTH_CLIENT_ID YOUTUBE_OAUTH_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN YOUTUBE_EXPECTED_CHANNEL_ID; do
             value="${!name:-}"
             if [[ -n "$value" ]]; then
               echo "::add-mask::$value"
@@ -194,7 +196,7 @@ jobs:
                   provider = status.get("provider", "fallback")
                   http_status = status.get("http_status")
                   suffix = f" (HTTP {http_status})" if http_status else ""
-                  print(f"- Script generation: {provider}{suffix}")
+                  print(f"- Active script provider: {provider}{suffix}")
           PY
       - uses: actions/upload-artifact@v4
         if: always()

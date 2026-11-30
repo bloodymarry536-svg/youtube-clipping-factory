@@ -282,7 +282,7 @@ def beat_punch_zoom_expression(fps: int, bpm: int) -> str:
     return f"1+0.07*(1-cos(2*PI*mod(on/{frames_per_punch:.4f},1)))"
 
 
-_CHAPTER_BADGES=("3 CHIPS ON TABLE","THE BIG QUESTION","THE HEAD-FAKE","FINAL CARD")
+_CHAPTER_BADGES=("3 WILD CLUES","THE BIG QUESTION","THE REAL TWIST","GAME CHANGER")
 
 
 def chapter_badge_filter(index: int) -> str:
