@@ -67,8 +67,9 @@ def write_github_step_summary(manifest_dir="out/niche", publish_results_path="ou
     """Append telemetry to GITHUB_STEP_SUMMARY; return text for deterministic tests."""
     import os
     summary = build_production_telemetry(sorted(Path(manifest_dir).glob("manifest_*.json")), publish_results_path)
-    target = Path(summary_path or os.environ.get("GITHUB_STEP_SUMMARY", ""))
-    if str(target):
+    target_value = summary_path or os.environ.get("GITHUB_STEP_SUMMARY")
+    if target_value:
+        target = Path(target_value)
         target.parent.mkdir(parents=True, exist_ok=True)
         with target.open("a", encoding="utf-8") as stream:
             stream.write(summary)
