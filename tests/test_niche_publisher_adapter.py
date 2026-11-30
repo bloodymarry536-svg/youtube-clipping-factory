@@ -16,7 +16,10 @@ def make_bundle(tmp_path: Path) -> Path:
             "check_passed": True,
             "cinematic_visuals": True,
             "checks": {"cinematic_visuals": True, "renderer": "app.rendering.cinematic_news",
-                       "highlighted_word_captions": True, "music_used": True, "video_s": 27.0, "voiceover_s": 27.0, "caption_s": 27.0},
+                       "highlighted_word_captions": True, "music_used": True,
+                       "pixel_quality": {"sampled_frames": 8, "unique_frames": 8, "minimum_pixel_variance": 400.0},
+                       "script_quality": {"passed": True, "sentences": 4},
+                       "video_s": 27.0, "voiceover_s": 27.0, "caption_s": 27.0},
             "card": {"id": "story-a1", "source_url": "https://news.example/story"},
             "metadata": {"title": "GTA update #Shorts",
                          "description": "Source: https://news.example/story",
@@ -171,3 +174,12 @@ def test_adapter_accepts_target_length_30_to_38_second_shorts(tmp_path, duration
     manifest = json.loads(result.read_text(encoding="utf-8"))
     assert len(manifest["clips"]) == 1
     assert manifest["clips"][0]["quality_approved"] is True
+
+def test_adapter_rejects_public_approval_without_pixel_and_script_evidence(tmp_path):
+ source=make_bundle(tmp_path)
+ data=json.loads(source.read_text(encoding="utf-8"))
+ data["items"][0]["checks"].pop("pixel_quality")
+ data["items"][0]["checks"].pop("script_quality")
+ source.write_text(json.dumps(data),encoding="utf-8")
+ with pytest.raises(AdapterError,match="complete cinematic"):
+  adapt_news_manifest(source,tmp_path/"publisher",quality_approved=True,public_publish_approved=True)

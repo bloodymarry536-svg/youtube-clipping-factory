@@ -28,6 +28,7 @@ from .story_quality import normalize_story_beats
 from .music_slice import slice_music
 from .consumer_learning import load_weights, choose_track, choose_weighted, save_weights, register_video_features
 from .analytics_learner import refresh_consumer_learning
+from .quality_gate import validate_story_script,validate_video_pixels,assert_distinct_static_images
 
 logger = logging.getLogger(__name__)
 
@@ -71,6 +72,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
         parts = normalize_story_beats(parts or [], card, source_text=source_text)
     raw_script = " ".join(p.strip() if p.strip().endswith((".", "!", "?")) else p.strip()+"." for p in parts)
     spoken = strip_publisher_names(strip_spoken_ctas(raw_script), getattr(card, "source_name", None))
+    validate_story_script(spoken)
     parts = re.split(r"(?<=[.!?])\s+", spoken)
     if archetype != "gta_showdown_rank":
         parts = normalize_story_beats(parts, card, source_text=source_text)
@@ -271,6 +273,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 final=Path(rendered[0]["path"])
 
                 media=probe(final)
+                item["pixel_quality"] = validate_video_pixels(final)
+                if ai_visuals:
+                    assert_distinct_static_images(ai_visuals)
                 visual_source=("pollinations_flux_story_frames" if ai_visuals else
                     "fresh_daily_broll" if generated_broll_dir.is_dir() and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} for p in generated_broll_dir.glob("*")) else
                     "rights_cleared_broll" if
@@ -278,6 +283,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                      and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file() and not p.is_symlink() for p in folder.glob("*")) for folder in (broll_dir,generated_broll_dir))
                     else "article_social_preview" if article_visual else "generated_vice_city_skyline")
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
+                    "pixel_quality":item["pixel_quality"],
+                    "script_quality":{"passed":True,"sentences":len(story_beats)},
                     "voiceover_s":duration,"music_used":True,
                     "music_source":"owner_supplied" if custom_music else "fluidsynth_general_midi",
                     "visual_source":visual_source,"cinematic_visuals":True,

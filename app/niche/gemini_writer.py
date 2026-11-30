@@ -97,6 +97,18 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
     return None
 
 
+def _pollinations_text(prompt: str, timeout: float = 12.0) -> str | None:
+    """Last live keyless text provider after Gemini and OpenRouter."""
+    try:
+        url="https://text.pollinations.ai/"+urllib.parse.quote(prompt,safe="")
+        request=urllib.request.Request(url,headers={"User-Agent":"GTA-NEXT-Shorts/1.0","Accept":"text/plain"})
+        with urllib.request.urlopen(request,timeout=min(12.0,max(1.0,float(timeout)))) as response:
+            value=response.read(120000).decode("utf-8","replace").strip()
+        if value:_SCRIPT_STATUS.update(provider="pollinations_text_live",http_status=200);return value
+    except Exception as exc:_SCRIPT_STATUS["error_reason"]="Pollinations text: "+type(exc).__name__
+    return None
+
+
 def _openrouter_direct(prompt: str, timeout: float = 12.0) -> str | None:
     """Try three free OpenRouter models in priority order."""
     import logging, urllib.error
@@ -167,15 +179,8 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
     generated = _gemini_direct(prompt, timeout=timeout)
     if not generated and os.environ.get("OPENROUTER_API_KEY","").strip():
         generated = _openrouter_direct(prompt, timeout=timeout)
-    if not generated and not os.environ.get("GEMINI_API_KEY"):
-        from .provider_router import generate_with_failover
-        routed = generate_with_failover(prompt, timeout=timeout)
-        generated = routed.text.strip() if routed.text else None
-        if not generated:
-            import logging
-            logging.getLogger(__name__).warning(
-                "All free-tier script providers unavailable; using deterministic source-story fallback (%s)",
-                routed.detail[:240])
+    if not generated:
+        generated = _pollinations_text(prompt,timeout=timeout)
     if not generated:
         _SCRIPT_STATUS["provider"]="fallback"
         _SCRIPT_STATUS["error_reason"]=_SCRIPT_STATUS.get("error_reason") or "No live script provider returned a valid response"

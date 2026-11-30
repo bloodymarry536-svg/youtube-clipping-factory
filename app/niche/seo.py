@@ -6,7 +6,7 @@ from .cards import Card
 from .formats import clean_title, _LABEL
 
 TITLE_MAX, DESC_MAX, TAGS_MAX = 60, 4000, 500
-HASHTAGS = "#GTA6 #GrandTheftAuto6 #ViceCity #Leonida #RockstarGames #Shorts"
+HASHTAGS = "#GTA6 #GrandTheftAuto6 #ViceCity #Shorts"
 BASE_TAGS = [
     "Grand Theft Auto 6", "GTA 6", "GTA VI", "Grand Theft Auto VI",
     "GTA 6 news", "GTA 6 updates", "GTA 6 trailer", "GTA 6 gameplay",
@@ -32,12 +32,12 @@ def _shorts_title(card: Card, episode: dict | None = None) -> str:
     head = re.sub(r"\s*#shorts\s*$", "", clean_title(card.title, card.source_name), flags=re.I).strip()
     if not re.match(r"^GTA\s*(?:6|VI)\b", head, flags=re.I):
         head = "GTA 6: " + head
-    episode_suffix = f" | S{episode['season_number']}E{episode['episode_number']}" if episode else ""
+    head = re.sub(r"\s*\\|?\s*S\\d+E\\d+\\b|\s*Season\s+\\d+\\b", "", head, flags=re.I).strip()
     suffix = " #Shorts"
-    room = TITLE_MAX - len(episode_suffix) - len(suffix)
+    room = TITLE_MAX - len(suffix)
     if len(head) > room:
         head = head[:max(1, room - 1)].rsplit(" ", 1)[0].rstrip(",.;:- ") + "…"
-    return head + episode_suffix + suffix
+    return head + suffix
 
 
 def build_metadata(card: Card, episode: dict | None = None) -> dict:
@@ -48,20 +48,12 @@ def build_metadata(card: Card, episode: dict | None = None) -> dict:
         "in the latest Rockstar Games story."
     )
     headline = clean_title(card.title, card.source_name)
-    context = f"{_LABEL[card.kind]}: {headline}"
-    if episode:
-        context += (
-            f" | {episode['episode_label']} — VICE CITY FILES — Season "
-            f"{episode['season_number']} (GTA 6 Drama) — {episode['episode_beat']}"
-        )
-        if episode.get("season_finale") and episode.get("next_season_teaser"):
-            context += f" | {episode['next_season_teaser']}"
+    context = headline
     if card.kind == "rumor":
         context += " This is an unconfirmed report, not an official Rockstar announcement."
     second_paragraph = (
-        f"{context} Source: {card.source_name} ({card.published}) — {card.source_url} "
-        f"Daily GTA 6 news, explainers and fan theories. Text-only summary; no game footage or third-party music. "
-        f"{HASHTAGS}"
+        f"{context}. Source: {card.source_name} ({card.published}) — {card.source_url}. "
+        f"Original GTA 6 story summary and analysis. {HASHTAGS}"
     )
     description = f"{first_paragraph}\n\n{second_paragraph}"[:DESC_MAX]
     tags, total = [], 0

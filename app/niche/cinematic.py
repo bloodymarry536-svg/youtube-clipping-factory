@@ -36,7 +36,8 @@ def _story_prompt(card) -> str:
 
 
 def fetch_article_visual(card, output_path: Path, *, timeout: int = 12) -> Path | None:
-    """Download a publisher og:image/twitter:image preview, with strict size/type checks."""
+    """Download a publisher preview only when it is not a Google News logo."""
+    from .quality_gate import inspect_image_bytes, reject_google_news_image_url
     page_url = str(card.source_url)
     if urlparse(page_url).scheme != "https" or not urlparse(page_url).hostname:
         return None
@@ -53,7 +54,7 @@ def fetch_article_visual(card, output_path: Path, *, timeout: int = 12) -> Path 
             if not prop or not content:
                 continue
             image_url = urljoin(page_url, content.group(1).strip())
-            if urlparse(image_url).scheme != "https":
+            if urlparse(image_url).scheme != "https" or reject_google_news_image_url(image_url):
                 continue
             req = urllib.request.Request(image_url, headers={"User-Agent": "Mozilla/5.0", "Accept": "image/*"})
             with urllib.request.urlopen(req, timeout=timeout) as response:
@@ -66,7 +67,7 @@ def fetch_article_visual(card, output_path: Path, *, timeout: int = 12) -> Path 
             if len(data) > 12000000:
                 continue
             valid = data.startswith(b"\xff\xd8\xff") or data.startswith(b"\x89PNG\r\n\x1a\n") or (data[:4] == b"RIFF" and data[8:12] == b"WEBP")
-            if not valid:
+            if not valid or not inspect_image_bytes(data,image_url).get("ok"):
                 continue
             target = Path(output_path)
             target.parent.mkdir(parents=True, exist_ok=True)
@@ -208,6 +209,9 @@ def generate_pollinations_visuals(card, output_dir: Path, *, count: int = 2,
                 image = response.read(20_000_001)
             if len(image) > 20_000_000 or len(image) < 8192 or not _valid_image(image):
                 raise ValueError("Pollinations returned an invalid or oversized image.")
+            from .quality_gate import inspect_image_bytes
+            quality=inspect_image_bytes(image)
+            if not quality.get("ok"): raise ValueError("FLUX image failed quality gate: "+quality.get("reason","unknown"))
             suffix = ".png" if image.startswith(b"\x89PNG") else ".jpg" if image.startswith(b"\xff\xd8") else ".webp"
             target = output_dir / f"pollinations-flux-{index + 1}{suffix}"
             target.write_bytes(image)
@@ -274,7 +278,15 @@ def _fallback_layers(width: int, height: int, index: int) -> str:
         "drawbox=x='mod(iw-t*190,iw)':y=ih*0.87:w=iw*0.14:h=5:color=0xff35c8@0.78:t=fill",
         "drawbox=x=0:y=ih*0.94:w=iw:h=3:color=0x00eaff@0.7:t=fill",
     ]
-    return ",".join(layers)
+    overlays=[
+      "drawbox=x=iw*0.08:y=ih*0.68:w=iw*0.84:h=ih*0.32:color=0x07101f@0.96:t=fill",
+      "drawbox=x=iw*0.42:y=ih*0.48:w=iw*0.16:h=ih*0.52:color=0x101626:t=fill,drawbox=x=iw*0.49:y=ih*0.50:w=iw*0.02:h=ih*0.50:color=0xffd34e@0.9:t=fill",
+      "drawbox=x=iw*0.15:y=ih*0.72:w=iw*0.70:h=ih*0.16:color=0x090f20:t=fill,drawbox=x=iw*0.24:y=ih*0.68:w=iw*0.18:h=0.035*ih:color=0x00eaff@0.95:t=fill",
+      "drawbox=x=0:y=ih*0.78:w=iw:h=ih*0.22:color=0x061d2c:t=fill,drawbox=x=iw*0.08:y=ih*0.52:w=iw*0.84:h=7:color=0x00eaff@0.95:t=fill",
+      "drawbox=x=iw*0.18:y=ih*0.50:w=iw*0.64:h=ih*0.38:color=0x080b18:t=fill,drawbox=x=iw*0.28:y=ih*0.62:w=iw*0.44:h=ih*0.06:color=0xffb52e@0.9:t=fill",
+      "drawbox=x=iw*0.48:y=ih*0.12:w=iw*0.04:h=ih*0.72:color=0x11162a:t=fill,drawbox=x=iw*0.30:y=ih*0.28:w=iw*0.40:h=7:color=0x00eaff@0.95:t=fill"
+    ]
+    return ",".join(layers+[overlays[int(index)%6]])
 
 def beat_punch_zoom_expression(fps: int, bpm: int) -> str:
     """Pulse from 1.0x to 1.14x once every four FluidSynth beats."""
@@ -328,8 +340,13 @@ def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
                      key=lambda p:(p.stat().st_mtime_ns if p.exists() else 0,p.name),reverse=True)
     flux=[Path(p) for p in flux_frames]
     veo=[Path(p) for p in veo_clips]
-    fresh=[("flux",path) for path in flux]
-    fresh.extend(("generated_broll",path) for path in generated)
+    fresh=[]
+    seen=set()
+    for kind,paths in (("flux",flux),("generated_broll",generated)):
+        for path in paths:
+            try: digest=__import__("hashlib").sha256(Path(path).read_bytes()).hexdigest()
+            except OSError: continue
+            if digest not in seen: seen.add(digest);fresh.append((kind,Path(path)))
     # A provider outage must not block a Short: render_cinematic has an original,
     # animated procedural skyline for this source kind. Count it as fresh motion so
     # the 70/30 policy can still be met when licensed Veo clips are available.
@@ -348,8 +365,10 @@ def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
     for scene_index in range(scene_count):
         if scene_index in veo_slots and veo:
             plan.append(("veo",veo[veo_index%len(veo)])); veo_index+=1
-        elif fresh:
-            plan.append(fresh[fresh_index%len(fresh)]); fresh_index+=1
+        elif fresh_index < len(fresh):
+            plan.append(fresh[fresh_index]);fresh_index+=1
+        else:
+            plan.append(("procedural",Path(".")))
         elif veo:
             plan.append(("veo",veo[veo_index%len(veo)])); veo_index+=1
     return plan
@@ -433,15 +452,9 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                          f"crop={width}:{height},setsar=1,fps={fps},"
                          "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
                          "eq=saturation=1.35:contrast=1.10:brightness=0.02")
-        elif article_image:
-            cmd += ["-loop","1","-t",f"{input_duration:.3f}","-i",str(article_image)]
-            base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                         f"crop={width}:{height},setsar=1,fps={fps},"
-                         "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                         "eq=saturation=1.20:contrast=1.06:brightness=0.01")
         else:
             cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,input_duration)]
-            base_filter=f"[{index}:v]{_fallback_layers(width,height,beat_index)}"
+            base_filter=f"[{index}:v]{_fallback_layers(width,height,index)}"
         accent="ff35c8" if beat_index%2==0 else "00eaff"
         badge=chapter_badge_filter(beat_index)
         filters.append(
