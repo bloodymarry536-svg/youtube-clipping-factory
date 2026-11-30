@@ -114,12 +114,21 @@ def deterministic_story_script(card, source_text=None):
     candidates=re.findall(r"\b[A-Za-z][A-Za-z'-]{2,}(?:\s+[A-Za-z][A-Za-z'-]{2,}){0,2}\b",raw)
     stop={"gta","six","rockstar","vice","city","leonida","lucia","jason","the","and","for","with","from","that","this","which","about","reported","update","news","gameplay","detail","details","confirmed","latest","official","publisher","source","sources","reports","report","article","material","players","every","could","before","next","everyone","assumes","biggest","size","until","reveal","describes","describe","described","story","shows","show","announced","announces","says","said","according","headline","region","regions","includes","included","distinct","playable","areas","area","map","new","one","three","first","different","terrain","approach","available","confirmed","feature","features","changes","changed","change","detail","details"}
     nouns=[]
+    used_fact_words=set()
     for phrase in candidates:
-        words=[w.casefold() for w in phrase.split() if w.casefold() not in stop]
+        words=[w.casefold() for w in phrase.split()
+               if w.casefold() not in stop and w.casefold() not in used_fact_words]
         clean=" ".join(words[:2]).strip()
-        if clean and clean not in nouns: nouns.append(clean)
+        if clean:
+            nouns.append(clean)
+            used_fact_words.update(words[:2])
         if len(nouns)>=3: break
-    while len(nouns)<3: nouns.append(("coastal routes","police response","world systems")[len(nouns)])
+    for fallback in ("coastal routes","police response","world systems","mission choices","wetland systems"):
+        if len(nouns)>=3: break
+        words=[w for w in fallback.split() if w not in used_fact_words]
+        if words:
+            nouns.append(" ".join(words[:2]))
+            used_fact_words.update(words[:2])
     f1,f2,f3=nouns[:3]
     templates=[
       (f"GTA six's {f1} could change every escape tonight.",f"Which consequence matters most when {f2} meets {f3}, and what should players watch before trusting the obvious explanation?",f"The overlooked part is how {f3} changes the usual strategy; that small shift may matter more than the headline suggests.",f"The reveal circles back to {f1}, but what other consequence could that same clue unlock?"),
