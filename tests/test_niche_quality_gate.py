@@ -52,3 +52,5 @@ def test_video_pixel_gate_decodes_real_distinct_frames(tmp_path):
  subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","lavfi","-i","testsrc2=size=320x568:rate=12:duration=4","-pix_fmt","yuv420p","-c:v","libx264",str(video)],check=True)
  result=validate_video_pixels(video)
  assert result["sampled_frames"]>=3 and result["unique_frames"]>=3
+
+# CI refresh after metadata and fixture regression updates.
