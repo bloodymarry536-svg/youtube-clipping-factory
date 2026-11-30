@@ -96,4 +96,4 @@ def build_consumer_behavior_summary(weights_path="data/learned_weights.json") ->
     for dimension,table in (data.get("weights") or {}).items():
         winners=sorted(table.items(),key=lambda pair:float(pair[1]),reverse=True)[:3]
         if winners: lines.append("- "+dimension+" winners: "+", ".join(f"{key} ({value})" for key,value in winners))
-    return "\\n".join(lines)+"\\n"
+    return "\n".join(lines)+"\n"
