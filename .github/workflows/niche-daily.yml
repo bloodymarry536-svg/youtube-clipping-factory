@@ -19,7 +19,7 @@ jobs:
   pipeline:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     env:
       PROJECT_PROFILE: gta_story_short
       KOKORO_VOICE: am_fenrir
@@ -130,6 +130,15 @@ jobs:
           pip install --quiet -r requirements.txt
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet kokoro soundfile edge-tts
+      - name: Install local post-cut word aligner
+        run: |
+          pip install --quiet faster-whisper huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          path = snapshot_download("Systran/faster-whisper-tiny.en", local_dir="models/whisper-tiny.en")
+          print(f"Local word aligner ready: {path}")
+          PY
+          echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
       - name: Prepare optional media folders
         run: mkdir -p assets/broll assets/bgm assets/wan21 assets/sfx
       - name: Build quality-gated 1080p60 Shorts
