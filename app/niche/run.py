@@ -116,7 +116,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     from .youtube_learning import HOOKS
     hook_key=choose_weighted("hook_style",list(HOOKS),learned_weights) or hook_key
     hook_text=HOOKS[hook_key]
-    voice=voice or StudioVoice()
+    voice=voice or StudioVoice()\n    pacing_options={"urgent_hook_1.16x_story_1.04x":"+16%","urgent_hook_1.17x_story_1.04x":"+17%","urgent_hook_1.18x_story_1.04x":"+18%"}\n    pacing_key=choose_weighted("pacing",list(pacing_options),learned_weights) or "urgent_hook_1.17x_story_1.04x"\n    if hasattr(voice,"hook_rate"):\n        voice.hook_rate=pacing_options[pacing_key]\n        voice.story_rate="+4%"
     items,accepted,rejected=[],[],[]
     # Strict pass keeps conservative cross-run topic deduplication.
     strict=plan_day(cards,today,ledger,max(count,len(cards)),
@@ -129,7 +129,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
              if canonical_url(c.source_url) not in strict_urls]
     candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
     # Consumer-learning bias nudges topic selection without defeating URL deduplication.
-    candidates.sort(key=lambda pair: (float(learned_weights.get("weights",{}).get("topic_angle",{}).get(str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")),1.0)), pair[1]=="strict"), reverse=True)
+    topic_options=sorted({str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")) for pair in candidates})\n    topic_choice=choose_weighted("topic_angle",topic_options,learned_weights)\n    candidates.sort(key=lambda pair: (str(getattr(pair[0],"story_tag","OFFICIAL_NEWS"))==topic_choice,\n        float(learned_weights.get("weights",{}).get("topic_angle",{}).get(str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")),1.0)),\n        pair[1]=="strict"), reverse=True)
     # A bounded retry pool prevents hundreds of RSS candidates being rendered after
     # the daily target is failing; strict candidates always get first priority.
     candidate_limit=min(len(candidates),max(count,count*3))
@@ -142,7 +142,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         episode=episode_context(season_state,card)
         archetype=choose_archetype(card, rotation=len(items))
-        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"archetype":archetype,"voice":voice.name,\n              "learning_features":{"hook_style":hook_key,"topic_angle":str(card.story_tag),"pacing":"urgent_hook_1.17x_story_1.04x"},
+        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"archetype":archetype,"voice":voice.name,\n              "learning_features":{"hook_style":hook_key,"topic_angle":str(card.story_tag),"pacing":pacing_key},
               "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
               "season":episode}
