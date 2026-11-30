@@ -1,0 +1,75 @@
+"""GitHub Actions production telemetry summary for daily Shorts runs."""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+
+def _video_id(value):
+    if isinstance(value, dict):
+        for key in ("video_id", "videoId", "youtube_video_id"):
+            candidate = value.get(key)
+            if isinstance(candidate, str) and candidate.strip():
+                return candidate.strip()
+        for child in value.values():
+            found = _video_id(child)
+            if found:
+                return found
+    elif isinstance(value, list):
+        for child in value:
+            found = _video_id(child)
+            if found:
+                return found
+    return "not reported"
+
+
+def build_production_telemetry(manifest_paths, publish_results_path=None) -> str:
+    """Build a Markdown card with script, source, mix, visuals, SFX and upload details."""
+    publish = []
+    if publish_results_path and Path(publish_results_path).is_file():
+        try:
+            publish = json.loads(Path(publish_results_path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            publish = []
+    lines = ["## Daily Shorts production telemetry", ""]
+    for manifest_path in manifest_paths:
+        try:
+            data = json.loads(Path(manifest_path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        lines.append(f"### {Path(manifest_path).name}: {data.get('produced', 0)}/{data.get('requested', 0)} produced")
+        for index, item in enumerate(data.get("items", []), 1):
+            status = item.get("script_status") or {}
+            provider = status.get("provider", "fallback")
+            http = status.get("http_status")
+            lines += ["", f"**Short {index} — {provider}" + (f" (HTTP {http})" if http else "") + "**"]
+            lines.append("**Spoken script (emotion tags):**")
+            tags = item.get("emotion_tags") or []
+            if tags:
+                for beat in tags:
+                    lines.append(f"- [{beat.get('emotion', 'untagged')}] {beat.get('text', '')}")
+            else:
+                lines.append(str(item.get("commentary", "not recorded")))
+            music = item.get("music") or {}
+            lines.append("**Music:** " + str(music.get("track", "generated FluidSynth bed")))
+            if music.get("slice_start_seconds") is not None:
+                lines.append(f"- Slice: {music['slice_start_seconds']:.3f}s–{music.get('slice_end_seconds', 0):.3f}s")
+            mix = item.get("visual_mix") or {}
+            lines.append(f"**Visuals:** {mix.get('fresh_flux_or_generated', 0)} fresh FLUX/generated / {mix.get('veo', 0)} Veo clips ({mix.get('fresh_percent', 0)}% / {mix.get('veo_percent', 0)}%)")
+            sfx = item.get("sfx_timestamps") or []
+            lines.append("**SFX timestamps:** " + (", ".join(f"{cue.get('cue')} @ {cue.get('seconds')}s" for cue in sfx) or "none"))
+            lines.append(f"**YouTube Video ID:** {_video_id(publish)}")
+    return "\n".join(lines) + "\n"
+
+
+def write_github_step_summary(manifest_dir="out/niche", publish_results_path="out/niche/youtube-publish-results.json",
+                              summary_path=None) -> str:
+    """Append telemetry to GITHUB_STEP_SUMMARY; return text for deterministic tests."""
+    import os
+    summary = build_production_telemetry(sorted(Path(manifest_dir).glob("manifest_*.json")), publish_results_path)
+    target = Path(summary_path or os.environ.get("GITHUB_STEP_SUMMARY", ""))
+    if str(target):
+        target.parent.mkdir(parents=True, exist_ok=True)
+        with target.open("a", encoding="utf-8") as stream:
+            stream.write(summary)
+    return summary
