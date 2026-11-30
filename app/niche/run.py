@@ -199,8 +199,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
                                        "slice_end_seconds":round(float(_music_offset)+duration+3.5,3),"slice_duration_seconds":round(duration+3.5,3)}
                     except Exception as exc:
-                        logger.warning("Music slice failed (%s); using the track from 0:00", exc)
+                        logger.warning("Music slice failed (%s); using the generated bed", exc)
                         custom_music=None
+                        music_track=None
                 if archetype == "gta_showdown_rank":
                     # Rank reveals require the four-section era-switch arrangement even
                     # when a generic licensed background track is available.
