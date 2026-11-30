@@ -13,6 +13,8 @@ RSS = """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><titl
 
 class FixedDurationVoice:
     name = "integration-edge-voice"
+    hook_rate = "+17%"
+    story_rate = "+4%"
     def synth(self, text, wav):
         wav.parent.mkdir(parents=True, exist_ok=True)
         wav.write_bytes(b"test-wav")
@@ -27,15 +29,10 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     monkeypatch.setattr("app.niche.provider_router.generate_with_failover",
         lambda *_a, **_k: SimpleNamespace(text="INSUFFICIENT_SOURCE",detail="fixture",provider="fixture",model="fixture"))
     monkeypatch.setattr(pipeline, "fetch_article_visual", lambda *_a, **_k: None)
-    def fake_flux(_card, output_dir, **_kwargs):
-        output_dir.mkdir(parents=True, exist_ok=True)
-        frames=[]
-        for index in range(16):
-            frame=output_dir / f"flux-{index}.jpg"
-            frame.write_bytes(b"frame")
-            frames.append(frame)
-        return frames
-    monkeypatch.setattr(pipeline, "generate_pollinations_visuals", fake_flux)
+    # Exercise the production outage path: FLUX times out/quota-limits and returns no frames.
+    monkeypatch.setattr(pipeline, "generate_pollinations_visuals", lambda *_a, **_k: None)
+    monkeypatch.setattr(pipeline, "choose_weighted",
+        lambda category, candidates, _weights: candidates[0])
     def fake_cinematic(_script, output, **_kwargs):
         output.parent.mkdir(parents=True,exist_ok=True); output.write_bytes(b"background"); return output
     monkeypatch.setattr(pipeline, "render_cinematic", fake_cinematic)
@@ -43,6 +40,15 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
         output.parent.mkdir(parents=True,exist_ok=True); output.write_bytes(b"fast-cuts"); return output
     monkeypatch.setattr(pipeline, "build_fast_cut_reel", fake_fast)
     monkeypatch.setattr(pipeline, "find_background_music", lambda *_a, **_k: None)
+    music_dir=tmp_path/"assets"/"music"; music_dir.mkdir(parents=True)
+    music_tracks=[]
+    for index in range(10):
+        track=music_dir/f"track-{index:02}.mp3"; track.write_bytes(b"fixture"); music_tracks.append(track)
+    monkeypatch.chdir(tmp_path)
+    def fake_slice(track, output, **_kwargs):
+        output.parent.mkdir(parents=True,exist_ok=True); output.write_bytes(b"music")
+        return output, 4.25
+    monkeypatch.setattr(pipeline, "slice_music", fake_slice)
     def fake_audio(path, *_a, **_k):
         path.parent.mkdir(parents=True,exist_ok=True); path.write_bytes(b"audio"); return path
     monkeypatch.setattr(pipeline, "generate_sub_pad", fake_audio)
@@ -64,10 +70,18 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     manifest=json.loads(manifests[0].read_text())
     assert exit_code==0, json.dumps(manifest.get("rejected",[]),indent=2)
     assert manifest["produced"]>=1
+    assert manifest["consumer_learning"]["mode"] == "offline"
+    assert voice.hook_rate == "+17%" and voice.story_rate == "+4%"
+    assert manifest["items"][0]["learning_features"]["music_track"] in {p.name for p in music_tracks}
+    assert manifest["items"][0]["music"]["slice_start_seconds"] == 4.25
+    assert manifest["items"][0]["visual_mix"]["fresh_flux_or_generated"] == 17
+    assert manifest["items"][0]["checks"]["visual_source"] == "generated_vice_city_skyline"
     spoken=manifest["items"][0]["commentary"]
     beats=[x.strip() for x in re.split(r"(?<=[.!?])\s+",spoken) if x.strip()]
     assert len(beats)==4 and 78<=len(spoken.split())<=98
     ssml=build_narration_ssml(spoken)
     segments=_ssml_segments(ssml)
-    assert len(segments)==4 and segments[2][3]==150
+    assert len(segments)==4 and segments[0][1]=="+17%"
+    assert all(segment[1]=="+4%" for segment in segments[1:])
+    assert segments[2][3]==150
     assert manifest["items"][0]["check_passed"] is True
