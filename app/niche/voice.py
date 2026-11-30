@@ -38,17 +38,19 @@ def apply_breath_gap_edit(path: Path, text: str, *, pause_seconds: float = 0.150
     split_at=current*sum(words[:2])/total
     with tempfile.TemporaryDirectory(prefix="post-cut-voice-") as tmp:
         edited=Path(tmp)/"edited.wav"
-        # Preserve the deliberate 150ms dramatic beat; only compress longer breath gaps.
-        graph=(f"asplit=2[pre][post];[pre]atrim=0:{split_at:.6f},asetpts=PTS-STARTPTS[a];"
-               f"[post]atrim=start={split_at:.6f},asetpts=PTS-STARTPTS[b];"
-               f"anullsrc=r=24000:cl=mono:d={pause_seconds:.3f}[gap];"
-               "[a][gap][b]concat=n=3:v=0:a=1,"
-               "silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-45dB:stop_silence=0.15[out]")
         try:
-            subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y",
-                            "-i",str(path),"-filter_complex",graph,"-map","[out]",
-                            "-ar","24000","-ac","1","-c:a","pcm_s16le",str(edited)],
-                           check=True,capture_output=True,timeout=90)
+            if pause_seconds <= 0:
+                command=["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(path),
+                         "-af","silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-45dB:stop_silence=0.15",
+                         "-ar","24000","-ac","1","-c:a","pcm_s16le",str(edited)]
+            else:
+                graph=(f"asplit=2[pre][post];[pre]atrim=0:{split_at:.6f},asetpts=PTS-STARTPTS[a];"
+                       f"[post]atrim=start={split_at:.6f},asetpts=PTS-STARTPTS[b];"
+                       f"anullsrc=r=24000:cl=mono:d={pause_seconds:.3f}[gap];"
+                       "[a][gap][b]concat=n=3:v=0:a=1,silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-45dB:stop_silence=0.15[out]")
+                command=["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(path),
+                         "-filter_complex",graph,"-map","[out]","-ar","24000","-ac","1","-c:a","pcm_s16le",str(edited)]
+            subprocess.run(command,check=True,capture_output=True,timeout=90)
             if edited.is_file() and edited.stat().st_size>44:
                 import shutil as _shutil
                 _shutil.copyfile(edited,path)
