@@ -56,10 +56,10 @@ def test_cta_filtergraph_starts_strictly_after_narration_end():
 def test_gemini_validator_rejects_spoken_ctas_and_requires_four_beat_viral_script():
     source=("Rockstar confirmed 3 regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
             "The map includes three distinct playable areas, with coastal roads and different terrain.")
-    script=("Three chips hit the table: the map, vehicle choices, and character loyalties—three different GTA 6 angles that could change what players notice first in Vice City. "
-            "By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects? "
-            "Everyone assumes the map covers every angle—until the source's detail about three regions flips that expectation and changes what the opening clues mean. "
-            "The reveal is three regions; but is that opening map chip the real game-changer, or is another clue waiting around the corner?")
+    script=("Three wild clues frame GTA 6: Leonida wetlands, Grassrivers, and coastal roads, three separate signals that could change how players explore Vice City and approach every pursuit. "
+            "Which one could truly rewrite a five-star escape, and what would experienced players need to rethink before their next run? "
+            "Everyone assumes the biggest change is the size of the map until Grassrivers flips that expectation and points toward a deeper gameplay consequence. "
+            "The reveal puts Leonida wetlands at the center, but if that clue changes the rules, what else has Rockstar left just beyond the next turn?")
     accepted=_valid_script(script,source_text=source)
     assert accepted and 78<=len(" ".join(accepted).split())<=98
     assert _valid_script(script+" Subscribe now.",source_text=source) is not None
