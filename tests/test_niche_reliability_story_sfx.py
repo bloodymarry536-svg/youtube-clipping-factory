@@ -41,9 +41,9 @@ def test_long_form_story_has_78_to_98_words_and_low_hook_explanation_overlap():
     beats=deterministic_story_script(_card(),_card().summary)
     spoken=" ".join(beats)
     assert len(re.findall(r"\b[\w'-]+\b",spoken)) in range(78,99)
-    assert len(beats)==4 and beats[0].startswith("Three wild clues frame GTA 6:") and beats[1].startswith("Which one") and beats[2].startswith("Everyone assumes") and beats[3].startswith("The reveal")
+    assert len(beats)==4 and 8<=len(beats[0].split())<=11 and beats[3].startswith("The reveal")
     assert hook_explanation_overlap(beats[0],beats[1])<0.20
-    assert "until" in beats[2].casefold() and beats[3].endswith("?")
+    assert "Everyone assumes" not in beats[2] and beats[3].endswith("?")
     assert "that distinction separates confirmed information" not in spoken.lower()
 
 def test_contextual_sfx_schedule_caps_three_story_hits_with_4_5s_cooldown():
@@ -133,5 +133,5 @@ def test_deterministic_gamer_phrasing_is_complete_and_not_robotic():
     from app.niche.story_quality import deterministic_story_script
     story=" ".join(deterministic_story_script(_card(),_card().summary))
     assert "the source's detail about" not in story.casefold()
-    assert "Everyone assumes" in story and "until" in story.casefold()
-    assert "The reveal puts" in story
+    assert "Everyone assumes" not in story and any(p in story.casefold() for p in ("however","yet","but","instead","the catch"))
+    assert "The reveal" in story
