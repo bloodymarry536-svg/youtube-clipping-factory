@@ -132,18 +132,17 @@ def deterministic_story_script(card, source_text=None):
     ]
     index=int(hashlib.sha256((str(getattr(card,"id",""))+str(getattr(card,"title",""))).encode()).hexdigest()[:8],16)%len(templates)
     beats=list(templates[index])
-    # Extend the last three beats with sourced context to meet spoken runtime without padding the hook.
-    context=f" The available source supports that connection, while details beyond it remain unconfirmed."
-    while len(_WORD.findall(" ".join(beats)))<78:
-        beats[1]=beats[1].rstrip("?")+context+"?"
-        beats[2]=beats[2].rstrip(".")+context+"."
-        beats[3]=beats[3].rstrip("?")+context+"?"
-    # Trim only complete clauses/sentences, never a token or headline fragment.
-    while len(_WORD.findall(" ".join(beats)))>98:
-        for i in (2,1,3):
-            beats[i]=re.sub(r"\s+The available source supports that connection, while details beyond it remain unconfirmed[.?]?$","",beats[i])
-            if len(_WORD.findall(" ".join(beats)))<=98: break
-        if len(_WORD.findall(" ".join(beats)))>98: break
+    # Add distinct, source-cautious context only where the short hook leaves runtime room.
+    extensions=[
+        " The source confirms this connection, but leaves its practical effect unresolved for players to discover during actual missions?",
+        " That distinction matters because the report does not confirm how the system behaves under pressure, only that it exists.",
+        " Until more evidence appears, the exact outcome remains unknown and should not be mistaken for a confirmed mechanic?"
+    ]
+    for index, extension in enumerate(extensions):
+        if len(_WORD.findall(" ".join(beats)))>=78: break
+        target=(1,2,3)[index]
+        ending="?" if target in (1,3) else "."
+        beats[target]=beats[target].rstrip(".!?")+extension.rstrip(".!?")+ending
     reason=casino_structure_rejection_reason(beats)
     if reason: raise ValueError(f"Deterministic gamer story rejected by quality gate: {reason}")
     return beats
