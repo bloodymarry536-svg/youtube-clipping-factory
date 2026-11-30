@@ -188,6 +188,8 @@ class StudioVoice:
         self.speed = speed
         self.name = "edge-tts:" + self.voices[0]
         self.dramatic_pause_inserted = False
+        self.hook_rate = "+17%"
+        self.story_rate = "+4%"
 
     def synth(self, text: str, out_wav: Path) -> float:
         import asyncio
