@@ -307,3 +307,22 @@ def test_four_beats_expand_to_two_second_shots_with_true_70_30_visual_mix(tmp_pa
     assert len(plan)==17
     assert sum(kind!="veo" for kind,_ in plan)==12
     assert sum(kind=="veo" for kind,_ in plan)==5
+
+
+def test_daily_flux_generation_can_create_twelve_unique_fresh_frames(tmp_path, monkeypatch):
+    from app.niche import cinematic
+    urls = []
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return None
+        def read(self, size=-1): return b"\x89PNG\r\n\x1a\n" + b"x" * 9000
+    def fake_open(request, timeout):
+        urls.append(request.full_url)
+        return Response()
+    monkeypatch.setattr(cinematic.urllib.request, "urlopen", fake_open)
+    frames = cinematic.generate_pollinations_visuals(
+        card("GTA 6 Vice City chase reveal", "https://news.example/twelve-flux",
+             "A new chase route through the coastal district."), tmp_path / "twelve", count=12)
+    assert frames is not None and len(frames) == 12
+    assert len(set(urls)) == 12
+    assert all("model=flux" in url and "width=1080" in url and "height=1920" in url for url in urls)
