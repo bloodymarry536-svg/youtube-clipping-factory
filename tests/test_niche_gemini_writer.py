@@ -25,7 +25,7 @@ def test_opening_hook_must_be_eight_to_eleven_words():
 
 def test_big_question_must_have_low_hook_overlap():
     crowded=VALID.replace("Which one could truly rewrite a five-star escape, and what would experienced players need to rethink before their next run?",
-      "Which Leonida wetlands, Grassrivers, and coastal roads actually change how players explore Vice City?")
+      "Which coastal roads, coastal routes, and coastal escapes matter most for players?")
     assert _valid_script(crowded,source_text=SOURCE) is None
 
 def test_head_fake_requires_a_contrast_pivot():
