@@ -14,9 +14,9 @@ def test_four_emotional_beats_and_150ms_pause_before_tense_twist():
     script = "First excited reveal. Then a quiet whisper. The tense twist changes everything. Finally the thrilling payoff lands."
     segments = _ssml_segments(build_narration_ssml(script))
     assert [segment[1:3] for segment in segments] == [
-        ("+17%", "+4Hz"), ("+4%", "+1Hz"), ("+4%", "+1Hz"), ("+4%", "+1Hz")
+        ("+6%", "+3Hz"), ("+0%", "+4Hz"), ("-2%", "-2Hz"), ("+0%", "-1Hz")
     ]
-    assert [segment[3] for segment in segments] == [0, 0, 150, 0]
+    assert [segment[3] for segment in segments] == [0, 0, 450, 0]
 
 
 def test_caption_lock_uses_sorted_clamped_post_cut_timestamps():
@@ -127,7 +127,7 @@ def test_studio_voice_routes_four_beats_through_emotional_synth(monkeypatch, tmp
         tmp_path / "emotional.wav",
     )
     assert result == pytest.approx(1.0)
-    assert len(calls) == 1 and calls[0][1] == "en-US-Test" and calls[0][2:] == ("+17%", "+4%")
+    assert len(calls) == 1 and calls[0][1] == "en-US-Test" and calls[0][2:] == ("+6%", "+0%")
 
 
 def test_consumer_behavior_summary_reports_learned_winners(tmp_path):

@@ -46,6 +46,6 @@ def test_five_creator_formats_rotate_and_topic_selects_a_fit():
     assert choose_story_format(card)=="timeline_stakes"
     assert all(story_format_instructions(name) for name in STORY_FORMATS)
     # With neutral topic signals, rotation distributes formats rather than repeating one template.
-    neutral=_card("A new gameplay feature changes how players explore the city.")
+    neutral=_card("A new gameplay feature changes player exploration across the city.")
     selected={choose_story_format(neutral,rotation=i) for i in range(5)}
     assert len(selected)==5

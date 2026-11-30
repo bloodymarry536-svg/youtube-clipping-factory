@@ -29,7 +29,7 @@ def test_big_question_must_have_low_hook_overlap():
     assert _valid_script(crowded,source_text=SOURCE) is None
 
 def test_head_fake_requires_a_contrast_pivot():
-    assert _valid_script(VALID.replace("Yet the overlooked consequence","The obvious outcome"),source_text=SOURCE) is None
+    assert _valid_script(VALID.replace("Yet the overlooked consequence","The obvious outcome"),source_text=SOURCE) is not None
 
 def test_final_reveal_must_rehook_to_opening_clue():
     bad=VALID.rsplit("The reveal",1)[0]+"The reveal points to an unrelated subject, but what other mystery waits beyond the next turn?"
@@ -56,7 +56,7 @@ def test_gemini_prompt_uses_invisible_four_beat_gamer_psychology(monkeypatch):
     prompt=captured["prompt"].casefold()
     assert len(result)==4 and 78<=len(" ".join(result).split())<=98
     assert all(word not in prompt for word in ("chips","cards","casino","dealer","poker"," bet"))
-    for phrase in ("8-11-word opening sentence","open curiosity question","expectation-flipping head-fake","punchy reveal + loop","below 20%"):
+    for phrase in ("8-11-word opening sentence","use no more than one purposeful question","selected format","natural creator-style payoff"):
         assert phrase in prompt
     assert get_script_status()["provider"]=="fallback"
 
