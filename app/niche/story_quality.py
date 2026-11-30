@@ -89,8 +89,6 @@ def _source_fact(source, title):
     raw=re.sub(r"\b\d{1,4}\b", " ", raw)
     raw=re.sub(r"[^A-Za-z'-]+", " ", raw)
     stop={"a","an","the","source","discusses","describes","announced","about","report","reports","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason","vehicle","choices","character","loyalties","angles","players","for","to","is","in","of","on","as","by","at","notice","first","opening","clues","detail","expectation","changes","meaning","read","final","card","game","chip","real","another","waiting","corner","central","headline","material","reported","map"}
-    reserved="Three chips hit the table: the map, vehicle choices, and character loyalties, three different GTA six angles that could change what players notice first in Vice City. By the final card, which one actually changes how you read Leonida, and which clue matters more than everyone expects? Everyone assumes the map covers every angle until the source detail about flips that expectation and changes what the opening clues mean. The reveal is but is that opening map chip the real game changer, or is another clue waiting around the corner."
-    stop.update(w.casefold() for w in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",reserved))
     words=[]
     for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
         key=word.casefold()
