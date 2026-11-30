@@ -372,7 +372,7 @@ def test_invalid_broll_is_replaced_with_procedural_lavfi_before_ffmpeg(tmp_path,
     monkeypatch.setattr(cinematic.subprocess, "run", fake_run)
     output = cinematic.render_cinematic(script, tmp_path / "out.mp4")
     assert output.is_file() and len(commands) == 1
-    assert "-i" not in commands[0]
+    assert str(asset) not in commands[0]
     assert commands[0].count("lavfi") == 16
     assert "invalid container" in caplog.text
 
@@ -399,8 +399,8 @@ def test_ffmpeg_broll_failure_logs_stderr_and_retries_procedural(tmp_path, monke
     monkeypatch.setattr(cinematic.subprocess, "run", fake_run)
     output = cinematic.render_cinematic(script, tmp_path / "out.mp4")
     assert output.is_file() and len(commands) == 2
-    assert "-i" in commands[0]
-    assert "-i" not in commands[1]
+    assert str(asset) in commands[0]
+    assert str(asset) not in commands[1]
     assert "Invalid data found when processing input" in caplog.text
     assert "recovered using procedural frames" in caplog.text
 
