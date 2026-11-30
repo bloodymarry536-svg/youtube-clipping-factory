@@ -53,3 +53,27 @@ def clip_word_timings(words: list[dict], narration_end: float) -> list[dict]:
         if word and start >= 0 and end > start and start < narration_end:
             clipped.append({"word": word, "start": round(start, 3), "end": round(end, 3)})
     return clipped
+
+
+def post_cut_caption_lock(words: list[dict], narration_end: float) -> list[dict]:
+    """Normalize word events against the final, post-silenceremove waveform.
+
+    The caller must transcribe the edited WAV first. This lock sorts, clamps and rounds
+    those post-cut timestamps so ASS rendering cannot accumulate pre-edit timing drift.
+    """
+    if narration_end <= 0:
+        return []
+    locked=[]
+    for item in words or []:
+        try:
+            word=str(item.get("word","")).strip()
+            start=float(item.get("start",0.0))
+            end=float(item.get("end",0.0))
+        except (AttributeError,TypeError,ValueError):
+            continue
+        start=max(0.0,min(float(narration_end),start))
+        end=max(0.0,min(float(narration_end),end))
+        if word and end>start:
+            locked.append({"word":word,"start":round(start,3),"end":round(end,3)})
+    locked.sort(key=lambda item:(item["start"],item["end"]))
+    return locked
