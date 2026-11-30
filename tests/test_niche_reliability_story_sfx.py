@@ -1,5 +1,13 @@
 import re
 from pathlib import Path
+def _valid_png_bytes():
+    import io
+    import numpy as np
+    from PIL import Image
+    stream=io.BytesIO()
+    Image.fromarray(np.random.default_rng(123).integers(0,256,(128,128,3),dtype=np.uint8)).save(stream,format="PNG")
+    return stream.getvalue()
+
 from app.niche.cards import Card
 from app.niche.cinematic import generate_pollinations_visuals, choose_visual_fallback
 from app.niche.story_quality import deterministic_story_script, hook_explanation_overlap
@@ -17,7 +25,7 @@ def test_pollinations_allows_up_to_sixteen_requests_and_caps_each_at_12_seconds(
     class Response:
         def __enter__(self): return self
         def __exit__(self,*args): return None
-        def read(self,size=-1): return b"\x89PNG\r\n\x1a\n"+b"x"*9000
+        def read(self,size=-1): return _valid_png_bytes()
     def fake_open(request,timeout):
         calls.append(timeout)
         return Response()

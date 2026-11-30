@@ -1,4 +1,13 @@
 import io
+def _valid_png_bytes():
+    import io
+    import numpy as np
+    from PIL import Image
+    pixels=np.random.default_rng(123).integers(0,256,(128,128,3),dtype=np.uint8)
+    stream=io.BytesIO()
+    Image.fromarray(pixels).save(stream,format="PNG")
+    return stream.getvalue()
+
 from pathlib import Path
 from app.niche.cards import Card
 from app.niche.cinematic import fetch_article_visual
@@ -13,7 +22,7 @@ class FakeResponse:
 
 def test_fetch_article_visual_downloads_og_image_with_valid_image_signature(tmp_path, monkeypatch):
     import app.niche.cinematic as cinematic
-    image = b"\xff\xd8\xff" + b"image-bytes"
+    image = _valid_png_bytes()
     responses = [
         FakeResponse(b'<html><meta property="og:image" content="/preview.jpg"></html>',
                      "https://publisher.example/story"),

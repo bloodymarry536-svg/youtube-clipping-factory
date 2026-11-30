@@ -1,5 +1,14 @@
 import json
 from pathlib import Path
+def _valid_png_bytes():
+    import io
+    import numpy as np
+    from PIL import Image
+    pixels=np.random.default_rng(123).integers(0,256,(128,128,3),dtype=np.uint8)
+    stream=io.BytesIO()
+    Image.fromarray(pixels).save(stream,format="PNG")
+    return stream.getvalue()
+
 from app.niche.cards import Card
 from app.niche import cinematic
 
@@ -18,7 +27,7 @@ class _Response:
 
 
 def _png():
-    return b"\x89PNG\r\n\x1a\n" + b"x" * 9000
+    return _valid_png_bytes()
 
 
 def test_keyless_pollinations_flux_requests_two_vertical_frames(tmp_path, monkeypatch):

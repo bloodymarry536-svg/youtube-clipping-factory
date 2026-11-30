@@ -112,9 +112,11 @@ def test_season_metadata_labels_title_and_description():
     episode = episode_context(load_season_state("unused-ledger.json"), CARD)
     metadata = build_metadata(CARD, episode)
     assert metadata["title"].startswith("GTA 6")
-    assert "| S1E1 #Shorts" in metadata["title"]
-    assert "S1 Ep.1" in metadata["description"]
-    assert "VICE CITY FILES — Season 1 (GTA 6 Drama)" in metadata["description"]
+    assert "S1E1" not in metadata["title"]
+    assert "Season" not in metadata["description"]
+    assert "VICE CITY FILES" not in metadata["description"]
+    assert "GTA FACT" not in metadata["description"]
+    assert "#GTA6 #GrandTheftAuto6 #ViceCity #Shorts" in metadata["description"]
 
 
 def test_playlist_lookup_reuses_existing_public_playlist(tmp_path):

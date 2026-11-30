@@ -50,7 +50,12 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
                 or checks.get("cinematic_visuals") is not True
                 or checks.get("renderer") != "app.rendering.cinematic_news"
                 or checks.get("highlighted_word_captions") is not True
-                or checks.get("music_used") is not True):
+                or checks.get("music_used") is not True
+                or not isinstance(checks.get("pixel_quality"), dict)
+                or checks["pixel_quality"].get("sampled_frames", 0) < 3
+                or checks["pixel_quality"].get("unique_frames", 0) < 3
+                or checks["pixel_quality"].get("minimum_pixel_variance", 0) < 120
+                or checks.get("script_quality", {}).get("passed") is not True):
             raise AdapterError(f"News item {index} is not a complete cinematic Vice City Short.")
         duration = checks.get("video_s")
         voiceover = checks.get("voiceover_s")

@@ -60,6 +60,9 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
         return [{"path":str(final)}]
     monkeypatch.setattr(pipeline, "render_clips", fake_render)
     monkeypatch.setattr(pipeline, "probe", lambda _p: {"video_s":34.0,"audio_s":34.0})
+    monkeypatch.setattr(pipeline, "validate_video_pixels", lambda _p: {
+        "sampled_frames": 8, "unique_frames": 8, "minimum_pixel_variance": 400.0
+    })
     for name in ("YOUTUBE_CLIENT_ID","YOUTUBE_CLIENT_SECRET","YOUTUBE_OAUTH_CLIENT_ID",
                  "YOUTUBE_OAUTH_CLIENT_SECRET","YOUTUBE_REFRESH_TOKEN"):
         monkeypatch.delenv(name, raising=False)

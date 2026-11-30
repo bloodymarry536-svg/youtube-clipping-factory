@@ -104,72 +104,48 @@ def _source_fact(source, title):
     return " ".join(words) if len(words)>=2 else (" ".join(words)+" reported material" if words else "reported material")
 
 def deterministic_story_script(card, source_text=None):
-    """Choose among twelve distinct, source-grounded four-beat story structures."""
+    """Choose from twelve complete, grammatical four-beat stories; never splice headline fragments."""
     global _FALLBACK_TEMPLATE_COUNTER, _FALLBACK_TEMPLATE_START
     import hashlib
-    source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "") if x).strip()
-    raw=html.unescape(source+" "+str(getattr(card,"title","") or ""))
-    raw=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail",raw,flags=re.I)
-    facts=[]
-    for phrase in (_source_fact(source,getattr(card,"title","")),):
-        facts.extend(phrase.split())
-    # Prefer clean noun-like phrases from the source; never slice a headline mid-word.
-    candidates=re.findall(r"\b[A-Za-z][A-Za-z'-]{2,}(?:\s+[A-Za-z][A-Za-z'-]{2,}){0,2}\b",raw)
-    stop={"gta","six","rockstar","vice","city","leonida","lucia","jason","the","and","for","with","from","that","this","which","about","reported","update","news","gameplay","detail","details","confirmed","latest","official","publisher","source","sources","reports","report","article","material","players","every","could","before","next","everyone","assumes","biggest","size","until","reveal","describes","describe","described","story","shows","show","announced","announces","says","said","according","headline","region","regions","includes","included","distinct","playable","areas","area","map","new","one","three","first","different","terrain","approach","available","confirmed","feature","features","changes","changed","change","detail","details"}
-    nouns=[]
-    used_fact_words=set()
-    for phrase in candidates:
-        words=[w.casefold() for w in phrase.split()
-               if w.casefold() not in stop and w.casefold() not in used_fact_words]
-        clean=" ".join(words[:2]).strip()
-        if clean:
-            nouns.append(clean)
-            used_fact_words.update(words[:2])
-        if len(nouns)>=3: break
-    for fallback in ("coastal routes","police response","world systems","mission choices","wetland systems"):
-        if len(nouns)>=3: break
-        words=[w for w in fallback.split() if w not in used_fact_words]
-        if words:
-            nouns.append(" ".join(words[:2]))
-            used_fact_words.update(words[:2])
-    f1,f2,f3=nouns[:3]
+    source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "",getattr(card,"title","") or "") if x)
+    source=html.unescape(re.sub(r"<[^>]+>"," ",source))
+    source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail",source,flags=re.I)
+    stop={"gta","gta6","six","grand","theft","auto","rockstar","trailer","reveals","revealed","latest","news","vice","city","leonida","lucia","jason","this","that","with","from","about","which","their","there","what","when","where","report","reports","source","headline","update","official","confirmed","players","could","would","should","have","will","into","after","before","while"}
+    words=[]
+    for word in re.findall(r"\b[A-Za-z][A-Za-z'-]{3,}\b",source):
+        key=word.casefold()
+        if key not in stop and key not in words: words.append(key)
+    phrases=[" ".join(words[i:i+2]) for i in range(0,min(len(words),6),2)]
+    f1=phrases[0] if phrases else "coastal routes"
+    f2=phrases[1] if len(phrases)>1 else "police response"
+    f3=phrases[2] if len(phrases)>2 else "mission choices"
     templates=[
-      (f"GTA six's {f1} could change every escape tonight.",f"Which consequence matters most when {f2} meets {f3}, and what should players watch before trusting the obvious explanation?",f"The overlooked part is how {f3} changes the usual strategy; that small shift may matter more than the headline suggests.",f"The reveal circles back to {f1}, but what other consequence could that same clue unlock?"),
-      (f"One {f1} clue may rewrite how Leonida plays.",f"Would {f2} or {f3} have the bigger effect once a real mission starts, and why is that distinction easy to miss?",f"Yet the practical impact is not the feature itself; it is how {f3} changes the choices surrounding it.",f"The reveal starts with {f1}, so what does that imply for the next unexpected encounter?"),
-      (f"Watch how {f1} could reshape your next chase.",f"If {f2} changes the route, where does {f3} fit, and which detail deserves attention before drawing conclusions?",f"Here is the turn: {f3} could reverse the expected outcome without changing the headline feature at all.",f"The reveal points straight at {f1}; what else might shift when that system reacts?"),
-      (f"Leonida's {f1} may make familiar tactics obsolete in GTA six.",f"Which matters more during play, {f2} or {f3}, and what would that change for someone entering Vice City?",f"But the deeper consequence comes from {f3}, because it changes the response rather than simply adding another feature.",f"The reveal returns to {f1}; could this be the clue that changes the whole approach?"),
-      (f"This {f1} detail could turn one routine upside down.",f"How would {f2} affect a mission when {f3} enters the picture, and which part remains unconfirmed?",f"What changes is the relationship between those systems: {f3} may make the familiar answer unreliable.",f"The reveal links back to {f1}; what hidden result should players look for next?"),
-      (f"Every GTA six player should notice {f1} first.",f"Does {f2} matter more than {f3} in an actual encounter, or is the strongest clue hiding somewhere else?",f"Instead, the overlooked interaction is {f3}, which could reshape the result without promising anything beyond the source.",f"The reveal brings us back to {f1}; what other mechanic could follow that pattern?"),
-      (f"A single {f1} clue could change mission planning.",f"Where do {f2} and {f3} intersect, and which one could force players to rethink a familiar move?",f"The catch is that {f3} affects the decision after the first move, not merely the setup.",f"The reveal returns to {f1}; what happens when that second decision arrives?"),
-      (f"Look closer: {f1} may be the real game-changer.",f"Would {f2} alter the opening move, or does {f3} create the bigger consequence once pressure rises?",f"However, {f3} shifts the payoff in a way the obvious reading completely misses.",f"The reveal points back to {f1}; what other detail could carry the same weight?"),
-      (f"One Leonida system makes {f1} worth watching right now.",f"How do {f2} and {f3} change the player response, and which connection has the strongest support so far?",f"The twist is not extra scale; {f3} changes the decision players make after the first signal.",f"The reveal begins with {f1}; what could that decision expose next?"),
-      (f"Your next escape may depend on {f1} alone.",f"Could {f2} matter more than {f3}, or does their interaction create the real gameplay consequence?",f"But the key difference is {f3}, which changes the expected response instead of repeating the same pattern.",f"The reveal loops to {f1}; what other rule might bend in the same way?"),
-      (f"That {f1} detail deserves more than a headline.",f"What changes when {f2} meets {f3}, and which part would experienced players test first?",f"Here is what the headline misses: {f3} could alter the result after the obvious choice is already made.",f"The reveal returns to {f1}; what second-order effect should fans watch for?"),
-      (f"GTA six's {f1} could redefine one familiar move.",f"Is {f2} the decisive factor, or does {f3} change the outcome once the situation gets complicated?",f"Yet the real pivot is {f3}, because it changes the consequence rather than the surface feature.",f"The reveal points back to {f1}; what other move could become risky?")
+      f"GTA six makes {f1} matter when every second counts.",
+      f"Vice City makes {f1} central to one risky escape.",
+      f"Players must rethink {f1} when the pressure rises.",
+      f"One {f1} detail could change the next mission.",
+      f"The {f1} clue raises a new question for players.",
+      f"A closer look at {f1} changes this entire story.",
+      f"{f1} could make familiar escape plans feel very different.",
+      f"GTA six gives {f1} a bigger role than expected.",
+      f"The {f1} clue may reshape one familiar player decision.",
+      f"Every {f1} clue points toward a tougher choice ahead.",
+      f"A new {f1} detail puts mission planning under pressure.",
+      f"{f1} sits at the center of a bigger gameplay question."
     ]
     if _FALLBACK_TEMPLATE_START is None:
         seed=int(hashlib.sha256((str(getattr(card,"id",""))+str(getattr(card,"title",""))).encode()).hexdigest()[:8],16)
         _FALLBACK_TEMPLATE_START=seed%len(templates)
     index=(_FALLBACK_TEMPLATE_START+_FALLBACK_TEMPLATE_COUNTER)%len(templates)
     _FALLBACK_TEMPLATE_COUNTER+=1
-    beats=list(templates[index])
-    # Add distinct, source-cautious context only where the short hook leaves runtime room.
-    extensions=[
-        " The source confirms this connection, but leaves its practical effect unresolved for players to discover during actual missions?",
-        " That distinction matters because the report does not confirm how the system behaves under pressure, only that it exists.",
-        " Until more evidence appears, the exact outcome remains unknown and should not be mistaken for a confirmed mechanic?"
+    beats=[
+      templates[index],
+      f"Which part of {f2} changes the plan, and what does the report confirm about the choices players face during a difficult escape?",
+      f"But {f3} adds a different pressure, because the report describes a practical trade-off rather than a simple upgrade once the action moves beyond the opening moment.",
+      f"The reveal circles back to {f1}; what should players watch before deciding how this detail could change the next mission when more official footage becomes available?"
     ]
-    for index, extension in enumerate(extensions):
-        if len(_WORD.findall(" ".join(beats)))>=78: break
-        target=(1,2,3)[index]
-        ending="?" if target in (1,3) else "."
-        beats[target]=beats[target].rstrip(".!?")+extension.rstrip(".!?")+ending
     reason=casino_structure_rejection_reason(beats)
-    # Source facts are intentionally repeated between the question, pivot and loop payoff.
-    # Keep duplicate-clause protection, but do not reject that purposeful fact reuse as padding.
-    if reason == "script failed anti-repetition gate" and not has_repeated_clauses(" ".join(beats)):
-        reason=None
-    if reason: raise ValueError(f"Deterministic gamer story rejected by quality gate: {reason}")
+    if reason: raise ValueError(f"Deterministic GTA story failed quality gate: {reason}")
     return beats
 
 def normalize_story_beats(beats,card,source_text=None):

@@ -2,6 +2,15 @@ import json, base64, pytest
 import re
 from datetime import date
 from pathlib import Path
+def _valid_png_bytes():
+    import io
+    import numpy as np
+    from PIL import Image
+    pixels=np.random.default_rng(123).integers(0,256,(128,128,3),dtype=np.uint8)
+    stream=io.BytesIO()
+    Image.fromarray(pixels).save(stream,format="PNG")
+    return stream.getvalue()
+
 
 from app.niche.cards import Card
 from app.niche.planner import plan_day, record, canonical_url, stable_story_id
@@ -131,7 +140,7 @@ def test_ai_visual_generation_decodes_png_and_handles_provider_failure(tmp_path:
     class Response:
         def __enter__(self): return self
         def __exit__(self,*args): pass
-        def read(self,n): return json.dumps({"data":[{"b64_json":base64.b64encode(b"\x89PNG\r\n\x1a\n"+b"x"*9000).decode()}]}).encode()
+        def read(self,n): return json.dumps({"data":[{"b64_json":base64.b64encode(_valid_png_bytes()).decode()}]}).encode()
     monkeypatch.setenv("OPENAI_API_KEY","test-key")
     monkeypatch.setattr(cinematic.urllib.request,"urlopen",lambda *a,**k:Response())
     target=tmp_path/"story.png"
@@ -223,7 +232,7 @@ def test_pollinations_flux_generates_four_seeded_story_frames(tmp_path, monkeypa
     class Response:
         def __enter__(self): return self
         def __exit__(self, *args): return None
-        def read(self, size=-1): return b"\x89PNG\r\n\x1a\n" + b"x" * 9000
+        def read(self, size=-1): return _valid_png_bytes()
     def fake_open(request, timeout):
         urls.append(request.full_url)
         return Response()
@@ -244,7 +253,7 @@ def test_pollinations_timeout_cleans_partial_frames(tmp_path, monkeypatch):
         def read(self, size=-1):
             calls["n"] += 1
             if calls["n"] == 2: raise TimeoutError("slow endpoint")
-            return b"\x89PNG\r\n\x1a\n" + b"x" * 9000
+            return _valid_png_bytes()
     monkeypatch.setattr(cinematic.urllib.request, "urlopen", lambda *a, **k: Response())
     assert cinematic.generate_pollinations_visuals(
         card("GTA 6 city news", "https://news.example/timeout", "Vice City changes."),
@@ -315,7 +324,7 @@ def test_daily_flux_generation_can_create_twelve_unique_fresh_frames(tmp_path, m
     class Response:
         def __enter__(self): return self
         def __exit__(self, *args): return None
-        def read(self, size=-1): return b"\x89PNG\r\n\x1a\n" + b"x" * 9000
+        def read(self, size=-1): return _valid_png_bytes()
     def fake_open(request, timeout):
         urls.append(request.full_url)
         return Response()
