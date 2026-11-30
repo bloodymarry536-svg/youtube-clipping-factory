@@ -61,41 +61,80 @@ def _note(events, channel: int, note: int, start: int, length: int, velocity: in
     events.append((start + length, 1, bytes((0x80 | channel, note, 0))))
 
 
-def build_dark_trap_midi(seed: str | int | None = None, duration: float = 32.0) -> tuple[bytes, int]:
-    """Create a seeded four-bar minor-key 808/trap/synthwave arrangement at 132–140 BPM."""
-    if not 1 <= duration <= 60:
-        raise ValueError("MIDI duration must be between 1 and 60 seconds.")
-    digest = hashlib.sha256(str(seed if seed is not None else "vice-city-dark-trap").encode()).digest()
-    bpm = 132 + digest[0] % 9
-    root = 36 + digest[1] % 5
-    scale = (0, 2, 3, 5, 7, 8, 10)
-    bars = max(1, math.ceil(duration * bpm / 240))
-    bass, pad, lead, drums = [], [], [], []
-    for events, channel, program in ((bass, 0, 38), (pad, 1, 89), (lead, 2, 81)):
-        events.append((0, 0, bytes((0xC0 | channel, program))))
-    bass_pattern = (0, 0, 6, 3, 0, 5, 6, 3)
+MUSIC_STYLES = {
+    "vice_city_80s_synthwave": {"bpm":118,"programs":(38,89,81),"progression":(0,5,3,4),"drums":"disco"},
+    "west_coast_gfunk": {"bpm":94,"programs":(38,81,88),"progression":(0,3,5,4),"drums":"funk"},
+    "liberty_dark_heist": {"bpm":136,"programs":(48,38,89),"progression":(0,5,6,4),"drums":"heist"},
+    "leonida_midnight_drop": {"bpm":126,"programs":(38,89,81),"progression":(0,6,3,5),"drums":"drop"},
+}
+
+def build_original_gta_midi(style: str, seed: str | int | None = None,
+                            duration: float = 32.0) -> tuple[bytes, int]:
+    """Compose an original, seed-varied GTA-inspired arrangement using GM instruments only."""
+    if style not in MUSIC_STYLES: raise ValueError(f"Unknown original music style: {style}")
+    if not 1 <= duration <= 60: raise ValueError("MIDI duration must be between 1 and 60 seconds.")
+    digest=hashlib.sha256(str(seed if seed is not None else style).encode()).digest()
+    profile=MUSIC_STYLES[style]; bpm=profile["bpm"]
+    root=36 + digest[1] % 12
+    scale=(0,2,3,5,7,8,10)
+    bars=max(1,math.ceil(duration*bpm/240))
+    bass,pad,lead,drums=[],[],[],[]
+    for events,channel,program in ((bass,0,profile["programs"][0]),(pad,1,profile["programs"][1]),(lead,2,profile["programs"][2])):
+        events.append((0,0,bytes((0xC0|channel,program))))
+    progression=profile["progression"]
+    # Seed-dependent chord voicings and melodic motifs ensure per-video variation.
     for bar in range(bars):
-        base = bar * 1920
-        for step, degree in enumerate(bass_pattern):
-            tick = base + step * 240
-            note = root + scale[degree] - 12
-            _note(bass, 0, note, tick, 190, 105 if step in (0, 4) else 82)
-        # Slow, wide minor-key pad chords and a restrained upper-register lead.
-        chord = [root + scale[0] + 12, root + scale[2] + 12, root + scale[4] + 12]
-        for note in chord:
-            _note(pad, 1, note, base, 1740, 48)
-        for step in (2, 6):
-            note = root + 24 + scale[(bar + step) % len(scale)]
-            _note(lead, 2, note, base + step * 240, 300, 58)
-        for beat in range(4):
-            tick = base + beat * 480
-            _note(drums, 9, 36, tick, 65, 112)  # kick
-            if beat in (1, 3):
-                _note(drums, 9, 38, tick, 80, 100)  # snare
-            _note(drums, 9, 42, tick, 45, 74)  # closed hat
-            _note(drums, 9, 42, tick + 240, 35, 54)
-        _note(drums, 9, 46, base + 1680, 100, 60)  # open hat pickup
-    return _midi_file([bass, pad, lead, drums], bpm), bpm
+        base=bar*1920
+        degree=progression[(bar+digest[bar%len(digest)]%2)%len(progression)]
+        chord_root=root+scale[degree]+12
+        quality=(0,3,7) if style in ("liberty_dark_heist","leonida_midnight_drop") else (0,4,7)
+        for interval in quality:
+            _note(pad,1,chord_root+interval+(12 if digest[(bar+3)%32]%3==0 else 0),base,1740,44+digest[bar%32]%18)
+        pattern_seed=digest[(bar+7)%32]
+        for step in range(8):
+            tick=base+step*240
+            bass_degree=(degree + (step%4 if style=="west_coast_gfunk" else (step*3+pattern_seed)%7))%7
+            note=root+scale[bass_degree]-12
+            length=210 if style=="west_coast_gfunk" else 180
+            _note(bass,0,note,tick,length,94+(pattern_seed%18))
+            if style=="liberty_dark_heist" and step in (3,7):
+                _note(bass,0,note-12,tick+90,130,72)
+        for step in (1,3,5,7):
+            degree2=(degree+step+digest[(bar+step)%32]%3)%7
+            note=root+24+scale[degree2]
+            _note(lead,2,note,base+step*240,260,55+digest[(bar+step+11)%32]%24)
+        if style=="vice_city_80s_synthwave":
+            for beat in range(4):
+                tick=base+beat*480
+                _note(drums,9,36,tick,70,105)
+                _note(drums,9,38,tick+240,65,78)
+                _note(drums,9,42,tick,40,74)
+        elif style=="west_coast_gfunk":
+            for beat in (0,2,3):
+                _note(drums,9,36,base+beat*480,75,112)
+            for beat in (1,3):
+                _note(drums,9,38,base+beat*480,90,98)
+            for step in range(8):
+                _note(drums,9,42,base+step*240,35,55+digest[(step+bar)%32]%25)
+        elif style=="liberty_dark_heist":
+            for beat in range(4):
+                tick=base+beat*480
+                _note(drums,9,36,tick,65,118 if beat==0 else 92)
+                if beat in (1,3): _note(drums,9,38,tick,90,108)
+                _note(drums,9,42,tick+120,35,48)
+        else:
+            for beat in range(4):
+                tick=base+beat*480
+                _note(drums,9,36,tick,70,118)
+                if beat in (1,3): _note(drums,9,38,tick,90,104)
+                _note(drums,9,46, tick+240,80,72)
+            _note(drums,9,49,base+1680,120,112)
+    return _midi_file([bass,pad,lead,drums],bpm),bpm
+
+
+def build_dark_trap_midi(seed: str | int | None = None, duration: float = 32.0) -> tuple[bytes, int]:
+    """Backward-compatible dark-heist composition wrapper."""
+    return build_original_gta_midi("liberty_dark_heist",seed,duration)
 
 
 def _soundfont() -> Path | None:
@@ -157,14 +196,15 @@ def render_midi(midi: bytes, path: Path, duration: float, sample_rate: int = _RA
 
 def generate_synthwave_loop(path: Path, duration: float, sample_rate: int = _RATE,
                             seed: str | int | None = None) -> Path:
-    """Generate a seeded 132–140 BPM minor-key MIDI groove using FluidR3_GM/GeneralUser."""
-    if not 1 <= duration <= 60:
-        raise ValueError("Synthwave duration must be between 1 and 60 seconds.")
-    if not 8000 <= int(sample_rate) <= 96000:
-        raise ValueError("Sample rate must be between 8000 and 96000 Hz.")
-    midi, bpm = build_dark_trap_midi(seed, duration)
-    log.info("Rendering %s BPM minor-key dark-trap MIDI through FluidSynth.", bpm)
-    render_midi(midi, Path(path), duration, sample_rate)
+    """Choose one of four original GTA-inspired arrangements for each video seed."""
+    if not 1 <= duration <= 60: raise ValueError("Synthwave duration must be between 1 and 60 seconds.")
+    if not 8000 <= int(sample_rate) <= 96000: raise ValueError("Sample rate must be between 8000 and 96000 Hz.")
+    digest=hashlib.sha256(str(seed if seed is not None else "vice-city").encode()).digest()
+    style_names=tuple(MUSIC_STYLES)
+    style=style_names[digest[0]%len(style_names)]
+    midi,bpm=build_original_gta_midi(style,seed,duration)
+    log.info("Rendering original %s arrangement at %s BPM through FluidSynth.",style,bpm)
+    render_midi(midi,Path(path),duration,sample_rate)
     return Path(path)
 
 
