@@ -27,7 +27,15 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     monkeypatch.setattr("app.niche.provider_router.generate_with_failover",
         lambda *_a, **_k: SimpleNamespace(text="INSUFFICIENT_SOURCE",detail="fixture",provider="fixture",model="fixture"))
     monkeypatch.setattr(pipeline, "fetch_article_visual", lambda *_a, **_k: None)
-    monkeypatch.setattr(pipeline, "generate_pollinations_visuals", lambda *_a, **_k: [tmp_path/"scene.jpg"])
+    def fake_flux(_card, output_dir, **_kwargs):
+        output_dir.mkdir(parents=True, exist_ok=True)
+        frames=[]
+        for index in range(16):
+            frame=output_dir / f"flux-{index}.jpg"
+            frame.write_bytes(b"frame")
+            frames.append(frame)
+        return frames
+    monkeypatch.setattr(pipeline, "generate_pollinations_visuals", fake_flux)
     def fake_cinematic(_script, output, **_kwargs):
         output.parent.mkdir(parents=True,exist_ok=True); output.write_bytes(b"background"); return output
     monkeypatch.setattr(pipeline, "render_cinematic", fake_cinematic)
@@ -61,5 +69,5 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert len(beats)==4 and 78<=len(spoken.split())<=98
     ssml=build_narration_ssml(spoken)
     segments=_ssml_segments(ssml)
-    assert len(segments)==4 and segments[1][3]==140
+    assert len(segments)==4 and segments[2][3]==150
     assert manifest["items"][0]["check_passed"] is True
