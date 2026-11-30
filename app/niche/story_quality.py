@@ -108,18 +108,14 @@ def deterministic_story_script(card, source_text=None):
     for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
         if word.casefold() not in stop and word.casefold() not in {x.casefold() for x in facts}: facts.append(word.casefold())
         if len(facts)==3: break
-    fact=" ".join(facts) if len(facts)>=2 else "new world mechanics"
+    if len(facts)<3: facts=["world systems","coastal routes","police behavior"]
+    fact1,fact2,fact3=facts[:3]
     beats=[
-      f"Three wild clues frame GTA 6: {fact}, a fresh Vice City angle, and a detail that could change how players approach every pursuit.",
+      f"Three wild clues frame GTA 6: {fact1}, {fact2}, and {fact3}, three concrete details that could change how players explore Vice City and approach every pursuit.",
       "Which one could truly rewrite a five-star escape, and what would experienced players need to rethink before their next run?",
-      f"Everyone assumes the biggest change is out in the open until {fact} flips that expectation and points toward a deeper gameplay consequence.",
-      f"The reveal puts {fact} at the center, but if that clue changes the rules, what else has Rockstar left just beyond the next turn?",
+      f"Everyone assumes the biggest change is the size of the map until {fact3} flips that expectation and points toward a deeper gameplay consequence.",
+      f"The reveal puts {fact1} at the center, but if that clue changes the rules, what else has Rockstar left just beyond the next turn?",
     ]
-    while len(_WORD.findall(" ".join(beats)))>98:
-        beats[2]=beats[2].replace(" and points toward a deeper gameplay consequence","")
-        if len(_WORD.findall(" ".join(beats)))>98: beats[1]=beats[1].replace("experienced ","")
-        if len(_WORD.findall(" ".join(beats)))>98: beats[0]=beats[0].replace("fresh ","")
-        if len(_WORD.findall(" ".join(beats)))>98: break
     reason=casino_structure_rejection_reason(beats)
     if reason: raise ValueError(f"Deterministic gamer story rejected by quality gate: {reason}")
     return beats
