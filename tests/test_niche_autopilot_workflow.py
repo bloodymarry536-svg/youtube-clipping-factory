@@ -32,3 +32,14 @@ def test_public_publishing_requires_youtube_oauth_secrets_and_quality_gate():
         assert name in workflow
     assert "quality_approved=True" in workflow
     assert "test \"$YOUTUBE_DEFAULT_VISIBILITY\" = \"public\"" in workflow
+
+
+
+def test_persistent_consumer_state_is_allowlisted_and_force_staged():
+    ignore = Path(".gitignore").read_text(encoding="utf-8")
+    workflow = Path(".github/workflows/niche-daily.yml").read_text(encoding="utf-8")
+    assert "!data/" in ignore
+    assert "!data/learned_weights.json" in ignore
+    assert "!data/music_history.json" in ignore
+    assert 'git add -f -- "$state_file"' in workflow
+    assert "if [[ -f \"$state_file\" ]]" in workflow
