@@ -27,10 +27,10 @@ def apply_breath_gap_edit(path: Path, text: str, *, pause_seconds: float = 0.150
     import tempfile
     if not shutil.which("ffmpeg"):
         return wav_duration(path)
-    beats=[part.strip() for part in re.split(r"(?<=[.!?])\\s+",str(text)) if part.strip()]
+    beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",str(text)) if part.strip()]
     if len(beats)!=4:
         return wav_duration(path)
-    words=[len(re.findall(r"\\b[\\w'-]+\\b",part)) for part in beats]
+    words=[len(re.findall(r"\b[\w'-]+\b",part)) for part in beats]
     total=sum(words)
     if total<=0:
         return wav_duration(path)
@@ -159,7 +159,7 @@ def edge_rate(speed: float) -> str:
 def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str) -> float:
     """Synthesize four narration beats with distinct emotional prosody."""
     import asyncio, subprocess, tempfile, edge_tts
-    beats=[part.strip() for part in re.split(r"(?<=[.!?])\\s+",str(text)) if part.strip()]
+    beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",str(text)) if part.strip()]
     if len(beats)!=4: raise ValueError("Four beats are required.")
     settings=[("+8%","+4Hz",1.0),("-4%","-3Hz",0.72),("-2%","-1Hz",1.0),("+7%","+3Hz",1.0)]
     with tempfile.TemporaryDirectory(prefix="edge-beats-") as tmp:
@@ -199,7 +199,7 @@ class StudioVoice:
         if edge_tts is not None and clean_text:
             for voice in self.voices:
                 try:
-                    beats=[part.strip() for part in re.split(r"(?<=[.!?])\\s+",clean_text) if part.strip()]
+                    beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",clean_text) if part.strip()]
                     if len(beats)==4:
                         _synth_emotional_edge_beats(clean_text,out_wav,voice)
                     else:
