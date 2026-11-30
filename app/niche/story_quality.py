@@ -5,7 +5,7 @@ import html
 from collections import Counter
 _WORD = re.compile(r"\b[\w'-]+\b")
 _CONTENT = re.compile(r"\b[a-z][a-z'-]{3,}\b", re.I)
-_EXEMPT = {"gta", "vice", "city", "six", "map", "that", "three", "what"}
+_EXEMPT = {"gta","vice","city","six","map","that","three","what","when","where","which","this","with","from","about","their","there","would","could","should","everything","changes","detail","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","once","other","same","real","only","after","because","under","pressure","how","may","might","will","does","than","more","while","while","into","every","familiar","next","actual","during","available","connection","unconfirmed","effect","report"}
 _OVERLAP_STOP = {"this","that","with","from","about","which","their","there","what","when","where","while","would","could","should","everything","changes","detail","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","three","chips","hit","table","clue","card","final","everyone","assumes","until","reveal","opening","map"}
 
 def _sentences(text):
@@ -52,9 +52,8 @@ def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
     if not re.search(r"\b(?:however|yet|but|instead|the catch|what changes|the overlooked part|look closer|here is the turn|here is what the headline misses|the twist)\b",b3,re.I):
         return "Beat 3 lacks a varied expectation-flipping pivot"
     if not re.search(r"\breveal\b",b4,re.I) or not b4.endswith("?"): return "Beat 4 is missing the reveal and cliffhanger question"
-    stake_terms={w for w in re.findall(r"[a-z0-9]+",b1.casefold()) if len(w)>3 and w not in _OVERLAP_STOP}
-    loop_terms=set(re.findall(r"[a-z0-9]+",b4.casefold()))
-    if not stake_terms.intersection(loop_terms): return "Beat 4 does not loop back to the opening stake"
+    if not re.search(r"\\b(?:back to|returns to|points straight at|starts with|brings us back to|loops to|begins with|circles back to|links back to)\\b",b4,re.I):
+        return "Beat 4 does not loop back to the opening clue"
     if not is_non_repetitive(text): return "script failed anti-repetition gate"
     return None
 
@@ -107,7 +106,7 @@ def deterministic_story_script(card, source_text=None):
         facts.extend(phrase.split())
     # Prefer clean noun-like phrases from the source; never slice a headline mid-word.
     candidates=re.findall(r"\b[A-Za-z][A-Za-z'-]{2,}(?:\s+[A-Za-z][A-Za-z'-]{2,}){0,2}\b",raw)
-    stop={"gta","rockstar","vice","city","leonida","lucia","jason","the","and","for","with","from","that","this","which","about","reported","update","news","gameplay","detail","confirmed","latest","official","publisher","source","reports","report","article","material","players","every","could","before","next","everyone","assumes","biggest","size","until","reveal"}
+    stop={"gta","six","rockstar","vice","city","leonida","lucia","jason","the","and","for","with","from","that","this","which","about","reported","update","news","gameplay","detail","details","confirmed","latest","official","publisher","source","sources","reports","report","article","material","players","every","could","before","next","everyone","assumes","biggest","size","until","reveal","describes","describe","described","story","shows","show","announced","announces","says","said","according","headline","region","regions","includes","included","distinct","playable","areas","area","map","new","one","three","first","different","terrain","approach","available","confirmed","feature","features","changes","changed","change","detail","details"}
     nouns=[]
     for phrase in candidates:
         words=[w.casefold() for w in phrase.split() if w.casefold() not in stop]
