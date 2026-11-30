@@ -69,23 +69,23 @@ def test_generator_uses_midi_not_procedural_oscillators():
     assert "aevalsrc" not in source and "sin(" not in source
 
 
-def test_standalone_compositor_uses_minus9_5db_bed_and_three_second_swell():
+def test_standalone_compositor_uses_minus6db_bed_and_three_second_swell():
     graph = _music_graph(27.0)
     with pytest.raises(ValueError):
         _music_graph(27.0, 2.0)
-    assert "volume=0.334965" in graph
+    assert "volume=0.501187" in graph
     assert "sidechaincompress" not in graph
     assert "max(t-27.000,0)" in graph
 
 
 def test_shared_renderer_keeps_music_low_under_voice_and_swell_at_close():
     graph, output = _audio_graph(
-        {"mute_source_audio": True, "music_gain": 0.334965, "music_post_gain": 1.0,
+        {"mute_source_audio": True, "music_gain": 0.501187, "music_post_gain": 1.0,
          "music_release_ms": 500, "music_cta_swell_start": 24.0, "music_cta_swell": 1.2},
         False, Path("voice.wav"), Path("music.wav"), 1, 2,
     )
     assert "sidechaincompress" not in graph
-    assert "volume=0.334965[musicbase]" in graph
+    assert "volume=0.501187[musicbase]" in graph
     assert "max(t-0.000,0)" in graph
     assert output == "[aout]"
 
