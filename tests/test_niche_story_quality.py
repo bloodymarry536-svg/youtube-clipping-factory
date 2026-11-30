@@ -28,12 +28,24 @@ def test_ssml_beat_prosody_and_reveal_pause():
           "The reveal points back to the map; but is that opening chip the real game-changer, or is another clue waiting?")
     ssml=build_narration_ssml(text); segments=_ssml_segments(ssml)
     assert len(segments)==4
-    assert segments[0][1:3]==("+17%","+4Hz")
-    assert segments[1][1:3]==("+4%","+1Hz") and segments[1][3]==0
-    assert segments[2][1:3]==("+4%","+1Hz") and segments[2][3]==150
-    assert segments[3][1:3]==("+4%","+1Hz")
+    assert segments[0][1:3]==("+6%","+3Hz")
+    assert segments[1][1:3]==("+0%","+4Hz") and segments[1][3]==0
+    assert segments[2][1:3]==("-2%","-2Hz") and segments[2][3]==450
+    assert segments[3][1:3]==("+0%","-1Hz")
     assert "<break" in ssml and "<prosody" in ssml
 
 def test_publisher_cleanup_preserves_vice_city_but_removes_vice_outlet_attribution():
     assert "Vice City" in strip_publisher_names("This Vice City detail changes everything.")
     assert "According to VICE" not in strip_publisher_names("According to VICE, the source reports a new clue.")
+
+
+def test_five_creator_formats_rotate_and_topic_selects_a_fit():
+    from app.niche.story_archetypes import STORY_FORMATS, choose_story_format, story_format_instructions
+    card=_card("A newly confirmed hidden detail appears in the latest GTA 6 update.")
+    assert len(STORY_FORMATS)==5 and len(set(STORY_FORMATS))==5
+    assert choose_story_format(card)=="timeline_stakes"
+    assert all(story_format_instructions(name) for name in STORY_FORMATS)
+    # With neutral topic signals, rotation distributes formats rather than repeating one template.
+    neutral=_card("A new gameplay feature changes how players explore the city.")
+    selected={choose_story_format(neutral,rotation=i) for i in range(5)}
+    assert len(selected)==5
