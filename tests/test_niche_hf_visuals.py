@@ -27,7 +27,7 @@ class _Response:
 
 
 def _png():
-    return b"\x89PNG\r\n\x1a\n" + b"x" * 9000
+    return _valid_png_bytes()
 
 
 def test_keyless_pollinations_flux_requests_two_vertical_frames(tmp_path, monkeypatch):
