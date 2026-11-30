@@ -112,29 +112,32 @@ def build_original_gta_midi(style: str, seed: str | int | None = None,
             note=root+24+scale[degree2]
             _note(lead,2,note,base+step*240,260,55+digest[(bar+step+11)%32]%24)
         if style=="vice_city_80s_synthwave":
+            kick_beats=(0,2) if pattern_seed%2 else (0,1,3)
             for beat in range(4):
                 tick=base+beat*480
-                _note(drums,9,36,tick,70,105)
-                _note(drums,9,38,tick+240,65,78)
+                if beat in kick_beats: _note(drums,9,36,tick,70,105)
+                _note(drums,9,38,tick+(180 if pattern_seed%3==0 else 240),65,78)
                 _note(drums,9,42,tick,40,74)
         elif style=="west_coast_gfunk":
-            for beat in (0,2,3):
+            kick_beats=(0,2,3) if pattern_seed%2 else (0,1,3)
+            for beat in kick_beats:
                 _note(drums,9,36,base+beat*480,75,112)
-            for beat in (1,3):
+            snare_beats=(1,3) if pattern_seed%3 else (2,3)
+            for beat in snare_beats:
                 _note(drums,9,38,base+beat*480,90,98)
             for step in range(8):
                 _note(drums,9,42,base+step*240,35,55+digest[(step+bar)%32]%25)
         elif style=="liberty_dark_heist":
             for beat in range(4):
                 tick=base+beat*480
-                _note(drums,9,36,tick,65,118 if beat==0 else 92)
-                if beat in (1,3): _note(drums,9,38,tick,90,108)
+                if beat != (pattern_seed%4): _note(drums,9,36,tick,65,118 if beat==0 else 92)
+                if beat in ((1,3) if pattern_seed%2 else (0,3)): _note(drums,9,38,tick,90,108)
                 _note(drums,9,42,tick+120,35,48)
         else:
             for beat in range(4):
                 tick=base+beat*480
-                _note(drums,9,36,tick,70,118)
-                if beat in (1,3): _note(drums,9,38,tick,90,104)
+                if beat in ((0,2) if pattern_seed%2 else (0,1,3)): _note(drums,9,36,tick,70,118)
+                if beat in ((1,3) if pattern_seed%3 else (2,3)): _note(drums,9,38,tick,90,104)
                 _note(drums,9,46, tick+240,80,72)
             _note(drums,9,49,base+1680,120,112)
     return _midi_file([bass,pad,lead,drums],bpm),bpm
