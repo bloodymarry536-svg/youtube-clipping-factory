@@ -39,7 +39,15 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch, tts_
     monkeypatch.setattr(pipeline, "fetch_article_text", lambda *_a, **_k: source)
     monkeypatch.setattr(pipeline, "gemini_script", lambda *_a, **_k: script.split(". ")[:-1] + [script.split(". ")[-1]])
     monkeypatch.setattr(pipeline, "fetch_article_visual", lambda *_a, **_k: None)
-    monkeypatch.setattr(pipeline, "generate_pollinations_visuals", lambda *_a, **_k: None)
+    def fake_flux(_card, output_dir, **_kwargs):
+        output_dir.mkdir(parents=True, exist_ok=True)
+        frames=[]
+        for index in range(16):
+            frame=output_dir / f"flux-{index}.png"
+            frame.write_bytes(b"frame")
+            frames.append(frame)
+        return frames
+    monkeypatch.setattr(pipeline, "generate_pollinations_visuals", fake_flux)
     monkeypatch.setattr(pipeline, "find_background_music", lambda *_a, **_k: None)
     monkeypatch.setattr(pipeline, "word_timings", lambda *_a, **_k: [])
 
@@ -97,5 +105,5 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch, tts_
     assert manifest["candidate_attempted"] <= 6
     assert len(manifest["items"]) == 1
     assert all(item["check_passed"] for item in manifest["items"])
-    assert all(item["checks"]["visual_source"] == "rights_cleared_broll" for item in manifest["items"])
+    assert all(item["checks"]["visual_source"] == "pollinations_flux_story_frames" for item in manifest["items"])
     assert ledger.is_file()

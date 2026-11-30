@@ -11,7 +11,7 @@ def _card():
                 "https://test.example/gta-heist","Test Desk","2026-11-29",
                 summary="The source describes cash, a heist, a hidden vault, and an empire strategy for players.")
 
-def test_pollinations_is_capped_to_two_requests_and_12_seconds(tmp_path,monkeypatch):
+def test_pollinations_allows_up_to_sixteen_requests_and_caps_each_at_12_seconds(tmp_path,monkeypatch):
     from app.niche import cinematic
     calls=[]
     class Response:
@@ -23,8 +23,8 @@ def test_pollinations_is_capped_to_two_requests_and_12_seconds(tmp_path,monkeypa
         return Response()
     monkeypatch.setattr(cinematic.urllib.request,"urlopen",fake_open)
     frames=generate_pollinations_visuals(_card(),tmp_path/"frames",count=9,timeout=90)
-    assert len(frames)==2
-    assert calls==[12,12]
+    assert len(frames)==9
+    assert calls==[12]*9
 
 def test_pollinations_timeout_is_bounded_and_returns_local_fallback_signal(tmp_path,monkeypatch):
     from app.niche import cinematic

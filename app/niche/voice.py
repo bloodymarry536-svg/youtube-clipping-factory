@@ -15,6 +15,50 @@ def wav_duration(path: Path) -> float:
     with wave.open(str(path), "rb") as w:
         return w.getnframes() / float(w.getframerate())
 
+
+def apply_breath_gap_edit(path: Path, text: str, *, pause_seconds: float = 0.150) -> float:
+    """Insert a 150ms dramatic beat before the tense third beat, then trim long breaths.
+
+    Word captions are transcribed only after this edit, so their timestamps use the final
+    waveform rather than the pre-edit narration timeline.
+    """
+    import shutil
+    import subprocess
+    import tempfile
+    if not shutil.which("ffmpeg"):
+        return wav_duration(path)
+    beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",str(text)) if part.strip()]
+    if len(beats)!=4:
+        return wav_duration(path)
+    words=[len(re.findall(r"\b[\w'-]+\b",part)) for part in beats]
+    total=sum(words)
+    if total<=0:
+        return wav_duration(path)
+    current=wav_duration(path)
+    split_at=current*sum(words[:2])/total
+    with tempfile.TemporaryDirectory(prefix="post-cut-voice-") as tmp:
+        edited=Path(tmp)/"edited.wav"
+        try:
+            if pause_seconds <= 0:
+                command=["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(path),
+                         "-af","silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-45dB:stop_silence=0.15",
+                         "-ar","24000","-ac","1","-c:a","pcm_s16le",str(edited)]
+            else:
+                graph=(f"asplit=2[pre][post];[pre]atrim=0:{split_at:.6f},asetpts=PTS-STARTPTS[a];"
+                       f"[post]atrim=start={split_at:.6f},asetpts=PTS-STARTPTS[b];"
+                       f"anullsrc=r=24000:cl=mono:d={pause_seconds:.3f}[gap];"
+                       "[a][gap][b]concat=n=3:v=0:a=1,silenceremove=stop_periods=-1:stop_duration=0.35:stop_threshold=-45dB:stop_silence=0.15[out]")
+                command=["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(path),
+                         "-filter_complex",graph,"-map","[out]","-ar","24000","-ac","1","-c:a","pcm_s16le",str(edited)]
+            subprocess.run(command,check=True,capture_output=True,timeout=90)
+            if edited.is_file() and edited.stat().st_size>44:
+                import shutil as _shutil
+                _shutil.copyfile(edited,path)
+        except (OSError,subprocess.SubprocessError):
+            # Never fail a Short solely because optional breath editing is unavailable.
+            pass
+    return wav_duration(path)
+
 class KokoroVoice:
     """Needs `pip install kokoro soundfile` and espeak-ng. Imports are lazy so tests run without them."""
     sample_rate = 24000
@@ -67,9 +111,9 @@ def build_narration_ssml(text: str, voice_name: str = "en-US-AndrewNeural") -> s
     if len(beats)!=4: beats=[str(text).strip()]
     root=ET.Element("speak",{"version":"1.0","xmlns":"http://www.w3.org/2001/10/synthesis","xml:lang":"en-US"})
     voice=ET.SubElement(root,"voice",{"name":voice_name})
-    settings=[("+7%","+4Hz"),("+0%","-2Hz"),("+0%","+0Hz"),("+5%","+2Hz")]
+    settings=[("+8%","+4Hz"),("-4%","-3Hz"),("-2%","-1Hz"),("+7%","+3Hz")]
     for i,beat in enumerate(beats):
-        if i==1: ET.SubElement(voice,"break",{"time":"140ms"})
+        if i==2: ET.SubElement(voice,"break",{"time":"150ms"})
         rate,pitch=settings[i] if len(beats)==4 else ("+0%","+0Hz")
         node=ET.SubElement(voice,"prosody",{"rate":rate,"pitch":pitch}); node.text=beat
     return ET.tostring(root,encoding="unicode")
@@ -113,6 +157,29 @@ def edge_rate(speed: float) -> str:
     return f"{max(-50, min(100, pct)):+d}%"
 
 
+
+def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str) -> float:
+    """Synthesize four narration beats with distinct emotional prosody."""
+    import asyncio, subprocess, tempfile, edge_tts
+    beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",str(text)) if part.strip()]
+    if len(beats)!=4: raise ValueError("Four beats are required.")
+    settings=[("+8%","+4Hz",1.0),("-4%","-3Hz",0.72),("-2%","-1Hz",1.0),("+7%","+3Hz",1.0)]
+    with tempfile.TemporaryDirectory(prefix="edge-beats-") as tmp:
+        root=Path(tmp); wavs=[]
+        for index,beat in enumerate(beats):
+            rate,pitch,gain=settings[index]
+            mp3=root/("beat-"+str(index)+".mp3"); wav=root/("beat-"+str(index)+".wav")
+            asyncio.run(edge_tts.Communicate(beat,voice,rate=rate,pitch=pitch).save(str(mp3)))
+            subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-af","volume="+str(gain),"-ar","24000","-ac","1","-c:a","pcm_s16le",str(wav)],check=True,capture_output=True,timeout=90)
+            wavs.append(wav)
+        pause=root/"tense-pause.wav"
+        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","lavfi","-i","anullsrc=r=24000:cl=mono:d=0.150","-t","0.150","-ar","24000","-ac","1","-c:a","pcm_s16le",str(pause)],check=True,capture_output=True,timeout=30)
+        wavs.insert(2,pause)
+        listing=root/"concat.txt"
+        listing.write_text("".join("file "+chr(34)+str(p)+chr(34)+chr(10) for p in wavs),encoding="utf-8")
+        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","concat","-safe","0","-i",str(listing),"-c:a","pcm_s16le","-ar","24000","-ac","1",str(out_wav)],check=True,capture_output=True,timeout=90)
+    return wav_duration(out_wav)
+
 class StudioVoice:
     """Edge Neural plain-text synthesis with a guaranteed Kokoro fallback attempt."""
     def __init__(self, voices: list[str] | None = None, kokoro_voice: str = "am_fenrir", speed: float = 1.06):
@@ -120,6 +187,7 @@ class StudioVoice:
         self.kokoro = KokoroVoice(voice=os.environ.get("KOKORO_VOICE", kokoro_voice), speed=speed)
         self.speed = speed
         self.name = "edge-tts:" + self.voices[0]
+        self.dramatic_pause_inserted = False
 
     def synth(self, text: str, out_wav: Path) -> float:
         import asyncio
@@ -134,20 +202,19 @@ class StudioVoice:
             edge_tts = None
             edge_error = exc
 
+        self.dramatic_pause_inserted = False
         if edge_tts is not None and clean_text:
             for voice in self.voices:
                 try:
-                    with tempfile.TemporaryDirectory(prefix="edge-tts-plain-") as tmp:
-                        mp3 = Path(tmp) / "voice.mp3"
-                        # Use edge-tts' native prosody controls; pass plain text only.
-                        asyncio.run(edge_tts.Communicate(
-                            clean_text, voice, rate=edge_rate(self.speed), pitch="+2Hz"
-                        ).save(str(mp3)))
-                        subprocess.run(
-                            ["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error",
-                             "-y", "-i", str(mp3), "-ac", "1", "-ar", "24000", str(out_wav)],
-                            check=True, capture_output=True, timeout=90,
-                        )
+                    beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",clean_text) if part.strip()]
+                    if len(beats)==4:
+                        _synth_emotional_edge_beats(clean_text,out_wav,voice)
+                        self.dramatic_pause_inserted = True
+                    else:
+                        with tempfile.TemporaryDirectory(prefix="edge-tts-plain-") as tmp:
+                            mp3 = Path(tmp) / "voice.mp3"
+                            asyncio.run(edge_tts.Communicate(clean_text, voice, rate=edge_rate(self.speed), pitch="+2Hz").save(str(mp3)))
+                            subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-ac","1","-ar","24000",str(out_wav)],check=True,capture_output=True,timeout=90)
                     self.name = "edge-tts:" + voice + ":native-prosody"
                     return wav_duration(out_wav)
                 except Exception as exc:

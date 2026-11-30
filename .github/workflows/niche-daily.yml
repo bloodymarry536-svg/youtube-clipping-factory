@@ -3,11 +3,10 @@ name: niche-daily
 on:
   workflow_dispatch:
   schedule:
-    # TEMPORARY (2026-11-30 test): 12:30/13:30/14:30 IST to verify scheduled triggers.
-    # Restore the US-prime windows `0 1,4,17 * * *` afterwards.
-    - cron: "0 7 * * *"
-    - cron: "0 8 * * *"
-    - cron: "0 9 * * *"
+    # 6:30 AM, 9:30 AM and 10:30 PM IST.
+    - cron: "0 1 * * *"
+    - cron: "0 4 * * *"
+    - cron: "0 17 * * *"
 
 concurrency:
   group: niche-daily-studio
@@ -20,7 +19,7 @@ jobs:
   pipeline:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 12
+    timeout-minutes: 20
     env:
       PROJECT_PROFILE: gta_story_short
       KOKORO_VOICE: am_fenrir
@@ -131,6 +130,15 @@ jobs:
           pip install --quiet -r requirements.txt
           pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
           pip install --quiet kokoro soundfile edge-tts
+      - name: Install local post-cut word aligner
+        run: |
+          pip install --quiet faster-whisper huggingface_hub
+          python - <<'PY'
+          from huggingface_hub import snapshot_download
+          path = snapshot_download("Systran/faster-whisper-tiny.en", local_dir="models/whisper-tiny.en")
+          print(f"Local word aligner ready: {path}")
+          PY
+          echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
       - name: Prepare optional media folders
         run: mkdir -p assets/broll assets/bgm assets/wan21 assets/sfx
       - name: Build quality-gated 1080p60 Shorts
@@ -171,11 +179,25 @@ jobs:
           limit = max(0, min(1, int(os.environ.get("MAX_NICHE_UPLOADS_PER_RUN", "1"))))
           init_db()
           published = 0
+          results = []
           for index in range(1, min(len(clips), limit) + 1):
               result = publish_manifest_clip(manifest, index)
+              results.append(result)
               print(json.dumps(result, sort_keys=True))
               published += 1
+          Path("out/niche/youtube-publish-results.json").write_text(
+              json.dumps(results, indent=2, default=str) + "\\n", encoding="utf-8")
           print(f"Public YouTube uploads started: {published}/{limit}")
+          PY
+      - name: Production telemetry card
+        if: always()
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          from app.niche.telemetry import build_production_telemetry
+          from pathlib import Path
+          print(build_production_telemetry(
+              sorted(Path("out/niche").glob("manifest_*.json")),
+              "out/niche/youtube-publish-results.json"), end="")
           PY
       - name: Routing, quota and cost scorecard
         if: always()
