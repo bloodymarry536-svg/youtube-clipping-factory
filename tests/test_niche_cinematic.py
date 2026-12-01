@@ -520,3 +520,13 @@ def test_broll_ambient_is_mixed_at_balanced_gain_and_ducked_under_voice():
     assert "sidechaincompress=threshold=0.025:ratio=5" in graph
     assert "[ambientduck]" in graph
     assert output=="[aout]"
+
+
+@pytest.mark.parametrize("narration_seconds", [11.7, 57.7])
+def test_scene_script_supports_full_narration_duration_window(narration_seconds):
+    from app.niche.cards import Card
+    script=build_script(Card("GTA 6 map details","https://example.com/story","Source","2026-12-01"),total=narration_seconds)
+    durations=[scene["duration"] for scene in script["scenes"]]
+    assert len(durations)==4
+    assert all(2.0 <= value <= 15.0 for value in durations)
+    assert abs(sum(durations)-narration_seconds)<0.01
