@@ -21,13 +21,40 @@ def test_caption_text_is_escaped():
     assert _escape_ass("{hello}") == r"\{hello\}"
 
 
-def test_music_bed_is_steady_under_voice_with_post_voice_swell(tmp_path):
-    graph, label = _audio_graph({}, False, tmp_path / "voice.wav", tmp_path / "music.mp3", 1, 2,
-                                narration_end=30.0)
+def test_voiceover_is_foreground_with_quiet_music_and_broll_ambience(tmp_path):
+    graph, label = _audio_graph({}, True, tmp_path / "voice.wav", tmp_path / "music.mp3", 1, 2)
     assert "sidechaincompress" not in graph
-    assert "volume=0.501187[musicbase]" in graph
-    assert "max(t-30.000,0)" in graph and "loudnorm=I=-14" in graph
+    assert "volume=1.0[voice]" in graph
+    assert "volume=0.12[musicbed]" in graph
+    assert "volume=0.15[ambient]" in graph
+    assert "amix=inputs=3:duration=longest:dropout_transition=2:normalize=0" in graph
+    assert "loudnorm" not in graph
     assert label == "[aout]"
+
+
+def test_ffmpeg_audio_verification_accepts_audible_track_and_rejects_silence(tmp_path):
+    import subprocess
+    from app.rendering import verify_audio_track
+
+    audible = tmp_path / "audible.mp4"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", "color=c=black:s=360x640:d=1:r=25",
+        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=1",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(audible),
+    ], check=True, capture_output=True)
+    report = verify_audio_track(audible)
+    assert report["mean_volume_db"] > -28.0
+
+    silent = tmp_path / "silent.mp4"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", "color=c=black:s=360x640:d=1:r=25",
+        "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo",
+        "-t", "1", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(silent),
+    ], check=True, capture_output=True)
+    with pytest.raises(RuntimeError, match="silent or too quiet"):
+        verify_audio_track(silent)
 
 
 def test_invalid_caption_center_rejected(tmp_path):
