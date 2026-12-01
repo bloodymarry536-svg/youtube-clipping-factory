@@ -613,7 +613,14 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"No valid rights-cleared video clips found in {Path(broll_dir)}."
         )
     shots=split_scenes_into_visual_shots(scenes,2.0)
-    plan=fresh_broll_plan(len(shots),[],[],veo_clips)
+    narration_beats = data.get("narration_beats")
+    if (isinstance(narration_beats, list) and len(narration_beats) == len(scenes)
+            and all(isinstance(beat, str) and beat.strip() for beat in narration_beats)):
+        from .local_visual_director import plan_local_visuals
+        plan = plan_local_visuals(shots, narration_beats, veo_clips)
+        logger.info("Narration-aware visual selection enabled (filename hints only)")
+    else:
+        plan=fresh_broll_plan(len(shots),[],[],veo_clips)
     plan_counts={"veo":len(plan)}
     transition=0.35
     punch=beat_punch_zoom_expression(fps,beat_bpm)
