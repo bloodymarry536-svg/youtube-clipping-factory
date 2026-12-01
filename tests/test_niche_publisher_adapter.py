@@ -1,5 +1,15 @@
 import json
+import subprocess
 from pathlib import Path
+
+def _write_audio_video(path: Path, *, silent: bool = False) -> None:
+    audio = "anullsrc=r=48000:cl=stereo" if silent else "sine=frequency=440:sample_rate=48000:duration=1"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", "color=c=black:s=360x640:d=1:r=25",
+        "-f", "lavfi", "-i", audio, "-t", "1",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(path),
+    ], check=True, capture_output=True)
 import pytest
 from app.config import settings
 from app.niche.publisher_adapter import AdapterError, adapt_news_manifest
@@ -8,7 +18,7 @@ from app.youtube_publisher import publish_manifest_clip
 def make_bundle(tmp_path: Path) -> Path:
     tmp_path.mkdir(parents=True, exist_ok=True)
     video = tmp_path / "news.mp4"
-    video.write_bytes(b"test-video")
+    _write_audio_video(video)
     manifest = tmp_path / "manifest.json"
     manifest.write_text(json.dumps({
         "lane": "news", "produced": 1,
@@ -138,7 +148,7 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
     source_data = json.loads(second_source.read_text(encoding="utf-8"))
     source_data["items"][0]["card"]["id"] = "story-renamed"
     source_data["items"][0]["video"] = str(tmp_path / "second" / "news.mp4")
-    (tmp_path / "second" / "news.mp4").write_bytes(b"a different render")
+    _write_audio_video(tmp_path / "second" / "news.mp4")
     second_source.write_text(json.dumps(source_data), encoding="utf-8")
     second_manifest = adapt_news_manifest(
         second_source, tmp_path / "second-publisher", quality_approved=True,
@@ -195,3 +205,12 @@ def test_adapter_rejects_shorts_outside_12_to_58_seconds(tmp_path, duration):
     source.write_text(json.dumps(data),encoding="utf-8")
     with pytest.raises(AdapterError):
         adapt_news_manifest(source,tmp_path/"publisher",quality_approved=True)
+
+def test_adapter_rejects_silent_final_audio(tmp_path):
+    source = make_bundle(tmp_path)
+    data = json.loads(source.read_text(encoding="utf-8"))
+    video = Path(data["items"][0]["video"])
+    _write_audio_video(video, silent=True)
+    source.write_text(json.dumps(data), encoding="utf-8")
+    with pytest.raises(AdapterError, match="mandatory final audio verification"):
+        adapt_news_manifest(source, tmp_path / "publisher")
