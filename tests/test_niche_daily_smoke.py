@@ -25,10 +25,10 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch, tts_
         "The map includes three distinct playable areas, with coastal roads and different terrain."
     )
     script = (
-        "This Vice City detail changes everything. "
-        "But Rockstar confirmed 3 regions, including Vice City and Leonida wetlands, while Grassrivers adds a third distinct area across the expanding map. "
-        "Therefore, the map includes three distinct playable areas, with coastal roads and different terrain, giving players more than one familiar city environment to explore. "
-        "Would you explore Vice City first, or choose Leonida wetlands and Grassrivers as your first destination?"
+        "Leonida's coastal roads could change every escape tonight. "
+        "Which route stays useful when patrols push drivers away from familiar streets? "
+        "But Rockstar confirmed three regions, including Vice City and Leonida wetlands, giving players distinct terrain to navigate. "
+        "The reveal circles back to those coastlines, where the smartest getaway may depend on what players notice before the chase begins?"
     )
     monkeypatch.setattr(pipeline, "collect", lambda *_a, **_k: (cards, [
         {"name": "mock-rss", "url": "https://smoke.example/feed.xml", "ok": True, "cards": 2}
