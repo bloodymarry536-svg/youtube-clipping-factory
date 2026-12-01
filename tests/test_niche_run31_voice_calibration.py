@@ -35,7 +35,7 @@ def test_edge_rate_follows_calibrated_speed():
 
 def test_slowing_speed_rescues_short_narration(tmp_path):
     spoken, dur = pipeline._fit_voiceover(CARD, ObedientVoice(), tmp_path / "v.wav")
-    assert 30.0 <= dur <= 38.0 and len(spoken.split()) >= 78
+    assert 30.0 <= dur <= 38.0 and 55 <= len(spoken.split()) <= 70
 
 def test_voice_that_ignores_speed_is_retimed_not_rejected(tmp_path):
     wav = tmp_path / "v.wav"
