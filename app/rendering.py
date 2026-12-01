@@ -262,10 +262,19 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         filters.append("[0:a]aresample=48000,asetpts=PTS-STARTPTS,volume=0.15[ambient]")
         labels.append("[ambient]")
     if narration is not None and narration_input is not None:
-        filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,volume=1.0[voice]")
+        filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,volume=1.0[voice]")
         labels.append("[voice]")
     if music is not None and music_input is not None:
-        filters.append(f"[{music_input}:a]aresample=48000,volume=0.12[musicbed]")
+        swell_at = max(0.0, float(clip.get("narration_end_seconds", narration_end or 0.0)))
+        swell_seconds = float(clip.get("music_outro_swell_seconds", 3.0))
+        if not 0.2 <= swell_seconds <= 3.5:
+            raise ValueError("Music outro swell is outside safe bounds.")
+        # Keep the bed at -18.4 dB (0.12 linear gain) under speech, then
+        # lift it only during the short post-narration outro.
+        peak_multiplier = 1.0 / 0.12 - 1.0
+        ramp_multiplier = peak_multiplier / swell_seconds
+        filters.append(f"[{music_input}:a]aresample=48000,volume=0.12[musicbase];"
+                       f"[musicbase]volume='1+min(max(t-{swell_at:.3f},0)*{ramp_multiplier:.6f},{peak_multiplier:.6f})'[musicbed]")
         labels.append("[musicbed]")
     if transition_input is not None:
         filters.append(f"[{transition_input}:a]aresample=48000,volume=0.3548[transition]")
