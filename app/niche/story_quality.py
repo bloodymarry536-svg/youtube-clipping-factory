@@ -94,11 +94,14 @@ def deterministic_story_script(card, source_text=None):
     summary = re.sub(r"<[^>]+>", " ", summary)
     summary = re.sub(r"https?://\S+", " ", summary)
     summary = re.sub(r"\s+", " ", summary).strip(" .;:-")
-    headline_words = " ".join(re.findall(r"[a-z0-9]+", headline.casefold()))
+    headline_tokens = set(re.findall(r"[a-z0-9]+", headline.casefold()))
+    headline_words = " ".join(sorted(headline_tokens))
     summary_sentences = re.split(r"(?<=[.!?])\s+", summary)
     summary_sentences = [
         sentence for sentence in summary_sentences
         if headline_words not in " ".join(re.findall(r"[a-z0-9]+", sentence.casefold()))
+        and len(headline_tokens.intersection(re.findall(r"[a-z0-9]+", sentence.casefold()))
+                - {"gta", "six", "grand", "theft", "auto", "vice", "city", "the", "and", "a", "of", "in", "for", "to", "with"}) < 3
     ]
     summary = " ".join(summary_sentences).strip(" .;:-")
     # Keep the complete summary as one grammatical clause; punctuation inside the
@@ -136,6 +139,7 @@ def deterministic_story_script(card, source_text=None):
         " so viewers can separate confirmed information from online speculation",
         " while leaving room for new facts to change the picture later",
         " without assuming that every unanswered question has a simple answer",
+        " so the audience can follow the evidence without guessing",
     )
     for phrase in padding:
         if len(_WORD.findall(" ".join(beats))) >= 78:
