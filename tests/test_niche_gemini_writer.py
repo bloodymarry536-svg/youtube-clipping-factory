@@ -20,7 +20,9 @@ def test_valid_script_meets_four_beat_contract_and_word_window():
     assert hook_explanation_overlap(beats[0],beats[1])<0.20
 
 def test_opening_hook_may_use_natural_sentence_length():
-    assert _valid_script(VALID.replace("Leonida's coastline could turn a routine getaway into chaos.","Leonida could change"),source_text=SOURCE) is not None
+    short=VALID.replace("Leonida's coastline could turn a routine getaway into chaos.","Leonida changes everything.")
+    short=short.replace("instead of repeating one escape route for players.","instead of repeating one escape route for players exploring the confirmed coastal map.")
+    assert _valid_script(short,source_text=SOURCE) is not None
 
 def test_big_question_must_have_low_hook_overlap():
     crowded=VALID.replace("Which route stays useful when patrols push drivers away from familiar streets?",
