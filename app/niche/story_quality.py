@@ -54,8 +54,8 @@ def casino_structure_rejection_reason(beats, *, min_words=68, max_words=84):
         return f"word count {count} outside {min_words}-{max_words}"
     if any(not sentence[:1].isupper() or sentence[-1:] not in ".!?" for sentence in beats):
         return "script contains an incomplete sentence"
-    if not is_non_repetitive(text):
-        return "script failed anti-repetition gate"
+    if has_repeated_clauses(text):
+        return "script contains repeated clauses"
     return None
 
 def casino_structure_valid(beats, *, min_words=68, max_words=84):
@@ -133,6 +133,7 @@ def deterministic_story_script(card, source_text=None):
     padding = (
         " so fans can judge the evidence before forming their own view without rushing ahead",
         " The confirmed details still matter more than assumptions or early reactions",
+        " That distinction gives viewers a clearer reason to follow the next update",
     )
     # Pad with neutral framing, never new factual claims, to reach the 68-word floor.
     for phrase in padding:
