@@ -36,12 +36,29 @@ def test_ffmpeg_audio_verification_accepts_audible_track_and_rejects_silence(tmp
     import subprocess
     from app.rendering import verify_audio_track
 
-    audible = tmp_path / "audible.mp4"
+    source = tmp_path / "broll.mp4"
+    voice = tmp_path / "voice.wav"
+    music = tmp_path / "music.wav"
+    audible = tmp_path / "audible-mix.mp4"
     subprocess.run([
         "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
         "-f", "lavfi", "-i", "color=c=black:s=360x640:d=1:r=25",
-        "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000:duration=1",
-        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(audible),
+        "-f", "lavfi", "-i", "sine=frequency=330:sample_rate=48000:duration=1",
+        "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(source),
+    ], check=True, capture_output=True)
+    subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+                    "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000:duration=1",
+                    "-c:a", "pcm_s16le", str(voice)], check=True, capture_output=True)
+    subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+                    "-f", "lavfi", "-i", "sine=frequency=220:sample_rate=48000:duration=1",
+                    "-c:a", "pcm_s16le", str(music)], check=True, capture_output=True)
+    graph, label = _audio_graph({}, True, voice, music, 1, 2)
+    assert label == "[aout]"
+    subprocess.run([
+        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+        "-i", str(source), "-i", str(voice), "-i", str(music),
+        "-filter_complex", graph, "-map", "0:v", "-map", label, "-t", "1",
+        "-c:v", "copy", "-c:a", "aac", str(audible),
     ], check=True, capture_output=True)
     report = verify_audio_track(audible)
     assert report["mean_volume_db"] > -28.0
