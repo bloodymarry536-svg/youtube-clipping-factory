@@ -94,6 +94,13 @@ def deterministic_story_script(card, source_text=None):
     summary = re.sub(r"<[^>]+>", " ", summary)
     summary = re.sub(r"https?://\S+", " ", summary)
     summary = re.sub(r"\s+", " ", summary).strip(" .;:-")
+    headline_words = " ".join(re.findall(r"[a-z0-9]+", headline.casefold()))
+    summary_sentences = re.split(r"(?<=[.!?])\s+", summary)
+    summary_sentences = [
+        sentence for sentence in summary_sentences
+        if headline_words not in " ".join(re.findall(r"[a-z0-9]+", sentence.casefold()))
+    ]
+    summary = " ".join(summary_sentences).strip(" .;:-")
     # Keep the complete summary as one grammatical clause; punctuation inside the
     # source text becomes semicolons so the four-beat contract remains unambiguous.
     summary = re.sub(r"[.!?]+", ";", summary).strip(" ;")
