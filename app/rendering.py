@@ -255,58 +255,64 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
 def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path | None,
                  music: Path | None, narration_input: int | None, music_input: int | None,
                  cta_audio_input: int | None = None, narration_end: float | None = None, transition_input: int | None = None) -> tuple[str, str | None]:
+    """Mix narration at unity foreground gain over quiet music and B-roll ambience."""
     filters: list[str] = []
     labels: list[str] = []
-    source_label=None
     if source_has_audio and not clip.get("mute_source_audio", False):
-        filters.append("[0:a]aresample=48000,asetpts=PTS-STARTPTS,volume=0.18[srcraw]")
-        source_label="[srcraw]"
+        filters.append("[0:a]aresample=48000,asetpts=PTS-STARTPTS,volume=0.15[ambient]")
+        labels.append("[ambient]")
     if narration is not None and narration_input is not None:
-        if music is not None and music_input is not None:
-            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,loudnorm=I=-14:TP=-1.0:LRA=11,volume=1.0[voice]")
-            labels.append("[voice]")
-        else:
-            filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,loudnorm=I=-14:TP=-1.0:LRA=11,volume=1.0[voice]")
-            labels.append("[voice]")
-    if source_label:
-        if narration is not None and narration_input is not None:
-            filters.append("[srcraw][voice]sidechaincompress=threshold=0.025:ratio=5:attack=15:release=280:makeup=1[ambientduck]")
-            labels.append("[ambientduck]")
-        else:
-            filters.append("[srcraw]anull[ambient]")
-            labels.append("[ambient]")
+        filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,volume=1.0[voice]")
+        labels.append("[voice]")
     if music is not None and music_input is not None:
-        if narration is not None:
-            music_gain = float(clip.get("music_gain", 0.501187))
-            music_post_gain = float(clip.get("music_post_gain", 1.0))
-            swell_at = max(0.0, float(clip.get("narration_end_seconds", narration_end or 0.0)))
-            swell_seconds = float(clip.get("music_outro_swell_seconds", 3.0))
-            if not (0.0 < music_gain <= 1.0 and 0.0 < music_post_gain <= 2.0
-                    and 0.2 <= swell_seconds <= 3.5):
-                raise ValueError("Music bed gain or outro swell is outside safe bounds.")
-            bed_gain = music_gain * music_post_gain
-            ramp_multiplier = (1.0 / bed_gain - 1.0) / swell_seconds
-            peak_multiplier = 1.0 / bed_gain - 1.0
-            filters.append(f"[{music_input}:a]aresample=48000,volume={bed_gain:.6f}[musicbase];"
-                           f"[musicbase]volume='1+min(max(t-{swell_at:.3f},0)*{ramp_multiplier:.6f},{peak_multiplier:.6f})'[musicbed]")
-            labels.append("[musicbed]")
-        else:
-            filters.append(f"[{music_input}:a]aresample=48000,volume=0.15[musicquiet]")
-            labels.append("[musicquiet]")
+        swell_at = max(0.0, float(clip.get("narration_end_seconds", narration_end or 0.0)))
+        swell_seconds = float(clip.get("music_outro_swell_seconds", 3.0))
+        if not 0.2 <= swell_seconds <= 3.5:
+            raise ValueError("Music outro swell is outside safe bounds.")
+        # Keep the bed at -18.4 dB (0.12 linear gain) under speech, then
+        # lift it only during the short post-narration outro.
+        peak_multiplier = 1.0 / 0.12 - 1.0
+        ramp_multiplier = peak_multiplier / swell_seconds
+        filters.append(f"[{music_input}:a]aresample=48000,volume=0.12[musicbase];"
+                       f"[musicbase]volume='1+min(max(t-{swell_at:.3f},0)*{ramp_multiplier:.6f},{peak_multiplier:.6f})'[musicbed]")
+        labels.append("[musicbed]")
     if transition_input is not None:
         filters.append(f"[{transition_input}:a]aresample=48000,volume=0.3548[transition]")
         labels.append("[transition]")
     if cta_audio_input is not None and narration_end is not None:
         delay=max(0,round(float(narration_end)*1000))
-        filters.append(f"[{cta_audio_input}:a]aresample=48000,asetpts=PTS-STARTPTS,adelay={delay}|{delay}[cta_audio]")
+        filters.append(f"[{cta_audio_input}:a]aresample=48000,asetpts=PTS-STARTPTS,adelay={delay}|{delay},volume=0.15[cta_audio]")
         labels.append("[cta_audio]")
     if len(labels) == 1:
         return ";".join(filters), labels[0]
     if not labels:
         return "", None
-    filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:dropout_transition=2,"
-                   "alimiter=limit=0.95,loudnorm=I=-14:TP=-1.0:LRA=11[aout]")
+    filters.append("".join(labels) + f"amix=inputs={len(labels)}:duration=longest:dropout_transition=2:normalize=0,"
+                   "alimiter=limit=0.95[aout]")
     return ";".join(filters), "[aout]"
+
+
+def verify_audio_track(path: Path, *, minimum_mean_db: float = -28.0) -> dict[str, float]:
+    """Fail closed unless the rendered MP4 contains an audible audio track."""
+    path = Path(path)
+    streams = _probe(path).get("streams", [])
+    if not any(stream.get("codec_type") == "audio" for stream in streams):
+        raise RuntimeError(f"Rendered video has no audio stream: {path}")
+    result = _run([
+        "ffmpeg", "-nostdin", "-hide_banner", "-i", str(path),
+        "-vn", "-af", "volumedetect", "-f", "null", "-",
+    ], timeout=90)
+    match = re.search(r"mean_volume:\s*(-?inf|-?\d+(?:\.\d+)?)\s*dB", result.stderr, re.IGNORECASE)
+    if not match:
+        raise RuntimeError(f"FFmpeg volumedetect did not report mean_volume for {path}")
+    mean_text = match.group(1).lower()
+    mean_db = float("-inf") if "inf" in mean_text else float(mean_text)
+    if not math.isfinite(mean_db) or mean_db <= minimum_mean_db:
+        raise RuntimeError(
+            f"Rendered audio is silent or too quiet: mean_volume={mean_text} dB "
+            f"(required > {minimum_mean_db:.1f} dB)."
+        )
+    return {"mean_volume_db": mean_db, "minimum_mean_volume_db": minimum_mean_db}
 
 
 def _optional_cta_asset(path: Path) -> tuple[Path | None, bool]:
@@ -437,6 +443,12 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 command += (["-c:a", "aac", "-b:a", "160k"] if audio_label else ["-an"])
                 command += ["-movflags", "+faststart", "-f", "mp4", str(partial)]
                 _run(command)
+            if narration is not None:
+                audio_report = verify_audio_track(partial)
+                logging.getLogger(__name__).info(
+                    "Post-render voiceover/audio verification passed: mean_volume=%.2f dB",
+                    audio_report["mean_volume_db"],
+                )
             output_duration = _probe_duration(partial)
             if abs(output_duration - duration) > 1.0:
                 raise RuntimeError(f"Rendered clip duration mismatch for clip {index}: {output_duration}")

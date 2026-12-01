@@ -89,7 +89,7 @@ def test_voice_audio_graph_has_clarity_eq_and_compression():
     graph, _ = _audio_graph({"mute_source_audio": True}, True, Path("voice.wav"), None, 1, None)
     assert "highpass=f=75" in graph
     assert "lowpass=f=13500" in graph
-    assert "acompressor=threshold=-18dB" in graph
+    assert "acompressor=threshold=-18dB" in graph and "volume=1.0[voice]" in graph
 
 def test_warm_sub_pad_is_mono_studio_midi_audio_file(tmp_path, monkeypatch):
     import wave

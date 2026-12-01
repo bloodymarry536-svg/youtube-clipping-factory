@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse, hashlib, json, shutil
 from pathlib import Path
 from typing import Any
+from app.rendering import verify_audio_track
 from urllib.parse import urlparse
 
 class AdapterError(ValueError):
@@ -87,6 +88,10 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         video = candidate.resolve(strict=True)
         if root not in video.parents or not video.is_file():
             raise AdapterError(f"News item {index} video must remain inside the news output directory.")
+        try:
+            audio_report = verify_audio_track(video)
+        except Exception as exc:
+            raise AdapterError(f"News item {index} failed mandatory final audio verification: {exc}") from exc
         title, description, tags = metadata.get("title"), metadata.get("description"), metadata.get("tags")
         if (not isinstance(title, str) or not title.strip()
                 or not isinstance(description, str) or source_url not in description
@@ -123,6 +128,7 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             "kind": str(card.get("kind") or ""),
             "story_id": story_id,
             "path": str(destination), "sha256": clip_hash,
+            "audio_verification": audio_report,
             "title": title.strip()[:100], "description": description[:5000],
             "tags": [tag.strip()[:30] for tag in tags[:30]],
             "quality_approved": bool(quality_approved),

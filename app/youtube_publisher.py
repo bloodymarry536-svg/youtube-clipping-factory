@@ -325,6 +325,13 @@ def publish_manifest_clip(
 ) -> dict[str, Any]:
     manifest_path = Path(manifest_path)
     manifest, clip = _clip_for_review(manifest_path, clip_index)
+    if manifest.get("rights", {}).get("mode") == "original_news":
+        from app.rendering import verify_audio_track
+        try:
+            audio_report = verify_audio_track(Path(clip["path"]))
+        except Exception as exc:
+            raise ValueError(f"Upload blocked: final Short failed audible-audio verification: {exc}") from exc
+        clip["audio_verification"] = audio_report
     visibility = _visibility_for(clip)
     payload = {
         "snippet": {

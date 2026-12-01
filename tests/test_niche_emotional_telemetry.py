@@ -101,7 +101,7 @@ def test_shared_renderer_default_music_gain_is_minus_six_db():
         False, Path("voice.wav"), Path("music.wav"), 1, 2,
         narration_end=30.0,
     )
-    assert "volume=0.501187[musicbase]" in graph
+    assert "volume=0.12[musicbase]" in graph
     assert "max(t-30.000" in graph
     assert label == "[aout]"
 

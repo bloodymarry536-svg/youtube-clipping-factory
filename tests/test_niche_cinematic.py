@@ -166,7 +166,7 @@ def test_shared_compositor_uses_steady_music_bed_and_mutes_source_audio():
     )
     assert "[0:a]" not in graph
     assert "sidechaincompress" not in graph
-    assert "volume=0.150500[musicbase]" in graph
+    assert "volume=0.12[musicbase]" in graph
     assert output == "[aout]"
 
 
@@ -516,9 +516,10 @@ def test_broll_ambient_is_mixed_at_balanced_gain_and_ducked_under_voice():
     graph,output=_audio_graph(
         {"mute_source_audio":False,"music_gain":0.35,"music_post_gain":1.0,
          "music_release_ms":500},True,Path("voice.wav"),Path("music.wav"),1,2)
-    assert "volume=0.18[srcraw]" in graph
-    assert "sidechaincompress=threshold=0.025:ratio=5" in graph
-    assert "[ambientduck]" in graph
+    assert "volume=0.15[ambient]" in graph
+    assert "sidechaincompress" not in graph
+    assert "[ambient]" in graph
+    assert "volume=1.0[voice]" in graph
     assert output=="[aout]"
 
 
