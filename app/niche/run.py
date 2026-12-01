@@ -223,7 +223,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["visual_mix"]={"fresh_flux_or_generated":_fresh,"veo":_veo,"total":len(_visual_plan),
                                          "fresh_percent":round(100*_fresh/max(1,len(_visual_plan)),1),
                                          "veo_percent":round(100*_veo/max(1,len(_visual_plan)),1)}
-                    else:
+                else:
                     item["visual_mix"]={"fresh_flux_or_generated":1,"veo":0,"total":1,
                                          "fresh_percent":100.0,"veo_percent":0.0}
                 # The cinematic compositor already interleaves fresh stills and licensed
