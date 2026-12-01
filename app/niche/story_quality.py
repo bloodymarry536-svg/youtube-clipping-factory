@@ -95,7 +95,7 @@ def deterministic_story_script(card, source_text=None):
     summary = re.sub(r"https?://\S+", " ", summary)
     summary = re.sub(r"\s+", " ", summary).strip(" .;:-")
     headline_tokens = set(re.findall(r"[a-z0-9]+", headline.casefold()))
-    headline_words = " ".join(sorted(headline_tokens))
+    headline_words = " ".join(re.findall(r"[a-z0-9]+", headline.casefold()))
     summary_sentences = re.split(r"(?<=[.!?])\s+", summary)
     summary_sentences = [
         sentence for sentence in summary_sentences
