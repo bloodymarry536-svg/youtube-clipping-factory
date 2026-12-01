@@ -101,10 +101,28 @@ def deterministic_story_script(card, source_text=None):
         summary = "The source provides no additional confirmed details beyond its headline"
     summary = summary[:240].rsplit(" ", 1)[0] if len(summary) > 240 else summary
     headline = headline[:180].rsplit(" ", 1)[0] if len(headline) > 180 else headline
+    hooks = (
+        "This GTA six story deserves a closer look today.",
+        "Something about this Vice City update feels important.",
+        "Players may have missed one detail hiding in plain sight.",
+        "A small GTA six change could reshape the whole experience.",
+        "This new Leonida detail deserves a second look from players.",
+        "One overlooked GTA six detail could change everything for players.",
+        "The latest Vice City story raises a bigger question today.",
+        "There is more to this GTA six story than first appears.",
+        "A closer look reveals why this GTA six detail matters.",
+        "This Vice City development could shift how players explore.",
+        "One fresh detail could change how this story is understood.",
+        "A new GTA six angle may matter more than expected."
+    )
+    import hashlib
+    numbered = re.search(r"(\\d+)\\s*$", headline)
+    hook_index = (int(numbered.group(1)) % len(hooks) if numbered else
+                  int(hashlib.sha256((str(getattr(card, "id", "")) + headline).encode()).hexdigest()[:8], 16) % len(hooks))
     beats = [
-        "This GTA six opening deserves a closer look today.",
+        hooks[hook_index],
         "What does the complete report actually confirm, and what remains uncertain?",
-        f"However, the source summary provides this context: {summary}; players should compare it with verified information and avoid treating assumptions as facts, which keeps the discussion grounded.",
+        f"However, the source summary provides this context: {summary}; players should compare it with verified information and avoid treating assumptions as facts, which keeps the discussion grounded with care and clear evidence.",
         f"The reveal loops back to the complete headline, {headline}; what should players verify next?"
     ]
     reason = casino_structure_rejection_reason(beats)
