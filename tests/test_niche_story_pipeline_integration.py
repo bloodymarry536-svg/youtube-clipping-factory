@@ -40,9 +40,7 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     def fake_cinematic(_script, output, **_kwargs):
         output.parent.mkdir(parents=True,exist_ok=True); output.write_bytes(b"background"); return output
     monkeypatch.setattr(pipeline, "render_cinematic", fake_cinematic)
-    def fake_fast(background, output, *_a, **_k):
-        output.parent.mkdir(parents=True,exist_ok=True); output.write_bytes(b"fast-cuts"); return output
-    monkeypatch.setattr(pipeline, "build_fast_cut_reel", fake_fast)
+    # No procedural fast-cut fallback is part of the local-B-roll render path.
     monkeypatch.setattr(pipeline, "find_background_music", lambda *_a, **_k: None)
     music_dir=tmp_path/"assets"/"music"; music_dir.mkdir(parents=True)
     music_tracks=[]
