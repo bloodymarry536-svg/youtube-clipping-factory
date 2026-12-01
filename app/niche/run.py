@@ -63,7 +63,7 @@ def retime_wav(wav: Path, target_s: float) -> float:
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None, archetype: str | None = None, story_format: str | None = None) -> tuple[str,float]:
-    """Synthesize a normalized four-beat 55-70 word story with calibrated natural pacing."""
+    """Synthesize a normalized 68-84 word story with calibrated natural pacing."""
     if archetype == "gta_showdown_rank":
         from .story_archetypes import build_gta_showdown_rank
         entries=[x.strip() for x in re.split(r"[;\\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
@@ -89,8 +89,8 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
         raise VoiceError("Story format must contain exactly four spoken beats.")
     spoken = " ".join(parts)
     count = len(re.findall(r"\b[\w'-]+\b", spoken))
-    if not 55 <= count <= 70:
-        raise VoiceError(f"Source-backed narration must contain 55-70 words; got {count}; expected 55-70.")
+    if not 68 <= count <= 84:
+        raise VoiceError(f"Source-backed narration must contain 68-84 words; got {count}; expected 68-84.")
     duration = 0.0
     for _ in range(4):
         duration = voice.synth(tts_text(spoken), wav)

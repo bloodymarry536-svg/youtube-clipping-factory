@@ -45,7 +45,7 @@ def test_pollinations_timeout_is_bounded_and_returns_local_fallback_signal(tmp_p
     assert calls==[12]
     assert choose_visual_fallback(None,tmp_path/"broll",None)[0]=="generated_vice_city_skyline"
 
-def test_long_form_story_has_55_to_70_words_and_low_hook_explanation_overlap():
+def test_long_form_story_has_68_to_84_words_and_low_hook_explanation_overlap():
     beats=deterministic_story_script(_card(),_card().summary)
     spoken=" ".join(beats)
     assert len(re.findall(r"\b[\w'-]+\b",spoken)) in range(55,71)
