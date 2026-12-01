@@ -158,8 +158,8 @@ def test_adapter_rejects_non_cinematic_legacy_text_card(tmp_path):
         adapt_news_manifest(source, tmp_path / "publisher")
 
 
-@pytest.mark.parametrize("duration", [30.0, 34.0, 38.0])
-def test_adapter_accepts_target_length_30_to_38_second_shorts(tmp_path, duration):
+@pytest.mark.parametrize("duration", [12.0, 20.0, 34.3, 58.0])
+def test_adapter_accepts_shorts_from_12_to_58_seconds(tmp_path, duration):
     source = make_bundle(tmp_path)
     data = json.loads(source.read_text(encoding="utf-8"))
     data["items"][0]["checks"]["video_s"] = duration
@@ -183,3 +183,15 @@ def test_adapter_rejects_public_approval_without_pixel_and_script_evidence(tmp_p
  source.write_text(json.dumps(data),encoding="utf-8")
  with pytest.raises(AdapterError,match="complete cinematic"):
   adapt_news_manifest(source,tmp_path/"publisher",quality_approved=True,public_publish_approved=True)
+
+
+@pytest.mark.parametrize("duration", [11.99, 58.01])
+def test_adapter_rejects_shorts_outside_12_to_58_seconds(tmp_path, duration):
+    source=make_bundle(tmp_path)
+    data=json.loads(source.read_text(encoding="utf-8"))
+    data["items"][0]["checks"]["video_s"]=duration
+    data["items"][0]["checks"]["voiceover_s"]=duration
+    data["items"][0]["checks"]["caption_s"]=duration
+    source.write_text(json.dumps(data),encoding="utf-8")
+    with pytest.raises(AdapterError):
+        adapt_news_manifest(source,tmp_path/"publisher",quality_approved=True)
