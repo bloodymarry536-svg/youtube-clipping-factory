@@ -353,7 +353,7 @@ def test_procedural_skyline_preserves_70_30_mix_when_flux_is_unavailable(tmp_pat
     assert sum(kind=="veo" for kind,_ in plan)==5
 
 
-def test_invalid_broll_is_replaced_with_procedural_lavfi_before_ffmpeg(tmp_path, monkeypatch, caplog):
+def test_invalid_broll_is_replaced_with_pillow_scenes_before_ffmpeg(tmp_path, monkeypatch, caplog):
     from app.niche import cinematic
     asset = tmp_path / "broken.mp4"
     asset.write_bytes(b"not an mp4")
@@ -373,7 +373,8 @@ def test_invalid_broll_is_replaced_with_procedural_lavfi_before_ffmpeg(tmp_path,
     output = cinematic.render_cinematic(script, tmp_path / "out.mp4")
     assert output.is_file() and len(commands) == 1
     assert str(asset) not in commands[0]
-    assert commands[0].count("lavfi") == 16
+    assert commands[0].count("-loop") == 16
+    assert "color=c=0x170b35" not in __import__("inspect").getsource(cinematic)
     assert "invalid container" in caplog.text
 
 
