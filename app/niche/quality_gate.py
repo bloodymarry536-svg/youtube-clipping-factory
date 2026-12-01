@@ -49,7 +49,7 @@ def validate_video_pixels(path,ffmpeg="ffmpeg"):
  region_variances=[]
  for frame in frames:
   gray=frame.astype("float32").mean(axis=2)
-  edge=((abs(gray[:,1:]-gray[:,:-1])>18).mean()+(abs(gray[1:,:]-gray[:-1,:]).mean()>18))/2
+  edge=(float((abs(gray[:,1:]-gray[:,:-1])>18).mean())+float((abs(gray[1:,:]-gray[:-1,:])>18).mean()))/2
   edge_densities.append(float(edge))
   regions=[]
   for row in range(4):
