@@ -274,11 +274,6 @@ def choose_visual_fallback(generated, broll_dir: Path, article_visual: Path | No
         return "article_social_preview", [Path(article_visual)]
     return "generated_vice_city_skyline", []
 
-def _fallback_input(width: int, height: int, fps: int, duration: float) -> str:
-    """Legacy helper retained for compatibility; never used for visual fallback."""
-    return f"color=c=0x170b35:s={width}x{height}:r={fps}:d={duration:.3f}"
-
-
 def _draw_procedural_vice_city(path: Path, width: int, height: int, scene: int) -> None:
     """Paint one distinct, detailed original Vice City-inspired vertical scene."""
     import math
@@ -624,6 +619,17 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
+    import tempfile
+    procedural_dir=Path(tempfile.mkdtemp(prefix="vice-city-render-scenes-",dir=output_path.parent))
+    procedural_frames=[]
+    try:
+        for scene_index in range(5):
+            frame=procedural_dir/f"scene-{scene_index}.png"
+            _draw_procedural_vice_city(frame,width,height,scene_index)
+            procedural_frames.append(frame)
+    except Exception:
+        shutil.rmtree(procedural_dir,ignore_errors=True)
+        raise
 
     logger = logging.getLogger(__name__)
     def build_command(render_plan):
@@ -648,8 +654,12 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                              "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
                              "eq=saturation=1.35:contrast=1.10:brightness=0.02")
             else:
-                cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,input_duration)]
-                base_filter=f"[{index}:v]{_fallback_layers(width,height,index)}"
+                frame=procedural_frames[index%len(procedural_frames)]
+                cmd += ["-loop","1","-framerate",str(fps),"-t",f"{input_duration:.3f}","-i",str(frame)]
+                base_filter=(f"[{index}:v]scale={width}:{height}:flags=lanczos,"
+                             f"setsar=1,fps={fps},"
+                             "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
+                             "eq=saturation=1.35:contrast=1.10:brightness=0.02")
             accent="ff35c8" if beat_index%2==0 else "00eaff"
             badge=chapter_badge_filter(beat_index)
             filters.append(
@@ -731,4 +741,6 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     except CinematicRenderError:
         partial.unlink(missing_ok=True)
         raise
+    finally:
+        shutil.rmtree(procedural_dir,ignore_errors=True)
     return output_path
