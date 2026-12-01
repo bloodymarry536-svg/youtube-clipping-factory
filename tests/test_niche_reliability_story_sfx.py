@@ -80,7 +80,7 @@ def test_gta_showdown_rank_is_ordered_and_has_numbered_comment_close():
     spoken=" ".join(beats)
     assert len(beats)==4
     assert [re.search(r"Rank ([1-4])",beat).group(1) for beat in beats]==["1","2","3","4"]
-    assert "Comment 1, 2, 3, or 4!" in beats[-1]
+    assert "Comment 1, 2, 3, or 4." in beats[-1]
     assert len(re.findall(r"\b[\w'-]+\b",spoken)) in range(55,71)
 
 
