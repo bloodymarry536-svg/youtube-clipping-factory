@@ -274,31 +274,141 @@ def choose_visual_fallback(generated, broll_dir: Path, article_visual: Path | No
         return "article_social_preview", [Path(article_visual)]
     return "generated_vice_city_skyline", []
 
-def _fallback_input(width: int, height: int, fps: int, duration: float) -> str:
-    return f"color=c=0x170b35:s={width}x{height}:r={fps}:d={duration:.3f}"
+def _draw_procedural_vice_city(path: Path, width: int, height: int, scene: int) -> None:
+    """Paint one distinct, detailed original Vice City-inspired vertical scene."""
+    import math
+    from PIL import Image, ImageDraw, ImageFilter
+
+    palettes = [
+        ((255, 112, 132), (34, 42, 105), (0, 222, 239)),
+        ((255, 166, 91), (48, 28, 104), (255, 58, 190)),
+        ((242, 102, 164), (18, 57, 105), (40, 232, 224)),
+        ((255, 195, 112), (46, 30, 91), (255, 75, 153)),
+        ((116, 172, 230), (26, 29, 94), (0, 235, 218)),
+    ]
+    top, bottom, neon = palettes[scene % len(palettes)]
+    image = Image.new("RGB", (width, height))
+    pixels = image.load()
+    for y in range(height):
+        t = y / max(1, height - 1)
+        wave = 0.5 + 0.5 * math.sin((t * 2.2 + scene * 0.17) * math.pi)
+        color = tuple(int(top[k] * (1-t) + bottom[k] * t + wave * (neon[k] - bottom[k]) * 0.10) for k in range(3))
+        for x in range(width):
+            pixels[x, y] = color
+    draw = ImageDraw.Draw(image, "RGB")
+    cx = int(width * (0.50 + (scene - 2) * 0.035))
+    sun_r = int(min(width, height) * (0.19 if scene % 2 == 0 else 0.16))
+    sun = Image.new("RGBA", image.size, (0, 0, 0, 0))
+    sd = ImageDraw.Draw(sun)
+    for radius, alpha in ((sun_r+22, 35), (sun_r+12, 55), (sun_r, 255)):
+        sd.ellipse((cx-radius, int(height*.22)-radius, cx+radius, int(height*.22)+radius),
+                   fill=(255, 119, 165, alpha))
+    image = Image.alpha_composite(image.convert("RGBA"), sun).convert("RGB")
+    draw = ImageDraw.Draw(image)
+    # Horizontal synthwave cuts across the glowing sun.
+    for band in range(7):
+        yy = int(height*.22) + int((band-3) * sun_r * .19)
+        draw.rectangle((cx-sun_r, yy, cx+sun_r, yy+max(2,height//260)), fill=bottom)
+    # Distant skyline and foreground towers vary in every scene.
+    baseline = int(height * (0.64 + (scene % 2) * .025))
+    buildings = 13
+    for i in range(buildings):
+        x0 = int(i * width / buildings) - int(width*.025)
+        bw = int(width * (.075 + ((i*7+scene*3)%5)*.012))
+        bh = int(height * (.18 + ((i*11+scene*5)%7)*.035))
+        y0 = baseline - bh
+        fill = (8 + (i*3)%10, 12 + (scene*4)%12, 35 + (i*5)%18)
+        draw.rectangle((x0,y0,x0+bw,baseline), fill=fill)
+        draw.rectangle((x0,y0,x0+bw,y0+max(2,height//180)), fill=neon)
+        cols=max(2,bw//max(4,width//42))
+        rows=max(3,bh//max(8,height//95))
+        for row in range(rows):
+            for col in range(cols):
+                if (row*3+col*5+i+scene)%4:
+                    wx=x0+int((col+.5)*bw/cols)
+                    wy=y0+int((row+.5)*bh/rows)
+                    ww=max(1,int(bw/(cols*3)))
+                    wh=max(1,int(height/300))
+                    color=(255,194,112) if (row+col+i)%2 else (0,222,239)
+                    draw.rectangle((wx,wy,wx+ww,wy+wh), fill=color)
+    # Palm trunks and fronds at both edges, with scene-specific lean.
+    for side in (0,1):
+        px=int(width*(.06 if side==0 else .94))
+        py=int(height*.78)
+        lean=(1 if side==0 else -1) * (scene%3-1) * width*.035
+        draw.line((px,py,px+lean,int(height*.37)), fill=(12,18,39), width=max(2,width//95))
+        tx,ty=px+lean,int(height*.37)
+        for frond in range(7):
+            angle=math.pi*(frond/6)
+            ex=tx+int(math.cos(angle)*width*.12)*(1 if side==0 else -1)
+            ey=ty-int(math.sin(angle)*height*.075)-int(height*.015)
+            draw.line((tx,ty,ex,ey), fill=(8,19,38), width=max(2,width//110))
+    # Ocean, neon shoreline and broken vertical reflections.
+    water_top=int(height*.66)
+    draw.rectangle((0,water_top,width,height), fill=(5,20,48))
+    draw.line((0,water_top,width,water_top), fill=neon, width=max(2,height//500))
+    for i in range(48):
+        x=int((i*37+scene*83)%width)
+        y=water_top+int((i*19+scene*31)%(height-water_top))
+        length=int(width*(.018+((i+scene)%5)*.012))
+        color=neon if i%2 else (255,92,176)
+        draw.line((x,y,min(width,x+length),y), fill=color, width=max(1,height//700))
+    # A foreground boulevard / waterfront promenade adds strong perspective lines.
+    horizon=water_top+int(height*.08)
+    draw.polygon([(int(width*.34),horizon),(int(width*.66),horizon),(width,height),(0,height)],
+                 fill=(7,12,32))
+    for lane in range(7):
+        x=int(width*(.5+(lane-3)*.08))
+        draw.line((width//2,horizon,x,height), fill=(neon if lane%2 else (255,60,170)),
+                  width=max(1,width//500))
+    glow=image.filter(ImageFilter.GaussianBlur(max(1,width//160)))
+    image=Image.blend(image,glow,.18)
+    image.save(path, quality=94)
+
 
 def render_procedural_fallback(output_path: Path, duration: float, *, ffmpeg: str = "ffmpeg",
                                width: int = 1080, height: int = 1920, fps: int = 60,
                                timeout: int = 90) -> Path:
-    """Render a dependable vertical plate for the standard renderer."""
+    """Render five distinct Pillow-painted Vice City scenes with a moving Ken Burns camera."""
     if shutil.which(ffmpeg) is None:
         raise CinematicRenderError("FFmpeg is required for the procedural fallback renderer.")
     if duration <= 0 or width <= 0 or height <= 0 or fps <= 0:
         raise CinematicRenderError("Procedural fallback dimensions and duration must be positive.")
+    import tempfile
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     partial = output_path.with_name(output_path.stem + ".partial.mp4")
-    command = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "lavfi", "-i", _fallback_input(width, height, fps, duration),
-        "-vf", "drawbox=x=0:y=ih*0.58:w=iw:h=ih*0.42:color=0x080b27@0.92:t=fill,"
-              "drawbox=x=0:y=ih*0.575:w=iw:h=5:color=0xff35c8@0.9:t=fill,"
-              "drawbox=x=iw*0.12:y=ih*0.32:w=iw*0.76:h=8:color=0x00eaff@0.8:t=fill,format=yuv420p",
-        "-an", "-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "veryfast",
-        "-pix_fmt", "yuv420p", "-r", str(fps), "-movflags", "+faststart", str(partial)]
+    scene_count = 5
+    segment = duration / scene_count
+    frames = max(1, int(round(segment * fps)))
     try:
-        subprocess.run(command, check=True, capture_output=True, text=True, timeout=timeout)
+        with tempfile.TemporaryDirectory(prefix="vice-city-scenes-", dir=output_path.parent) as temp:
+            temp_dir = Path(temp)
+            inputs = [temp_dir / f"scene-{i}.png" for i in range(scene_count)]
+            for index, image_path in enumerate(inputs):
+                _draw_procedural_vice_city(image_path, width, height, index)
+            command = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y"]
+            for image_path in inputs:
+                command += ["-loop", "1", "-framerate", str(fps), "-t", f"{segment:.6f}", "-i", str(image_path)]
+            filters = []
+            labels = []
+            for index in range(scene_count):
+                label=f"scene{index}"
+                filters.append(
+                    f"[{index}:v]zoompan=z='min(zoom+0.0007,1.08)':"
+                    f"x='iw/2-(iw/zoom/2)+{(index-2)*5}*sin(on/45)':"
+                    f"y='ih/2-(ih/zoom/2)+{(2-index)*4}*sin(on/55)':"
+                    f"d=1:s={width}x{height}:fps={fps},setsar=1,format=yuv420p[{label}]"
+                )
+                labels.append(f"[{label}]")
+            filters.append("".join(labels) + f"concat=n={scene_count}:v=1:a=0,format=yuv420p[outv]")
+            command += ["-filter_complex", ";".join(filters), "-map", "[outv]",
+                        "-an", "-t", f"{duration:.3f}", "-r", str(fps),
+                        "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
+                        "-movflags", "+faststart", str(partial)]
+            subprocess.run(command, check=True, capture_output=True, text=True, timeout=timeout)
         if not partial.is_file() or partial.stat().st_size < 1024:
-            raise CinematicRenderError("FFmpeg did not produce a usable procedural fallback MP4.")
+            raise CinematicRenderError("FFmpeg did not produce a usable multi-scene procedural fallback MP4.")
         partial.replace(output_path)
         return output_path
     except subprocess.CalledProcessError as exc:
@@ -509,6 +619,17 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
+    import tempfile
+    procedural_dir=Path(tempfile.mkdtemp(prefix="vice-city-render-scenes-",dir=output_path.parent))
+    procedural_frames=[]
+    try:
+        for scene_index in range(5):
+            frame=procedural_dir/f"scene-{scene_index}.png"
+            _draw_procedural_vice_city(frame,width,height,scene_index)
+            procedural_frames.append(frame)
+    except Exception:
+        shutil.rmtree(procedural_dir,ignore_errors=True)
+        raise
 
     logger = logging.getLogger(__name__)
     def build_command(render_plan):
@@ -533,8 +654,12 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                              "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
                              "eq=saturation=1.35:contrast=1.10:brightness=0.02")
             else:
-                cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,input_duration)]
-                base_filter=f"[{index}:v]{_fallback_layers(width,height,index)}"
+                frame=procedural_frames[index%len(procedural_frames)]
+                cmd += ["-loop","1","-framerate",str(fps),"-t",f"{input_duration:.3f}","-i",str(frame)]
+                base_filter=(f"[{index}:v]scale={width}:{height}:flags=lanczos,"
+                             f"setsar=1,fps={fps},"
+                             "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
+                             "eq=saturation=1.35:contrast=1.10:brightness=0.02")
             accent="ff35c8" if beat_index%2==0 else "00eaff"
             badge=chapter_badge_filter(beat_index)
             filters.append(
@@ -616,4 +741,6 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     except CinematicRenderError:
         partial.unlink(missing_ok=True)
         raise
+    finally:
+        shutil.rmtree(procedural_dir,ignore_errors=True)
     return output_path

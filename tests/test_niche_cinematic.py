@@ -353,7 +353,7 @@ def test_procedural_skyline_preserves_70_30_mix_when_flux_is_unavailable(tmp_pat
     assert sum(kind=="veo" for kind,_ in plan)==5
 
 
-def test_invalid_broll_is_replaced_with_procedural_lavfi_before_ffmpeg(tmp_path, monkeypatch, caplog):
+def test_invalid_broll_is_replaced_with_pillow_scenes_before_ffmpeg(tmp_path, monkeypatch, caplog):
     from app.niche import cinematic
     asset = tmp_path / "broken.mp4"
     asset.write_bytes(b"not an mp4")
@@ -373,7 +373,8 @@ def test_invalid_broll_is_replaced_with_procedural_lavfi_before_ffmpeg(tmp_path,
     output = cinematic.render_cinematic(script, tmp_path / "out.mp4")
     assert output.is_file() and len(commands) == 1
     assert str(asset) not in commands[0]
-    assert commands[0].count("lavfi") == 16
+    assert commands[0].count("-loop") == 16
+    assert "color=c=0x170b35" not in __import__("inspect").getsource(cinematic)
     assert "invalid container" in caplog.text
 
 
@@ -448,3 +449,18 @@ def test_cinematic_drawbox_uses_simple_filtergraph_expression():
     source = inspect.getsource(render_cinematic)
     assert "drawbox=x=0:y=ih*0.16" in source
     assert "drawbox=x='mod(t*230,iw)'" not in source
+
+
+def test_procedural_fallback_has_five_detailed_scenes_and_passes_visual_complexity(tmp_path):
+    import shutil
+    import pytest
+    from app.niche.cinematic import render_procedural_fallback
+    from app.niche.quality_gate import validate_video_pixels
+    if not shutil.which("ffmpeg"):
+        pytest.skip("FFmpeg is not installed in this test environment")
+    output = render_procedural_fallback(tmp_path / "vice-city-scenes.mp4", 3.0,
+                                        width=180, height=320, fps=24)
+    quality = validate_video_pixels(output)
+    assert quality["sampled_frames"] >= 3
+    assert quality["minimum_edge_density"] >= 0.012
+    assert quality["minimum_region_color_variance"] >= 90

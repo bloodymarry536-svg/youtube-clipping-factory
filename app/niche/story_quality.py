@@ -5,8 +5,6 @@ import html
 from collections import Counter
 _WORD = re.compile(r"\b[\w'-]+\b")
 _CONTENT = re.compile(r"\b[a-z][a-z'-]{3,}\b", re.I)
-_FALLBACK_TEMPLATE_COUNTER = 0
-_FALLBACK_TEMPLATE_START = None
 _EXEMPT = {"gta","vice","city","six","map","that","three","what","when","where","which","this","with","from","about","their","there","would","could","should","everything","changes","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","once","other","same","real","only","after","because","under","pressure","how","may","might","will","does","than","more","while","while","into","every","familiar","next","actual","during","available","connection","unconfirmed","effect","report","mission","missions","route","routes","response","system","systems","strategy","outcome","result","choice","choices"}
 _OVERLAP_STOP = {"this","that","with","from","about","which","their","there","what","when","where","while","would","could","should","everything","changes","detail","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","three","chips","hit","table","clue","card","final","everyone","assumes","until","reveal","opening","map"}
 
@@ -85,67 +83,71 @@ def sanitize_headline(value):
     if len(text)<=180: return text
     return text[:180].rsplit(" ",1)[0].rstrip(" -'")   # cut on a word boundary, never mid-word
 
-def _source_fact(source, title):
-    """Extract a short, sanitized, source-grounded phrase from noisy RSS metadata."""
-    raw=html.unescape(" ".join(x for x in (source or "",title or "") if x))
-    raw=re.sub(r"<[^>]+>", " ", raw)
-    raw=re.sub(r"https?://\S+", " ", raw)
-    raw=re.sub(r"""["'“”‘’]""", " ", raw)
-    raw=re.sub(r"\b(?:breaking|exclusive|watch|video|update|latest|report|reports|gta|grand|theft|auto|rockstar|games?)\b", " ", raw, flags=re.I)
-    raw=re.sub(r"\b\d{1,4}\b", " ", raw)
-    raw=re.sub(r"[^A-Za-z'-]+", " ", raw)
-    stop={"a","an","the","source","discusses","describes","announced","about","report","reports","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason","vehicle","choices","character","loyalties","angles","players","for","to","is","in","of","on","as","by","at","notice","first","opening","clues","detail","expectation","changes","meaning","read","final","card","game","chip","real","another","waiting","corner","central","headline","material","reported","map"}
-    words=[]
-    for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
-        key=word.casefold()
-        if key not in stop and key not in {w.casefold() for w in words}:
-            words.append(key)
-        if len(words)==3: break
-    return " ".join(words) if len(words)>=2 else (" ".join(words)+" reported material" if words else "reported material")
 
 def deterministic_story_script(card, source_text=None):
-    """Choose from twelve complete, grammatical four-beat stories; never splice headline fragments."""
-    global _FALLBACK_TEMPLATE_COUNTER, _FALLBACK_TEMPLATE_START
+    """Build complete source-grounded sentences; never slice headlines into noun chunks."""
+    import html
+    headline = sanitize_headline(getattr(card, "title", ""))
+    if not headline:
+        headline = "The latest Grand Theft Auto six report"
+    summary = html.unescape(str(source_text or getattr(card, "summary", "") or ""))
+    summary = re.sub(r"<[^>]+>", " ", summary)
+    summary = re.sub(r"https?://\S+", " ", summary)
+    summary = re.sub(r"\s+", " ", summary).strip(" .;:-")
+    headline_tokens = set(re.findall(r"[a-z0-9]+", headline.casefold()))
+    headline_words = " ".join(re.findall(r"[a-z0-9]+", headline.casefold()))
+    summary_sentences = re.split(r"(?<=[.!?])\s+", summary)
+    summary_sentences = [
+        sentence for sentence in summary_sentences
+        if headline_words not in " ".join(re.findall(r"[a-z0-9]+", sentence.casefold()))
+        and len(headline_tokens.intersection(re.findall(r"[a-z0-9]+", sentence.casefold()))
+                - {"gta", "six", "grand", "theft", "auto", "vice", "city", "the", "and", "a", "of", "in", "for", "to", "with"}) < 2
+    ]
+    summary = " ".join(summary_sentences).strip(" .;:-")
+    # Keep the complete summary as one grammatical clause; punctuation inside the
+    # source text becomes semicolons so the four-beat contract remains unambiguous.
+    summary = re.sub(r"[.!?]+", ";", summary).strip(" ;")
+    if not summary:
+        summary = "there are no additional confirmed details beyond the headline"
+    summary = summary[:160].rsplit(" ", 1)[0] if len(summary) > 160 else summary
+    headline = headline[:180].rsplit(" ", 1)[0] if len(headline) > 180 else headline
+    hooks = (
+        "This GTA six story deserves a closer look today.",
+        "Something about this Vice City update feels unusually important.",
+        "Players may have missed one detail hiding in plain sight.",
+        "A small GTA six change could reshape the whole experience.",
+        "This new Leonida detail deserves a second look from players.",
+        "One overlooked GTA six detail could change everything for players.",
+        "The latest Vice City story raises a bigger question today.",
+        "There is more to this GTA six story than first appears.",
+        "A closer look reveals why this GTA six detail matters.",
+        "This Vice City development could shift how players explore.",
+        "One fresh detail could change how this story is understood.",
+        "A new GTA six angle may matter more than expected."
+    )
     import hashlib
-    source=" ".join(x for x in (getattr(card,"summary","") or "",source_text or "",getattr(card,"title","") or "") if x)
-    source=html.unescape(re.sub(r"<[^>]+>"," ",source))
-    source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail",source,flags=re.I)
-    stop={"gta","gta6","six","grand","theft","auto","rockstar","trailer","reveals","revealed","latest","news","vice","city","leonida","lucia","jason","this","that","with","from","about","which","their","there","what","when","where","report","reports","source","headline","update","official","confirmed","players","could","would","should","have","will","into","after","before","while"}
-    words=[]
-    for word in re.findall(r"\b[A-Za-z][A-Za-z'-]{3,}\b",source):
-        key=word.casefold()
-        if key not in stop and key not in words: words.append(key)
-    phrases=[" ".join(words[i:i+2]) for i in range(0,min(len(words),6),2)]
-    f1=phrases[0] if phrases else "coastal routes"
-    f2=phrases[1] if len(phrases)>1 else "police response"
-    f3=phrases[2] if len(phrases)>2 else "mission choices"
-    templates=[
-      f"GTA six makes {f1} matter when every second counts.",
-      f"Vice City makes {f1} central to one risky escape.",
-      f"Players must rethink {f1} when the pressure rises.",
-      f"One {f1} detail could change the next mission.",
-      f"The {f1} clue raises a new question for players.",
-      f"A closer look at {f1} changes this entire story.",
-      f"{f1} could make familiar escape plans feel very different.",
-      f"GTA six gives {f1} a bigger role than expected.",
-      f"The {f1} clue may reshape one familiar player decision.",
-      f"Every {f1} clue points toward a tougher choice ahead.",
-      f"A new {f1} detail puts mission planning under pressure.",
-      f"{f1} sits at the center of a bigger gameplay question."
+    numbered = re.search(r"(\d+)\s*$", headline)
+    hook_index = (int(numbered.group(1)) % len(hooks) if numbered else
+                  int(hashlib.sha256((str(getattr(card, "id", "")) + headline).encode()).hexdigest()[:8], 16) % len(hooks))
+    beats = [
+        hooks[hook_index],
+        "What does the report confirm, and what remains uncertain?",
+        f"However, the source summary says: {summary}; consider it carefully before drawing conclusions.",
+        f"The reveal loops back to the complete headline, {headline}; what comes next?"
     ]
-    if _FALLBACK_TEMPLATE_START is None:
-        seed=int(hashlib.sha256((str(getattr(card,"id",""))+str(getattr(card,"title",""))).encode()).hexdigest()[:8],16)
-        _FALLBACK_TEMPLATE_START=seed%len(templates)
-    index=(_FALLBACK_TEMPLATE_START+_FALLBACK_TEMPLATE_COUNTER)%len(templates)
-    _FALLBACK_TEMPLATE_COUNTER+=1
-    beats=[
-      templates[index],
-      f"Which part of {f2} changes the plan, and what does the report confirm about the choices players face during a difficult escape?",
-      f"But {f3} adds a different pressure, because the report describes a practical trade-off rather than a simple upgrade once the action moves beyond the opening moment.",
-      f"The reveal circles back to {f1}; what should players watch before deciding how this detail could change the next mission when more official footage becomes available?"
-    ]
-    reason=casino_structure_rejection_reason(beats)
-    if reason: raise ValueError(f"Deterministic GTA story failed quality gate: {reason}")
+    padding = (
+        " so viewers can separate confirmed information from online speculation",
+        " while leaving room for new facts to change the picture later",
+        " without assuming that every unanswered question has a simple answer",
+        " so the audience can follow the evidence without guessing",
+    )
+    for phrase in padding:
+        if len(_WORD.findall(" ".join(beats))) >= 78:
+            break
+        beats[2] = beats[2].rstrip(".") + phrase + "."
+    reason = casino_structure_rejection_reason(beats)
+    if reason:
+        raise ValueError(f"Deterministic GTA story failed quality gate: {reason}")
     return beats
 
 def normalize_story_beats(beats,card,source_text=None):

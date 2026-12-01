@@ -3,6 +3,8 @@ import argparse
 import hashlib
 import json
 import sys
+import urllib.parse
+import urllib.request
 from datetime import datetime
 from pathlib import Path
 from typing import Any, Callable
@@ -147,6 +149,22 @@ def _is_scope_error(exc: Exception) -> bool:
         "insufficient_scope", "insufficient permission", "forbidden",
     ))
 
+
+
+def _verify_public_oembed(video_id: str, *, timeout: int = 12) -> dict[str, Any]:
+    """Verify a public upload without OAuth when youtube.upload lacks videos.list scope."""
+    url = "https://www.youtube.com/oembed?" + urllib.parse.urlencode({
+        "url": f"https://www.youtube.com/shorts/{video_id}",
+        "format": "json",
+    })
+    request = urllib.request.Request(url, headers={"User-Agent": "GTA-NEXT-Publisher/1.0"})
+    with urllib.request.urlopen(request, timeout=timeout) as response:
+        if int(getattr(response, "status", 200)) != 200:
+            raise RuntimeError("YouTube public oEmbed endpoint did not return HTTP 200.")
+        payload = json.loads(response.read(65536).decode("utf-8"))
+    if not isinstance(payload, dict) or not payload.get("title") or payload.get("provider_name") != "YouTube":
+        raise RuntimeError("YouTube public oEmbed response did not confirm a public video.")
+    return {"title": str(payload["title"]), "provider_name": "YouTube"}
 
 def _new_youtube_service():
     if not all((
@@ -382,10 +400,17 @@ def publish_manifest_clip(
             part="snippet,status,processingDetails", id=video_id
         ).execute()
     except Exception as exc:
-        if not (not channel_verified and _is_scope_error(exc)):
+        if not _is_scope_error(exc):
             raise
-        readback = None
-    items = readback.get("items", []) if readback is not None else []
+        if visibility == "public":
+            public_check = _verify_public_oembed(video_id)
+            channel_verified = False
+            readback = None
+        elif not channel_verified:
+            readback = None
+        else:
+            raise
+    items = readback.get("items", []) if isinstance(readback, dict) else []
     if readback is not None and (not items or not isinstance(items[0], dict)):
         raise RuntimeError("YouTube upload could not be read back; reservation remains pending.")
     uploaded = items[0] if items else {}
@@ -424,7 +449,7 @@ def publish_manifest_clip(
         "channel_id": snippet.get("channelId"),
         "channel_verification": "verified" if channel_verified and uploaded else "unavailable_upload_only_scope",
         "visibility": status.get("privacyStatus", visibility),
-        "upload_status": status.get("uploadStatus", "accepted_unverified"),
+        "upload_status": status.get("uploadStatus", "public_oembed_verified" if visibility == "public" and readback is None else "accepted_unverified"),
         "processing_status": processing.get("processingStatus", "unknown"),
         "url": f"https://www.youtube.com/shorts/{video_id}",
     }
