@@ -8,10 +8,10 @@ from app.niche.story_quality import casino_structure_valid, deterministic_story_
 
 SOURCE = "Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. The map includes three distinct playable areas, with coastal roads and different terrain."
 VALID = (
- "Leonida's coastal roads could change every escape tonight. "
- "Which hidden route matters most when police response meets the wetlands, and what should players test before trusting the obvious explanation during a high-pressure escape? "
- "Yet the overlooked consequence is how the wetlands reshape mission choices; that interaction could reverse the expected outcome without changing the headline feature or revealing every possible result. "
- "The reveal circles back to coastal roads, but what other pursuit detail could shift once that system reacts?"
+ "Leonida's coastlines could make every getaway unpredictable for players tonight. "
+ "Which route stays useful when patrols push drivers away from familiar streets? "
+ "But Rockstar's confirmed wetlands and coastal roads suggest the map rewards changing plans instead of repeating one familiar escape route. "
+ "The reveal circles back to those coastlines, because the smartest getaway may depend on which details players notice before the chase begins."
 )
 
 def test_valid_script_meets_four_beat_contract_and_word_window():
@@ -72,10 +72,11 @@ def test_deterministic_fallback_uses_gamer_beats_and_never_table_game_words():
     assert all(not __import__("re").search(r"\b"+word+r"\b"," ".join(beats),__import__("re").I)
                for word in ("chip","chips","card","cards","casino","dealer","poker","bet"))
 
-def test_openrouter_free_models_are_tried_in_order_and_status_is_logged(monkeypatch):
+def test_groq_is_primary_script_provider_and_uses_llama_3_3_70b(monkeypatch):
     import app.niche.gemini_writer as writer
     monkeypatch.delenv("GEMINI_API_KEY",raising=False)
-    monkeypatch.setenv("OPENROUTER_API_KEY","test-openrouter-key")
+    monkeypatch.delenv("OPENROUTER_API_KEY",raising=False)
+    monkeypatch.setenv("GROQ_API_KEY","test-groq-key")
     monkeypatch.setattr(writer,"_gemini_direct",lambda *_a,**_k:None)
     calls=[]
     class Good:
@@ -84,15 +85,16 @@ def test_openrouter_free_models_are_tried_in_order_and_status_is_logged(monkeypa
         def read(self,_limit):
             return json.dumps({"choices":[{"message":{"content":VALID}}]}).encode()
     def fake_urlopen(request,timeout):
-        model=json.loads(request.data)["model"]; calls.append(model)
-        if len(calls)<3:
-            raise urllib.error.HTTPError(request.full_url,404,"not found",{},io.BytesIO(b"unavailable"))
+        payload=json.loads(request.data)
+        calls.append((request.full_url,payload["model"]))
         return Good()
     monkeypatch.setattr("urllib.request.urlopen",fake_urlopen)
     card=Card("GTA 6 map includes three regions","https://stories.example/map","Newswire","2026-11-29",summary=SOURCE)
     beats=gemini_script(card,source_text=SOURCE)
-    assert calls==["meta-llama/llama-3.3-70b-instruct:free","google/gemma-3-27b-it:free","openrouter/free"]
-    assert beats and get_script_status()["provider"]=="openrouter_live"
+    assert calls==[("https://api.groq.com/openai/v1/chat/completions","llama-3.3-70b-versatile")]
+    assert beats and 55<=len(" ".join(beats).split())<=70
+    assert get_script_status()["provider"]=="groq_live"
+
 
 def test_twenty_messy_live_rss_headlines_all_pass_deterministic_four_beat_gate(monkeypatch):
     import app.niche.gemini_writer as writer
