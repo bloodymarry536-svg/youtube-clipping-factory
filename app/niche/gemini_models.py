@@ -1,8 +1,16 @@
-"""Gemini REST model selection with live model discovery and stable fallbacks."""
+"""Gemini REST model selection with legacy migrations and live model discovery."""
 from __future__ import annotations
 import json, logging, os, urllib.error, urllib.request
 
-DEFAULT_MODELS = ("gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-2.0-flash")
+# Preserve the established production order; newer model IDs are appended as fallbacks.
+DEFAULT_MODELS = (
+    "gemini-3.1-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash-lite",
+    "gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-2.0-flash",
+)
+_DEPRECATED_MODEL_ALIASES = {
+    "gemini-2.5-flash": "gemini-3.1-flash",
+    "gemini-2.5-flash-lite": "gemini-3.1-flash-lite",
+}
 _DEAD: set[str] = set()
 
 def discover_gemini_models(api_key: str, timeout: float = 5.0) -> list[str]:
@@ -27,11 +35,14 @@ def discover_gemini_models(api_key: str, timeout: float = 5.0) -> list[str]:
 
 def gemini_model_candidates(env: dict | None = None, discovered: list[str] | None = None) -> list[str]:
     env = os.environ if env is None else env
-    raw = [m.strip() for m in str(env.get("GEMINI_MODELS", "")).split(",") if m.strip()]
-    if not raw:
-        raw = [m for m in (env.get("GEMINI_MODEL"), env.get("GEMINI_FALLBACK_MODEL")) if m]
-    raw += list(discovered or []) + list(DEFAULT_MODELS)
-    ordered = list(dict.fromkeys(m for m in raw if all(c.isalnum() or c in "-._" for c in m)))
+    explicit = [m.strip() for m in str(env.get("GEMINI_MODELS", "")).split(",") if m.strip()]
+    if explicit:
+        raw = explicit
+    else:
+        raw = [m for m in (env.get("GEMINI_MODEL"), env.get("GEMINI_FALLBACK_MODEL")) if m] + list(DEFAULT_MODELS)
+    raw += list(discovered or [])
+    ordered = list(dict.fromkeys(_DEPRECATED_MODEL_ALIASES.get(m, m) for m in raw
+                                 if all(c.isalnum() or c in "-._" for c in m)))
     live = [m for m in ordered if m not in _DEAD]
     return live or ordered
 
