@@ -65,7 +65,7 @@ def test_tts_pronunciation_changes_only_spoken_text():
     from app.niche.tts_pronunciation import tts_text
     canonical = "Leonida is the setting, and Port Gellhorn is nearby."
     spoken = tts_text(canonical)
-    assert "Lee-uh-nye-duh" in spoken
+    assert "Lee-uh-nee-duh" in spoken
     assert "Port Gel-horn" in spoken
     assert "Leonida" in canonical and "Port Gellhorn" in canonical
 
