@@ -253,9 +253,10 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
                  cta_audio_input: int | None = None, narration_end: float | None = None, transition_input: int | None = None) -> tuple[str, str | None]:
     filters: list[str] = []
     labels: list[str] = []
+    source_label=None
     if source_has_audio and not clip.get("mute_source_audio", False):
-        filters.append("[0:a]aresample=48000,asetpts=PTS-STARTPTS[src]")
-        labels.append("[src]")
+        filters.append("[0:a]aresample=48000,asetpts=PTS-STARTPTS,volume=0.18[srcraw]")
+        source_label="[srcraw]"
     if narration is not None and narration_input is not None:
         if music is not None and music_input is not None:
             filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,loudnorm=I=-14:TP=-1.0:LRA=11,volume=1.0[voice]")
@@ -263,6 +264,13 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         else:
             filters.append(f"[{narration_input}:a]aresample=48000,asetpts=PTS-STARTPTS,highpass=f=75,lowpass=f=13500,acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB,loudnorm=I=-14:TP=-1.0:LRA=11,volume=1.0[voice]")
             labels.append("[voice]")
+    if source_label:
+        if narration is not None and narration_input is not None:
+            filters.append("[srcraw][voice]sidechaincompress=threshold=0.025:ratio=5:attack=15:release=280:makeup=1[ambientduck]")
+            labels.append("[ambientduck]")
+        else:
+            filters.append("[srcraw]anull[ambient]")
+            labels.append("[ambient]")
     if music is not None and music_input is not None:
         if narration is not None:
             music_gain = float(clip.get("music_gain", 0.501187))
