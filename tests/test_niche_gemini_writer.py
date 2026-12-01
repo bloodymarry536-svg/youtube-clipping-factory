@@ -21,15 +21,15 @@ def test_valid_script_meets_four_beat_contract_and_word_window():
     assert hook_explanation_overlap(beats[0],beats[1])<0.20
 
 def test_opening_hook_must_be_eight_to_eleven_words():
-    assert _valid_script(VALID.replace("Leonida's coastal roads could change every escape tonight.","Leonida could change"),source_text=SOURCE) is None
+    assert _valid_script(VALID.replace("Leonida's coastline could turn a routine getaway into chaos.","Leonida could change"),source_text=SOURCE) is None
 
 def test_big_question_must_have_low_hook_overlap():
-    crowded=VALID.replace("Which hidden route matters most when police response meets the wetlands, and what should players test before trusting the obvious explanation during a high-pressure escape?",
+    crowded=VALID.replace("Which Leonida coastline route should players explore first?",
       "Which coastal roads, coastal routes, and coastal escapes matter most for players?")
     assert _valid_script(crowded,source_text=SOURCE) is None
 
 def test_head_fake_requires_a_contrast_pivot():
-    assert _valid_script(VALID.replace("Yet the overlooked consequence","The obvious outcome"),source_text=SOURCE) is not None
+    assert _valid_script(VALID.replace("But Rockstar confirmed","The obvious outcome"),source_text=SOURCE) is not None
 
 def test_final_reveal_must_rehook_to_opening_clue():
     bad=VALID.rsplit("The reveal",1)[0]+"The reveal points to an unrelated subject, but what other mystery waits beyond the next turn?"
