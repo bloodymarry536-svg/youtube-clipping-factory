@@ -63,7 +63,7 @@ def retime_wav(wav: Path, target_s: float) -> float:
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None, archetype: str | None = None, story_format: str | None = None) -> tuple[str,float]:
-    """Synthesize a normalized four-beat 78-98 word story lasting 30-38 seconds."""
+    """Synthesize a normalized four-beat 55-70 word story lasting 30-38 seconds."""
     if archetype == "gta_showdown_rank":
         from .story_archetypes import build_gta_showdown_rank
         entries=[x.strip() for x in re.split(r"[;\\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
@@ -89,21 +89,21 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
         raise VoiceError("Story format must contain exactly four spoken beats.")
     spoken = " ".join(parts)
     count = len(re.findall(r"\b[\w'-]+\b", spoken))
-    if not 78 <= count <= 98:
-        raise VoiceError(f"Source-backed narration must contain 78-98 words; got {count}.")
+    if not 55 <= count <= 70:
+        raise VoiceError(f"Source-backed narration must contain 55-70 words; got {count}; expected 55-70.")
     duration = 0.0
     for _ in range(4):
         duration = voice.synth(tts_text(spoken), wav)
         if isinstance(voice, StudioVoice):
             duration = apply_breath_gap_edit(wav, spoken, pause_seconds=0.0 if getattr(voice, "dramatic_pause_inserted", False) else 0.150)
-        if 30.0 <= duration <= 38.0: return spoken, duration
+        if 24.0 <= duration <= 36.0: return spoken, duration
         if not hasattr(voice, "speed"): break
-        voice.speed = max(0.80, min(1.30, float(voice.speed) * duration / 34.0))
-    if 26.0 <= duration < 30.0 or 38.0 < duration <= 42.0:
+        voice.speed = max(0.80, min(1.30, float(voice.speed) * duration / 30.0))
+    if 21.0 <= duration < 24.0 or 36.0 < duration <= 40.0:
         # Last resort for voices that ignore speed: pitch-preserving retime to the 34 s centre.
-        duration = retime_wav(wav, 34.0)
-        if 30.0 <= duration <= 38.0: return spoken, duration
-    raise VoiceError(f"Measured narration must be 30-38 seconds after TTS speed calibration; got {duration:.1f}s.")
+        duration = retime_wav(wav, 30.0)
+        if 24.0 <= duration <= 36.0: return spoken, duration
+    raise VoiceError(f"Measured narration must be 24-36 seconds after TTS speed calibration; got {duration:.1f}s.")
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
