@@ -201,7 +201,7 @@ def test_gemini_fallback_uses_gemini_3_1_flash_first(monkeypatch):
 THREE_SENTENCES = (
     "Leonida's coastline could change how every getaway unfolds. "
     "Rockstar confirmed three distinct regions, with coastal roads and wetlands giving players different terrain to explore. "
-    "That means familiar routes may not tell the whole story, while the confirmed map details leave one important question open for the next reveal without claiming details that the available report has not yet confirmed."
+    "That means familiar routes may not tell the whole story, while the map details leave one important question open for the next reveal without claiming facts that the available report has not yet established."
 )
 FIVE_SENTENCES = (
     "Leonida's coastline could change how every getaway unfolds. "
