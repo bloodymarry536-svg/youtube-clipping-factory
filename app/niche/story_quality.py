@@ -121,7 +121,7 @@ def deterministic_story_script(card, source_text=None):
     summary = summary[:240].rsplit(" ", 1)[0] if len(summary) > 240 else summary
     headline = headline[:180].rsplit(" ", 1)[0] if len(headline) > 180 else headline
     beats = [
-        "This GTA six headline deserves a closer look today.",
+        "This GTA six opening deserves a closer look today.",
         "What does the complete report actually confirm, and what remains uncertain?",
         f"However, the source summary provides this context: {summary}; players should compare the reported details with the full article rather than treating assumptions as facts, which keeps the discussion grounded in what the article actually says.",
         f"The reveal loops back to the complete headline, {headline}; what should players verify next?"
