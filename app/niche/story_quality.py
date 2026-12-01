@@ -98,7 +98,9 @@ def deterministic_story_script(card, source_text=None):
     raw_source = html.unescape(re.sub(r"<[^>]+>", " ", str(raw_source)))
     raw_source = re.sub(r"https?://\S+", " ", raw_source)
     source_sentences = _sentences(raw_source)
-    fact = next((s for s in source_sentences if 7 <= len(_WORD.findall(s)) <= 22), "")
+    headline_words = len(_WORD.findall(title))
+    max_fact_words = 22 if headline_words > 14 else 17
+    fact = next((s for s in source_sentences if 7 <= len(_WORD.findall(s)) <= max_fact_words), "")
     if not fact:
         fact = "The available report does not confirm details beyond its published headline."
     fact = re.sub(r"\s+", " ", fact).strip(" -•")
@@ -118,13 +120,12 @@ def deterministic_story_script(card, source_text=None):
         "One unexpected turn can alter the whole strategy.",
         "A new perspective can make familiar choices look different.",
     )
-    headline_words = len(_WORD.findall(title))
     if headline_words > 14:
         headline_line = f'The headline is "{title}"; what is confirmed, and what remains uncertain?'
         closing_line = "The reveal returns to the opening clue; what should players watch next?"
     else:
         headline_line = f'The full headline reads "{title}"; what does the report actually confirm, and what remains uncertain before anyone treats the report as confirmed fact?'
-        closing_line = "The reveal returns to the opening clue; what should players watch as the story develops over time?"
+        closing_line = "The reveal returns to the opening clue; what should players watch as the story develops over time before drawing firm conclusions?"
     beats = [
         "",
         headline_line,
