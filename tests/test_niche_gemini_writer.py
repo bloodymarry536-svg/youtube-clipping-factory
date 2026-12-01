@@ -35,7 +35,7 @@ def test_final_reveal_must_rehook_to_opening_clue():
     bad=VALID.rsplit("The reveal",1)[0]+"The reveal points to an unrelated subject, but what other mystery waits beyond the next turn?"
     assert _valid_script(bad,source_text=SOURCE) is None
 
-def test_word_count_outside_78_to_98_is_rejected():
+def test_word_count_outside_55_to_70_is_rejected():
     assert _valid_script(VALID+" Extra sentence.",source_text=SOURCE) is None
 
 def test_gemini_prompt_uses_invisible_four_beat_gamer_psychology(monkeypatch):
@@ -170,3 +170,38 @@ def test_gemini_candidates_include_current_supported_fallback_names():
     reset_unavailable()
     candidates = gemini_model_candidates(env={})
     assert all(name in candidates for name in ("gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-2.0-flash"))
+
+
+def test_gemini_fallback_uses_gemini_2_5_flash_first(monkeypatch):
+    import app.niche.gemini_writer as writer
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr("app.niche.gemini_models.gemini_model_candidates", lambda **_kwargs: ["gemini-3.1-flash"])
+    monkeypatch.setattr("app.niche.gemini_models.discover_gemini_models", lambda *_a, **_k: [])
+    requested = []
+    class Good:
+        def __enter__(self): return self
+        def __exit__(self,*args): return False
+        def read(self,_limit):
+            return json.dumps({"candidates":[{"content":{"parts":[{"text":VALID}]}}]}).encode()
+    def fake_urlopen(request, timeout):
+        requested.append(request.full_url)
+        return Good()
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    assert writer._gemini_direct("write a short GTA script")
+    assert requested[0].endswith("/models/gemini-2.5-flash:generateContent")
+
+
+def test_provider_fallback_order_is_groq_then_gemini_then_pollinations(monkeypatch):
+    import app.niche.gemini_writer as writer
+    calls=[]
+    monkeypatch.setattr(writer, "_groq_direct", lambda *_a, **_k: calls.append("groq") or None)
+    monkeypatch.setattr(writer, "_gemini_direct", lambda *_a, **_k: calls.append("gemini") or None)
+    monkeypatch.setattr(writer, "_pollinations_text", lambda *_a, **_k: calls.append("pollinations") or VALID)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    card=Card("GTA 6 map includes three regions","https://stories.example/map","Newswire","2026-11-29",summary=SOURCE)
+    beats=writer.gemini_script(card,source_text=SOURCE)
+    assert calls == ["groq", "gemini", "pollinations"]
+    assert beats and 55<=len(" ".join(beats).split())<=70
+
