@@ -430,3 +430,19 @@ Do not delete code, workflows, tests, configuration or historical evidence solel
 - Public channel statistics show newer GTA 5 uploads on 2026-11-16 and 2026-11-18, but exact video URLs were not retrievable in this scan; they were not promoted as candidates.
 - No creator was contacted. No reliable public reaction/chat timestamps were found. No footage was downloaded, processed or uploaded. Do not move this lead into the approved intake allowlist until separate publisher rights, per-video creator confirmation and third-party asset clearance are documented.
 - Full evidence and permission matrix: [GTA_SOURCE_RIGHTS_AUDIT.md](GTA_SOURCE_RIGHTS_AUDIT.md).
+
+
+## Latest merged-code checkpoint — 2026-12-01 (PRs #65–#80)
+
+This checkpoint supersedes the older 2026-11-19 operational snapshot above for code-status purposes. The historical rights findings remain in force.
+
+- **PR #65–#69:** upgraded the compositor and sound mix, model fallback, narration calibration, gamer-psychology script structure, OpenRouter fallback and original MIDI composition.
+- **PR #70–#73:** added temporary scheduled-trigger test windows, random music slicing, emotional narration/caption alignment, production telemetry, persistent no-repeat music rotation, faster hooks, consumer-learning analytics and FLUX-outage procedural visual fallback.
+- **PR #74–#78:** fixed the faster-whisper/PyAV decode path; strengthened image/script gates; added five creator-story formats; validated B-roll MP4s; improved Gemini model discovery and cinematic FFmpeg recovery.
+- **PR #80 (merged 2026-12-01):** run #96 fixes include five distinct Pillow-generated Vice City fallback scenes with Ken Burns motion, decoded-video complexity checks, complete offline fallback sentences, safe missing-`items` learning lookup and public oEmbed verification when upload-only OAuth prevents `videos.list`. Merge commit: `98e24a0739bc991a1eee6d35d6cb133fcf485f6e`.
+
+**Current code boundary:** the one-Short-per-run limit and upload workflow remain in main. PR #70 introduced temporary 07:00, 08:00 and 09:00 UTC test windows; do not assume the original 01:00/04:00/17:00 UTC schedule is restored without checking the live workflow schedule. The workflow currently still caps each run at one Short.
+
+**Not proven by these merges:** a live oEmbed success for a newly published video, full channel readback with the upload-only OAuth token, cleared commercial rights for third-party GTA footage/music, five Shorts/day, a working streamer-highlight source lane, or durable cross-run storage. Keep these as open verification items, not completed features.
+
+See [MERGE_AUDIT.md](MERGE_AUDIT.md) for the PR-by-PR change register and [README.md](README.md) for the repository overview.
