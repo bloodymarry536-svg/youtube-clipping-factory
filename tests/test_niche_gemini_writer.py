@@ -231,3 +231,11 @@ def test_provider_fallback_order_is_groq_then_gemini_then_pollinations(monkeypat
     assert calls == ["groq", "gemini", "pollinations"]
     assert beats and 55<=len(" ".join(beats).split())<=70
 
+
+
+def test_deprecated_gemini_25_and_30_ids_migrate_to_31_flash():
+    from app.niche.gemini_models import gemini_model_candidates
+    for legacy in ("gemini-2.5-flash","gemini-3.0-flash"):
+        candidates=gemini_model_candidates(env={"GEMINI_MODEL":legacy})
+        assert candidates[0]=="gemini-3.1-flash"
+        assert legacy not in candidates
