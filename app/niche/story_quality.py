@@ -5,8 +5,6 @@ import html
 from collections import Counter
 _WORD = re.compile(r"\b[\w'-]+\b")
 _CONTENT = re.compile(r"\b[a-z][a-z'-]{3,}\b", re.I)
-_FALLBACK_TEMPLATE_COUNTER = 0
-_FALLBACK_TEMPLATE_START = None
 _EXEMPT = {"gta","vice","city","six","map","that","three","what","when","where","which","this","with","from","about","their","there","would","could","should","everything","changes","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","once","other","same","real","only","after","because","under","pressure","how","may","might","will","does","than","more","while","while","into","every","familiar","next","actual","during","available","connection","unconfirmed","effect","report","mission","missions","route","routes","response","system","systems","strategy","outcome","result","choice","choices"}
 _OVERLAP_STOP = {"this","that","with","from","about","which","their","there","what","when","where","while","would","could","should","everything","changes","detail","secret","feature","moment","twist","the","and","for","your","you","one","source","players","game","first","wait","before","most","right","now","three","chips","hit","table","clue","card","final","everyone","assumes","until","reveal","opening","map"}
 
@@ -85,23 +83,6 @@ def sanitize_headline(value):
     if len(text)<=180: return text
     return text[:180].rsplit(" ",1)[0].rstrip(" -'")   # cut on a word boundary, never mid-word
 
-def _source_fact(source, title):
-    """Extract a short, sanitized, source-grounded phrase from noisy RSS metadata."""
-    raw=html.unescape(" ".join(x for x in (source or "",title or "") if x))
-    raw=re.sub(r"<[^>]+>", " ", raw)
-    raw=re.sub(r"https?://\S+", " ", raw)
-    raw=re.sub(r"""["'“”‘’]""", " ", raw)
-    raw=re.sub(r"\b(?:breaking|exclusive|watch|video|update|latest|report|reports|gta|grand|theft|auto|rockstar|games?)\b", " ", raw, flags=re.I)
-    raw=re.sub(r"\b\d{1,4}\b", " ", raw)
-    raw=re.sub(r"[^A-Za-z'-]+", " ", raw)
-    stop={"a","an","the","source","discusses","describes","announced","about","report","reports","after","again","amid","and","are","before","being","between","could","does","from","have","into","just","more","over","says","that","their","there","these","they","this","those","through","with","what","when","where","which","while","will","your","vice","city","leonida","lucia","jason","vehicle","choices","character","loyalties","angles","players","for","to","is","in","of","on","as","by","at","notice","first","opening","clues","detail","expectation","changes","meaning","read","final","card","game","chip","real","another","waiting","corner","central","headline","material","reported","map"}
-    words=[]
-    for word in re.findall(r"[A-Za-z][A-Za-z'-]{2,}",raw):
-        key=word.casefold()
-        if key not in stop and key not in {w.casefold() for w in words}:
-            words.append(key)
-        if len(words)==3: break
-    return " ".join(words) if len(words)>=2 else (" ".join(words)+" reported material" if words else "reported material")
 
 def deterministic_story_script(card, source_text=None):
     """Build complete source-grounded sentences; never slice headlines into noun chunks."""
