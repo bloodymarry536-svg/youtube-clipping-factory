@@ -135,7 +135,7 @@ def deterministic_story_script(card, source_text=None):
         f"But the available source adds: {summary}; the bigger question remains unresolved for players.",
         f"The reveal circles back to {headline}; which clue matters next?"
     ]
-    padding = (" so fans can judge the evidence before forming their own view",)
+    padding = (" so fans can judge the evidence before forming their own view without rushing ahead",)
     # Keep deterministic fallback concise; pad only enough to reach the 55-word floor.
     for phrase in padding:
         count=len(_WORD.findall(" ".join(beats)))
