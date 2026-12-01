@@ -90,7 +90,7 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert manifest["items"][0]["checks"]["visual_source"] == "rights_cleared_local_broll"
     spoken=manifest["items"][0]["commentary"]
     beats=[x.strip() for x in re.split(r"(?<=[.!?])\s+",spoken) if x.strip()]
-    assert len(beats)==4 and 78<=len(spoken.split())<=98
+    assert len(beats)==4 and 55<=len(spoken.split())<=70
     ssml=build_narration_ssml(spoken)
     segments=_ssml_segments(ssml)
     assert len(segments)==4 and segments[0][1]=="+6%"
