@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 from app.config import settings
 from app.rendering import render_clips, transcribe_word_timestamps
-from .cinematic import CinematicRenderError, render_cinematic, generate_pollinations_visuals, fetch_article_visual, fetch_article_text, fresh_broll_plan, split_scenes_into_visual_shots, _assets
+from .cinematic import CinematicRenderError, render_cinematic, render_procedural_fallback, generate_pollinations_visuals, fetch_article_visual, fetch_article_text, fresh_broll_plan, split_scenes_into_visual_shots, _assets
 from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
 from .captions import word_timings, clip_word_timings, post_cut_caption_lock
@@ -197,23 +197,35 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     music_style=choose_music_style(f"vice-city:{base.name}.warm-pad")
                     beat_bpm=MUSIC_STYLES[music_style]["bpm"]
                     item["music_style"]=music_style
-                background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
-                    broll_dir=broll_dir,generated_broll_dir=generated_broll_dir,
-                    ai_image_path=ai_visuals,article_image_path=article_visual,
-                    beat_bpm=beat_bpm,timeout=90)
-                _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
-                _licensed_veo=_assets(broll_dir)
-                _visual_plan=fresh_broll_plan(len(_shots),_assets(generated_broll_dir),ai_visuals or [],_licensed_veo)
-                _fresh=sum(kind!="veo" for kind,_ in _visual_plan); _veo=sum(kind=="veo" for kind,_ in _visual_plan)
-                _required_veo=(len(_shots)-int(len(_shots)*0.70+0.5)) if _licensed_veo else 0
-                _required_fresh=len(_shots)-_required_veo
-                if _fresh < _required_fresh or _veo < _required_veo:
-                    raise CinematicRenderError(
-                        f"Visual mix cannot meet the available-asset policy "
-                        f"({_fresh}/{_required_fresh} fresh, {_veo}/{_required_veo} licensed Veo).")
-                item["visual_mix"]={"fresh_flux_or_generated":_fresh,"veo":_veo,"total":len(_visual_plan),
-                                     "fresh_percent":round(100*_fresh/max(1,len(_visual_plan)),1),
-                                     "veo_percent":round(100*_veo/max(1,len(_visual_plan)),1)}
+                try:
+                    background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
+                        broll_dir=broll_dir,generated_broll_dir=generated_broll_dir,
+                        ai_image_path=ai_visuals,article_image_path=article_visual,
+                        beat_bpm=beat_bpm,timeout=90)
+                    cinematic_rendered=True
+                except CinematicRenderError as cinematic_exc:
+                    logger.error("Cinematic renderer failed; using standard renderer fallback: %s",
+                                 str(cinematic_exc)[:500])
+                    background=render_procedural_fallback(
+                        base.with_suffix(".procedural-fallback.mp4"),duration + 3.5,timeout=90)
+                    cinematic_rendered=False
+                if cinematic_rendered:
+                    _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
+                    _licensed_veo=_assets(broll_dir)
+                    _visual_plan=fresh_broll_plan(len(_shots),_assets(generated_broll_dir),ai_visuals or [],_licensed_veo)
+                    _fresh=sum(kind!="veo" for kind,_ in _visual_plan); _veo=sum(kind=="veo" for kind,_ in _visual_plan)
+                    _required_veo=(len(_shots)-int(len(_shots)*0.70+0.5)) if _licensed_veo else 0
+                    _required_fresh=len(_shots)-_required_veo
+                    if _fresh < _required_fresh or _veo < _required_veo:
+                        raise CinematicRenderError(
+                            f"Visual mix cannot meet the available-asset policy "
+                            f"({_fresh}/{_required_fresh} fresh, {_veo}/{_required_veo} licensed Veo).")
+                    item["visual_mix"]={"fresh_flux_or_generated":_fresh,"veo":_veo,"total":len(_visual_plan),
+                                         "fresh_percent":round(100*_fresh/max(1,len(_visual_plan)),1),
+                                         "veo_percent":round(100*_veo/max(1,len(_visual_plan)),1)}
+                    else:
+                    item["visual_mix"]={"fresh_flux_or_generated":1,"veo":0,"total":1,
+                                         "fresh_percent":100.0,"veo_percent":0.0}
                 # The cinematic compositor already interleaves fresh stills and licensed
                 # B-roll. Run the extra fast-cut pass only for a WAN-only local fallback.
                 broll_ready=any(folder.is_dir() and (folder / "RIGHTS_CONFIRMED.txt").is_file()
@@ -221,7 +233,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 wan_ready=Path("assets/wan21").is_dir() and any(
                     p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
                     for p in Path("assets/wan21").glob("*"))
-                if wan_ready and not broll_ready and not ai_visuals:
+                if cinematic_rendered and wan_ready and not broll_ready and not ai_visuals:
                     background=build_fast_cut_reel(background,base.with_suffix(".fast-cuts.mp4"),
                         duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),
                         cut_seconds=2.0)
@@ -290,13 +302,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
                     "voiceover_s":duration,"music_used":True,
                     "music_source":"owner_supplied" if custom_music else "fluidsynth_general_midi",
-                    "visual_source":visual_source,"cinematic_visuals":True,
+                    "visual_source":visual_source,"cinematic_visuals":cinematic_rendered,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
                     
                     }
                 ok,why=evaluate(facts,NEWS["requirements"])
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
-                            cinematic_visuals=True,story_id=card.id,
+                            cinematic_visuals=cinematic_rendered,story_id=card.id,
                             music_gain_db=-6.0,voiceover_emotions=["excited","whisper","tense","thrilling"])
                 if not ok:
                     reason="; ".join(str(x) for x in why) if why else "production quality gate rejected candidate"
