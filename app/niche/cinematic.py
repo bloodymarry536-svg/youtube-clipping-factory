@@ -274,6 +274,11 @@ def choose_visual_fallback(generated, broll_dir: Path, article_visual: Path | No
         return "article_social_preview", [Path(article_visual)]
     return "generated_vice_city_skyline", []
 
+def _fallback_input(width: int, height: int, fps: int, duration: float) -> str:
+    """Dark canvas used only beneath _fallback_layers' skyline, sun, windows and reflections."""
+    return f"color=c=0x170b35:s={width}x{height}:r={fps}:d={duration:.3f}"
+
+
 def _draw_vice_city_scene(path: Path, width: int, height: int, index: int) -> Path:
     """Paint a richly layered, original neon-coastal city plate with Pillow."""
     from PIL import Image, ImageDraw, ImageFilter
