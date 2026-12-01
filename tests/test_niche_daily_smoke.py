@@ -38,16 +38,13 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch, tts_
     monkeypatch.setattr(pipeline, "choose_hook", lambda *_a, **_k: ("smoke hook", "smoke-template"))
     monkeypatch.setattr(pipeline, "fetch_article_text", lambda *_a, **_k: source)
     monkeypatch.setattr(pipeline, "gemini_script", lambda *_a, **_k: script.split(". ")[:-1] + [script.split(". ")[-1]])
-    monkeypatch.setattr(pipeline, "fetch_article_visual", lambda *_a, **_k: None)
-    def fake_flux(_card, output_dir, **_kwargs):
-        output_dir.mkdir(parents=True, exist_ok=True)
-        frames=[]
-        for index in range(16):
-            frame=output_dir / f"flux-{index}.png"
-            frame.write_bytes(f"frame-{index}".encode())
-            frames.append(frame)
-        return frames
-    monkeypatch.setattr(pipeline, "generate_pollinations_visuals", fake_flux)
+    # The production pipeline now requires valid local video assets only.
+    broll_dir = tmp_path / "assets" / "broll"
+    broll_dir.mkdir(parents=True)
+    local_clip = broll_dir / "local-clip.mp4"
+    local_clip.write_bytes(b"fixture-local-broll")
+    monkeypatch.setattr(pipeline, "_assets", lambda _directory: [local_clip])
+    monkeypatch.setattr(pipeline, "_probe_broll_asset", lambda _path: (True, "ok"))
     monkeypatch.setattr(pipeline, "find_background_music", lambda *_a, **_k: None)
     monkeypatch.setattr(pipeline, "word_timings", lambda *_a, **_k: [])
 
@@ -108,5 +105,7 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch, tts_
     assert manifest["candidate_attempted"] <= 6
     assert len(manifest["items"]) == 1
     assert all(item["check_passed"] for item in manifest["items"])
-    assert all(item["checks"]["visual_source"] == "pollinations_flux_story_frames" for item in manifest["items"])
+    assert all(item["checks"]["visual_source"] == "rights_cleared_local_broll" for item in manifest["items"])
+    assert all(item["visual_mix"]["fresh_flux_or_generated"] == 0 for item in manifest["items"])
+    assert all(item["visual_mix"]["veo_percent"] == 100.0 for item in manifest["items"])
     assert ledger.is_file()
