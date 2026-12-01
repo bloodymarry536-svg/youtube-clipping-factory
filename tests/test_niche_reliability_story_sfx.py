@@ -45,10 +45,10 @@ def test_pollinations_timeout_is_bounded_and_returns_local_fallback_signal(tmp_p
     assert calls==[12]
     assert choose_visual_fallback(None,tmp_path/"broll",None)[0]=="generated_vice_city_skyline"
 
-def test_long_form_story_has_78_to_98_words_and_low_hook_explanation_overlap():
+def test_long_form_story_has_55_to_70_words_and_low_hook_explanation_overlap():
     beats=deterministic_story_script(_card(),_card().summary)
     spoken=" ".join(beats)
-    assert len(re.findall(r"\b[\w'-]+\b",spoken)) in range(78,99)
+    assert len(re.findall(r"\b[\w'-]+\b",spoken)) in range(55,71)
     assert len(beats)==4 and 8<=len(beats[0].split())<=11 and beats[3].startswith("The reveal")
     assert hook_explanation_overlap(beats[0],beats[1])<0.20
     assert "Everyone assumes" not in beats[2] and beats[3].endswith("?")
@@ -81,7 +81,7 @@ def test_gta_showdown_rank_is_ordered_and_has_numbered_comment_close():
     assert len(beats)==4
     assert [re.search(r"Rank ([1-4])",beat).group(1) for beat in beats]==["1","2","3","4"]
     assert "Comment 1, 2, 3, or 4!" in beats[-1]
-    assert len(re.findall(r"\b[\w'-]+\b",spoken)) in range(78,99)
+    assert len(re.findall(r"\b[\w'-]+\b",spoken)) in range(55,71)
 
 
 def test_rights_cleared_broll_and_fluidsynth_audio_fallback_are_available(tmp_path,monkeypatch):
