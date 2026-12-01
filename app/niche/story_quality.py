@@ -103,7 +103,7 @@ def deterministic_story_script(card, source_text=None):
     # Preserve complete clauses; never select noun chunks or splice headline fragments.
     beats = [
         "This GTA six story raises a bigger gameplay question.",
-        f'The full headline reads "{title}"; what does the report actually confirm?',
+        f'The full headline reads "{title}"; what does the report actually confirm about the central gameplay claim?',
         f"But the report's context matters: {fact}, a detail players can check before accepting wider claims.",
         "The reveal returns to the full headline, not a guess; what should players watch as the story develops further?"
     ]
