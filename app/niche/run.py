@@ -32,6 +32,16 @@ from .quality_gate import validate_story_script,validate_video_pixels,assert_dis
 
 logger = logging.getLogger(__name__)
 
+def _cinematic_render_timeout() -> int:
+    """Keep the 1080x1920 multi-shot FFmpeg render alive long enough for local B-roll."""
+    try:
+        configured = int(os.environ.get("CINEMATIC_RENDER_TIMEOUT", "300"))
+    except (TypeError, ValueError):
+        logger.warning("Invalid CINEMATIC_RENDER_TIMEOUT; using 300 seconds.")
+        return 300
+    return max(180, min(600, configured))
+
+
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
     with Path(path).open("rb") as f:
@@ -208,7 +218,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         broll_dir=broll_dir,generated_broll_dir=generated_broll_dir,
                         ai_image_path=ai_visuals,article_image_path=article_visual,
                         beat_bpm=beat_bpm,
-                        timeout=max(180, min(600, int(os.environ.get("CINEMATIC_RENDER_TIMEOUT", "300")))))
+                        timeout=_cinematic_render_timeout())
                     cinematic_rendered=True
                 except CinematicRenderError as cinematic_exc:
                     logger.error("Cinematic renderer failed; using standard renderer fallback: %s",
