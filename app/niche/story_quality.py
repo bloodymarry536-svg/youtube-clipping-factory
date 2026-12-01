@@ -121,10 +121,10 @@ def deterministic_story_script(card, source_text=None):
     headline_words = len(_WORD.findall(title))
     if headline_words > 14:
         headline_line = f'The headline is "{title}"; what is confirmed, and what remains uncertain?'
-        closing_line = "The reveal returns to the headline; what should players watch next?"
+        closing_line = "The reveal returns to the opening clue; what should players watch next?"
     else:
         headline_line = f'The full headline reads "{title}"; what does the report actually confirm, and what remains uncertain before anyone treats the report as confirmed fact?'
-        closing_line = "The reveal returns to the full headline, not a guess; what should players watch as the story develops over time?"
+        closing_line = "The reveal returns to the opening clue; what should players watch as the story develops over time?"
     beats = [
         "",
         headline_line,
