@@ -88,7 +88,10 @@ def sanitize_headline(value):
 def deterministic_story_script(card, source_text=None):
     """Build complete creator sentences from the full cleaned headline and a complete source sentence."""
     title = sanitize_headline(getattr(card, "title", ""))
-    title = re.sub(r"\s*[-|–—]\s*[^-|–—]{2,40}$", "", title).strip(" .!?")
+    source_name = str(getattr(card, "source_name", "") or "").strip()
+    if source_name:
+        title = re.sub(rf"\\s*[-|–—]\\s*{re.escape(source_name)}\\s*$", "", title, flags=re.I)
+    title = title.strip(" .!?")
     if not title:
         title = "the latest Grand Theft Auto six report"
     raw_source = source_text or getattr(card, "summary", "") or ""
