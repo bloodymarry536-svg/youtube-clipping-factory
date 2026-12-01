@@ -105,7 +105,7 @@ def deterministic_story_script(card, source_text=None):
         "This GTA six story raises a bigger gameplay question.",
         f'The full headline reads "{title}"; what does the report actually confirm?',
         f"But the report's context matters: {fact}, a detail players can check before accepting wider claims.",
-        "The reveal returns to the full headline, not a guess; what should players watch as more official details arrive?"
+        "The reveal returns to the full headline, not a guess; what should players watch as the story develops further?"
     ]
     reason = casino_structure_rejection_reason(beats)
     if reason:
