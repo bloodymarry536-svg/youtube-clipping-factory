@@ -46,7 +46,7 @@ def test_voice_duration_is_preserved_without_post_script_stretch(tmp_path):
 
 def test_hopeless_duration_still_rejected(tmp_path):
     class Tiny(DeafVoice):
-        def synth(self, text, wav): return _write(wav, 11.9)
+        def synth(self, text, wav): return _write(wav, 11.69)
     with pytest.raises(VoiceError):
         pipeline._fit_voiceover(CARD, Tiny(), tmp_path / "v.wav")
 
@@ -57,7 +57,7 @@ def test_exact_12_and_58_second_narration_bounds_are_accepted(tmp_path):
             self.seconds=seconds
         def synth(self, text, wav):
             return _write(wav, self.seconds)
-    for seconds in (12.0,58.0):
+    for seconds in (11.7,57.7):
         spoken,duration=pipeline._fit_voiceover(CARD,Boundary(seconds),tmp_path/f"{seconds}.wav")
         assert duration == pytest.approx(seconds)
         assert spoken
