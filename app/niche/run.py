@@ -244,7 +244,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
                     "visuals":"100% rights-cleared local non-game B-roll from assets/broll",
-                    "audio":"Kokoro voiceover, owner-cleared music or FluidSynth General MIDI bed, and owner-cleared local B-roll ambience mixed at 0.18 with voice-keyed ducking; CC0/FluidSynth cinematic transition effects",
+                    "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
@@ -274,7 +274,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 ok,why=evaluate(facts,NEWS["requirements"])
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
                             cinematic_visuals=True,story_id=card.id,
-                            music_gain_db=-6.0,voiceover_emotions=["excited","whisper","tense","thrilling"])
+                            music_gain_db=-18.4,voiceover_emotions=["excited","whisper","tense","thrilling"])
                 if not ok:
                     reason="; ".join(str(x) for x in why) if why else "production quality gate rejected candidate"
                     item["rejection_reason"]=reason
