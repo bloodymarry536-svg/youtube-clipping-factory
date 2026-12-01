@@ -99,7 +99,8 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
             raise
         return None
 
-    # The requested production model is tried first; catalogue fallbacks follow only if unavailable.\n    preferred=["gemini-2.5-flash"]\n    for model in list(dict.fromkeys(preferred + gemini_model_candidates())):
+    # The requested production model is tried first; catalogue fallbacks follow only if unavailable.\n    preferred=["gemini-2.5-flash"]
+    for model in list(dict.fromkeys(preferred + gemini_model_candidates())):
         try:
             result=call_model(model)
             if result:
@@ -229,7 +230,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "BEAT 1 (0-3.5s, URGENT HOOK): deliver one clean 8-11-word opening sentence, no throat-clearing, naming a source-backed gameplay stake; speak it at 1.17x. Do not use a headline fragment. Beats 2-4 settle to 1.04x storytelling pace. "
       "BEAT 2: follow the selected format; use no more than one purposeful question, and never force three rhetorical questions. "
       "BEAT 3: deliver the evidence, reality check, hidden-detail payoff, or next timeline step required by the selected format; vary syntax naturally. "
-      "BEAT 4: land the selected format's consequence and close with a memorable, natural creator-style payoff; a loop is optional, never forced. "
+      "BEAT 4: land the selected format's consequence and close with a memorable, natural creator-style payoff; echo the opening clue and finish with a short, natural question. "
       "Keep the four sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No headings, timestamps, markdown, filler, or extra sentences; use zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 55-70 words and must sound punchy and natural. End with a payoff that echoes the opening clue and a short, natural question; the existing 3-second full-volume music outro remains after narration. "
       "If the source cannot support a meaningful contrast, return exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
