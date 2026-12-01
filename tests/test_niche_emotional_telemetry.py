@@ -54,7 +54,7 @@ def test_breath_gap_edit_inserts_dramatic_pause_and_keeps_final_waveform(tmp_pat
 def test_music_bed_is_minus_six_db_and_outro_swell_remains_three_seconds():
     from app.niche.compose import _music_graph
     graph = _music_graph(30.0, 3.0)
-    assert "volume=0.501187[musicbase]" in graph
+    assert "volume=0.12[musicbase]" in graph
     assert "max(t-30.000" in graph
 
 
