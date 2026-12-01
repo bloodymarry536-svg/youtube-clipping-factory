@@ -45,10 +45,10 @@ def test_five_archetypes_and_four_scene_prompts():
                 "Test", "2026-11-29", summary="Lucia is connected to a hidden mystery in Vice City.")
     assert len(ARCHETYPES) == 6
     beats = [
-      "This Vice City clue changes Lucia's story and gives the mystery a concrete starting point for players.",
-      "But the source links Lucia to a hidden location beside the coastal district, while leaving the precise mission, timing, and gameplay consequences unconfirmed.",
-      "Therefore, viewers can separate the reported character connection from speculation, revisit the original source, and wait for primary evidence before treating any theory as a confirmed story reveal.",
-      "Would you investigate Lucia's clue first, or wait for Rockstar to explain how the location fits into the wider Vice City mystery?",
+      "Lucia's hidden Vice City clue could change the mission.",
+      "Which location connects her story to the wider map?",
+      "But the source only confirms a coastal link, leaving the mission and timing unverified for players.",
+      "The reveal circles back to Lucia's clue; would you investigate that district first, or wait for Rockstar to confirm more officially?",
     ]
     assert validate_story(beats)
     story = make_story(card, beats, "character_lore_mystery")
