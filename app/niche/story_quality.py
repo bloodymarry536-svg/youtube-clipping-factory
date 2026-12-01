@@ -123,7 +123,7 @@ def deterministic_story_script(card, source_text=None):
     beats = [
         "This GTA six opening deserves a closer look today.",
         "What does the complete report actually confirm, and what remains uncertain?",
-        f"However, the source summary provides this context: {summary}; players should compare the reported details with the full article rather than treating assumptions as facts, which keeps the discussion grounded in what the article actually says.",
+        f"However, the source summary provides this context: {summary}; players should compare it with verified information and avoid treating assumptions as facts, which keeps the discussion grounded.",
         f"The reveal loops back to the complete headline, {headline}; what should players verify next?"
     ]
     reason = casino_structure_rejection_reason(beats)
