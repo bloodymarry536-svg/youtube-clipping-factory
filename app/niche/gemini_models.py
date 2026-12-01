@@ -38,11 +38,18 @@ def gemini_model_candidates(env: dict | None = None, discovered: list[str] | Non
     explicit = [m.strip() for m in str(env.get("GEMINI_MODELS", "")).split(",") if m.strip()]
     if explicit:
         raw = explicit
+        configured = explicit
+        migrate_aliases = True
     else:
-        raw = [m for m in (env.get("GEMINI_MODEL"), env.get("GEMINI_FALLBACK_MODEL")) if m] + list(DEFAULT_MODELS)
+        configured = [m for m in (env.get("GEMINI_MODEL"), env.get("GEMINI_FALLBACK_MODEL")) if m]
+        raw = configured + list(DEFAULT_MODELS)
+        migrate_aliases = bool(configured)
+    alias_inputs = set(configured)
     raw += list(discovered or [])
-    ordered = list(dict.fromkeys(_DEPRECATED_MODEL_ALIASES.get(m, m) for m in raw
-                                 if all(c.isalnum() or c in "-._" for c in m)))
+    ordered = list(dict.fromkeys(
+        (_DEPRECATED_MODEL_ALIASES.get(m, m) if migrate_aliases and m in alias_inputs else m)
+        for m in raw if all(c.isalnum() or c in "-._" for c in m)
+    ))
     live = [m for m in ordered if m not in _DEAD]
     return live or ordered
 
