@@ -532,26 +532,39 @@ def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
 
 
 def xfade_filter_chain(labels: list[str], durations: list[float],
-                       transition_seconds: float = 0.18) -> tuple[list[str], str]:
-    """Build duration-preserving directional wipe/zoom-dissolve transitions."""
+                       transition_seconds: float = 0.35) -> tuple[list[str], str]:
+    """Build overlapping fade/dissolve/directional transitions with exact timeline offsets."""
     if not labels or len(labels)!=len(durations):
         raise ValueError("Xfade labels and durations must be non-empty and aligned.")
     if len(labels)==1:
         return [],labels[0]
-    transitions=("wipeleft","wiperight","zoomin")
+    if transition_seconds <= 0 or any(float(d) <= transition_seconds for d in durations):
+        raise ValueError("Every shot must be longer than the xfade overlap.")
+    transitions=("fade","dissolve","smoothleft","wipeleft")
     filters=[]
     current=labels[0]
     elapsed=float(durations[0])
     for index,label in enumerate(labels[1:],1):
         output=f"[xfade{index}]"
         transition=transitions[(index-1)%len(transitions)]
-        filters.append(
-            f"{current}{label}xfade=transition={transition}:"
-            f"duration={transition_seconds:.3f}:offset={elapsed:.3f}{output}"
-        )
+        offset=elapsed-transition_seconds
+        filters.append(f"{current}{label}xfade=transition={transition}:duration={transition_seconds:.3f}:offset={offset:.3f}{output}")
         current=output
         elapsed+=float(durations[index])
     return filters,current
+
+def _probe_broll_audio(path: Path, *, ffprobe: str = "ffprobe", timeout: int = 15) -> bool:
+    """Return whether a local B-roll clip contains a readable audio stream."""
+    try:
+        result=subprocess.run([ffprobe,"-v","error","-select_streams","a:0","-show_entries",
+            "stream=codec_type","-of","json",str(path)],check=True,capture_output=True,text=True,timeout=timeout)
+        payload=json.loads(result.stdout or "{}")
+        streams=payload.get("streams",[]) if isinstance(payload,dict) else []
+        return isinstance(streams,list) and any(
+            isinstance(stream,dict) and stream.get("codec_type")=="audio" for stream in streams
+        )
+    except (OSError,ValueError,TypeError,subprocess.SubprocessError):
+        return False
 
 
 def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = Path("assets/broll"),
@@ -581,6 +594,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     candidates=_assets(broll_dir)
     veo_clips=[]
     clip_durations={}
+    clip_has_audio={}
     for clip in candidates:
         valid,reason=_probe_broll_asset(clip)
         if not valid:
@@ -592,6 +606,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             check=True,capture_output=True,text=True,timeout=15)
         veo_clips.append(clip)
         clip_durations[clip]=float(probe.stdout.strip())
+        clip_has_audio[clip]=_probe_broll_audio(clip)
+        logger.info("Local B-roll audio probe: %s has_audio=%s",clip,clip_has_audio[clip])
     if not veo_clips:
         raise CinematicRenderError(
             f"No valid rights-cleared video clips found in {Path(broll_dir)}."
@@ -599,7 +615,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     shots=split_scenes_into_visual_shots(scenes,2.0)
     plan=fresh_broll_plan(len(shots),[],[],veo_clips)
     plan_counts={"veo":len(plan)}
-    transition=0.18
+    transition=0.35
     punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
@@ -608,11 +624,12 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
         filters=[]
         labels=[]
+        audio_labels=[]
         clip_uses={}
         for index,shot in enumerate(shots):
             beat_index=int(shot["beat_index"])
             duration=float(shot["duration"])
-            input_duration=duration+(transition if index<len(shots)-1 else 0.0)
+            input_duration=duration+transition
             source_kind,asset=render_plan[index]
             occurrence=clip_uses.get(asset,0)
             clip_uses[asset]=occurrence+1
@@ -640,13 +657,26 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 f"[v{index}]"
             )
             labels.append(f"[v{index}]")
+            audio_label=f"[a{index}]"
+            audio_duration=duration if index==0 else input_duration
+            if clip_has_audio.get(asset,False):
+                filters.append(f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=duration={audio_duration:.3f},asetpts=PTS-STARTPTS{audio_label}")
+            else:
+                filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={audio_duration:.3f},asetpts=PTS-STARTPTS{audio_label}")
+            audio_labels.append(audio_label)
         xfade_filters,final_label=xfade_filter_chain(labels,[shot["duration"] for shot in shots],transition)
         filters.extend(xfade_filters)
         filters.append(f"{final_label}trim=duration={total:.3f},setpts=PTS-STARTPTS,format=yuv420p[vout]")
-        cmd += ["-filter_complex",";".join(filters),"-map","[vout]","-an",
+        audio_current=audio_labels[0]
+        for audio_index,next_label in enumerate(audio_labels[1:],1):
+            audio_output=f"[across{audio_index}]"
+            filters.append(f"{audio_current}{next_label}acrossfade=d={transition:.3f}:c1=tri:c2=tri{audio_output}")
+            audio_current=audio_output
+        filters.append(f"{audio_current}atrim=duration={total:.3f},asetpts=PTS-STARTPTS[aout]")
+        cmd += ["-filter_complex",";".join(filters),"-map","[vout]","-map","[aout]",
                 "-t",f"{total:.3f}","-c:v","libx264","-preset","veryfast",
-                "-crf","19","-pix_fmt","yuv420p","-r","60","-movflags","+faststart",
-                "-f","mp4",str(partial)]
+                "-crf","19","-pix_fmt","yuv420p","-r","60","-c:a","aac","-b:a","160k",
+                "-ar","48000","-movflags","+faststart","-f","mp4",str(partial)]
         return cmd
 
     try:

@@ -222,7 +222,7 @@ def test_scene_script_has_no_paragraph_text_overlay_content():
     assert "zoompan=z=" in source
     from app.niche.cinematic import xfade_filter_chain
     chain,_=xfade_filter_chain(["[v0]","[v1]"],[8.5,8.5])
-    assert "xfade=transition=wipeleft" in chain[0]
+    assert "xfade=transition=fade:duration=0.350:offset=8.150" in chain[0]
 
 
 
@@ -262,11 +262,11 @@ def test_pollinations_timeout_cleans_partial_frames(tmp_path, monkeypatch):
 
 def test_pro_retention_xfade_chain_has_directional_wipes_and_zoom_dissolve():
     from app.niche.cinematic import xfade_filter_chain
-    filters,final=xfade_filter_chain(["[v0]","[v1]","[v2]","[v3]"],[8.5]*4,0.18)
+    filters,final=xfade_filter_chain(["[v0]","[v1]","[v2]","[v3]"],[8.5]*4,0.35)
     graph=";".join(filters)
-    assert "transition=wipeleft:duration=0.180:offset=8.500" in graph
-    assert "transition=wiperight:duration=0.180:offset=17.000" in graph
-    assert "transition=zoomin:duration=0.180:offset=25.500" in graph
+    assert "transition=fade:duration=0.350:offset=8.150" in graph
+    assert "transition=dissolve:duration=0.350:offset=16.650" in graph
+    assert "transition=smoothleft:duration=0.350:offset=25.150" in graph
     assert final=="[xfade3]"
 
 def test_beat_punch_zoom_is_tempo_synced_and_reaches_1_14x():
@@ -472,3 +472,51 @@ def test_cinematic_render_timeout_defaults_to_300_and_is_bounded(monkeypatch):
     assert _cinematic_render_timeout() == 600
     monkeypatch.setenv("CINEMATIC_RENDER_TIMEOUT", "not-a-number")
     assert _cinematic_render_timeout() == 300
+
+
+def test_real_ffmpeg_xfade_and_broll_audio_crossfade_with_silent_clip(tmp_path):
+    import json
+    import shutil
+    import subprocess
+    import pytest
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("FFmpeg and ffprobe are required for the real media integration test")
+    output=tmp_path/"mixed-broll.mp4"
+    graph=(
+        "[0:v]settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v0];"
+        "[2:v]settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v1];"
+        "[v0][v1]xfade=transition=fade:duration=0.350:offset=0.450[vout];"
+        "[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
+        "atrim=duration=0.800,asetpts=PTS-STARTPTS,volume=0.18[a0];"
+        "anullsrc=r=48000:cl=stereo,atrim=duration=1.150,asetpts=PTS-STARTPTS[a1];"
+        "[a0][a1]acrossfade=d=0.350:c1=tri:c2=tri,atrim=duration=1.600[aout]"
+    )
+    subprocess.run([
+        "ffmpeg","-hide_banner","-loglevel","error","-y",
+        "-f","lavfi","-i","color=c=red:s=160x284:r=24:d=1.150",
+        "-f","lavfi","-i","sine=frequency=440:sample_rate=48000:duration=0.800",
+        "-f","lavfi","-i","color=c=blue:s=160x284:r=24:d=1.150",
+        "-filter_complex",graph,"-map","[vout]","-map","[aout]",
+        "-t","1.600","-c:v","libx264","-pix_fmt","yuv420p","-c:a","aac",
+        str(output)
+    ],check=True,capture_output=True,text=True,timeout=90)
+    probe=subprocess.run([
+        "ffprobe","-v","error","-show_entries","stream=codec_type:format=duration",
+        "-of","json",str(output)
+    ],check=True,capture_output=True,text=True,timeout=15)
+    payload=json.loads(probe.stdout)
+    kinds={stream["codec_type"] for stream in payload["streams"]}
+    assert {"video","audio"} <= kinds
+    assert abs(float(payload["format"]["duration"])-1.6)<0.12
+
+
+def test_broll_ambient_is_mixed_at_balanced_gain_and_ducked_under_voice():
+    from pathlib import Path
+    from app.rendering import _audio_graph
+    graph,output=_audio_graph(
+        {"mute_source_audio":False,"music_gain":0.35,"music_post_gain":1.0,
+         "music_release_ms":500},True,Path("voice.wav"),Path("music.wav"),1,2)
+    assert "volume=0.18[srcraw]" in graph
+    assert "sidechaincompress=threshold=0.025:ratio=5" in graph
+    assert "[ambientduck]" in graph
+    assert output=="[aout]"

@@ -252,7 +252,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
                     "visuals":"100% rights-cleared local non-game B-roll from assets/broll",
-                    "audio":"Kokoro voiceover plus owner-cleared music or FluidSynth General MIDI bed; CC0/FluidSynth cinematic transition effects",
+                    "audio":"Kokoro voiceover, owner-cleared music or FluidSynth General MIDI bed, and owner-cleared local B-roll ambience mixed at 0.18 with voice-keyed ducking; CC0/FluidSynth cinematic transition effects",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
@@ -260,7 +260,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
-                    "transition_sfx_path":str(transition_sfx),"mute_source_audio":True,
+                    "transition_sfx_path":str(transition_sfx),"mute_source_audio":False,
                     "music_gain":0.501187,"music_post_gain":1.0,
                     "music_outro_swell_seconds":3.0,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
