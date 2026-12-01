@@ -122,16 +122,11 @@ def deterministic_story_script(card, source_text=None):
     headline = headline[:180].rsplit(" ", 1)[0] if len(headline) > 180 else headline
     beats = [
         "This GTA six headline deserves a closer look today.",
-        "What does the complete report actually confirm about this story, and which details are still uncertain?",
-        f"However, the full source summary adds context: {summary}; this helps players separate reported information from assumptions and keeps speculation distinct from details the source actually establishes for the wider GTA community.",
-        f"The reveal loops back to the complete headline, {headline}; what should players verify before treating the story as settled?"
+        "What does the complete report actually confirm, and what remains uncertain?",
+        f"However, the source summary provides this context: {summary}; players should compare the reported details with the full article rather than treating assumptions as facts.",
+        f"The reveal loops back to the complete headline, {headline}; what should players verify next?"
     ]
     reason = casino_structure_rejection_reason(beats)
-    if reason:
-        # A longer source headline can push the narration over the contract; shorten
-        # only at a word boundary while preserving a complete headline phrase.
-        beats[3] = ("The reveal loops back to the headline; what should players verify before treating the story as settled?")
-        reason = casino_structure_rejection_reason(beats)
     if reason:
         raise ValueError(f"Deterministic GTA story failed quality gate: {reason}")
     return beats
