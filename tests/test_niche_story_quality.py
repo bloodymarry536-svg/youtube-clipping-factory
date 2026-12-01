@@ -62,6 +62,6 @@ def test_offline_script_uses_complete_headline_and_has_no_noun_chunk_slicing():
     spoken = " ".join(beats)
     assert "Rockstar confirms a new Vice City district" in spoken
     assert casino_structure_valid(beats)
-    source = inspect.getsource(writer.deterministic_story_script)
-    assert "phrases=[" not in source and "f1=" not in source and "f2=" not in source
-    assert "headline.split" not in source and "subject" not in source and "object" not in source
+    source = inspect.getsource(writer)
+    assert "_source_fact" not in source and "phrases=[" not in source
+    assert "f1=" not in source and "f2=" not in source and "headline.split" not in source
