@@ -585,8 +585,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             raise ValueError("Pro Retention Editor output must be 1080x1920 at 60fps.")
         durations=[float(scene["duration"]) for scene in scenes]
         total=sum(durations)
-        if not 30.0<=total<=38.0 or any(not 7.0<=d<=10.0 for d in durations):
-            raise ValueError("Story Shorts require four cuts totaling 30-38 seconds.")
+        if not 11.7<=total<=57.7 or any(not 2.0<=d<=15.0 for d in durations):
+            raise ValueError("Narration visuals must total 11.7-57.7 seconds before the 0.3-second outro.")
     except (OSError,KeyError,TypeError,ValueError,json.JSONDecodeError) as exc:
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
