@@ -16,6 +16,6 @@ _TTS_PRONUNCIATIONS = (
 def tts_text(text: str) -> str:
     value = str(text or "")
     for canonical, spoken in _TTS_PRONUNCIATIONS:
-        value = re.sub(r"(?<!\\w)" + re.escape(canonical) + r"(?!\\w)",
+        value = re.sub(r"(?<!\w)" + re.escape(canonical) + r"(?!\w)",
                        spoken, value, flags=re.I)
     return normalize_tts_text(value)
