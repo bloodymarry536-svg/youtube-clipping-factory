@@ -47,7 +47,7 @@ def casino_structure_rejection_reason(beats, *, min_words=55, max_words=70):
     if not 3 <= len(beats) <= 5:
         return f"expected 3-5 sentences; got {len(beats)}"
     text=" ".join(beats)
-    if re.search(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\\b",text,re.I):
+    if re.search(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b",text,re.I):
         return "legacy table-game vocabulary is forbidden"
     count=len(_WORD.findall(text))
     if not min_words<=count<=max_words:
