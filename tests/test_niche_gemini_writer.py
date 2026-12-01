@@ -23,8 +23,8 @@ def test_opening_hook_must_be_eight_to_eleven_words():
     assert _valid_script(VALID.replace("Leonida's coastline could turn a routine getaway into chaos.","Leonida could change"),source_text=SOURCE) is None
 
 def test_big_question_must_have_low_hook_overlap():
-    crowded=VALID.replace("Which Leonida coastline route should players explore first?",
-      "Which coastal roads, coastal routes, and coastal escapes matter most for players?")
+    crowded=VALID.replace("Which route stays useful when patrols push drivers away from familiar streets?",
+      "Which Leonida coastline route should players explore first, and which coastlines should players choose?")
     assert _valid_script(crowded,source_text=SOURCE) is None
 
 def test_head_fake_requires_a_contrast_pivot():
