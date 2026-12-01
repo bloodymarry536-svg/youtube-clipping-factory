@@ -424,3 +424,27 @@ def test_broll_probe_requires_video_stream_duration_and_yuv420_compatibility(tmp
     payload["streams"][0]["duration"] = "1.2"
     payload["streams"][0]["pix_fmt"] = "yuv420p10le"
     assert cinematic._probe_broll_asset(asset)[0] is False
+
+
+def test_procedural_fallback_renders_real_two_second_mp4_when_ffmpeg_available(tmp_path):
+    import shutil
+    import subprocess
+    from app.niche.cinematic import render_procedural_fallback
+    if not shutil.which("ffmpeg"):
+        pytest.skip("FFmpeg is not installed in this test environment")
+    output = render_procedural_fallback(
+        tmp_path / "procedural-two-seconds.mp4", 2.0, width=180, height=320, fps=24)
+    assert output.is_file() and output.stat().st_size > 1024
+    probe = subprocess.run(
+        ["ffprobe", "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(output)],
+        check=True, capture_output=True, text=True)
+    assert 1.9 <= float(probe.stdout.strip()) <= 2.1
+
+
+def test_cinematic_drawbox_uses_simple_filtergraph_expression():
+    import inspect
+    from app.niche.cinematic import render_cinematic
+    source = inspect.getsource(render_cinematic)
+    assert "drawbox=x=0:y=ih*0.16" in source
+    assert "drawbox=x='mod(t*230,iw)'" not in source
