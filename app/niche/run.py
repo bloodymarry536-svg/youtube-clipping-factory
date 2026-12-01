@@ -260,7 +260,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
-                    "transition_sfx_path":str(transition_sfx),"mute_source_audio":True,
+                    "transition_sfx_path":str(transition_sfx),"mute_source_audio":False,
                     "music_gain":0.501187,"music_post_gain":1.0,
                     "music_outro_swell_seconds":3.0,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
