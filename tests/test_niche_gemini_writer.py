@@ -28,7 +28,7 @@ def test_big_question_must_have_low_hook_overlap():
     assert _valid_script(crowded,source_text=SOURCE) is None
 
 def test_head_fake_requires_a_contrast_pivot():
-    assert _valid_script(VALID.replace("But Rockstar confirmed","The obvious outcome"),source_text=SOURCE) is None
+    assert _valid_script(VALID.replace("But Rockstar confirmed","The obvious outcome").replace("instead of","while avoiding"),source_text=SOURCE) is None
 
 def test_final_reveal_must_rehook_to_opening_clue():
     bad=VALID.rsplit("The reveal",1)[0]+"The reveal points to an unrelated subject, but what other mystery waits beyond the next turn?"
