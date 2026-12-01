@@ -59,7 +59,7 @@ def test_gemini_validator_rejects_spoken_ctas_and_requires_four_beat_viral_scrip
     script=("Leonida's coastline could turn a routine getaway into chaos. "
             "Which route stays useful when patrols push drivers away from familiar streets? "
             "But Rockstar confirmed wetlands and coastal roads reward changing plans instead of repeating one escape route for players. "
-            "The reveal circles back to that shoreline, because one overlooked junction may decide who gets away first.")
+            "The reveal circles back to that shoreline, because one overlooked junction may decide who gets away first?")
     accepted=_valid_script(script,source_text=source)
     assert accepted and 55<=len(" ".join(accepted).split())<=70
     assert _valid_script(script+" Subscribe now.",source_text=source) is not None
