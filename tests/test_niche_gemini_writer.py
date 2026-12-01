@@ -183,4 +183,7 @@ def test_offline_writer_uses_complete_headline_and_source_sentences_without_noun
     assert len(beats)==4 and casino_structure_valid(beats)
     assert not re.search(r"\\b(?:every YouTuber discovers clue|but cracks code would adds)\\b",joined,re.I)
     assert not re.search(r"\\{\\s*(?:subject|object)\\s*\\}",joined,re.I)
-    assert "noun_chunk" not in __import__("inspect").getsource(deterministic_story_script)
+    source_code = __import__("inspect").getsource(deterministic_story_script)
+    assert "noun_chunk" not in source_code
+    assert "phrases=[" not in source_code
+    assert "subject_words" not in source_code and "object_words" not in source_code
