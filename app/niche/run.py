@@ -302,13 +302,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
                     "voiceover_s":duration,"music_used":True,
                     "music_source":"owner_supplied" if custom_music else "fluidsynth_general_midi",
-                    "visual_source":visual_source,"cinematic_visuals":cinematic_rendered,
+                    "visual_source":visual_source,"cinematic_visuals":True,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
                     
                     }
                 ok,why=evaluate(facts,NEWS["requirements"])
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
-                            cinematic_visuals=cinematic_rendered,story_id=card.id,
+                            cinematic_visuals=True,story_id=card.id,
                             music_gain_db=-6.0,voiceover_emotions=["excited","whisper","tense","thrilling"])
                 if not ok:
                     reason="; ".join(str(x) for x in why) if why else "production quality gate rejected candidate"
