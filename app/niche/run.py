@@ -32,6 +32,16 @@ from .quality_gate import validate_story_script,validate_video_pixels,assert_dis
 
 logger = logging.getLogger(__name__)
 
+def _cinematic_render_timeout() -> int:
+    """Keep the 1080x1920 multi-shot FFmpeg render alive long enough for local B-roll."""
+    try:
+        configured = int(os.environ.get("CINEMATIC_RENDER_TIMEOUT", "300"))
+    except (TypeError, ValueError):
+        logger.warning("Invalid CINEMATIC_RENDER_TIMEOUT; using 300 seconds.")
+        return 300
+    return max(180, min(600, configured))
+
+
 def _sha256(path: Path) -> str:
     h=hashlib.sha256()
     with Path(path).open("rb") as f:
@@ -182,6 +192,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
                 broll_dir=Path("assets/broll")
                 generated_broll_dir=Path(os.environ.get("GENERATED_BROLL_DIR", "data/generated_broll"))
+                local_broll_clips=_assets(broll_dir)
+                logger.info("Local B-roll discovery: directory=%s exists=%s rights_marker=%s clips=%d",
+                            broll_dir.resolve(), broll_dir.is_dir(),
+                            (broll_dir / "RIGHTS_CONFIRMED.txt").is_file(), len(local_broll_clips))
+                for clip in local_broll_clips:
+                    logger.info("Local B-roll available: %s", clip)
                 # Sixteen unique FLUX frames cover the fresh 70% of the 17-shot timeline.
                 ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
                     count=16,timeout=12,scene_prompts=item.get("scene_prompts"))
@@ -201,7 +217,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                         broll_dir=broll_dir,generated_broll_dir=generated_broll_dir,
                         ai_image_path=ai_visuals,article_image_path=article_visual,
-                        beat_bpm=beat_bpm,timeout=90)
+                        beat_bpm=beat_bpm,
+                        timeout=_cinematic_render_timeout())
                     cinematic_rendered=True
                 except CinematicRenderError as cinematic_exc:
                     logger.error("Cinematic renderer failed; using standard renderer fallback: %s",

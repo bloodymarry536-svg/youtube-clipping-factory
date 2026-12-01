@@ -464,3 +464,29 @@ def test_procedural_fallback_has_five_detailed_scenes_and_passes_visual_complexi
     assert quality["sampled_frames"] >= 3
     assert quality["minimum_edge_density"] >= 0.012
     assert quality["minimum_region_color_variance"] >= 90
+
+
+
+def test_local_broll_asset_discovery_logs_rights_gated_mp4_pool(tmp_path):
+    from app.niche.cinematic import _assets
+    folder = tmp_path / "broll"
+    folder.mkdir()
+    clip = folder / "city-chase.mp4"
+    clip.write_bytes(b"video")
+    assert _assets(folder) == []
+    (folder / "RIGHTS_CONFIRMED.txt").write_text("Owner-cleared footage.")
+    assert _assets(folder) == [clip]
+
+
+def test_cinematic_render_timeout_defaults_to_300_and_is_bounded(monkeypatch):
+    from app.niche.run import _cinematic_render_timeout
+    monkeypatch.delenv("CINEMATIC_RENDER_TIMEOUT", raising=False)
+    assert _cinematic_render_timeout() == 300
+    monkeypatch.setenv("CINEMATIC_RENDER_TIMEOUT", "420")
+    assert _cinematic_render_timeout() == 420
+    monkeypatch.setenv("CINEMATIC_RENDER_TIMEOUT", "30")
+    assert _cinematic_render_timeout() == 180
+    monkeypatch.setenv("CINEMATIC_RENDER_TIMEOUT", "900")
+    assert _cinematic_render_timeout() == 600
+    monkeypatch.setenv("CINEMATIC_RENDER_TIMEOUT", "not-a-number")
+    assert _cinematic_render_timeout() == 300

@@ -607,14 +607,25 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     except (OSError,KeyError,TypeError,ValueError,json.JSONDecodeError) as exc:
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
+    logger = logging.getLogger(__name__)
     veo_clips=_assets(broll_dir)
     generated_clips=_assets(generated_broll_dir)
+    logger.info("Cinematic visual inputs: local_broll=%d generated_broll=%d",
+                len(veo_clips), len(generated_clips))
+    for clip in veo_clips:
+        logger.info("Cinematic local B-roll candidate: %s", clip)
     ai_images=([Path(p) for p in ai_image_path if Path(p).is_file()]
                if isinstance(ai_image_path,(list,tuple))
                else [Path(ai_image_path)] if ai_image_path and Path(ai_image_path).is_file() else [])
     article_image=Path(article_image_path) if article_image_path and Path(article_image_path).is_file() else None
     shots=split_scenes_into_visual_shots(scenes,2.0)
     plan=fresh_broll_plan(len(shots),generated_clips,ai_images,veo_clips)
+    plan_counts={kind:sum(1 for source_kind,_ in plan if source_kind==kind)
+                 for kind in sorted({source_kind for source_kind,_ in plan})}
+    logger.info("Cinematic visual plan: shots=%d source_counts=%s", len(shots), plan_counts)
+    for shot_index,(source_kind,asset) in enumerate(plan, start=1):
+        if source_kind in {"generated_broll","veo"}:
+            logger.info("Cinematic shot %02d uses %s clip: %s", shot_index, source_kind, asset)
     transition=0.18
     punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
@@ -631,7 +642,6 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         shutil.rmtree(procedural_dir,ignore_errors=True)
         raise
 
-    logger = logging.getLogger(__name__)
     def build_command(render_plan):
         cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
         filters=[]
@@ -734,6 +744,13 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         partial.replace(output_path)
     except (OSError,subprocess.SubprocessError) as exc:
         partial.unlink(missing_ok=True)
+        if isinstance(exc, subprocess.TimeoutExpired):
+            logger.error("Cinematic FFmpeg timed out after %ss with %d shots; B-roll plan=%s",
+                         timeout, len(shots), plan_counts)
+            raise CinematicRenderError(
+                f"Cinematic FFmpeg timed out after {timeout}s with {len(shots)} shots; "
+                f"local B-roll clips discovered={len(veo_clips)}."
+            ) from exc
         stderr=getattr(exc,"stderr","") or str(exc)
         if isinstance(stderr,bytes):
             stderr=stderr.decode("utf-8","replace")
