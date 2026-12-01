@@ -93,8 +93,8 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     duration=voice.synth(tts_text(spoken),wav)
     if isinstance(voice,StudioVoice):
         duration=apply_breath_gap_edit(wav,spoken,pause_seconds=0.0 if getattr(voice,"dramatic_pause_inserted",False) else 0.150)
-    if not 12.0 <= float(duration) <= 58.0:
-        raise VoiceError(f"Measured narration must be 12.0-58.0 seconds; got {float(duration):.2f}s.")
+    if not 11.7 <= float(duration) <= 57.7:
+        raise VoiceError(f"Measured narration must be 11.7-57.7 seconds before the 0.3-second outro; got {float(duration):.2f}s.")
     return spoken,float(duration)
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
@@ -237,7 +237,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
-                item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling"),story_beats))]
+                item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
                 item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
                 transition_sfx=generate_contextual_sfx(
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
