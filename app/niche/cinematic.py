@@ -629,6 +629,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
+    import tempfile
+    scene_dir=Path(tempfile.mkdtemp(prefix="cinematic-vice-city-",dir=output_path.parent))
 
     logger = logging.getLogger(__name__)
     def build_command(render_plan):
@@ -653,8 +655,13 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                              "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
                              "eq=saturation=1.35:contrast=1.10:brightness=0.02")
             else:
-                cmd += ["-f","lavfi","-i",_fallback_input(width,height,fps,input_duration)]
-                base_filter=f"[{index}:v]{_fallback_layers(width,height,index)}"
+                # A failed/missing external image provider gets a fully painted Pillow scene,
+                # not a flat lavfi color plate. Each shot has a distinct skyline composition.
+                scene_path=_draw_vice_city_scene(scene_dir/f"procedural-{index:02d}.png",
+                                                 width,height,index)
+                cmd += ["-loop","1","-t",f"{input_duration:.3f}","-i",str(scene_path)]
+                base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                             f"crop={width}:{height},setsar=1,fps={fps}")
             accent="ff35c8" if beat_index%2==0 else "00eaff"
             badge=chapter_badge_filter(beat_index)
             filters.append(
@@ -736,4 +743,6 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     except CinematicRenderError:
         partial.unlink(missing_ok=True)
         raise
+    finally:
+        shutil.rmtree(scene_dir,ignore_errors=True)
     return output_path
