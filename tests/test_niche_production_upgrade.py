@@ -61,7 +61,7 @@ def test_gemini_validator_rejects_spoken_ctas_and_requires_four_beat_viral_scrip
             "Yet the overlooked consequence is how the wetlands reshape mission choices; that interaction could reverse the expected outcome without changing the headline feature or revealing every possible result. "
             "The reveal circles back to coastal roads, but what other pursuit detail could shift once that system reacts?")
     accepted=_valid_script(script,source_text=source)
-    assert accepted and 78<=len(" ".join(accepted).split())<=98
+    assert accepted and 55<=len(" ".join(accepted).split())<=70
     assert _valid_script(script+" Subscribe now.",source_text=source) is not None
 
 
