@@ -522,43 +522,13 @@ def split_scenes_into_visual_shots(scenes: list[dict], target_seconds: float = 2
 
 def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
                      flux_frames: list[Path], veo_clips: list[Path]) -> list[tuple[str, Path]]:
-    """Interleave 70% newest generated/FLUX visuals with 30% licensed Veo clips."""
+    """Assign every visual shot to a rotating local B-roll clip."""
     if scene_count <= 0:
         return []
-    generated=sorted((Path(p) for p in generated_clips),
-                     key=lambda p:(p.stat().st_mtime_ns if p.exists() else 0,p.name),reverse=True)
-    flux=[Path(p) for p in flux_frames]
-    veo=[Path(p) for p in veo_clips]
-    fresh=[]
-    seen=set()
-    for kind,paths in (("flux",flux),("generated_broll",generated)):
-        for path in paths:
-            try: digest=__import__("hashlib").sha256(Path(path).read_bytes()).hexdigest()
-            except OSError: continue
-            if digest not in seen: seen.add(digest);fresh.append((kind,Path(path)))
-    # A provider outage must not block a Short: render_cinematic has an original,
-    # animated procedural skyline for this source kind. Count it as fresh motion so
-    # the 70/30 policy can still be met when licensed Veo clips are available.
-    if not fresh:
-        fresh=[("procedural",Path("."))]
-    fresh_target=int(scene_count*0.70+0.5)
-    if not fresh:
-        fresh_target=0
-    veo_target=scene_count-fresh_target if veo else 0
-    if not veo:
-        fresh_target=scene_count
-    veo_slots={int((index+1)*scene_count/(veo_target+1))
-               for index in range(veo_target)}
-    plan=[]
-    fresh_index=veo_index=0
-    for scene_index in range(scene_count):
-        if scene_index in veo_slots and veo:
-            plan.append(("veo",veo[veo_index%len(veo)])); veo_index+=1
-        elif fresh_index < len(fresh):
-            plan.append(fresh[fresh_index]);fresh_index+=1
-        else:
-            plan.append(("procedural",Path(".")))
-    return plan
+    clips=sorted({Path(path) for path in veo_clips})
+    if not clips:
+        raise CinematicRenderError("Cannot build cinematic visual plan: no local B-roll clips are available.")
+    return [("veo",clips[index % len(clips)]) for index in range(scene_count)]
 
 
 def xfade_filter_chain(labels: list[str], durations: list[float],
@@ -608,68 +578,53 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
     logger = logging.getLogger(__name__)
-    veo_clips=_assets(broll_dir)
-    generated_clips=_assets(generated_broll_dir)
-    logger.info("Cinematic visual inputs: local_broll=%d generated_broll=%d",
-                len(veo_clips), len(generated_clips))
-    for clip in veo_clips:
-        logger.info("Cinematic local B-roll candidate: %s", clip)
-    ai_images=([Path(p) for p in ai_image_path if Path(p).is_file()]
-               if isinstance(ai_image_path,(list,tuple))
-               else [Path(ai_image_path)] if ai_image_path and Path(ai_image_path).is_file() else [])
-    article_image=Path(article_image_path) if article_image_path and Path(article_image_path).is_file() else None
+    candidates=_assets(broll_dir)
+    veo_clips=[]
+    clip_durations={}
+    for clip in candidates:
+        valid,reason=_probe_broll_asset(clip)
+        if not valid:
+            logger.warning("Ignoring invalid local B-roll %s: %s",clip,reason)
+            continue
+        probe=subprocess.run(
+            ["ffprobe","-v","error","-show_entries","format=duration",
+             "-of","default=noprint_wrappers=1:nokey=1",str(clip)],
+            check=True,capture_output=True,text=True,timeout=15)
+        veo_clips.append(clip)
+        clip_durations[clip]=float(probe.stdout.strip())
+    if not veo_clips:
+        raise CinematicRenderError(
+            f"No valid rights-cleared video clips found in {Path(broll_dir)}."
+        )
     shots=split_scenes_into_visual_shots(scenes,2.0)
-    plan=fresh_broll_plan(len(shots),generated_clips,ai_images,veo_clips)
-    plan_counts={kind:sum(1 for source_kind,_ in plan if source_kind==kind)
-                 for kind in sorted({source_kind for source_kind,_ in plan})}
-    logger.info("Cinematic visual plan: shots=%d source_counts=%s", len(shots), plan_counts)
-    for shot_index,(source_kind,asset) in enumerate(plan, start=1):
-        if source_kind in {"generated_broll","veo"}:
-            logger.info("Cinematic shot %02d uses %s clip: %s", shot_index, source_kind, asset)
+    plan=fresh_broll_plan(len(shots),[],[],veo_clips)
+    plan_counts={"veo":len(plan)}
     transition=0.18
     punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
-    import tempfile
-    procedural_dir=Path(tempfile.mkdtemp(prefix="vice-city-render-scenes-",dir=output_path.parent))
-    procedural_frames=[]
-    try:
-        for scene_index in range(5):
-            frame=procedural_dir/f"scene-{scene_index}.png"
-            _draw_procedural_vice_city(frame,width,height,scene_index)
-            procedural_frames.append(frame)
-    except Exception:
-        shutil.rmtree(procedural_dir,ignore_errors=True)
-        raise
 
     def build_command(render_plan):
         cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
         filters=[]
         labels=[]
+        clip_uses={}
         for index,shot in enumerate(shots):
             beat_index=int(shot["beat_index"])
             duration=float(shot["duration"])
             input_duration=duration+(transition if index<len(shots)-1 else 0.0)
-            source_kind,asset=render_plan[index] if index<len(render_plan) else ("procedural",Path("."))
-            if source_kind in {"generated_broll","veo"} and asset is not None:
-                cmd += ["-stream_loop","-1","-t",f"{input_duration:.3f}","-i",str(asset)]
-                base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                             f"crop={width}:{height},setsar=1,fps={fps},"
-                             "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                             "eq=saturation=1.30:contrast=1.08:brightness=0.02")
-            elif source_kind=="flux" and asset is not None:
-                cmd += ["-loop","1","-t",f"{input_duration:.3f}","-i",str(asset)]
-                base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                             f"crop={width}:{height},setsar=1,fps={fps},"
-                             "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                             "eq=saturation=1.35:contrast=1.10:brightness=0.02")
-            else:
-                frame=procedural_frames[index%len(procedural_frames)]
-                cmd += ["-loop","1","-framerate",str(fps),"-t",f"{input_duration:.3f}","-i",str(frame)]
-                base_filter=(f"[{index}:v]scale={width}:{height}:flags=lanczos,"
-                             f"setsar=1,fps={fps},"
-                             "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                             "eq=saturation=1.35:contrast=1.10:brightness=0.02")
+            source_kind,asset=render_plan[index]
+            occurrence=clip_uses.get(asset,0)
+            clip_uses[asset]=occurrence+1
+            clip_duration=clip_durations[asset]
+            max_offset=max(0.0,clip_duration-duration)
+            seek_offset=(occurrence*duration) % max_offset if max_offset>0.001 else 0.0
+            cmd += ["-ss",f"{seek_offset:.3f}","-stream_loop","-1",
+                    "-t",f"{input_duration:.3f}","-i",str(asset)]
+            base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                         f"crop={width}:{height},setsar=1,fps={fps},"
+                         "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
+                         "eq=saturation=1.30:contrast=1.08:brightness=0.02")
             accent="ff35c8" if beat_index%2==0 else "00eaff"
             badge=chapter_badge_filter(beat_index)
             filters.append(
@@ -694,24 +649,10 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 "-f","mp4",str(partial)]
         return cmd
 
-    # Probe each MP4 before it enters the filtergraph; bad cache assets become lavfi shots.
-    probe_cache={}
-    validated_plan=[]
-    for kind,asset in plan:
-        if kind in {"generated_broll","veo"} and asset is not None:
-            key=str(Path(asset))
-            if key not in probe_cache:
-                probe_cache[key]=_probe_broll_asset(Path(asset))
-            valid,reason=probe_cache[key]
-            if not valid:
-                logger.warning("Skipping unreadable/incompatible B-roll %s: %s; using procedural frame",
-                               asset,reason)
-                validated_plan.append(("procedural",Path(".")))
-                continue
-        validated_plan.append((kind,asset))
-
     try:
-        cmd=build_command(validated_plan)
+        logger.info("Selected local B-roll clips for FFmpeg: %s",
+                    [str(asset) for _,asset in plan])
+        cmd=build_command(plan)
         try:
             subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=timeout)
         except subprocess.CalledProcessError as exc:
@@ -720,25 +661,9 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 stderr=stderr.decode("utf-8","replace")
             logger.error("Cinematic FFmpeg stderr: %s",str(stderr).strip()[-1500:])
             logger.error("Cinematic FFmpeg command: %s",cmd)
-            if not any(kind in {"generated_broll","veo"} for kind,_ in validated_plan):
-                raise
-            fallback_plan=[("procedural",Path(".")) if kind in {"generated_broll","veo"} else (kind,asset)
-                           for kind,asset in validated_plan]
-            partial.unlink(missing_ok=True)
-            cmd=build_command(fallback_plan)
-            try:
-                subprocess.run(cmd,check=True,capture_output=True,text=True,timeout=timeout)
-                logger.warning("Cinematic render recovered using procedural frames after B-roll FFmpeg failure.")
-            except subprocess.CalledProcessError as fallback_exc:
-                fallback_stderr=fallback_exc.stderr or fallback_exc.stdout or str(fallback_exc)
-                if isinstance(fallback_stderr,bytes):
-                    fallback_stderr=fallback_stderr.decode("utf-8","replace")
-                logger.error("Cinematic fallback FFmpeg stderr: %s",str(fallback_stderr).strip()[-1500:])
-                logger.error("Cinematic fallback FFmpeg command: %s",cmd)
-                raise CinematicRenderError(
-                    "Cinematic FFmpeg render failed even with procedural fallback: "
-                    + str(fallback_stderr).strip()[-3000:]
-                ) from fallback_exc
+            raise CinematicRenderError(
+                "Cinematic FFmpeg render failed: " + str(stderr).strip()[-3000:]
+            ) from exc
         if not partial.is_file() or partial.stat().st_size<1024:
             raise CinematicRenderError("FFmpeg did not produce a usable cinematic MP4.")
         partial.replace(output_path)
@@ -758,6 +683,4 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     except CinematicRenderError:
         partial.unlink(missing_ok=True)
         raise
-    finally:
-        shutil.rmtree(procedural_dir,ignore_errors=True)
     return output_path
