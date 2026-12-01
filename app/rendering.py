@@ -293,7 +293,7 @@ def verify_audio_track(path: Path, *, minimum_mean_db: float = -28.0) -> dict[st
         "ffmpeg", "-nostdin", "-hide_banner", "-i", str(path),
         "-vn", "-af", "volumedetect", "-f", "null", "-",
     ], timeout=90)
-    match = re.search(r"mean_volume:\s*(-?inf|-?\\d+(?:\\.\\d+)?)\\s*dB", result.stderr, re.IGNORECASE)
+    match = re.search(r"mean_volume:\s*(-?inf|-?\d+(?:\.\d+)?)\s*dB", result.stderr, re.IGNORECASE)
     if not match:
         raise RuntimeError(f"FFmpeg volumedetect did not report mean_volume for {path}")
     mean_text = match.group(1).lower()
