@@ -175,6 +175,9 @@ def test_gemini_fallback_uses_gemini_2_5_flash_first(monkeypatch):
     import app.niche.gemini_writer as writer
     from app.niche.gemini_models import reset_unavailable
     reset_unavailable()
+    monkeypatch.delenv("GEMINI_MODELS", raising=False)
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_FALLBACK_MODEL", raising=False)
     monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
     monkeypatch.setattr("app.niche.gemini_models.discover_gemini_models", lambda *_a, **_k: [])
     requested = []
