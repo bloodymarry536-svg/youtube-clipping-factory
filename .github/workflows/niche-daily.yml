@@ -191,7 +191,7 @@ jobs:
           from app.niche.consumer_learning import load_weights, register_video_features, save_weights
           from app.niche.telemetry import _video_id
           weights = load_weights()
-          daily = json.loads(manifest.read_text(encoding="utf-8"))["items"]
+          daily = json.loads(manifest.read_text(encoding="utf-8")).get("items", [])
           for item, result in zip(daily, results):
               video_id = _video_id(result)
               register_video_features(weights, video_id, item.get("learning_features", {}))

@@ -448,3 +448,18 @@ def test_cinematic_drawbox_uses_simple_filtergraph_expression():
     source = inspect.getsource(render_cinematic)
     assert "drawbox=x=0:y=ih*0.16" in source
     assert "drawbox=x='mod(t*230,iw)'" not in source
+
+
+def test_procedural_fallback_has_five_detailed_scenes_and_passes_visual_complexity(tmp_path):
+    import shutil
+    import pytest
+    from app.niche.cinematic import render_procedural_fallback
+    from app.niche.quality_gate import validate_video_pixels
+    if not shutil.which("ffmpeg"):
+        pytest.skip("FFmpeg is not installed in this test environment")
+    output = render_procedural_fallback(tmp_path / "vice-city-scenes.mp4", 3.0,
+                                        width=180, height=320, fps=24)
+    quality = validate_video_pixels(output)
+    assert quality["sampled_frames"] >= 3
+    assert quality["minimum_edge_density"] >= 0.012
+    assert quality["minimum_region_color_variance"] >= 90

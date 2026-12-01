@@ -45,4 +45,21 @@ def validate_video_pixels(path,ffmpeg="ffmpeg"):
  if len(set(hashes))<3:raise ValueError("pixel gate detected repeated frames")
  variances=[float(x.astype("float32").var()) for x in frames]
  if min(variances)<120:raise ValueError("pixel gate detected flat/blank frame")
- return {"sampled_frames":len(frames),"unique_frames":len(set(hashes)),"minimum_pixel_variance":round(min(variances),2)}
+ edge_densities=[]
+ region_variances=[]
+ for frame in frames:
+  gray=frame.astype("float32").mean(axis=2)
+  edge=((abs(gray[:,1:]-gray[:,:-1])>18).mean()+(abs(gray[1:,:]-gray[:-1,:]).mean()>18))/2
+  edge_densities.append(float(edge))
+  regions=[]
+  for row in range(4):
+   for col in range(4):
+    patch=frame[row*71:(row+1)*71,col*40:(col+1)*40,:]
+    regions.append(patch.mean(axis=(0,1)))
+  region_variances.append(float(__import__("numpy").asarray(regions).astype("float32").var()))
+ if min(edge_densities)<0.012:raise ValueError("pixel gate detected low edge density / visually empty scene")
+ if min(region_variances)<90:raise ValueError("pixel gate detected insufficient multi-region color variance")
+ return {"sampled_frames":len(frames),"unique_frames":len(set(hashes)),
+         "minimum_pixel_variance":round(min(variances),2),
+         "minimum_edge_density":round(min(edge_densities),4),
+         "minimum_region_color_variance":round(min(region_variances),2)}

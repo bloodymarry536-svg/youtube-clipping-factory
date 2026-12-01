@@ -49,3 +49,17 @@ def test_five_creator_formats_rotate_and_topic_selects_a_fit():
     neutral=_card("A new gameplay feature changes player exploration across the city.")
     selected={choose_story_format(neutral,rotation=i) for i in range(5)}
     assert len(selected)==5
+
+
+def test_offline_script_uses_complete_headline_and_has_no_noun_chunk_slicing():
+    import inspect
+    import app.niche.story_quality as writer
+    card = _card("The full headline: Rockstar confirms a new Vice City district")
+    card.summary = "The report explains how the district connects to the wider map and describes its waterfront setting."
+    beats = writer.deterministic_story_script(card, card.summary)
+    spoken = " ".join(beats)
+    assert "Rockstar confirms a new Vice City district" in spoken
+    assert casino_structure_valid(beats)
+    source = inspect.getsource(writer.deterministic_story_script)
+    assert "phrases=[" not in source and "f1=" not in source and "f2=" not in source
+    assert "headline.split" not in source and "subject" not in source and "object" not in source

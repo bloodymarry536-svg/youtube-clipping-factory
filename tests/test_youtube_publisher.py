@@ -238,3 +238,22 @@ def test_upload_only_scope_keeps_upload_and_skips_playlist_routing(
     assert result["upload_status"] == "accepted_unverified"
     assert result["playlist"]["status"] == "skipped"
     assert "insufficientPermissions" in result["playlist"]["reason"]
+
+
+def test_public_oembed_verification_uses_shorts_url(monkeypatch):
+    from app import youtube_publisher as publisher
+    captured = {}
+    class Response:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *args): return None
+        def read(self, size=-1):
+            return json.dumps({"title": "Public GTA Short", "provider_name": "YouTube"}).encode()
+    def fake_open(request, timeout):
+        captured["url"] = request.full_url
+        return Response()
+    monkeypatch.setattr(publisher.urllib.request, "urlopen", fake_open)
+    result = publisher._verify_public_oembed("abc123")
+    assert result["provider_name"] == "YouTube"
+    assert "youtube.com/oembed?" in captured["url"]
+    assert "shorts%2Fabc123" in captured["url"]
