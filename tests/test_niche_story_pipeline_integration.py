@@ -28,17 +28,19 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     monkeypatch.setattr(pipeline, "fetch_article_text", lambda *_a, **_k: "")
     monkeypatch.setattr("app.niche.provider_router.generate_with_failover",
         lambda *_a, **_k: SimpleNamespace(text="INSUFFICIENT_SOURCE",detail="fixture",provider="fixture",model="fixture"))
-    monkeypatch.setattr(pipeline, "fetch_article_visual", lambda *_a, **_k: None)
-    # Exercise the production outage path: FLUX times out/quota-limits and returns no frames.
-    monkeypatch.setattr(pipeline, "generate_pollinations_visuals", lambda *_a, **_k: None)
+    # Supply a probed local video fixture; no article-image or FLUX visual path exists.
+    broll_dir = tmp_path / "assets" / "broll"
+    broll_dir.mkdir(parents=True)
+    local_clip = broll_dir / "integration-local-clip.mp4"
+    local_clip.write_bytes(b"fixture-local-broll")
+    monkeypatch.setattr(pipeline, "_assets", lambda _directory: [local_clip])
+    monkeypatch.setattr(pipeline, "_probe_broll_asset", lambda _path: (True, "ok"))
     monkeypatch.setattr(pipeline, "choose_weighted",
         lambda category, candidates, _weights: candidates[0])
     def fake_cinematic(_script, output, **_kwargs):
         output.parent.mkdir(parents=True,exist_ok=True); output.write_bytes(b"background"); return output
     monkeypatch.setattr(pipeline, "render_cinematic", fake_cinematic)
-    def fake_fast(background, output, *_a, **_k):
-        output.parent.mkdir(parents=True,exist_ok=True); output.write_bytes(b"fast-cuts"); return output
-    monkeypatch.setattr(pipeline, "build_fast_cut_reel", fake_fast)
+    # No procedural fast-cut fallback is part of the local-B-roll render path.
     monkeypatch.setattr(pipeline, "find_background_music", lambda *_a, **_k: None)
     music_dir=tmp_path/"assets"/"music"; music_dir.mkdir(parents=True)
     music_tracks=[]
@@ -81,8 +83,11 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert voice.hook_rate == "+6%" and voice.story_rate == "+0%"
     assert manifest["items"][0]["learning_features"]["music_track"] in {p.name for p in music_tracks}
     assert manifest["items"][0]["music"]["slice_start_seconds"] == 4.25
-    assert manifest["items"][0]["visual_mix"]["fresh_flux_or_generated"] == 17
-    assert manifest["items"][0]["checks"]["visual_source"] == "generated_vice_city_skyline"
+    visual_mix = manifest["items"][0]["visual_mix"]
+    assert visual_mix["fresh_flux_or_generated"] == 0
+    assert visual_mix["veo"] == visual_mix["total"] > 0
+    assert visual_mix["veo_percent"] == 100.0
+    assert manifest["items"][0]["checks"]["visual_source"] == "rights_cleared_local_broll"
     spoken=manifest["items"][0]["commentary"]
     beats=[x.strip() for x in re.split(r"(?<=[.!?])\s+",spoken) if x.strip()]
     assert len(beats)==4 and 78<=len(spoken.split())<=98
