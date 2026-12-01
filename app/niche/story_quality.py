@@ -88,17 +88,17 @@ def sanitize_headline(value):
 def deterministic_story_script(card, source_text=None):
     """Build complete creator sentences from the full cleaned headline and a complete source sentence."""
     title = sanitize_headline(getattr(card, "title", ""))
-    title = re.sub(r"\\s*[-|–—]\\s*[^-|–—]{2,40}$", "", title).strip(" .!?")
+    title = re.sub(r"\s*[-|–—]\s*[^-|–—]{2,40}$", "", title).strip(" .!?")
     if not title:
         title = "the latest Grand Theft Auto six report"
     raw_source = source_text or getattr(card, "summary", "") or ""
     raw_source = html.unescape(re.sub(r"<[^>]+>", " ", str(raw_source)))
-    raw_source = re.sub(r"https?://\\S+", " ", raw_source)
+    raw_source = re.sub(r"https?://\S+", " ", raw_source)
     source_sentences = _sentences(raw_source)
     fact = next((s for s in source_sentences if len(_WORD.findall(s)) >= 7), "")
     if not fact:
         fact = "The available report does not confirm details beyond its published headline."
-    fact = re.sub(r"\\s+", " ", fact).strip(" -•")
+    fact = re.sub(r"\s+", " ", fact).strip(" -•")
     fact = fact.rstrip(" .!?")
     # Preserve complete clauses; never select noun chunks or splice headline fragments.
     beats = [
@@ -111,7 +111,7 @@ def deterministic_story_script(card, source_text=None):
     if reason:
         # Long RSS summaries are reduced only by selecting another complete sentence.
         for candidate in source_sentences[1:]:
-            candidate = re.sub(r"\\s+", " ", candidate).strip(" -•").rstrip(" .!?")
+            candidate = re.sub(r"\s+", " ", candidate).strip(" -•").rstrip(" .!?")
             trial = list(beats)
             trial[2] = f"But the report's context matters: {candidate}, a detail players can check before accepting wider claims."
             if not casino_structure_rejection_reason(trial):
