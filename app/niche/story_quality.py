@@ -108,7 +108,7 @@ def deterministic_story_script(card, source_text=None):
     # source text becomes semicolons so the four-beat contract remains unambiguous.
     summary = re.sub(r"[.!?]+", ";", summary).strip(" ;")
     if not summary:
-        summary = "the source provides no confirmed facts beyond its headline"
+        summary = "no extra facts are confirmed beyond the headline"
     summary = summary[:80].rsplit(" ", 1)[0] if len(summary) > 80 else summary
     headline = headline[:65].rsplit(" ", 1)[0] if len(headline) > 65 else headline
     hooks = (
