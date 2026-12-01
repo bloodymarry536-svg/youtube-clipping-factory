@@ -559,7 +559,10 @@ def _probe_broll_audio(path: Path, *, ffprobe: str = "ffprobe", timeout: int = 1
         result=subprocess.run([ffprobe,"-v","error","-select_streams","a:0","-show_entries",
             "stream=codec_type","-of","json",str(path)],check=True,capture_output=True,text=True,timeout=timeout)
         payload=json.loads(result.stdout or "{}")
-        return any(stream.get("codec_type")=="audio" for stream in payload.get("streams",[]))
+        streams=payload.get("streams",[]) if isinstance(payload,dict) else []
+        return isinstance(streams,list) and any(
+            isinstance(stream,dict) and stream.get("codec_type")=="audio" for stream in streams
+        )
     except (OSError,ValueError,TypeError,subprocess.SubprocessError):
         return False
 
