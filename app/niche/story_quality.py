@@ -63,7 +63,7 @@ def casino_structure_rejection_reason(beats, *, min_words=55, max_words=70):
     if not is_non_repetitive(text): return "script failed anti-repetition gate"
     return None
 
-def casino_structure_valid(beats, *, min_words=78, max_words=98):
+def casino_structure_valid(beats, *, min_words=55, max_words=70):
     """Validate the four-beat GTA gamer retention contract."""
     return casino_structure_rejection_reason(beats,min_words=min_words,max_words=max_words) is None
 
