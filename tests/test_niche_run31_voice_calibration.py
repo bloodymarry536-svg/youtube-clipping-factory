@@ -67,7 +67,7 @@ def test_exact_12_and_58_second_narration_bounds_are_accepted(tmp_path):
     ([
         "Leonida's coastline could change how every getaway unfolds.",
         "Rockstar confirmed three distinct regions, with coastal roads and wetlands giving players different terrain to explore.",
-        "That means familiar routes may not tell the whole story, while the confirmed map details leave one important question open for the next reveal without claiming details that the available report has not yet confirmed."
+        "That means familiar routes may not tell the whole story, while the map details leave one important question open for the next reveal without claiming facts that the available report has not yet established."
     ], 3),
     ([
         "Leonida's coastline could change how every getaway unfolds.",
