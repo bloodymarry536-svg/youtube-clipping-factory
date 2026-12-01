@@ -222,7 +222,7 @@ def test_scene_script_has_no_paragraph_text_overlay_content():
     assert "zoompan=z=" in source
     from app.niche.cinematic import xfade_filter_chain
     chain,_=xfade_filter_chain(["[v0]","[v1]"],[8.5,8.5])
-    assert "xfade=transition=fade:duration=0.350:offset=7.800" in chain[0]
+    assert "xfade=transition=fade:duration=0.350:offset=8.150" in chain[0]
 
 
 
