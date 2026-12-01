@@ -204,6 +204,10 @@ def _generate_voiceover(text: str, destination: Path, *, provider: str, voice: s
         sf.write(str(destination), np.concatenate(chunks), 24000)
         return destination
     if provider == "edge-tts":
+        # Pronunciation substitutions affect synthesized audio only; the source text
+        # remains untouched for captions and on-screen rendering.
+        from app.niche.tts_pronunciation import tts_text
+        text = tts_text(text)
         try:
             import edge_tts  # type: ignore[import-not-found]
         except ImportError as exc:
