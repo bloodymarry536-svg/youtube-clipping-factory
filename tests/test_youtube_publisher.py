@@ -237,7 +237,12 @@ def test_upload_only_scope_keeps_upload_and_skips_playlist_routing(
             return json.dumps({"title":"Public GTA Short","author_name":"GTA NEXT"}).encode()
 
     import urllib.request
-    monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout: OEmbedResponse())
+    def fake_oembed(request, timeout):
+        assert request.full_url.startswith("https://www.youtube.com/oembed?url=")
+        assert "yt-upload-only-123" in request.full_url
+        assert request.full_url.endswith("&format=json")
+        return OEmbedResponse()
+    monkeypatch.setattr(urllib.request, "urlopen", fake_oembed)
     result = publish_manifest_clip(
         manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
     )
