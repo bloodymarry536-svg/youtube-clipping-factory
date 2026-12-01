@@ -227,15 +227,15 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         angle_guidance += "DYNAMIC STORY FORMAT: " + story_format_instructions(story_format) + " "
 
     prompt=(angle_guidance+
-      "Write a source-faithful GTA 6 / Vice City / Leonida Short designed for roughly 25-34 seconds. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
+      "Write a source-faithful GTA 6 / Vice City / Leonida Short designed to fit the exact spoken narration length. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
       "Return a clean creator script of 3-5 complete sentences and 55-70 spoken words total. "
-      "INVISIBLE FOUR-BEAT GTA GAMER PSYCHOLOGY — no gambling metaphors or table-game vocabulary: "
+      "FLEXIBLE GTA CREATOR STORY FLOW — no gambling metaphors or table-game vocabulary: "
       "OPENING: start with a compelling, source-backed hook; do not use a headline fragment. Keep the narration natural and speakable. "
       "MIDDLE: develop the supplied facts naturally; questions are optional and must never be forced. "
       "EVIDENCE: deliver the source-backed evidence, reality check, hidden-detail payoff, or timeline step required by the selected format. "
       "CLOSE: land the selected format's consequence with a memorable, natural creator-style payoff. A closing question is optional. "
       "Keep the 3-5 sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No headings, timestamps, markdown, filler, or spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 55-70 words and must sound punchy and natural. The rendered video ends 0.3 seconds after narration. "
-      "If the source cannot support a meaningful contrast, return exactly INSUFFICIENT_SOURCE.\n"
+      "If the supplied source does not contain enough reliable information to write a factual script, return exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     prompt = re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b", "gameplay detail", prompt, flags=re.I)
