@@ -116,7 +116,7 @@ def deterministic_story_script(card, source_text=None):
         "A new GTA six angle may matter more than expected."
     )
     import hashlib
-    numbered = re.search(r"(\\d+)\\s*$", headline)
+    numbered = re.search(r"(\d+)\s*$", headline)
     hook_index = (int(numbered.group(1)) % len(hooks) if numbered else
                   int(hashlib.sha256((str(getattr(card, "id", "")) + headline).encode()).hexdigest()[:8], 16) % len(hooks))
     beats = [
