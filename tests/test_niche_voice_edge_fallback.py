@@ -86,3 +86,34 @@ def test_edge_provider_failure_passes_clean_text_to_kokoro(monkeypatch, tmp_path
     assert result == 9.0
     assert calls == ["Hello world!", "Hello world!"]
     assert fallback == ["Hello world!"]
+
+
+def test_gaming_pronunciation_map_is_tts_only_and_preserves_caption_spelling():
+    from app.niche.tts_pronunciation import tts_text
+    original = "Asmongold visited Leonida with Lucia in GTA VI, then met Rockstar."
+    spoken = tts_text(original)
+    assert spoken == "As-mon-gold visited Lee-uh-nee-duh with Loo-see-uh in G-T-A Six, then met Rock-star."
+    # The caller retains the untouched original for captions and overlays.
+    assert "Asmongold" in original and "GTA VI" in original and "Rockstar" in original
+
+
+def test_rendering_edge_tts_receives_pronunciation_adjusted_audio_text(monkeypatch, tmp_path):
+    import sys
+    from types import SimpleNamespace
+    from app.rendering import _generate_voiceover
+    calls = []
+
+    class FakeCommunicate:
+        def __init__(self, text, voice):
+            calls.append((text, voice))
+        async def save(self, destination):
+            Path(destination).write_bytes(b"fake-audio")
+
+    from pathlib import Path
+    monkeypatch.setitem(sys.modules, "edge_tts", SimpleNamespace(Communicate=FakeCommunicate))
+    output = tmp_path / "voice.mp3"
+    _generate_voiceover("Asmongold explores GTA VI with Lucia in Leonida.", output,
+                        provider="edge-tts", voice="en-US-AndrewNeural")
+    assert calls == [("As-mon-gold explores G-T-A Six with Loo-see-uh in Lee-uh-nee-duh.",
+                      "en-US-AndrewNeural")]
+    assert output.read_bytes() == b"fake-audio"
