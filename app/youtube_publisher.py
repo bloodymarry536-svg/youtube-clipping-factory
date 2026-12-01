@@ -407,12 +407,6 @@ def publish_manifest_clip(
     snippet = uploaded.get("snippet", {})
     status = uploaded.get("status", {})
     processing = uploaded.get("processingDetails", {})
-    if readback is not None and (not items or not isinstance(items[0], dict)):
-        raise RuntimeError("YouTube upload could not be read back; reservation remains pending.")
-    uploaded = items[0] if items else {}
-    snippet = uploaded.get("snippet", {})
-    status = uploaded.get("status", {})
-    processing = uploaded.get("processingDetails", {})
     if uploaded and (
         snippet.get("channelId") != settings.youtube_expected_channel_id
         or status.get("privacyStatus") != visibility
