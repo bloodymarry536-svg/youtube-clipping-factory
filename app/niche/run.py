@@ -6,7 +6,7 @@ from datetime import date
 from pathlib import Path
 from app.config import settings
 from app.rendering import render_clips, transcribe_word_timestamps
-from .cinematic import CinematicRenderError, render_cinematic, render_procedural_fallback, generate_pollinations_visuals, fetch_article_visual, fetch_article_text, fresh_broll_plan, split_scenes_into_visual_shots, _assets
+from .cinematic import CinematicRenderError, render_cinematic, fetch_article_text, split_scenes_into_visual_shots, _assets, _probe_broll_asset
 from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
 from .captions import word_timings, clip_word_timings, post_cut_caption_lock
@@ -21,14 +21,13 @@ from .planner import load_ledger, plan_day, record, canonical_url
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
-from .video_backend import build_fast_cut_reel
 from .project_router import route_stages, DEFAULT_PROFILE
 from .story_archetypes import choose_archetype, build_scene_prompts
 from .story_quality import normalize_story_beats
 from .music_slice import slice_music
 from .consumer_learning import load_weights, choose_track, choose_weighted, save_weights, register_video_features
 from .analytics_learner import refresh_consumer_learning
-from .quality_gate import validate_story_script,validate_video_pixels,assert_distinct_static_images
+from .quality_gate import validate_story_script,validate_video_pixels
 
 logger = logging.getLogger(__name__)
 
@@ -189,23 +188,22 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script=build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
-                article_visual=fetch_article_visual(card,base.with_suffix(".article-preview.jpg"))
                 broll_dir=Path("assets/broll")
-                generated_broll_dir=Path(os.environ.get("GENERATED_BROLL_DIR", "data/generated_broll"))
                 local_broll_clips=_assets(broll_dir)
-                logger.info("Local B-roll discovery: directory=%s exists=%s rights_marker=%s clips=%d",
-                            broll_dir.resolve(), broll_dir.is_dir(),
-                            (broll_dir / "RIGHTS_CONFIRMED.txt").is_file(), len(local_broll_clips))
+                valid_broll_clips=[]
                 for clip in local_broll_clips:
-                    logger.info("Local B-roll available: %s", clip)
-                # Sixteen unique FLUX frames cover the fresh 70% of the 17-shot timeline.
-                ai_visuals=generate_pollinations_visuals(card,base.parent / (base.name + ".flux-frames"),
-                    count=16,timeout=12,scene_prompts=item.get("scene_prompts"))
-                # Pollinations is an optional visual provider. On timeout/quota failure,
-                # render_cinematic supplies the original animated Vice City skyline and
-                # fresh_broll_plan combines it with any rights-cleared Veo motion.
-                if ai_visuals and len(ai_visuals)<16:
-                    logger.warning("Only %s fresh FLUX frames available; filling remaining shots with procedural/cleared visuals.",len(ai_visuals))
+                    valid,reason=_probe_broll_asset(clip)
+                    if valid:
+                        valid_broll_clips.append(clip)
+                    else:
+                        logger.warning("Ignoring invalid local B-roll %s: %s",clip,reason)
+                logger.info("Local B-roll discovery: directory=%s exists=%s rights_marker=%s valid_clips=%d",
+                            broll_dir.resolve(), broll_dir.is_dir(),
+                            (broll_dir / "RIGHTS_CONFIRMED.txt").is_file(), len(valid_broll_clips))
+                if not valid_broll_clips:
+                    raise CinematicRenderError(
+                        f"No valid rights-cleared video clips found in {broll_dir}."
+                    )
                 from .synthwave import MUSIC_STYLES, choose_music_style
                 if archetype == "gta_showdown_rank":
                     beat_bpm=136
@@ -213,47 +211,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     music_style=choose_music_style(f"vice-city:{base.name}.warm-pad")
                     beat_bpm=MUSIC_STYLES[music_style]["bpm"]
                     item["music_style"]=music_style
-                try:
-                    background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
-                        broll_dir=broll_dir,generated_broll_dir=generated_broll_dir,
-                        ai_image_path=ai_visuals,article_image_path=article_visual,
-                        beat_bpm=beat_bpm,
-                        timeout=_cinematic_render_timeout())
-                    cinematic_rendered=True
-                except CinematicRenderError as cinematic_exc:
-                    logger.error("Cinematic renderer failed; using standard renderer fallback: %s",
-                                 str(cinematic_exc)[:500])
-                    background=render_procedural_fallback(
-                        base.with_suffix(".procedural-fallback.mp4"),duration + 3.5,timeout=90)
-                    cinematic_rendered=False
-                if cinematic_rendered:
-                    _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
-                    _licensed_veo=_assets(broll_dir)
-                    _visual_plan=fresh_broll_plan(len(_shots),_assets(generated_broll_dir),ai_visuals or [],_licensed_veo)
-                    _fresh=sum(kind!="veo" for kind,_ in _visual_plan); _veo=sum(kind=="veo" for kind,_ in _visual_plan)
-                    _required_veo=(len(_shots)-int(len(_shots)*0.70+0.5)) if _licensed_veo else 0
-                    _required_fresh=len(_shots)-_required_veo
-                    if _fresh < _required_fresh or _veo < _required_veo:
-                        raise CinematicRenderError(
-                            f"Visual mix cannot meet the available-asset policy "
-                            f"({_fresh}/{_required_fresh} fresh, {_veo}/{_required_veo} licensed Veo).")
-                    item["visual_mix"]={"fresh_flux_or_generated":_fresh,"veo":_veo,"total":len(_visual_plan),
-                                         "fresh_percent":round(100*_fresh/max(1,len(_visual_plan)),1),
-                                         "veo_percent":round(100*_veo/max(1,len(_visual_plan)),1)}
-                else:
-                    item["visual_mix"]={"fresh_flux_or_generated":1,"veo":0,"total":1,
-                                         "fresh_percent":100.0,"veo_percent":0.0}
-                # The cinematic compositor already interleaves fresh stills and licensed
-                # B-roll. Run the extra fast-cut pass only for a WAN-only local fallback.
-                broll_ready=any(folder.is_dir() and (folder / "RIGHTS_CONFIRMED.txt").is_file()
-                    and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} for p in folder.glob("*")) for folder in (broll_dir,generated_broll_dir))
-                wan_ready=Path("assets/wan21").is_dir() and any(
-                    p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"}
-                    for p in Path("assets/wan21").glob("*"))
-                if cinematic_rendered and wan_ready and not broll_ready and not ai_visuals:
-                    background=build_fast_cut_reel(background,base.with_suffix(".fast-cuts.mp4"),
-                        duration + 3.5,broll_dir=Path("assets/broll"),wan_dir=Path("assets/wan21"),
-                        cut_seconds=2.0)
+                background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
+                    broll_dir=broll_dir,beat_bpm=beat_bpm,
+                    timeout=_cinematic_render_timeout())
+                _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
+                item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
+                                     "fresh_percent":0.0,"veo_percent":100.0}
                 music_pool=sorted(Path("assets/music").glob("*.mp3"))
                 custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
                 item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
@@ -288,7 +251,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
-                    "visuals":"article social preview for source-led news commentary, original AI-generated scene, procedural Vice City-inspired animation, or rights-cleared non-game B-roll",
+                    "visuals":"100% rights-cleared local non-game B-roll from assets/broll",
                     "audio":"Kokoro voiceover plus owner-cleared music or FluidSynth General MIDI bed; CC0/FluidSynth cinematic transition effects",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
@@ -306,14 +269,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
 
                 media=probe(final)
                 item["pixel_quality"] = validate_video_pixels(final)
-                if ai_visuals:
-                    assert_distinct_static_images(ai_visuals)
-                visual_source=("pollinations_flux_story_frames" if ai_visuals else
-                    "fresh_daily_broll" if generated_broll_dir.is_dir() and any(p.is_file() and not p.is_symlink() and p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} for p in generated_broll_dir.glob("*")) else
-                    "rights_cleared_broll" if
-                    any(folder.is_dir() and (folder / "RIGHTS_CONFIRMED.txt").is_file()
-                     and any(p.suffix.lower() in {".mp4",".mov",".mkv",".webm"} and p.is_file() and not p.is_symlink() for p in folder.glob("*")) for folder in (broll_dir,generated_broll_dir))
-                    else "generated_vice_city_skyline")
+                visual_source="rights_cleared_local_broll"
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "pixel_quality":item["pixel_quality"],
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
