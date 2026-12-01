@@ -11,7 +11,7 @@ VALID = (
  "Leonida's coastline could turn a routine getaway into chaos. "
  "Which route stays useful when patrols push drivers away from familiar streets? "
  "But Rockstar confirmed wetlands and coastal roads reward changing plans instead of repeating one escape route for players. "
- "The reveal circles back to that shoreline, because one overlooked junction may decide who gets away first."
+ "The reveal circles back to that shoreline, because one overlooked junction may decide who gets away first?"
 )
 def test_valid_script_meets_four_beat_contract_and_word_window():
     beats=_valid_script(VALID,source_text=SOURCE)
