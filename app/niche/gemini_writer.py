@@ -99,7 +99,8 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
             raise
         return None
 
-    # The requested production model is tried first; catalogue fallbacks follow only if unavailable.\n    preferred=["gemini-2.5-flash"]
+    # The requested production model is tried first; catalogue fallbacks follow only if unavailable.
+    preferred=["gemini-2.5-flash"]
     for model in list(dict.fromkeys(preferred + gemini_model_candidates())):
         try:
             result=call_model(model)
