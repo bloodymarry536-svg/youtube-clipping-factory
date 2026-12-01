@@ -61,16 +61,16 @@ def build_gta_showdown_rank(entries: list[str] | tuple[str, ...]) -> list[str]:
     if len(clean)!=4 or len({x.casefold() for x in clean})!=4:
         raise ValueError("gta_showdown_rank requires four distinct source-backed entries.")
     return [
-      f"Rank 1: {clean[0]} takes the opening spot, setting the standard with a classic-era synth switch and a sharp reveal for this four-part showdown.",
-      f"Rank 2: {clean[1]} brings a different angle, flipping the beat into a sharper modern trap groove while keeping the comparison moving forward.",
-      f"Rank 3: {clean[2]} changes the matchup again, landing with a punchy impact and darker bass turn before the final reveal arrives.",
-      f"Rank 4: {clean[3]} closes the lineup with the last era switch; which entry wins your list? Comment 1, 2, 3, or 4!",
+      f"Rank 1: {clean[0]} takes the lead with a strong opening and a classic-era synth switch.",
+      f"Rank 2: {clean[1]} changes the pace, bringing a sharper modern angle to the matchup.",
+      f"Rank 3: {clean[2]} raises the stakes with a darker turn before the final reveal.",
+      f"Rank 4: {clean[3]} closes the list; which entry wins? Comment 1, 2, 3, or 4.",
     ]
 
 def validate_story(beats: list[str] | tuple[str, ...]) -> bool:
     text = " ".join(beats)
     words = re.findall(r"\b[\w'-]+\b", text)
-    return (len(beats) == 4 and 78 <= len(words) <= 98
+    return (len(beats) == 4 and 55 <= len(words) <= 70
             and len({re.sub(r"\W+", " ", b.casefold()).strip() for b in beats}) == 4
             and bool(re.search(r",\s*(?:or|versus|vs\.?)\s+", beats[-1], re.I))
             and beats[-1].rstrip().endswith("?")
@@ -95,7 +95,7 @@ def make_story(card: Card, beats: list[str] | tuple[str, ...], archetype: str | 
                rotation: int = 0) -> GamerStory:
     selected = archetype or choose_archetype(card, rotation)
     if not validate_story(beats):
-        raise ValueError("Story must contain four distinct beats, 78-98 words and an A/B debate loop.")
+        raise ValueError("Story must contain four distinct beats, 55-70 words and an A/B debate loop.")
     prompts = build_scene_prompts(card, beats)
     return GamerStory(selected, beats[0], tuple(beats), beats[-1], prompts)
 

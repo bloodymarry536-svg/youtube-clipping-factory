@@ -45,8 +45,9 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     lines=_sentences(cleaned)
     if len(lines)!=4: return None
     lines=[line.strip() for line in lines]
-    if not (78 <= len(_WORD_RE.findall(" ".join(lines))) <= 98): return None
+    if not (55 <= len(_WORD_RE.findall(" ".join(lines))) <= 70): return None
     if any(not line[:1].isupper() or line[-1:] not in ".!?" for line in lines): return None
+    if not casino_structure_valid(lines): return None
     source_tokens=_tokens(source_text)
     contrast_tokens=_tokens(lines[2])
     source_specific=source_tokens-_STOP
@@ -99,7 +100,10 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
             raise
         return None
 
-    for model in gemini_model_candidates():
+    # The requested production model is tried first; catalogue fallbacks follow only if unavailable.
+    candidates=gemini_model_candidates()
+    preferred=["gemini-2.5-flash"] if "gemini-2.5-flash" in candidates else []
+    for model in list(dict.fromkeys(preferred + candidates)):
         try:
             result=call_model(model)
             if result:
@@ -129,6 +133,39 @@ def _pollinations_text(prompt: str, timeout: float = 12.0) -> str | None:
             value=response.read(120000).decode("utf-8","replace").strip()
         if value:_SCRIPT_STATUS.update(provider="pollinations_text_live",http_status=200);return value
     except Exception as exc:_SCRIPT_STATUS["error_reason"]="Pollinations text: "+type(exc).__name__
+    return None
+
+
+def _groq_direct(prompt: str, timeout: float = 12.0) -> str | None:
+    """Primary script provider: Groq's Llama 3.3 70B Versatile endpoint."""
+    import logging, urllib.error
+    key=os.environ.get("GROQ_API_KEY","").strip()
+    if not key:
+        return None
+    payload={"model":"llama-3.3-70b-versatile",
+             "messages":[{"role":"user","content":prompt}],
+             "temperature":0.72,"max_tokens":420}
+    request=urllib.request.Request("https://api.groq.com/openai/v1/chat/completions",
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type":"application/json","Authorization":"Bearer "+key},
+        method="POST")
+    try:
+        with urllib.request.urlopen(request,timeout=min(12.0,max(1.0,float(timeout)))) as response:
+            data=json.loads(response.read(500000).decode("utf-8"))
+        result=str(data.get("choices",[{}])[0].get("message",{}).get("content","")).strip()
+        if result:
+            _SCRIPT_STATUS.update(provider="groq_live",http_status=200,error_reason=None)
+            logging.getLogger(__name__).info("Groq script success: model=llama-3.3-70b-versatile")
+            return result
+        _SCRIPT_STATUS["error_reason"]="Groq returned no candidate text"
+    except urllib.error.HTTPError as exc:
+        detail=exc.read(1000).decode("utf-8","replace")
+        _SCRIPT_STATUS.update(http_status=int(exc.code),
+            error_reason=f"Groq HTTP {exc.code}: "+re.sub(r"[^A-Za-z0-9 _.,:-]","",detail)[:160])
+        logging.getLogger(__name__).warning("Groq script provider failed: status=%s",exc.code)
+    except (OSError,TimeoutError,ValueError) as exc:
+        _SCRIPT_STATUS["error_reason"]=f"Groq {type(exc).__name__}: {str(exc)[:140]}"
+        logging.getLogger(__name__).warning("Groq script transport failed: %s",type(exc).__name__)
     return None
 
 
@@ -167,7 +204,7 @@ def _openrouter_direct(prompt: str, timeout: float = 12.0) -> str | None:
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None,
                   archetype: str|None=None, story_format: str|None=None) -> list[str]|None:
-    """Generate a source-grounded 78-98 word story; fail over to local deterministic writing."""
+    """Generate a source-grounded 55-70 word creator script; fail over to local deterministic writing."""
     _SCRIPT_STATUS.update(provider="fallback", http_status=None, error_reason=None)
     source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail"," ".join(x for x in (card.summary,source_text or "") if x).strip(),flags=re.I)[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12:
@@ -190,21 +227,21 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         angle_guidance += "DYNAMIC STORY FORMAT: " + story_format_instructions(story_format) + " "
 
     prompt=(angle_guidance+
-      "Write a source-faithful GTA 6 / Vice City / Leonida Short designed for 30-38 seconds. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
-      "Return exactly FOUR distinct sentences, one sentence per beat, and 78-98 spoken words total. "
+      "Write a source-faithful GTA 6 / Vice City / Leonida Short designed for roughly 25-34 seconds. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
+      "Return exactly FOUR distinct sentences, one sentence per beat, and 55-70 spoken words total. "
       "INVISIBLE FOUR-BEAT GTA GAMER PSYCHOLOGY — no gambling metaphors or table-game vocabulary: "
       "BEAT 1 (0-3.5s, URGENT HOOK): deliver one clean 8-11-word opening sentence, no throat-clearing, naming a source-backed gameplay stake; speak it at 1.17x. Do not use a headline fragment. Beats 2-4 settle to 1.04x storytelling pace. "
       "BEAT 2: follow the selected format; use no more than one purposeful question, and never force three rhetorical questions. "
       "BEAT 3: deliver the evidence, reality check, hidden-detail payoff, or next timeline step required by the selected format; vary syntax naturally. "
-      "BEAT 4: land the selected format's consequence and close with a memorable, natural creator-style payoff; a loop is optional, never forced. "
-      "Keep the four sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No headings, timestamps, markdown, filler, or extra sentences; use zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 78-98 words and must time to 30-38 seconds after TTS calibration; the existing 3-second full-volume music outro remains after narration. "
+      "BEAT 4: land the selected format's consequence and close with a memorable, natural creator-style payoff; echo the opening clue and finish with a short, natural question. "
+      "Keep the four sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No headings, timestamps, markdown, filler, or extra sentences; use zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 55-70 words and must sound punchy and natural. End with a payoff that echoes the opening clue and a short, natural question; the existing 3-second full-volume music outro remains after narration. "
       "If the source cannot support a meaningful contrast, return exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     prompt = re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b", "gameplay detail", prompt, flags=re.I)
-    generated = _gemini_direct(prompt, timeout=timeout)
-    if not generated and os.environ.get("OPENROUTER_API_KEY","").strip():
-        generated = _openrouter_direct(prompt, timeout=timeout)
+    generated = _groq_direct(prompt, timeout=timeout)
+    if not generated:
+        generated = _gemini_direct(prompt, timeout=timeout)
     if not generated:
         generated = _pollinations_text(prompt,timeout=timeout)
     if not generated:

@@ -42,7 +42,7 @@ def hook_explanation_overlap(hook: str, explanation: str) -> float:
     left,right=tokens(hook),tokens(explanation)
     return len(left & right) / max(1,len(left))
 
-def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
+def casino_structure_rejection_reason(beats, *, min_words=55, max_words=70):
     """Validate a fast 8-11 word hook followed by three varied story beats."""
     if len(beats)!=4: return f"expected 4 beats; got {len(beats)}"
     text=" ".join(beats)
@@ -63,7 +63,7 @@ def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
     if not is_non_repetitive(text): return "script failed anti-repetition gate"
     return None
 
-def casino_structure_valid(beats, *, min_words=78, max_words=98):
+def casino_structure_valid(beats, *, min_words=55, max_words=70):
     """Validate the four-beat GTA gamer retention contract."""
     return casino_structure_rejection_reason(beats,min_words=min_words,max_words=max_words) is None
 
@@ -108,22 +108,22 @@ def deterministic_story_script(card, source_text=None):
     # source text becomes semicolons so the four-beat contract remains unambiguous.
     summary = re.sub(r"[.!?]+", ";", summary).strip(" ;")
     if not summary:
-        summary = "there are no additional confirmed details beyond the headline"
-    summary = summary[:160].rsplit(" ", 1)[0] if len(summary) > 160 else summary
-    headline = headline[:180].rsplit(" ", 1)[0] if len(headline) > 180 else headline
+        summary = "no extra facts are confirmed beyond the headline"
+    summary = summary[:80].rsplit(" ", 1)[0] if len(summary) > 80 else summary
+    headline = headline[:65].rsplit(" ", 1)[0] if len(headline) > 65 else headline
     hooks = (
-        "This GTA six story deserves a closer look today.",
-        "Something about this Vice City update feels unusually important.",
-        "Players may have missed one detail hiding in plain sight.",
-        "A small GTA six change could reshape the whole experience.",
-        "This new Leonida detail deserves a second look from players.",
-        "One overlooked GTA six detail could change everything for players.",
-        "The latest Vice City story raises a bigger question today.",
-        "There is more to this GTA six story than first appears.",
-        "A closer look reveals why this GTA six detail matters.",
-        "This Vice City development could shift how players explore.",
-        "One fresh detail could change how this story is understood.",
-        "A new GTA six angle may matter more than expected."
+        "Leonida's coastline could turn every getaway into chaos.",
+        "One confirmed map clue could change your next escape.",
+        "This vehicle detail could make familiar routes risky.",
+        "A hidden mission choice may reshape the whole chase.",
+        "Rockstar's latest detail changes what players should watch.",
+        "One small world detail could expose a bigger secret.",
+        "Vice City's layout may punish the obvious escape route.",
+        "This character clue could flip the mission's meaning.",
+        "A new gameplay detail makes the map feel different.",
+        "The next GTA six reveal could change your strategy.",
+        "One overlooked Leonida detail could catch players off guard.",
+        "This confirmed change could make every route matter."
     )
     import hashlib
     numbered = re.search(r"(\d+)\s*$", headline)
@@ -131,20 +131,25 @@ def deterministic_story_script(card, source_text=None):
                   int(hashlib.sha256((str(getattr(card, "id", "")) + headline).encode()).hexdigest()[:8], 16) % len(hooks))
     beats = [
         hooks[hook_index],
-        "What does the report confirm, and what remains uncertain?",
-        f"However, the source summary says: {summary}; consider it carefully before drawing conclusions.",
-        f"The reveal loops back to the complete headline, {headline}; what comes next?"
+        "Which clue matters most before players trust the headline?",
+        f"But the available source adds: {summary}; the bigger question remains unresolved for players.",
+        f"The reveal circles back to {headline}; which clue matters next?"
     ]
-    padding = (
-        " so viewers can separate confirmed information from online speculation",
-        " while leaving room for new facts to change the picture later",
-        " without assuming that every unanswered question has a simple answer",
-        " so the audience can follow the evidence without guessing",
-    )
+    padding = (" so fans can judge the evidence before forming their own view without rushing ahead",)
+    # Keep deterministic fallback concise; pad only enough to reach the 55-word floor.
     for phrase in padding:
-        if len(_WORD.findall(" ".join(beats))) >= 78:
+        count=len(_WORD.findall(" ".join(beats)))
+        if count >= 55:
             break
         beats[2] = beats[2].rstrip(".") + phrase + "."
+    # The headline loop can push long source titles over budget; preserve its core
+    # named subject while trimming only the final question clause if needed.
+    while len(_WORD.findall(" ".join(beats))) > 70:
+        tail = beats[3].rsplit(";", 1)
+        if len(tail) == 2 and len(_WORD.findall(tail[-1])) > 4:
+            beats[3] = tail[0] + "; what comes next?"
+        else:
+            break
     reason = casino_structure_rejection_reason(beats)
     if reason:
         raise ValueError(f"Deterministic GTA story failed quality gate: {reason}")

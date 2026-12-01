@@ -8,34 +8,33 @@ from app.niche.story_quality import casino_structure_valid, deterministic_story_
 
 SOURCE = "Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. The map includes three distinct playable areas, with coastal roads and different terrain."
 VALID = (
- "Leonida's coastal roads could change every escape tonight. "
- "Which hidden route matters most when police response meets the wetlands, and what should players test before trusting the obvious explanation during a high-pressure escape? "
- "Yet the overlooked consequence is how the wetlands reshape mission choices; that interaction could reverse the expected outcome without changing the headline feature or revealing every possible result. "
- "The reveal circles back to coastal roads, but what other pursuit detail could shift once that system reacts?"
+ "Leonida's coastline could turn a routine getaway into chaos. "
+ "Which route stays useful when patrols push drivers away from familiar streets? "
+ "But Rockstar confirmed wetlands and coastal roads reward changing plans instead of repeating one escape route for players. "
+ "The reveal circles back to that shoreline, because one overlooked junction may decide who gets away first?"
 )
-
 def test_valid_script_meets_four_beat_contract_and_word_window():
     beats=_valid_script(VALID,source_text=SOURCE)
     assert beats is not None and casino_structure_valid(beats)
-    assert 78<=len(" ".join(beats).split())<=98
+    assert 55<=len(" ".join(beats).split())<=70
     assert hook_explanation_overlap(beats[0],beats[1])<0.20
 
 def test_opening_hook_must_be_eight_to_eleven_words():
-    assert _valid_script(VALID.replace("Leonida's coastal roads could change every escape tonight.","Leonida could change"),source_text=SOURCE) is None
+    assert _valid_script(VALID.replace("Leonida's coastline could turn a routine getaway into chaos.","Leonida could change"),source_text=SOURCE) is None
 
 def test_big_question_must_have_low_hook_overlap():
-    crowded=VALID.replace("Which hidden route matters most when police response meets the wetlands, and what should players test before trusting the obvious explanation during a high-pressure escape?",
-      "Which coastal roads, coastal routes, and coastal escapes matter most for players?")
+    crowded=VALID.replace("Which route stays useful when patrols push drivers away from familiar streets?",
+      "Which Leonida coastline route should players explore first, and which coastlines should players choose?")
     assert _valid_script(crowded,source_text=SOURCE) is None
 
 def test_head_fake_requires_a_contrast_pivot():
-    assert _valid_script(VALID.replace("Yet the overlooked consequence","The obvious outcome"),source_text=SOURCE) is not None
+    assert _valid_script(VALID.replace("But Rockstar confirmed","The obvious outcome").replace("instead of","while avoiding"),source_text=SOURCE) is None
 
 def test_final_reveal_must_rehook_to_opening_clue():
     bad=VALID.rsplit("The reveal",1)[0]+"The reveal points to an unrelated subject, but what other mystery waits beyond the next turn?"
     assert _valid_script(bad,source_text=SOURCE) is None
 
-def test_word_count_outside_78_to_98_is_rejected():
+def test_word_count_outside_55_to_70_is_rejected():
     assert _valid_script(VALID+" Extra sentence.",source_text=SOURCE) is None
 
 def test_gemini_prompt_uses_invisible_four_beat_gamer_psychology(monkeypatch):
@@ -54,7 +53,7 @@ def test_gemini_prompt_uses_invisible_four_beat_gamer_psychology(monkeypatch):
     card=Card("GTA 6 map includes three regions","https://stories.example/map","Newswire","2026-11-29",summary=SOURCE)
     result=gemini_script(card)
     prompt=captured["prompt"].casefold()
-    assert len(result)==4 and 78<=len(" ".join(result).split())<=98
+    assert len(result)==4 and 55<=len(" ".join(result).split())<=70
     assert all(word not in prompt for word in ("chips","cards","casino","dealer","poker"," bet"))
     for phrase in ("8-11-word opening sentence","use no more than one purposeful question","selected format","natural creator-style payoff"):
         assert phrase in prompt
@@ -68,14 +67,15 @@ def test_deterministic_fallback_uses_gamer_beats_and_never_table_game_words():
     assert beats[1].endswith("?")
     assert "Everyone assumes" not in beats[2] and any(p in beats[2].casefold() for p in ("however","yet","but","instead","the catch","the overlooked part"))
     assert "reveal" in beats[3].casefold() and beats[3].endswith("?")
-    assert 78<=len(" ".join(beats).split())<=98
+    assert 55<=len(" ".join(beats).split())<=70
     assert all(not __import__("re").search(r"\b"+word+r"\b"," ".join(beats),__import__("re").I)
                for word in ("chip","chips","card","cards","casino","dealer","poker","bet"))
 
-def test_openrouter_free_models_are_tried_in_order_and_status_is_logged(monkeypatch):
+def test_groq_is_primary_script_provider_and_uses_llama_3_3_70b(monkeypatch):
     import app.niche.gemini_writer as writer
     monkeypatch.delenv("GEMINI_API_KEY",raising=False)
-    monkeypatch.setenv("OPENROUTER_API_KEY","test-openrouter-key")
+    monkeypatch.delenv("OPENROUTER_API_KEY",raising=False)
+    monkeypatch.setenv("GROQ_API_KEY","test-groq-key")
     monkeypatch.setattr(writer,"_gemini_direct",lambda *_a,**_k:None)
     calls=[]
     class Good:
@@ -84,15 +84,16 @@ def test_openrouter_free_models_are_tried_in_order_and_status_is_logged(monkeypa
         def read(self,_limit):
             return json.dumps({"choices":[{"message":{"content":VALID}}]}).encode()
     def fake_urlopen(request,timeout):
-        model=json.loads(request.data)["model"]; calls.append(model)
-        if len(calls)<3:
-            raise urllib.error.HTTPError(request.full_url,404,"not found",{},io.BytesIO(b"unavailable"))
+        payload=json.loads(request.data)
+        calls.append((request.full_url,payload["model"]))
         return Good()
     monkeypatch.setattr("urllib.request.urlopen",fake_urlopen)
     card=Card("GTA 6 map includes three regions","https://stories.example/map","Newswire","2026-11-29",summary=SOURCE)
     beats=gemini_script(card,source_text=SOURCE)
-    assert calls==["meta-llama/llama-3.3-70b-instruct:free","google/gemma-3-27b-it:free","openrouter/free"]
-    assert beats and get_script_status()["provider"]=="openrouter_live"
+    assert calls==[("https://api.groq.com/openai/v1/chat/completions","llama-3.3-70b-versatile")]
+    assert beats and 55<=len(" ".join(beats).split())<=70
+    assert get_script_status()["provider"]=="groq_live"
+
 
 def test_twenty_messy_live_rss_headlines_all_pass_deterministic_four_beat_gate(monkeypatch):
     import app.niche.gemini_writer as writer
@@ -129,7 +130,7 @@ def test_twenty_messy_live_rss_headlines_all_pass_deterministic_four_beat_gate(m
         beats=writer.gemini_script(card,source_text=card.summary)
         assert len(beats)==4,headline
         assert casino_structure_valid(beats),(headline,beats)
-        assert 78<=len(" ".join(beats).split())<=98,headline
+        assert 55<=len(" ".join(beats).split())<=70,headline
         assert hook_explanation_overlap(beats[0],beats[1])<0.20,headline
 
 
@@ -168,3 +169,42 @@ def test_gemini_candidates_include_current_supported_fallback_names():
     reset_unavailable()
     candidates = gemini_model_candidates(env={})
     assert all(name in candidates for name in ("gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-2.0-flash"))
+
+
+def test_gemini_fallback_uses_gemini_2_5_flash_first(monkeypatch):
+    import app.niche.gemini_writer as writer
+    from app.niche.gemini_models import reset_unavailable
+    reset_unavailable()
+    monkeypatch.delenv("GEMINI_MODELS", raising=False)
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("GEMINI_FALLBACK_MODEL", raising=False)
+    monkeypatch.setenv("GEMINI_API_KEY", "test-gemini-key")
+    monkeypatch.setattr("app.niche.gemini_models.discover_gemini_models", lambda *_a, **_k: [])
+    requested = []
+    class Good:
+        def __enter__(self): return self
+        def __exit__(self,*args): return False
+        def read(self,_limit):
+            return json.dumps({"candidates":[{"content":{"parts":[{"text":VALID}]}}]}).encode()
+    def fake_urlopen(request, timeout):
+        requested.append(request.full_url)
+        return Good()
+    monkeypatch.setattr("urllib.request.urlopen", fake_urlopen)
+    assert writer._gemini_direct("write a short GTA script")
+    assert requested[0].endswith("/models/gemini-2.5-flash:generateContent")
+
+
+def test_provider_fallback_order_is_groq_then_gemini_then_pollinations(monkeypatch):
+    import app.niche.gemini_writer as writer
+    calls=[]
+    monkeypatch.setattr(writer, "_groq_direct", lambda *_a, **_k: calls.append("groq") or None)
+    monkeypatch.setattr(writer, "_gemini_direct", lambda *_a, **_k: calls.append("gemini") or None)
+    monkeypatch.setattr(writer, "_pollinations_text", lambda *_a, **_k: calls.append("pollinations") or VALID)
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    card=Card("GTA 6 map includes three regions","https://stories.example/map","Newswire","2026-11-29",summary=SOURCE)
+    beats=writer.gemini_script(card,source_text=SOURCE)
+    assert calls == ["groq", "gemini", "pollinations"]
+    assert beats and 55<=len(" ".join(beats).split())<=70
+

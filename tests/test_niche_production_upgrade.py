@@ -18,7 +18,7 @@ def make_card(title, url="https://news.example/story", summary="Rockstar confirm
 
 def test_pre_tts_normalizes_roman_numerals_and_removes_metadata_tokens():
     result=tts_text("GTA VI, GTA V and GTA IV #Shorts S1E3 https://example.com/news — café…")
-    assert "GTA 6" in result and "GTA 5" in result and "GTA 4" in result
+    assert "G-T-A Six" in result and "GTA 5" in result and "GTA 4" in result
     assert "#Shorts" not in result and "S1E3" not in result and "https://" not in result
     assert "cafe" in result and "…" not in result
 
@@ -56,12 +56,12 @@ def test_cta_filtergraph_starts_strictly_after_narration_end():
 def test_gemini_validator_rejects_spoken_ctas_and_requires_four_beat_viral_script():
     source=("Rockstar confirmed 3 regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
             "The map includes three distinct playable areas, with coastal roads and different terrain.")
-    script=("Leonida's coastal roads could change every escape tonight. "
-            "Which hidden route matters most when police response meets the wetlands, and what should players test before trusting the obvious explanation during a high-pressure escape? "
-            "Yet the overlooked consequence is how the wetlands reshape mission choices; that interaction could reverse the expected outcome without changing the headline feature or revealing every possible result. "
-            "The reveal circles back to coastal roads, but what other pursuit detail could shift once that system reacts?")
+    script=("Leonida's coastline could turn a routine getaway into chaos. "
+            "Which route stays useful when patrols push drivers away from familiar streets? "
+            "But Rockstar confirmed wetlands and coastal roads reward changing plans instead of repeating one escape route for players. "
+            "The reveal circles back to that shoreline, because one overlooked junction may decide who gets away first?")
     accepted=_valid_script(script,source_text=source)
-    assert accepted and 78<=len(" ".join(accepted).split())<=98
+    assert accepted and 55<=len(" ".join(accepted).split())<=70
     assert _valid_script(script+" Subscribe now.",source_text=source) is not None
 
 

@@ -9,14 +9,14 @@ def _card(summary=""):
 def test_headline_only_candidate_passes_casino_four_beat_word_and_repetition_gates():
     beats=deterministic_story_script(_card())
     spoken=" ".join(beats)
-    assert casino_structure_valid(beats) and 78<=len(spoken.split())<=98
+    assert casino_structure_valid(beats) and 55<=len(spoken.split())<=70
     assert not repeated_content_words(spoken) and not has_repeated_clauses(spoken)
 
 def test_bad_free_llm_output_recovers_to_deterministic_casino_structure():
     card=_card("Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers.")
     beats=normalize_story_beats(["same short line","same short line"],card,card.summary)
     assert casino_structure_valid(beats)
-    assert 78<=len(" ".join(beats).split())<=98
+    assert 55<=len(" ".join(beats).split())<=70
 
 def test_repeated_content_word_three_times_is_detected():
     assert repeated_content_words("The hidden detail changes everything. Another detail matters. One detail remains.")=={"detail"}
