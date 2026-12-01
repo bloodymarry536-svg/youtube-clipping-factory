@@ -62,8 +62,9 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
     if not api_key:
         return None
     logger=logging.getLogger(__name__)
-    from .gemini_models import endpoint as _endpoint, gemini_model_candidates, mark_unavailable
-    for model in gemini_model_candidates():
+    from .gemini_models import endpoint as _endpoint, gemini_model_candidates, mark_unavailable, discover_gemini_models
+    discovered = discover_gemini_models(api_key, timeout=min(5.0, float(timeout)))
+    for model in gemini_model_candidates(discovered=discovered):
         endpoint=_endpoint(model)
         payload={"contents":[{"parts":[{"text":prompt}]}],
                  "generationConfig":{"temperature":0.72,"maxOutputTokens":900}}
