@@ -131,8 +131,8 @@ def deterministic_story_script(card, source_text=None):
                   int(hashlib.sha256((str(getattr(card, "id", "")) + headline).encode()).hexdigest()[:8], 16) % len(hooks))
     beats = [
         hooks[hook_index],
-        "What does the report confirm, and what remains uncertain?",
-        f"But the source confirms: {summary}; watch what that changes for players.",
+        "Which clue matters most before players trust the headline?",
+        f"But the available source adds: {summary}; the bigger question remains unresolved for players.",
         f"The reveal loops back to {headline}; which clue matters next?"
     ]
     padding = (
