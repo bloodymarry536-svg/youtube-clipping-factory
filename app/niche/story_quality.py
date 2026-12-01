@@ -43,28 +43,23 @@ def hook_explanation_overlap(hook: str, explanation: str) -> float:
     return len(left & right) / max(1,len(left))
 
 def casino_structure_rejection_reason(beats, *, min_words=55, max_words=70):
-    """Validate a fast 8-11 word hook followed by three varied story beats."""
-    if len(beats)!=4: return f"expected 4 beats; got {len(beats)}"
+    """Validate clean creator narration without forcing a single rhetorical template."""
+    if not 3 <= len(beats) <= 5:
+        return f"expected 3-5 sentences; got {len(beats)}"
     text=" ".join(beats)
-    if re.search(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b",text,re.I): return "legacy table-game vocabulary is forbidden"
+    if re.search(r"\\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\\b",text,re.I):
+        return "legacy table-game vocabulary is forbidden"
     count=len(_WORD.findall(text))
-    if not min_words<=count<=max_words: return f"word count {count} outside {min_words}-{max_words}"
-    b1,b2,b3,b4=beats
-    hook_words=len(_WORD.findall(b1))
-    if not 8<=hook_words<=11: return f"opening hook must contain 8-11 words; got {hook_words}"
-    if not b2.endswith("?"): return "Beat 2 is not an open curiosity question"
-    overlap=hook_explanation_overlap(b1,b2)
-    if overlap>=0.20: return f"Beat 2 hook overlap {overlap:.1%} is not below 20%"
-    if not re.search(r"\b(?:however|yet|but|instead|the catch|what changes|the overlooked part|look closer|here is the turn|here is what the headline misses|the twist)\b",b3,re.I):
-        return "Beat 3 lacks a varied expectation-flipping pivot"
-    if not re.search(r"\breveal\b",b4,re.I) or not b4.endswith("?"): return "Beat 4 is missing the reveal and cliffhanger question"
-    if not re.search(r"\b(?:back to|returns to|points straight at|starts with|brings us back to|loops to|begins with|circles back to|links back to)\b",b4,re.I):
-        return "Beat 4 does not loop back to the opening clue"
-    if not is_non_repetitive(text): return "script failed anti-repetition gate"
+    if not min_words<=count<=max_words:
+        return f"word count {count} outside {min_words}-{max_words}"
+    if any(not sentence[:1].isupper() or sentence[-1:] not in ".!?" for sentence in beats):
+        return "script contains an incomplete sentence"
+    if not is_non_repetitive(text):
+        return "script failed anti-repetition gate"
     return None
 
 def casino_structure_valid(beats, *, min_words=55, max_words=70):
-    """Validate the four-beat GTA gamer retention contract."""
+    """Validate a clean three-to-five-sentence creator script."""
     return casino_structure_rejection_reason(beats,min_words=min_words,max_words=max_words) is None
 
 def sanitize_headline(value):
@@ -160,8 +155,12 @@ def normalize_story_beats(beats,card,source_text=None):
     else:
         candidate=[str(x).strip() for x in (beats or []) if str(x).strip()]
         if len(candidate)==1: candidate=_sentences(candidate[0])
-    if len(candidate)==4:
-        candidate=[re.sub(r"\s+"," ",x).strip(" -•") for x in candidate]
-        candidate=[x.rstrip(" .!?")+("?" if i in (1,3) else ".") for i,x in enumerate(candidate)]
-        if casino_structure_valid(candidate): return candidate
+    if 3 <= len(candidate) <= 5:
+        candidate=[re.sub(r"\\s+"," ",x).strip(" -•") for x in candidate]
+        normalized=[]
+        for sentence in candidate:
+            ending=sentence[-1] if sentence[-1:] in ".!?" else "."
+            normalized.append(sentence.rstrip(" .!?")+ending)
+        if casino_structure_valid(normalized): return normalized
+
     return deterministic_story_script(card,source_text)
