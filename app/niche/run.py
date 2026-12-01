@@ -178,6 +178,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 else:
                     raise VoiceError("Storyteller must return three to five distinct scene sentences.")
                 script=build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
+                # Only align real narration sentences when the scene counts agree.
+                if len(story_beats) == len(script["scenes"]):
+                    script["narration_beats"] = story_beats
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 broll_dir=Path("assets/broll")
