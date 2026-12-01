@@ -508,3 +508,15 @@ def test_real_ffmpeg_xfade_and_broll_audio_crossfade_with_silent_clip(tmp_path):
     kinds={stream["codec_type"] for stream in payload["streams"]}
     assert {"video","audio"} <= kinds
     assert abs(float(payload["format"]["duration"])-1.6)<0.12
+
+
+def test_broll_ambient_is_mixed_at_balanced_gain_and_ducked_under_voice():
+    from pathlib import Path
+    from app.rendering import _audio_graph
+    graph,output=_audio_graph(
+        {"mute_source_audio":False,"music_gain":0.35,"music_post_gain":1.0,
+         "music_release_ms":500},True,Path("voice.wav"),Path("music.wav"),1,2)
+    assert "volume=0.18[srcraw]" in graph
+    assert "sidechaincompress=threshold=0.025:ratio=5" in graph
+    assert "[ambientduck]" in graph
+    assert output=="[aout]"
