@@ -70,32 +70,32 @@ def build_gta_showdown_rank(entries: list[str] | tuple[str, ...]) -> list[str]:
 def validate_story(beats: list[str] | tuple[str, ...]) -> bool:
     text = " ".join(beats)
     words = re.findall(r"\b[\w'-]+\b", text)
-    return (len(beats) == 4 and 55 <= len(words) <= 70
-            and len({re.sub(r"\W+", " ", b.casefold()).strip() for b in beats}) == 4
-            and bool(re.search(r",\s*(?:or|versus|vs\.?)\s+", beats[-1], re.I))
-            and beats[-1].rstrip().endswith("?")
+    return (3 <= len(beats) <= 5 and 55 <= len(words) <= 70
+            and len({re.sub(r"\W+", " ", b.casefold()).strip() for b in beats}) == len(beats)
             and is_non_repetitive(text))
 
 def build_scene_prompts(card: Card, beats: list[str] | tuple[str, ...]) -> tuple[str, ...]:
-    """Return four distinct, source-matched prompts without asserting unverified events."""
-    if len(beats) != 4:
-        raise ValueError("Exactly four story beats are required.")
+    """Return one distinct, source-matched visual prompt for each of 3-5 narration sentences."""
+    if not 3 <= len(beats) <= 5:
+        raise ValueError("Three to five story sentences are required.")
     base = (f"Original fictional GTA-inspired neon-noir Vice City/Leonida atmosphere; "
             f"story context: {card.title[:150]}. No logos, game UI, copied characters, text, "
             "watermarks, or depiction of unverified events.")
     shots = (
-      "Scene 1, immediate cinematic hook: dramatic wide establishing frame that visualizes the first beat.",
-      "Scene 2, concrete player detail: close street-level action composition that visualizes the second beat.",
-      "Scene 3, consequence or reveal: dynamic medium-wide cinematic frame for the third beat.",
-      "Scene 4, debate and seamless loop: return to the opening visual motif with a changed camera angle for the final question.",
+      "Immediate cinematic hook: dramatic wide establishing frame visualizing the opening sentence.",
+      "Concrete player detail: close street-level action composition visualizing the next sentence.",
+      "Consequence or evidence: dynamic medium-wide cinematic frame visualizing the next sentence.",
+      "Reveal or context: distinct cinematic angle visualizing the next sentence.",
+      "Closing payoff: return to the opening visual motif with a changed camera angle.",
     )
-    return tuple(f"{base} {shot} Beat context: {beat[:220]}" for shot, beat in zip(shots, beats))
+    return tuple(f"{base} Scene {i+1}. {shots[i]} Beat context: {beat[:220]}"
+                 for i, beat in enumerate(beats))
 
 def make_story(card: Card, beats: list[str] | tuple[str, ...], archetype: str | None = None,
                rotation: int = 0) -> GamerStory:
     selected = archetype or choose_archetype(card, rotation)
     if not validate_story(beats):
-        raise ValueError("Story must contain four distinct beats, 55-70 words and an A/B debate loop.")
+        raise ValueError("Story must contain three to five distinct sentences, 55-70 words.")
     prompts = build_scene_prompts(card, beats)
     return GamerStory(selected, beats[0], tuple(beats), beats[-1], prompts)
 

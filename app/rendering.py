@@ -282,7 +282,7 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
             swell_at = max(0.0, float(clip.get("narration_end_seconds", narration_end or 0.0)))
             swell_seconds = float(clip.get("music_outro_swell_seconds", 3.0))
             if not (0.0 < music_gain <= 1.0 and 0.0 < music_post_gain <= 2.0
-                    and 2.5 <= swell_seconds <= 3.5):
+                    and 0.2 <= swell_seconds <= 3.5):
                 raise ValueError("Music bed gain or outro swell is outside safe bounds.")
             bed_gain = music_gain * music_post_gain
             ramp_multiplier = (1.0 / bed_gain - 1.0) / swell_seconds

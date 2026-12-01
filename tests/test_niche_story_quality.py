@@ -65,3 +65,27 @@ def test_offline_script_uses_complete_headline_and_has_no_noun_chunk_slicing():
     source = inspect.getsource(writer)
     assert "_source_fact" not in source and "phrases=[" not in source
     assert "f1=" not in source and "f2=" not in source and "headline.split" not in source
+
+
+def test_story_normalizer_and_scene_planner_keep_three_and_five_sentence_scripts():
+    from app.niche.story_archetypes import build_scene_prompts, validate_story
+    card=_card("Rockstar confirmed three regions with coastal roads and wetlands.")
+    scripts=[
+        [
+            "Leonida's coastline could change how every getaway unfolds.",
+            "Rockstar confirmed three distinct regions, with coastal roads and wetlands giving players different terrain to explore.",
+            "That means familiar routes may not tell the whole story, while the map details leave one important question open for the next reveal without claiming facts that the available report has not yet established."
+        ],
+        [
+            "Leonida's coastline could change how every getaway unfolds.",
+            "Rockstar confirmed three distinct regions for GTA six.",
+            "The map includes coastal roads and wetlands with different terrain.",
+            "That gives players more than one route to consider when plans change.",
+            "The wider layout could make each journey feel different as more official details arrive in the latest report."
+        ],
+    ]
+    for script in scripts:
+        normalized=normalize_story_beats(script,card,card.summary)
+        assert len(normalized)==len(script)
+        assert validate_story(normalized)
+        assert len(build_scene_prompts(card,normalized))==len(script)

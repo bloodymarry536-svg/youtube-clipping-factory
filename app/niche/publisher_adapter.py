@@ -60,10 +60,10 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         duration = checks.get("video_s")
         voiceover = checks.get("voiceover_s")
         captions = checks.get("caption_s")
-        if (not isinstance(duration, (int, float)) or not 25.0 <= duration <= 40.0
+        if (not isinstance(duration, (int, float)) or not 12.0 <= duration <= 58.0
                 or not isinstance(voiceover, (int, float)) or voiceover < duration * 0.6
                 or not isinstance(captions, (int, float)) or captions < voiceover * 0.9):
-            raise AdapterError(f"News item {index} must be a 25-40 second cinematic Short with voice and caption coverage.")
+            raise AdapterError(f"News item {index} must be a 12-58 second cinematic Short with voice and caption coverage.")
         card, metadata = item.get("card"), item.get("metadata")
         if not isinstance(card, dict) or not isinstance(metadata, dict):
             raise AdapterError(f"News item {index} is missing its card or metadata.")

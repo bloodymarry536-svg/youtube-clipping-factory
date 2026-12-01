@@ -63,10 +63,10 @@ def retime_wav(wav: Path, target_s: float) -> float:
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None, archetype: str | None = None, story_format: str | None = None) -> tuple[str,float]:
-    """Synthesize a normalized four-beat 55-70 word story with calibrated natural pacing."""
+    """Synthesize narration once and use its measured duration without retiming."""
     if archetype == "gta_showdown_rank":
         from .story_archetypes import build_gta_showdown_rank
-        entries=[x.strip() for x in re.split(r"[;\\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
+        entries=[x.strip() for x in re.split(r"[;\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
         if len(entries)>=4:
             try:
                 parts=build_gta_showdown_rank(entries[:4])
@@ -77,33 +77,25 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
             parts=gemini_script(card,hook=hook,source_text=source_text,archetype=None)
             parts=normalize_story_beats(parts or [],card,source_text=source_text)
     else:
-        parts = gemini_script(card, hook=hook, source_text=source_text, archetype=archetype, story_format=story_format)
-        parts = normalize_story_beats(parts or [], card, source_text=source_text)
-    raw_script = " ".join(p.strip() if p.strip().endswith((".", "!", "?")) else p.strip()+"." for p in parts)
-    spoken = strip_publisher_names(strip_spoken_ctas(raw_script), getattr(card, "source_name", None))
-    validate_story_script(spoken)
-    parts = re.split(r"(?<=[.!?])\s+", spoken)
+        parts=gemini_script(card,hook=hook,source_text=source_text,archetype=archetype,story_format=story_format)
+        parts=normalize_story_beats(parts or [],card,source_text=source_text)
+    raw_script=" ".join(p.strip() if p.strip().endswith((".", "!", "?")) else p.strip()+"." for p in parts)
+    spoken=strip_publisher_names(strip_spoken_ctas(raw_script),getattr(card,"source_name",None))
+    parts=validate_story_script(spoken)
     if archetype != "gta_showdown_rank":
-        parts = normalize_story_beats(parts, card, source_text=source_text)
-    if len(parts) != 4:
-        raise VoiceError("Story format must contain exactly four spoken beats.")
-    spoken = " ".join(parts)
-    count = len(re.findall(r"\b[\w'-]+\b", spoken))
+        parts=normalize_story_beats(parts,card,source_text=source_text)
+    if not 3 <= len(parts) <= 5:
+        raise VoiceError("Story format must contain three to five complete spoken sentences.")
+    spoken=" ".join(parts)
+    count=len(re.findall(r"\b[\w'-]+\b",spoken))
     if not 55 <= count <= 70:
-        raise VoiceError(f"Source-backed narration must contain 55-70 words; got {count}; expected 55-70.")
-    duration = 0.0
-    for _ in range(4):
-        duration = voice.synth(tts_text(spoken), wav)
-        if isinstance(voice, StudioVoice):
-            duration = apply_breath_gap_edit(wav, spoken, pause_seconds=0.0 if getattr(voice, "dramatic_pause_inserted", False) else 0.150)
-        if 30.0 <= duration <= 38.0: return spoken, duration
-        if not hasattr(voice, "speed"): break
-        voice.speed = max(0.80, min(1.30, float(voice.speed) * duration / 34.0))
-    if 26.0 <= duration < 30.0 or 38.0 < duration <= 42.0:
-        # Last resort for voices that ignore speed: pitch-preserving retime to the 34 s centre.
-        duration = retime_wav(wav, 34.0)
-        if 30.0 <= duration <= 38.0: return spoken, duration
-    raise VoiceError(f"Measured narration must be 30-38 seconds after TTS speed calibration; got {duration:.1f}s.")
+        raise VoiceError(f"Source-backed narration must contain 55-70 words; got {count}.")
+    duration=voice.synth(tts_text(spoken),wav)
+    if isinstance(voice,StudioVoice):
+        duration=apply_breath_gap_edit(wav,spoken,pause_seconds=0.0 if getattr(voice,"dramatic_pause_inserted",False) else 0.150)
+    if not 11.7 <= float(duration) <= 57.7:
+        raise VoiceError(f"Measured narration must be 11.7-57.7 seconds before the 0.3-second outro; got {float(duration):.2f}s.")
+    return spoken,float(duration)
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
@@ -181,10 +173,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["voice"]=voice.name
                 item["commentary"]=spoken
                 story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
-                if len(story_beats)==4:
+                if 3 <= len(story_beats) <= 5:
                     item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
                 else:
-                    raise VoiceError("Archetype storyteller must return exactly four distinct scene beats.")
+                    raise VoiceError("Storyteller must return three to five distinct scene sentences.")
                 script=build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
@@ -224,9 +216,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 _music_offset=None
                 if custom_music:
                     try:
-                        custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=duration + 3.5)
+                        custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=duration + 0.3)
                         item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
-                                       "slice_end_seconds":round(float(_music_offset)+duration+3.5,3),"slice_duration_seconds":round(duration+3.5,3)}
+                                       "slice_end_seconds":round(float(_music_offset)+duration+0.3,3),"slice_duration_seconds":round(duration+0.3,3)}
                     except Exception as exc:
                         logger.warning("Music slice failed (%s); using the generated bed", exc)
                         custom_music=None
@@ -234,18 +226,18 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if archetype == "gta_showdown_rank":
                     # Rank reveals require the four-section era-switch arrangement even
                     # when a generic licensed background track is available.
-                    music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),duration + 3.5)
+                    music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),duration + 0.3)
                 else:
-                    music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
+                    music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 0.3)
                 if "music" not in item:
                     item["music"]={"track":str(music_track) if music_track else "generated FluidSynth synthwave bed",
                                    "slice_start_seconds":round(float(_music_offset or 0.0),3),
-                                   "slice_end_seconds":round(float(_music_offset or 0.0)+duration+3.5,3),
-                                   "slice_duration_seconds":round(duration+3.5,3)}
+                                   "slice_end_seconds":round(float(_music_offset or 0.0)+duration+0.3,3),
+                                   "slice_duration_seconds":round(duration+0.3,3)}
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
-                item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling"),story_beats))]
+                item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
                 item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
                 transition_sfx=generate_contextual_sfx(
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
@@ -256,13 +248,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
-                    "start_seconds":0.0,"end_seconds":duration + 3.5,"narration_end_seconds":duration,"cta_outro_seconds":3.5,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
+                    "start_seconds":0.0,"end_seconds":duration + 0.3,"narration_end_seconds":duration,"cta_outro_seconds":0.3,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
                     "transition_sfx_path":str(transition_sfx),"mute_source_audio":False,
                     "music_gain":0.501187,"music_post_gain":1.0,
-                    "music_outro_swell_seconds":3.0,"words":words,
+                    "music_outro_swell_seconds":0.3,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])

@@ -141,3 +141,13 @@ def test_consumer_behavior_summary_reports_learned_winners(tmp_path):
     result = build_consumer_behavior_summary(weights)
     assert "Consumer Behavior & Production Telemetry Summary" in result
     assert "youtube_analytics" in result and "7" in result and "reveal" in result
+
+
+def test_renderer_accepts_exact_300ms_music_outro():
+    from pathlib import Path
+    from app.rendering import _audio_graph
+    graph,label=_audio_graph(
+        {"mute_source_audio":True,"music_outro_swell_seconds":0.3},
+        False,Path("voice.wav"),Path("music.wav"),1,2,narration_end=11.7)
+    assert "max(t-11.700" in graph
+    assert label=="[aout]"

@@ -64,7 +64,7 @@ def test_direct_gemini_falls_through_404_models_to_a_live_one(monkeypatch):
     import urllib.request as ur
     monkeypatch.setattr(ur, "urlopen", fake)
     assert gemini_writer._gemini_direct("prompt") == "Live human story."
-    assert seen == ["gemini-2.5-flash", "gemini-3.1-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"]
+    assert seen == ["gemini-3.1-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash"]
     seen.clear()
     assert gemini_writer._gemini_direct("prompt") == "Live human story."
     assert seen == ["gemini-3.8-flash"]    # 404 models are not retried

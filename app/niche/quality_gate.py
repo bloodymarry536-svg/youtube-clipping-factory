@@ -33,7 +33,7 @@ def validate_story_script(text):
  if re.search(r"your next escape may depend on|the reveal loops to|the source detail about|could\s+\w+\s+matter more than|\{\s*(?:subject|object)\s*\}|alone\s+could",value,re.I):
   raise ValueError("script contains a rejected headline-fragment/fallback phrase")
  parts=[x.strip() for x in re.split(r"(?<=[.!?])\s+",value) if x.strip()]
- if len(parts)!=4:raise ValueError(f"script must contain four complete sentences; got {len(parts)}")
+ if not 3 <= len(parts) <= 5:raise ValueError(f"script must contain 3-5 complete sentences; got {len(parts)}")
  return parts
 def validate_video_pixels(path,ffmpeg="ffmpeg"):
  cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-i",str(path),"-vf","fps=1,scale=160:284:flags=area,format=rgb24","-frames:v","8","-f","rawvideo","pipe:1"]
