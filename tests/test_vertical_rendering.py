@@ -25,7 +25,8 @@ def test_voiceover_is_foreground_with_quiet_music_and_broll_ambience(tmp_path):
     graph, label = _audio_graph({}, True, tmp_path / "voice.wav", tmp_path / "music.mp3", 1, 2)
     assert "sidechaincompress" not in graph
     assert "volume=1.0[voice]" in graph
-    assert "volume=0.12[musicbed]" in graph
+    assert "volume=0.12[musicbase]" in graph
+    assert "volume='1+min(max(t-0.000" in graph
     assert "volume=0.15[ambient]" in graph
     assert "amix=inputs=3:duration=longest:dropout_transition=2:normalize=0" in graph
     assert "loudnorm" not in graph
