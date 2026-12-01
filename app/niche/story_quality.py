@@ -90,7 +90,7 @@ def deterministic_story_script(card, source_text=None):
     title = sanitize_headline(getattr(card, "title", ""))
     source_name = str(getattr(card, "source_name", "") or "").strip()
     if source_name:
-        title = re.sub(rf"\\s*[-|–—]\\s*{re.escape(source_name)}\\s*$", "", title, flags=re.I)
+        title = re.sub(rf"\s*[-|–—]\s*{re.escape(source_name)}\s*$", "", title, flags=re.I)
     title = title.strip(" .!?")
     if not title:
         title = "the latest Grand Theft Auto six report"
