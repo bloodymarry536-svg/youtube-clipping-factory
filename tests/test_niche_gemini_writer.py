@@ -143,3 +143,28 @@ def test_chapter_badges_and_daily_scorecard_use_gamer_provider_labels():
     workflow=Path(".github/workflows/niche-daily.yml").read_text(encoding="utf-8")
     assert "Active script provider:" in workflow
     assert "OPENROUTER_API_KEY: " + "$" + "{{ secrets.OPENROUTER_API_KEY }}" in workflow
+
+
+def test_gemini_model_discovery_filters_generate_content_models(monkeypatch):
+    import json
+    from app.niche import gemini_models
+    class Response:
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, _limit):
+            return json.dumps({"models":[
+                {"name":"models/gemini-2.5-flash","supportedGenerationMethods":["generateContent"]},
+                {"name":"models/gemini-embedding-001","supportedGenerationMethods":["embedContent"]},
+                {"name":"models/gemini-2.0-flash","supportedGenerationMethods":["generateContent"]},
+            ]}).encode()
+    monkeypatch.setattr(gemini_models.urllib.request, "urlopen", lambda *a, **k: Response())
+    discovered = gemini_models.discover_gemini_models("test-key")
+    assert discovered == ["gemini-2.5-flash", "gemini-2.0-flash"]
+    assert gemini_models.endpoint(discovered[0]).endswith("/gemini-2.5-flash:generateContent")
+
+
+def test_gemini_candidates_include_current_supported_fallback_names():
+    from app.niche.gemini_models import gemini_model_candidates, reset_unavailable
+    reset_unavailable()
+    candidates = gemini_model_candidates(env={})
+    assert candidates[:3] == ["gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-2.0-flash"]
