@@ -8,12 +8,11 @@ from app.niche.story_quality import casino_structure_valid, deterministic_story_
 
 SOURCE = "Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. The map includes three distinct playable areas, with coastal roads and different terrain."
 VALID = (
- "Leonida's coastlines could make every getaway unpredictable for players tonight. "
+ "Leonida's coastline could turn a routine getaway into chaos. "
  "Which route stays useful when patrols push drivers away from familiar streets? "
- "But Rockstar's confirmed wetlands and coastal roads suggest the map rewards changing plans instead of repeating one familiar escape route. "
- "The reveal circles back to those coastlines, because the smartest getaway may depend on which details players notice before the chase begins."
+ "But Rockstar confirmed wetlands and coastal roads reward changing plans instead of repeating one escape route for players. "
+ "The reveal circles back to that shoreline, because one overlooked junction may decide who gets away first."
 )
-
 def test_valid_script_meets_four_beat_contract_and_word_window():
     beats=_valid_script(VALID,source_text=SOURCE)
     assert beats is not None and casino_structure_valid(beats)
@@ -29,7 +28,7 @@ def test_big_question_must_have_low_hook_overlap():
     assert _valid_script(crowded,source_text=SOURCE) is None
 
 def test_head_fake_requires_a_contrast_pivot():
-    assert _valid_script(VALID.replace("But Rockstar confirmed","The obvious outcome"),source_text=SOURCE) is not None
+    assert _valid_script(VALID.replace("But Rockstar confirmed","The obvious outcome"),source_text=SOURCE) is None
 
 def test_final_reveal_must_rehook_to_opening_clue():
     bad=VALID.rsplit("The reveal",1)[0]+"The reveal points to an unrelated subject, but what other mystery waits beyond the next turn?"
