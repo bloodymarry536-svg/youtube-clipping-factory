@@ -66,7 +66,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     """Synthesize narration once and use its measured duration without retiming."""
     if archetype == "gta_showdown_rank":
         from .story_archetypes import build_gta_showdown_rank
-        entries=[x.strip() for x in re.split(r"[;\\n]+|(?<=[.!?])\\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
+        entries=[x.strip() for x in re.split(r"[;\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
         if len(entries)>=4:
             try:
                 parts=build_gta_showdown_rank(entries[:4])
@@ -218,7 +218,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     try:
                         custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=duration + 0.3)
                         item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
-                                       "slice_end_seconds":round(float(_music_offset)+duration+0.3,3),"slice_duration_seconds":round(duration+3.5,3)}
+                                       "slice_end_seconds":round(float(_music_offset)+duration+0.3,3),"slice_duration_seconds":round(duration+0.3,3)}
                     except Exception as exc:
                         logger.warning("Music slice failed (%s); using the generated bed", exc)
                         custom_music=None
@@ -226,14 +226,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if archetype == "gta_showdown_rank":
                     # Rank reveals require the four-section era-switch arrangement even
                     # when a generic licensed background track is available.
-                    music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),duration + 3.5)
+                    music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),duration + 0.3)
                 else:
-                    music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 3.5)
+                    music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 0.3)
                 if "music" not in item:
                     item["music"]={"track":str(music_track) if music_track else "generated FluidSynth synthwave bed",
                                    "slice_start_seconds":round(float(_music_offset or 0.0),3),
-                                   "slice_end_seconds":round(float(_music_offset or 0.0)+duration+3.5,3),
-                                   "slice_duration_seconds":round(duration+3.5,3)}
+                                   "slice_end_seconds":round(float(_music_offset or 0.0)+duration+0.3,3),
+                                   "slice_duration_seconds":round(duration+0.3,3)}
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
@@ -248,7 +248,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
-                    "start_seconds":0.0,"end_seconds":duration + 3.5,"narration_end_seconds":duration,"cta_outro_seconds":0.3,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
+                    "start_seconds":0.0,"end_seconds":duration + 0.3,"narration_end_seconds":duration,"cta_outro_seconds":0.3,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
