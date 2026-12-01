@@ -235,9 +235,9 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     prompt = re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b", "gameplay detail", prompt, flags=re.I)
-    generated = _gemini_direct(prompt, timeout=timeout)
-    if not generated and os.environ.get("OPENROUTER_API_KEY","").strip():
-        generated = _openrouter_direct(prompt, timeout=timeout)
+    generated = _groq_direct(prompt, timeout=timeout)
+    if not generated:
+        generated = _gemini_direct(prompt, timeout=timeout)
     if not generated:
         generated = _pollinations_text(prompt,timeout=timeout)
     if not generated:
