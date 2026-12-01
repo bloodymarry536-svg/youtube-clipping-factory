@@ -56,12 +56,14 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     monkeypatch.setattr(pipeline, "generate_sub_pad", fake_audio)
     monkeypatch.setattr(pipeline, "generate_transition_sfx", fake_audio)
     monkeypatch.setattr(pipeline, "transcribe_word_timestamps", lambda *_a, **_k: [])
+    render_specs=[]
     def fake_render(_background, _clips, output_dir, **_kwargs):
+        render_specs.extend(_clips)
         output_dir.mkdir(parents=True,exist_ok=True)
         final=output_dir/"short.mp4"; final.write_bytes(b"final")
         return [{"path":str(final)}]
     monkeypatch.setattr(pipeline, "render_clips", fake_render)
-    monkeypatch.setattr(pipeline, "probe", lambda _p: {"video_s":34.0,"audio_s":34.0})
+    monkeypatch.setattr(pipeline, "probe", lambda _p: {"video_s":34.3,"audio_s":34.3})
     monkeypatch.setattr(pipeline, "validate_video_pixels", lambda _p: {
         "sampled_frames": 8, "unique_frames": 8, "minimum_pixel_variance": 400.0
     })
@@ -98,4 +100,9 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert segments[2][1:3]==("-2%","-2Hz")
     assert segments[3][1:3]==("+0%","-1Hz")
     assert segments[2][3]==450
+    assert render_specs[0]["narration_end_seconds"]==34.0
+    assert render_specs[0]["end_seconds"]==34.3
+    assert render_specs[0]["cta_outro_seconds"]==0.3
+    assert render_specs[0]["music_outro_swell_seconds"]==0.3
+    assert manifest["items"][0]["checks"]["video_s"]==34.3
     assert manifest["items"][0]["check_passed"] is True
