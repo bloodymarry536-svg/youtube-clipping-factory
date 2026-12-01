@@ -17,7 +17,7 @@ VALID = (
 def test_valid_script_meets_four_beat_contract_and_word_window():
     beats=_valid_script(VALID,source_text=SOURCE)
     assert beats is not None and casino_structure_valid(beats)
-    assert 78<=len(" ".join(beats).split())<=98
+    assert 55<=len(" ".join(beats).split())<=70
     assert hook_explanation_overlap(beats[0],beats[1])<0.20
 
 def test_opening_hook_must_be_eight_to_eleven_words():
@@ -54,7 +54,7 @@ def test_gemini_prompt_uses_invisible_four_beat_gamer_psychology(monkeypatch):
     card=Card("GTA 6 map includes three regions","https://stories.example/map","Newswire","2026-11-29",summary=SOURCE)
     result=gemini_script(card)
     prompt=captured["prompt"].casefold()
-    assert len(result)==4 and 78<=len(" ".join(result).split())<=98
+    assert len(result)==4 and 55<=len(" ".join(result).split())<=70
     assert all(word not in prompt for word in ("chips","cards","casino","dealer","poker"," bet"))
     for phrase in ("8-11-word opening sentence","use no more than one purposeful question","selected format","natural creator-style payoff"):
         assert phrase in prompt
@@ -68,7 +68,7 @@ def test_deterministic_fallback_uses_gamer_beats_and_never_table_game_words():
     assert beats[1].endswith("?")
     assert "Everyone assumes" not in beats[2] and any(p in beats[2].casefold() for p in ("however","yet","but","instead","the catch","the overlooked part"))
     assert "reveal" in beats[3].casefold() and beats[3].endswith("?")
-    assert 78<=len(" ".join(beats).split())<=98
+    assert 55<=len(" ".join(beats).split())<=70
     assert all(not __import__("re").search(r"\b"+word+r"\b"," ".join(beats),__import__("re").I)
                for word in ("chip","chips","card","cards","casino","dealer","poker","bet"))
 
@@ -129,7 +129,7 @@ def test_twenty_messy_live_rss_headlines_all_pass_deterministic_four_beat_gate(m
         beats=writer.gemini_script(card,source_text=card.summary)
         assert len(beats)==4,headline
         assert casino_structure_valid(beats),(headline,beats)
-        assert 78<=len(" ".join(beats).split())<=98,headline
+        assert 55<=len(" ".join(beats).split())<=70,headline
         assert hook_explanation_overlap(beats[0],beats[1])<0.20,headline
 
 
