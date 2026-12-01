@@ -98,7 +98,7 @@ def deterministic_story_script(card, source_text=None):
     raw_source = html.unescape(re.sub(r"<[^>]+>", " ", str(raw_source)))
     raw_source = re.sub(r"https?://\S+", " ", raw_source)
     source_sentences = _sentences(raw_source)
-    fact = next((s for s in source_sentences if len(_WORD.findall(s)) >= 7), "")
+    fact = next((s for s in source_sentences if 7 <= len(_WORD.findall(s)) <= 22), "")
     if not fact:
         fact = "The available report does not confirm details beyond its published headline."
     fact = re.sub(r"\s+", " ", fact).strip(" -•")
