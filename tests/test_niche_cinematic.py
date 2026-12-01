@@ -448,3 +448,32 @@ def test_cinematic_drawbox_uses_simple_filtergraph_expression():
     source = inspect.getsource(render_cinematic)
     assert "drawbox=x=0:y=ih*0.16" in source
     assert "drawbox=x='mod(t*230,iw)'" not in source
+
+
+def test_procedural_fallback_is_a_real_multi_scene_vice_city_video(tmp_path):
+    import shutil
+    import pytest
+    from app.niche.cinematic import render_procedural_fallback
+    from app.niche.quality_gate import validate_video_visual_complexity
+    if not shutil.which("ffmpeg"):
+        pytest.skip("FFmpeg is not installed in this test environment")
+    video=render_procedural_fallback(tmp_path/"vice-city-scenes.mp4",6.0,width=180,height=320,fps=12)
+    report=validate_video_visual_complexity(video)
+    assert report["distinct_scene_signatures"] >= 5
+    assert report["minimum_edge_density"] >= 0.012
+    assert report["minimum_region_color_variance"] >= 180
+
+
+def test_blank_solid_color_video_fails_visual_complexity_gate(tmp_path):
+    import shutil
+    import subprocess
+    import pytest
+    from app.niche.quality_gate import validate_video_visual_complexity
+    if not shutil.which("ffmpeg"):
+        pytest.skip("FFmpeg is not installed in this test environment")
+    video=tmp_path/"blank.mp4"
+    subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y",
+        "-f","lavfi","-i","color=c=0x170b35:s=180x320:r=12:d=4",
+        "-c:v","libx264","-pix_fmt","yuv420p",str(video)],check=True)
+    with pytest.raises(ValueError,match="edge density|color variance|distinct scene"):
+        validate_video_visual_complexity(video)
