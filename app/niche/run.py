@@ -87,7 +87,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     if not 3 <= len(parts) <= 5:
         raise VoiceError("Story format must contain three to five complete spoken sentences.")
     spoken=" ".join(parts)
-    count=len(re.findall(r"\\b[\\w'-]+\\b",spoken))
+    count=len(re.findall(r"\b[\w'-]+\b",spoken))
     if not 55 <= count <= 70:
         raise VoiceError(f"Source-backed narration must contain 55-70 words; got {count}.")
     duration=voice.synth(tts_text(spoken),wav)
