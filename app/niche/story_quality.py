@@ -47,7 +47,7 @@ def casino_structure_rejection_reason(beats, *, min_words=55, max_words=70):
     if not 3 <= len(beats) <= 5:
         return f"expected 3-5 sentences; got {len(beats)}"
     text=" ".join(beats)
-    if re.search(r"\\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\\b",text,re.I):
+    if re.search(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\\b",text,re.I):
         return "legacy table-game vocabulary is forbidden"
     count=len(_WORD.findall(text))
     if not min_words<=count<=max_words:
@@ -156,7 +156,7 @@ def normalize_story_beats(beats,card,source_text=None):
         candidate=[str(x).strip() for x in (beats or []) if str(x).strip()]
         if len(candidate)==1: candidate=_sentences(candidate[0])
     if 3 <= len(candidate) <= 5:
-        candidate=[re.sub(r"\\s+"," ",x).strip(" -•") for x in candidate]
+        candidate=[re.sub(r"\s+"," ",x).strip(" -•") for x in candidate]
         normalized=[]
         for sentence in candidate:
             ending=sentence[-1] if sentence[-1:] in ".!?" else "."
