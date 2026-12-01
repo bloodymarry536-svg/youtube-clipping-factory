@@ -43,13 +43,13 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     """Accept only four GTA gamer beats with a source-grounded contrast."""
     cleaned=strip_spoken_ctas(text)
     lines=_sentences(cleaned)
-    if len(lines)!=4: return None
+    if not 3 <= len(lines) <= 5: return None
     lines=[line.strip() for line in lines]
-    if not (55 <= len(_WORD_RE.findall(" ".join(lines))) <= 70): return None
+    if not (68 <= len(_WORD_RE.findall(" ".join(lines))) <= 84): return None
     if any(not line[:1].isupper() or line[-1:] not in ".!?" for line in lines): return None
     if not casino_structure_valid(lines): return None
     source_tokens=_tokens(source_text)
-    contrast_tokens=_tokens(lines[2])
+    contrast_tokens=set().union(*(_tokens(line) for line in lines[1:]))
     source_specific=source_tokens-_STOP
     if len(contrast_tokens & source_specific)<1: return None
     if re.search(r"\b(?:don't\s+scroll|subscribe|hit\s+like|share\s+this|follow)\b"," ".join(lines),re.I): return None
@@ -102,7 +102,7 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
 
     # The requested production model is tried first; catalogue fallbacks follow only if unavailable.
     candidates=gemini_model_candidates()
-    preferred=["gemini-2.5-flash"] if "gemini-2.5-flash" in candidates else []
+    preferred=["gemini-3.1-flash"] if "gemini-3.1-flash" in candidates else []
     for model in list(dict.fromkeys(preferred + candidates)):
         try:
             result=call_model(model)
@@ -204,7 +204,7 @@ def _openrouter_direct(prompt: str, timeout: float = 12.0) -> str | None:
 def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                   season_context: dict|None=None, source_text: str|None=None,
                   archetype: str|None=None, story_format: str|None=None) -> list[str]|None:
-    """Generate a source-grounded 55-70 word creator script; fail over to local deterministic writing."""
+    """Generate a source-grounded 68-84 word creator script; fail over to local deterministic writing."""
     _SCRIPT_STATUS.update(provider="fallback", http_status=None, error_reason=None)
     source=re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b","gameplay detail"," ".join(x for x in (card.summary,source_text or "") if x).strip(),flags=re.I)[:6500]
     if len(re.findall(r"[A-Za-z0-9]{3,}",source))<12:
@@ -228,13 +228,13 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
 
     prompt=(angle_guidance+
       "Write a source-faithful GTA 6 / Vice City / Leonida Short designed for roughly 25-34 seconds. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
-      "Return exactly FOUR distinct sentences, one sentence per beat, and 55-70 spoken words total. "
+      "Return a clean creator script of 3-5 complete sentences (ideally four clear beats) and 68-84 spoken words total. "
       "INVISIBLE FOUR-BEAT GTA GAMER PSYCHOLOGY — no gambling metaphors or table-game vocabulary: "
       "BEAT 1 (0-3.5s, URGENT HOOK): deliver one clean 8-11-word opening sentence, no throat-clearing, naming a source-backed gameplay stake; speak it at 1.17x. Do not use a headline fragment. Beats 2-4 settle to 1.04x storytelling pace. "
       "BEAT 2: follow the selected format; use no more than one purposeful question, and never force three rhetorical questions. "
       "BEAT 3: deliver the evidence, reality check, hidden-detail payoff, or next timeline step required by the selected format; vary syntax naturally. "
       "BEAT 4: land the selected format's consequence and close with a memorable, natural creator-style payoff; echo the opening clue and finish with a short, natural question. "
-      "Keep the four sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No headings, timestamps, markdown, filler, or extra sentences; use zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 55-70 words and must sound punchy and natural. End with a payoff that echoes the opening clue and a short, natural question; the existing 3-second full-volume music outro remains after narration. "
+      "Keep the four sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No headings, timestamps, markdown, filler, or extra sentences; use zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 68-84 words and must sound punchy and natural. End with a payoff that echoes the opening clue and a short, natural question; the existing 3-second full-volume music outro remains after narration. "
       "If the source cannot support a meaningful contrast, return exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")

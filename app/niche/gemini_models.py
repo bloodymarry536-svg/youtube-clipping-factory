@@ -5,10 +5,11 @@ import json, logging, os, urllib.error, urllib.request
 # Preserve the established production order; newer model IDs are appended as fallbacks.
 DEFAULT_MODELS = (
     "gemini-3.1-flash", "gemini-3.1-flash-lite", "gemini-3.8-flash", "gemini-3.5-flash-lite",
-    "gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-2.0-flash",
+    "gemini-3.1-flash-lite-preview", "gemini-2.0-flash",
 )
 _DEPRECATED_MODEL_ALIASES = {
     "gemini-2.5-flash": "gemini-3.1-flash",
+    "gemini-3.0-flash": "gemini-3.1-flash",
     "gemini-2.5-flash-lite": "gemini-3.1-flash-lite",
 }
 _DEAD: set[str] = set()
