@@ -384,8 +384,29 @@ def publish_manifest_clip(
     except Exception as exc:
         if not (not channel_verified and _is_scope_error(exc)):
             raise
+        # Upload-only OAuth scopes cannot call videos.list; verify public availability with oEmbed.
+        import urllib.request
+        from urllib.parse import quote
+        public_url = f"https://www.youtube.com/shorts/{video_id}"
+        oembed_url = "https://www.youtube.com/oembed?url=" + quote(public_url, safe="") + "&format=json"
+        request = urllib.request.Request(oembed_url, headers={"User-Agent": "GTA-NEXT-Publisher/1.0"})
+        try:
+            with urllib.request.urlopen(request, timeout=15) as response:
+                if response.status != 200:
+                    raise RuntimeError(f"YouTube public oEmbed verification returned HTTP {response.status}.")
+                public_metadata = json.loads(response.read(200_000).decode("utf-8"))
+            if not public_metadata.get("title") or not public_metadata.get("author_name"):
+                raise RuntimeError("YouTube public oEmbed response did not identify the uploaded Short.")
+        except Exception as verify_exc:
+            raise RuntimeError(f"YouTube upload succeeded but public oEmbed verification failed: {verify_exc}") from verify_exc
         readback = None
-    items = readback.get("items", []) if readback is not None else []
+    items = readback.get("items", []) if isinstance(readback, dict) else []
+    if readback is not None and (not items or not isinstance(items[0], dict)):
+        raise RuntimeError("YouTube upload could not be read back; reservation remains pending.")
+    uploaded = items[0] if items else {}
+    snippet = uploaded.get("snippet", {})
+    status = uploaded.get("status", {})
+    processing = uploaded.get("processingDetails", {})
     if readback is not None and (not items or not isinstance(items[0], dict)):
         raise RuntimeError("YouTube upload could not be read back; reservation remains pending.")
     uploaded = items[0] if items else {}
