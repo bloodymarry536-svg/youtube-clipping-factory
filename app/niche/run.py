@@ -63,7 +63,7 @@ def retime_wav(wav: Path, target_s: float) -> float:
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
                    source_text: str | None = None, archetype: str | None = None, story_format: str | None = None) -> tuple[str,float]:
-    """Synthesize a normalized four-beat 55-70 word story lasting 30-38 seconds."""
+    """Synthesize a normalized four-beat 55-70 word story with calibrated natural pacing."""
     if archetype == "gta_showdown_rank":
         from .story_archetypes import build_gta_showdown_rank
         entries=[x.strip() for x in re.split(r"[;\\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
