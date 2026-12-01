@@ -133,7 +133,7 @@ def deterministic_story_script(card, source_text=None):
         hooks[hook_index],
         "Which clue matters most before players trust the headline?",
         f"But the available source adds: {summary}; the bigger question remains unresolved for players.",
-        f"The reveal loops back to {headline}; which clue matters next?"
+        f"The reveal circles back to {headline}; which clue matters next?"
     ]
     padding = (" so fans can judge the evidence before forming their own view",)
     # Keep deterministic fallback concise; pad only enough to reach the 55-word floor.
