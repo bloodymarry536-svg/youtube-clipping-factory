@@ -101,7 +101,7 @@ def deterministic_story_script(card, source_text=None):
         sentence for sentence in summary_sentences
         if headline_words not in " ".join(re.findall(r"[a-z0-9]+", sentence.casefold()))
         and len(headline_tokens.intersection(re.findall(r"[a-z0-9]+", sentence.casefold()))
-                - {"gta", "six", "grand", "theft", "auto", "vice", "city", "the", "and", "a", "of", "in", "for", "to", "with"}) < 3
+                - {"gta", "six", "grand", "theft", "auto", "vice", "city", "the", "and", "a", "of", "in", "for", "to", "with"}) < 2
     ]
     summary = " ".join(summary_sentences).strip(" .;:-")
     # Keep the complete summary as one grammatical clause; punctuation inside the
