@@ -61,3 +61,25 @@ def test_exact_12_and_58_second_narration_bounds_are_accepted(tmp_path):
         spoken,duration=pipeline._fit_voiceover(CARD,Boundary(seconds),tmp_path/f"{seconds}.wav")
         assert duration == pytest.approx(seconds)
         assert spoken
+
+
+@pytest.mark.parametrize("script,expected_sentences", [
+    ([
+        "Leonida's coastline could change how every getaway unfolds.",
+        "Rockstar confirmed three distinct regions, with coastal roads and wetlands giving players different terrain to explore.",
+        "That means familiar routes may not tell the whole story, while the confirmed map details leave one important question open for the next reveal without claiming details that the available report has not yet confirmed."
+    ], 3),
+    ([
+        "Leonida's coastline could change how every getaway unfolds.",
+        "Rockstar confirmed three distinct regions for GTA six.",
+        "The map includes coastal roads and wetlands with different terrain.",
+        "That gives players more than one route to consider when plans change.",
+        "The wider layout could make each journey feel different as more official details arrive in the latest report."
+    ], 5),
+])
+def test_voice_pipeline_preserves_valid_three_to_five_sentence_provider_scripts(
+        tmp_path, monkeypatch, script, expected_sentences):
+    monkeypatch.setattr(pipeline, "gemini_script", lambda *_a, **_k: script)
+    spoken,duration=pipeline._fit_voiceover(CARD,DeafVoice(),tmp_path/f"script-{expected_sentences}.wav")
+    assert len(__import__("re").split(r"(?<=[.!?])\\s+",spoken))==expected_sentences
+    assert duration==pytest.approx(29.7)
