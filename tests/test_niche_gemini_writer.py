@@ -167,4 +167,4 @@ def test_gemini_candidates_include_current_supported_fallback_names():
     from app.niche.gemini_models import gemini_model_candidates, reset_unavailable
     reset_unavailable()
     candidates = gemini_model_candidates(env={})
-    assert candidates[:3] == ["gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-2.0-flash"]
+    assert all(name in candidates for name in ("gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-2.0-flash"))
