@@ -106,7 +106,7 @@ def deterministic_story_script(card, source_text=None):
     summary = re.sub(r"[.!?]+", ";", summary).strip(" ;")
     if not summary:
         summary = "The source provides no additional confirmed details beyond its headline"
-    summary = summary[:240].rsplit(" ", 1)[0] if len(summary) > 240 else summary
+    summary = summary[:160].rsplit(" ", 1)[0] if len(summary) > 160 else summary
     headline = headline[:180].rsplit(" ", 1)[0] if len(headline) > 180 else headline
     hooks = (
         "This GTA six story deserves a closer look today.",
@@ -128,13 +128,14 @@ def deterministic_story_script(card, source_text=None):
                   int(hashlib.sha256((str(getattr(card, "id", "")) + headline).encode()).hexdigest()[:8], 16) % len(hooks))
     beats = [
         hooks[hook_index],
-        "What does the complete report actually confirm, and what remains uncertain?",
-        f"However, the source summary provides this context: {summary}; players should compare it with verified information and avoid treating assumptions as facts, which keeps the discussion grounded with care and clear evidence.",
-        f"The reveal loops back to the complete headline, {headline}; what should players verify next?"
+        "What does the report confirm, and what remains uncertain?",
+        f"However, the source summary says: {summary}; consider it carefully before drawing conclusions.",
+        f"The reveal loops back to the complete headline, {headline}; what comes next?"
     ]
     padding = (
         " so viewers can separate confirmed information from online speculation",
         " while leaving room for new facts to change the picture later",
+        " without assuming that every unanswered question has a simple answer",
     )
     for phrase in padding:
         if len(_WORD.findall(" ".join(beats))) >= 78:
