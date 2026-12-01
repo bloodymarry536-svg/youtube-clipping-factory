@@ -42,7 +42,7 @@ def hook_explanation_overlap(hook: str, explanation: str) -> float:
     left,right=tokens(hook),tokens(explanation)
     return len(left & right) / max(1,len(left))
 
-def casino_structure_rejection_reason(beats, *, min_words=78, max_words=98):
+def casino_structure_rejection_reason(beats, *, min_words=55, max_words=70):
     """Validate a fast 8-11 word hook followed by three varied story beats."""
     if len(beats)!=4: return f"expected 4 beats; got {len(beats)}"
     text=" ".join(beats)
@@ -141,10 +141,20 @@ def deterministic_story_script(card, source_text=None):
         " without assuming that every unanswered question has a simple answer",
         " so the audience can follow the evidence without guessing",
     )
+    # Keep deterministic fallback concise; pad only enough to reach the 55-word floor.
     for phrase in padding:
-        if len(_WORD.findall(" ".join(beats))) >= 78:
+        count=len(_WORD.findall(" ".join(beats)))
+        if count >= 55:
             break
         beats[2] = beats[2].rstrip(".") + phrase + "."
+    # The headline loop can push long source titles over budget; preserve its core
+    # named subject while trimming only the final question clause if needed.
+    while len(_WORD.findall(" ".join(beats))) > 70:
+        tail = beats[3].rsplit(";", 1)
+        if len(tail) == 2 and len(_WORD.findall(tail[-1])) > 4:
+            beats[3] = tail[0] + "; what comes next?"
+        else:
+            break
     reason = casino_structure_rejection_reason(beats)
     if reason:
         raise ValueError(f"Deterministic GTA story failed quality gate: {reason}")
