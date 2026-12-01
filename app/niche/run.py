@@ -28,7 +28,7 @@ from .story_quality import normalize_story_beats
 from .music_slice import slice_music
 from .consumer_learning import load_weights, choose_track, choose_weighted, save_weights, register_video_features
 from .analytics_learner import refresh_consumer_learning
-from .quality_gate import validate_story_script,validate_video_pixels,assert_distinct_static_images
+from .quality_gate import validate_story_script,validate_video_pixels,validate_video_visual_complexity,assert_distinct_static_images
 
 logger = logging.getLogger(__name__)
 
@@ -209,6 +209,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     background=render_procedural_fallback(
                         base.with_suffix(".procedural-fallback.mp4"),duration + 3.5,timeout=90)
                     cinematic_rendered=False
+                # Enforce visual complexity on the actual background before narration is composited.
+                item["visual_complexity"] = validate_video_visual_complexity(background)
                 if cinematic_rendered:
                     _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                     _licensed_veo=_assets(broll_dir)
@@ -299,6 +301,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     else "generated_vice_city_skyline")
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "pixel_quality":item["pixel_quality"],
+                    "visual_complexity":item["visual_complexity"],
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
                     "voiceover_s":duration,"music_used":True,
                     "music_source":"owner_supplied" if custom_music else "fluidsynth_general_midi",
