@@ -54,8 +54,10 @@ def test_five_creator_formats_rotate_and_topic_selects_a_fit():
 def test_offline_script_uses_complete_headline_and_has_no_noun_chunk_slicing():
     import inspect
     import app.niche.story_quality as writer
-    card = _card("The full headline: Rockstar confirms a new Vice City district")
-    card.summary = "The report explains how the district connects to the wider map and describes its waterfront setting."
+    from app.niche.cards import Card
+    card = Card("The full headline: Rockstar confirms a new Vice City district",
+                "https://rss.example/story", "RSS Desk", "2026-11-29",
+                summary="The report explains how the district connects to the wider map and describes its waterfront setting.")
     beats = writer.deterministic_story_script(card, card.summary)
     spoken = " ".join(beats)
     assert "Rockstar confirms a new Vice City district" in spoken
