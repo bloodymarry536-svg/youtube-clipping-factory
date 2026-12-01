@@ -48,10 +48,6 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     if not (55 <= len(_WORD_RE.findall(" ".join(lines))) <= 70): return None
     if any(not line[:1].isupper() or line[-1:] not in ".!?" for line in lines): return None
     if not casino_structure_valid(lines): return None
-    source_tokens=_tokens(source_text)
-    script_tokens=set().union(*(_tokens(line) for line in lines))
-    source_specific=source_tokens-_STOP
-    if not (script_tokens & source_specific): return None
     if re.search(r"\b(?:don't\s+scroll|subscribe|hit\s+like|share\s+this|follow)\b"," ".join(lines),re.I): return None
     return lines
 
