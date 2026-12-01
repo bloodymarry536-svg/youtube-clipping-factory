@@ -115,7 +115,7 @@ def deterministic_story_script(card, source_text=None):
     summary = re.sub(r"\s+", " ", summary).strip(" .;:-")
     # Keep the complete summary as one grammatical clause; punctuation inside the
     # source text becomes semicolons so the four-beat contract remains unambiguous.
-    summary = re.sub(r"[.!?]+(?=\s|$)", ";", summary).strip(" ;")
+    summary = re.sub(r"[.!?]+", ";", summary).strip(" ;")
     if not summary:
         summary = "The source provides no additional confirmed details beyond its headline"
     summary = summary[:240].rsplit(" ", 1)[0] if len(summary) > 240 else summary
@@ -123,7 +123,7 @@ def deterministic_story_script(card, source_text=None):
     beats = [
         "This GTA six headline deserves a closer look today.",
         "What does the complete report actually confirm about this story, and which details are still uncertain?",
-        f"However, the full source summary adds context: {summary}. That context helps players separate reported information from assumptions and notice what the source has not established.",
+        f"However, the full source summary adds context: {summary}; this helps players separate reported information from assumptions and keeps speculation distinct from details the source actually establishes for the wider GTA community.",
         f"The reveal loops back to the complete headline, {headline}; what should players verify before treating the story as settled?"
     ]
     reason = casino_structure_rejection_reason(beats)
