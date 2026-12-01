@@ -109,21 +109,21 @@ def deterministic_story_script(card, source_text=None):
     summary = re.sub(r"[.!?]+", ";", summary).strip(" ;")
     if not summary:
         summary = "there are no additional confirmed details beyond the headline"
-    summary = summary[:160].rsplit(" ", 1)[0] if len(summary) > 160 else summary
-    headline = headline[:180].rsplit(" ", 1)[0] if len(headline) > 180 else headline
+    summary = summary[:80].rsplit(" ", 1)[0] if len(summary) > 80 else summary
+    headline = headline[:65].rsplit(" ", 1)[0] if len(headline) > 65 else headline
     hooks = (
-        "This GTA six story deserves a closer look today.",
-        "Something about this Vice City update feels unusually important.",
-        "Players may have missed one detail hiding in plain sight.",
-        "A small GTA six change could reshape the whole experience.",
-        "This new Leonida detail deserves a second look from players.",
-        "One overlooked GTA six detail could change everything for players.",
-        "The latest Vice City story raises a bigger question today.",
-        "There is more to this GTA six story than first appears.",
-        "A closer look reveals why this GTA six detail matters.",
-        "This Vice City development could shift how players explore.",
-        "One fresh detail could change how this story is understood.",
-        "A new GTA six angle may matter more than expected."
+        "Leonida's coastline could turn every getaway into chaos.",
+        "One confirmed map clue could change your next escape.",
+        "This vehicle detail could make familiar routes risky.",
+        "A hidden mission choice may reshape the whole chase.",
+        "Rockstar's latest detail changes what players should watch.",
+        "One small world detail could expose a bigger secret.",
+        "Vice City's layout may punish the obvious escape route.",
+        "This character clue could flip the mission's meaning.",
+        "A new gameplay detail makes the map feel different.",
+        "The next GTA six reveal could change your strategy.",
+        "One overlooked Leonida detail could catch players off guard.",
+        "This confirmed change could make every route matter."
     )
     import hashlib
     numbered = re.search(r"(\d+)\s*$", headline)
@@ -132,8 +132,8 @@ def deterministic_story_script(card, source_text=None):
     beats = [
         hooks[hook_index],
         "What does the report confirm, and what remains uncertain?",
-        f"However, the source summary says: {summary}; consider it carefully before drawing conclusions.",
-        f"The reveal loops back to the complete headline, {headline}; what comes next?"
+        f"But the source confirms: {summary}; watch what that changes for players.",
+        f"The reveal loops back to {headline}; what detail matters next?"
     ]
     padding = (
         " so viewers can separate confirmed information from online speculation",
