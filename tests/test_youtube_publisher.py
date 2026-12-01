@@ -229,6 +229,15 @@ def test_upload_only_scope_keeps_upload_and_skips_playlist_routing(
         def playlistItems(self):
             raise AssertionError("playlist insertion must be skipped")
 
+    class OEmbedResponse:
+        status = 200
+        def __enter__(self): return self
+        def __exit__(self, *args): return False
+        def read(self, _limit):
+            return json.dumps({"title":"Public GTA Short","author_name":"GTA NEXT"}).encode()
+
+    import urllib.request
+    monkeypatch.setattr(urllib.request, "urlopen", lambda request, timeout: OEmbedResponse())
     result = publish_manifest_clip(
         manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
     )
