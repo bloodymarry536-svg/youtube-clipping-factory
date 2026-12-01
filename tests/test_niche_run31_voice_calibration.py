@@ -33,19 +33,31 @@ def test_edge_rate_follows_calibrated_speed():
     assert edge_rate(0.93) != edge_rate(1.06)
     assert int(edge_rate(0.90)[:-1]) < int(edge_rate(1.06)[:-1])
 
-def test_slowing_speed_rescues_short_narration(tmp_path):
+def test_narration_duration_is_not_retimed_to_a_fixed_target(tmp_path):
     spoken, dur = pipeline._fit_voiceover(CARD, ObedientVoice(), tmp_path / "v.wav")
-    assert 30.0 <= dur <= 38.0 and 55 <= len(spoken.split()) <= 70
+    assert dur == pytest.approx(29.7) and 55 <= len(spoken.split()) <= 70
 
-def test_voice_that_ignores_speed_is_retimed_not_rejected(tmp_path):
+def test_voice_duration_is_preserved_without_post_script_stretch(tmp_path):
     wav = tmp_path / "v.wav"
     spoken, dur = pipeline._fit_voiceover(CARD, DeafVoice(), wav)
-    assert 30.0 <= dur <= 38.0
+    assert dur == pytest.approx(29.7)
     from app.niche.voice import wav_duration
     assert abs(wav_duration(wav) - dur) < 0.05
 
 def test_hopeless_duration_still_rejected(tmp_path):
     class Tiny(DeafVoice):
-        def synth(self, text, wav): return _write(wav, 12.0)
+        def synth(self, text, wav): return _write(wav, 11.9)
     with pytest.raises(VoiceError):
         pipeline._fit_voiceover(CARD, Tiny(), tmp_path / "v.wav")
+
+
+def test_exact_12_and_58_second_narration_bounds_are_accepted(tmp_path):
+    class Boundary(DeafVoice):
+        def __init__(self, seconds):
+            self.seconds=seconds
+        def synth(self, text, wav):
+            return _write(wav, self.seconds)
+    for seconds in (12.0,58.0):
+        spoken,duration=pipeline._fit_voiceover(CARD,Boundary(seconds),tmp_path/f"{seconds}.wav")
+        assert duration == pytest.approx(seconds)
+        assert spoken
