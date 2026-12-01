@@ -274,13 +274,112 @@ def choose_visual_fallback(generated, broll_dir: Path, article_visual: Path | No
         return "article_social_preview", [Path(article_visual)]
     return "generated_vice_city_skyline", []
 
-def _fallback_input(width: int, height: int, fps: int, duration: float) -> str:
-    return f"color=c=0x170b35:s={width}x{height}:r={fps}:d={duration:.3f}"
+def _draw_vice_city_scene(path: Path, width: int, height: int, index: int) -> Path:
+    """Paint a richly layered, original neon-coastal city plate with Pillow."""
+    from PIL import Image, ImageDraw, ImageFilter
+    import math, random
+    rng = random.Random(9137 + index * 7919)
+    palettes = [
+        ((255, 112, 116), (255, 45, 177), (0, 224, 255)),
+        ((255, 166, 93), (255, 62, 196), (42, 219, 255)),
+        ((135, 91, 190), (255, 56, 170), (0, 235, 230)),
+        ((255, 126, 154), (255, 80, 190), (75, 190, 255)),
+        ((96, 88, 174), (255, 73, 185), (0, 238, 255)),
+        ((255, 145, 106), (255, 47, 162), (28, 206, 255)),
+    ]
+    horizon = int(height * (0.53 + (index % 3) * 0.012))
+    warm, magenta, cyan = palettes[index % len(palettes)]
+    image = Image.new("RGB", (width, height))
+    pixels = image.load()
+    for y in range(height):
+        t = y / max(1, height - 1)
+        if t < 0.62:
+            q = t / 0.62
+            top = (13 + index * 3, 13, 55 + index * 5)
+            bottom = warm
+            color = tuple(int(top[k] * (1-q) + bottom[k] * q) for k in range(3))
+        else:
+            q = (t - 0.62) / 0.38
+            color = (int(10 + 8*q), int(16 + 12*q), int(48 + 24*q))
+        for x in range(width):
+            glow = max(0.0, 1.0 - abs(x / max(1,width-1) - (0.48 + 0.04*math.sin(index))) * 2.2)
+            pixels[x,y] = tuple(min(255, int(color[k] + glow * (warm[k] * 0.10))) for k in range(3))
+    draw = ImageDraw.Draw(image, "RGBA")
+    # Atmospheric glow and a striped synthwave sun.
+    cx, cy = int(width * (0.50 + (index % 3 - 1) * 0.055)), int(height * 0.36)
+    radius = int(min(width, height) * (0.135 + (index % 2) * 0.012))
+    glow = Image.new("RGBA", image.size, (0,0,0,0))
+    gd = ImageDraw.Draw(glow)
+    gd.ellipse((cx-radius-35,cy-radius-35,cx+radius+35,cy+radius+35), fill=(*magenta,72))
+    glow = glow.filter(ImageFilter.GaussianBlur(max(8, width//35)))
+    image = Image.alpha_composite(image.convert("RGBA"), glow)
+    draw = ImageDraw.Draw(image, "RGBA")
+    draw.ellipse((cx-radius,cy-radius,cx+radius,cy+radius), fill=(*warm,245), outline=(*cyan,190), width=max(2,width//300))
+    for stripe in range(7):
+        yy = cy + int(radius * (0.25 + stripe * 0.105))
+        draw.rectangle((cx-radius-3,yy,cx+radius+3,yy+max(4,height//360)), fill=(18,12,48,245))
+    # Distant skyline, with varied tower shapes and individually lit windows.
+    building_count = 15 + index % 4
+    x = -int(width * 0.04)
+    while x < width:
+        bw = rng.randint(max(28,width//24), max(45,width//10))
+        bh = rng.randint(int(height*.12), int(height*.34))
+        top = horizon - bh
+        shade = (8+rng.randint(0,12), 12+rng.randint(0,10), 35+rng.randint(0,25), 255)
+        draw.rectangle((x,top,x+bw,horizon+int(height*.025)), fill=shade)
+        neon = cyan if (building_count + index) % 2 else magenta
+        draw.line((x,top,x+bw,top), fill=(*neon,225), width=max(2,width//420))
+        cols=max(2,bw//max(12,width//55))
+        rows=max(3,bh//max(18,height//90))
+        for row in range(rows):
+            for col in range(cols):
+                if rng.random() > 0.38:
+                    wx=x+4+col*max(8,bw//cols); wy=top+8+row*max(12,bh//rows)
+                    wc=(255,203,118,205) if rng.random()>.5 else (*cyan,190)
+                    draw.rectangle((wx,wy,wx+max(3,width//180),wy+max(4,height//260)), fill=wc)
+        x += bw + rng.randint(3,max(5,width//100))
+    # Art-deco hotel silhouette and neon crown.
+    hotel_x=int(width*(0.08+(index%3)*.03)); hotel_w=int(width*.18)
+    hotel_top=int(height*.30)
+    draw.rectangle((hotel_x,hotel_top,hotel_x+hotel_w,horizon), fill=(12,15,42,255), outline=(*magenta,230), width=max(2,width//360))
+    for tier in range(5):
+        inset=int(hotel_w*(.08+tier*.055)); yy=hotel_top+int(tier*height*.035)
+        draw.line((hotel_x+inset,yy,hotel_x+hotel_w-inset,yy), fill=(*cyan,210), width=max(2,width//300))
+    # Waterfront, broken neon reflections, and foreground promenade.
+    water_top=horizon+int(height*.025)
+    draw.rectangle((0,water_top,width,height), fill=(5,14,39,245))
+    for line in range(90):
+        yy=rng.randint(water_top,height-1)
+        xx=rng.randint(0,width-1)
+        length=rng.randint(max(8,width//45),max(12,width//5))
+        color=(*([cyan,magenta,warm][line%3]),rng.randint(35,150))
+        draw.line((xx,yy,min(width,xx+length),yy+rng.randint(-2,3)),fill=color,width=rng.randint(1,max(2,width//500)))
+    draw.line((0,water_top,width,water_top), fill=(*magenta,235), width=max(3,width//240))
+    # Palm trunks and fronds at both edges.
+    for side in (0,1):
+        px=int(width*(.10 if side==0 else .90)); base=int(height*.82)
+        bend=int(width*(.035 if side==0 else -.035))
+        topx=px+bend; topy=int(height*(.43+(index%2)*.025))
+        draw.line((px,base,topx,topy),fill=(8,10,26,255),width=max(7,width//75))
+        for arm in range(7):
+            angle=(-150+arm*30) if side==0 else (-30-arm*30)
+            ex=topx+int(width*.12*math.cos(math.radians(angle)))
+            ey=topy+int(height*.08*math.sin(math.radians(angle)))
+            draw.line((topx,topy,ex,ey),fill=(5,12,29,255),width=max(4,width//120))
+    # Foreground silhouettes and a distinct scene accent.
+    draw.rectangle((0,int(height*.94),width,height),fill=(4,8,25,210))
+    draw.line((int(width*.12),int(height*.90),int(width*.88),int(height*.90)),fill=(*cyan,180),width=max(2,width//350))
+    if index % 2:
+        draw.ellipse((int(width*.72),int(height*.72),int(width*.92),int(height*.92)),outline=(*magenta,155),width=max(3,width//180))
+    target=Path(path); target.parent.mkdir(parents=True,exist_ok=True)
+    image.convert("RGB").save(target,format="PNG",optimize=True)
+    return target
+
 
 def render_procedural_fallback(output_path: Path, duration: float, *, ffmpeg: str = "ffmpeg",
                                width: int = 1080, height: int = 1920, fps: int = 60,
                                timeout: int = 90) -> Path:
-    """Render a dependable vertical plate for the standard renderer."""
+    """Render six distinct, richly layered Vice City scenes with gentle Ken Burns motion."""
     if shutil.which(ffmpeg) is None:
         raise CinematicRenderError("FFmpeg is required for the procedural fallback renderer.")
     if duration <= 0 or width <= 0 or height <= 0 or fps <= 0:
@@ -288,31 +387,47 @@ def render_procedural_fallback(output_path: Path, duration: float, *, ffmpeg: st
     output_path = Path(output_path)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     partial = output_path.with_name(output_path.stem + ".partial.mp4")
-    command = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "lavfi", "-i", _fallback_input(width, height, fps, duration),
-        "-vf", "drawbox=x=0:y=ih*0.58:w=iw:h=ih*0.42:color=0x080b27@0.92:t=fill,"
-              "drawbox=x=0:y=ih*0.575:w=iw:h=5:color=0xff35c8@0.9:t=fill,"
-              "drawbox=x=iw*0.12:y=ih*0.32:w=iw*0.76:h=8:color=0x00eaff@0.8:t=fill,format=yuv420p",
-        "-an", "-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "veryfast",
-        "-pix_fmt", "yuv420p", "-r", str(fps), "-movflags", "+faststart", str(partial)]
-    try:
-        subprocess.run(command, check=True, capture_output=True, text=True, timeout=timeout)
-        if not partial.is_file() or partial.stat().st_size < 1024:
-            raise CinematicRenderError("FFmpeg did not produce a usable procedural fallback MP4.")
-        partial.replace(output_path)
-        return output_path
-    except subprocess.CalledProcessError as exc:
-        stderr = exc.stderr or exc.stdout or str(exc)
-        if isinstance(stderr, bytes):
-            stderr = stderr.decode("utf-8", "replace")
-        logger = logging.getLogger(__name__)
-        logger.error("Procedural fallback FFmpeg stderr: %s", str(stderr).strip()[-1500:])
-        logger.error("Procedural fallback FFmpeg command: %s", command)
-        partial.unlink(missing_ok=True)
-        raise CinematicRenderError("Procedural fallback FFmpeg render failed: " + str(stderr).strip()[-1500:]) from exc
-    except (OSError, subprocess.SubprocessError) as exc:
-        partial.unlink(missing_ok=True)
-        raise CinematicRenderError(f"Procedural fallback FFmpeg render failed: {exc}") from exc
+    import tempfile
+    with tempfile.TemporaryDirectory(prefix="vice-city-scenes-", dir=output_path.parent) as temp:
+        scene_paths=[_draw_vice_city_scene(Path(temp)/f"scene-{i:02d}.png",width,height,i) for i in range(6)]
+        segment=duration/len(scene_paths)
+        command=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
+        for scene in scene_paths:
+            command += ["-loop","1","-framerate",str(fps),"-t",f"{segment:.6f}","-i",str(scene)]
+        filters=[]
+        labels=[]
+        for i in range(len(scene_paths)):
+            label=f"scene{i}"
+            # Crop/scale motion is deliberately subtle so every scene stays legible.
+            filters.append(
+                f"[{i}:v]zoompan=z='min(zoom+0.00035,1.10)':"
+                f"x='iw/2-(iw/zoom/2)+sin(on/55)*18':"
+                f"y='ih/2-(ih/zoom/2)+cos(on/63)*20':"
+                f"d=1:s={width}x{height}:fps={fps},"
+                f"trim=duration={segment:.6f},setpts=PTS-STARTPTS,format=yuv420p[{label}]"
+            )
+            labels.append(f"[{label}]")
+        filters.append("".join(labels)+f"concat=n={len(labels)}:v=1:a=0[outv]")
+        command += ["-filter_complex",";".join(filters),"-map","[outv]","-an","-t",f"{duration:.3f}",
+                    "-c:v","libx264","-preset","veryfast","-pix_fmt","yuv420p","-r",str(fps),
+                    "-movflags","+faststart",str(partial)]
+        try:
+            subprocess.run(command,check=True,capture_output=True,text=True,timeout=timeout)
+            if not partial.is_file() or partial.stat().st_size<1024:
+                raise CinematicRenderError("FFmpeg did not produce a usable multi-scene procedural fallback MP4.")
+            partial.replace(output_path)
+            return output_path
+        except subprocess.CalledProcessError as exc:
+            stderr=exc.stderr or exc.stdout or str(exc)
+            if isinstance(stderr,bytes): stderr=stderr.decode("utf-8","replace")
+            logger=logging.getLogger(__name__)
+            logger.error("Procedural fallback FFmpeg stderr: %s",str(stderr).strip()[-1500:])
+            logger.error("Procedural fallback FFmpeg command: %s",command)
+            partial.unlink(missing_ok=True)
+            raise CinematicRenderError("Procedural fallback FFmpeg render failed: "+str(stderr).strip()[-1500:]) from exc
+        except (OSError,subprocess.SubprocessError) as exc:
+            partial.unlink(missing_ok=True)
+            raise CinematicRenderError(f"Procedural fallback FFmpeg render failed: {exc}") from exc
 
 
 def _fallback_layers(width: int, height: int, index: int) -> str:
