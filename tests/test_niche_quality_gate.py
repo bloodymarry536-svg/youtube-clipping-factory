@@ -30,6 +30,12 @@ def test_broken_script_rejected_and_complete_story_accepted():
  "But mission choices add a different pressure, because the report describes a practical trade-off rather than a simple upgrade once the action moves beyond the opening moment. "
  "The reveal circles back to coastal routes; what should players watch before deciding how this detail could change the next mission when more official footage becomes available?")
  assert len(validate_story_script(valid))==4
+ three="GTA six changes the coastal route. Rockstar confirmed three regions with wetlands and roads. That gives players more ways to explore the map."
+ five="GTA six changes the coastal route. Rockstar confirmed three regions. The report describes wetlands and roads. Players can explore different terrain. More official details may clarify the map."
+ assert len(validate_story_script(three))==3
+ assert len(validate_story_script(five))==5
+ with pytest.raises(ValueError,match="3-5 complete sentences"):
+  validate_story_script("Only one sentence is not enough.")
 def test_metadata_has_no_episode_boilerplate():
  card=Card("GTA 6 Vice City map details","https://news.example/story","News Desk","2026-11-30","news",summary="A report describes map details.")
  meta=build_metadata(card,{"season_number":1,"episode_number":1,"episode_label":"S1E1","episode_beat":"VICE CITY FILES"})
