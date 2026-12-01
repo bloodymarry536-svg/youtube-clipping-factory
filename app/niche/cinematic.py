@@ -626,7 +626,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         for index,shot in enumerate(shots):
             beat_index=int(shot["beat_index"])
             duration=float(shot["duration"])
-            input_duration=duration+(transition if index<len(shots)-1 else 0.0)
+            input_duration=duration+transition
             source_kind,asset=render_plan[index]
             occurrence=clip_uses.get(asset,0)
             clip_uses[asset]=occurrence+1
@@ -655,10 +655,11 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             )
             labels.append(f"[v{index}]")
             audio_label=f"[a{index}]"
+            audio_duration=duration if index==0 else input_duration
             if clip_has_audio.get(asset,False):
-                filters.append(f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=duration={input_duration:.3f},asetpts=PTS-STARTPTS,volume=0.18{audio_label}")
+                filters.append(f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=duration={audio_duration:.3f},asetpts=PTS-STARTPTS,volume=0.18{audio_label}")
             else:
-                filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={input_duration:.3f},asetpts=PTS-STARTPTS{audio_label}")
+                filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={audio_duration:.3f},asetpts=PTS-STARTPTS{audio_label}")
             audio_labels.append(audio_label)
         xfade_filters,final_label=xfade_filter_chain(labels,[shot["duration"] for shot in shots],transition)
         filters.extend(xfade_filters)
