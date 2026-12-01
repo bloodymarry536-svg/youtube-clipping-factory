@@ -21,7 +21,7 @@ def discover_gemini_models(api_key: str, timeout: float = 5.0) -> list[str]:
             if name.startswith("gemini-") and "generateContent" in item.get("supportedGenerationMethods", []):
                 available.append(name)
         return [name for name in DEFAULT_MODELS if name in available] + [name for name in available if name not in DEFAULT_MODELS]
-    except (OSError, TimeoutError, ValueError, json.JSONDecodeError, urllib.error.URLError) as exc:
+    except (OSError, TimeoutError, TypeError, ValueError, json.JSONDecodeError, urllib.error.URLError) as exc:
         logging.getLogger(__name__).debug("Gemini model discovery unavailable: %s", type(exc).__name__)
         return []
 
