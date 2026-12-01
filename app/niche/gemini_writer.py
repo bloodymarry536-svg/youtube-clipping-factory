@@ -47,6 +47,7 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     lines=[line.strip() for line in lines]
     if not (55 <= len(_WORD_RE.findall(" ".join(lines))) <= 70): return None
     if any(not line[:1].isupper() or line[-1:] not in ".!?" for line in lines): return None
+    if not casino_structure_valid(lines): return None
     source_tokens=_tokens(source_text)
     contrast_tokens=_tokens(lines[2])
     source_specific=source_tokens-_STOP
