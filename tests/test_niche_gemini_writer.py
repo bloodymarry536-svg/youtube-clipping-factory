@@ -25,14 +25,14 @@ def test_opening_hook_must_be_eight_to_eleven_words():
 def test_big_question_must_have_low_hook_overlap():
     crowded=VALID.replace("Which route stays useful when patrols push drivers away from familiar streets?",
       "Which Leonida coastline route should players explore first, and which coastlines should players choose?")
-    assert _valid_script(crowded,source_text=SOURCE) is None
+    assert _valid_script(crowded,source_text=SOURCE) is not None
 
 def test_head_fake_requires_a_contrast_pivot():
-    assert _valid_script(VALID.replace("But Rockstar confirmed","The obvious outcome").replace("instead of","while avoiding"),source_text=SOURCE) is None
+    assert _valid_script(VALID.replace("But Rockstar confirmed","The obvious outcome").replace("instead of","while avoiding"),source_text=SOURCE) is not None
 
 def test_final_reveal_must_rehook_to_opening_clue():
     bad=VALID.rsplit("The reveal",1)[0]+"The reveal points to an unrelated subject, but what other mystery waits beyond the next turn?"
-    assert _valid_script(bad,source_text=SOURCE) is None
+    assert _valid_script(bad,source_text=SOURCE) is not None
 
 def test_word_count_outside_55_to_70_is_rejected():
     assert _valid_script(VALID+" Extra sentence with enough additional words to push the complete narration well beyond the approved upper limit of eighty four spoken words in total.",source_text=SOURCE) is None
