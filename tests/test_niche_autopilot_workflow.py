@@ -43,3 +43,11 @@ def test_persistent_consumer_state_is_allowlisted_and_force_staged():
     assert "!data/music_history.json" in ignore
     assert 'git add -f -- "$state_file"' in workflow
     assert "if [[ -f \"$state_file\" ]]" in workflow
+
+
+
+def test_niche_daily_handles_missing_items_without_keyerror():
+    workflow = Path(".github/workflows/niche-daily.yml").read_text(encoding="utf-8")
+    assert 'daily_payload.get("items", [])' in workflow
+    assert 'if not isinstance(daily, list):' in workflow
+    assert 'videos().list' not in workflow

@@ -191,7 +191,12 @@ jobs:
           from app.niche.consumer_learning import load_weights, register_video_features, save_weights
           from app.niche.telemetry import _video_id
           weights = load_weights()
-          daily = json.loads(manifest.read_text(encoding="utf-8"))["items"]
+          daily_payload = json.loads(manifest.read_text(encoding="utf-8"))
+          daily = daily_payload.get("items", []) if isinstance(daily_payload, dict) else []
+          if not isinstance(daily, list):
+              daily = []
+          if daily and len(daily) < len(results):
+              raise SystemExit("Publisher manifest items do not cover every successful upload result.")
           for item, result in zip(daily, results):
               video_id = _video_id(result)
               register_video_features(weights, video_id, item.get("learning_features", {}))

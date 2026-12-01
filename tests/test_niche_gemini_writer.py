@@ -168,3 +168,22 @@ def test_gemini_candidates_include_current_supported_fallback_names():
     reset_unavailable()
     candidates = gemini_model_candidates(env={})
     assert all(name in candidates for name in ("gemini-3.1-flash-lite-preview", "gemini-2.5-flash", "gemini-2.0-flash"))
+
+
+def test_offline_writer_uses_complete_headline_and_source_sentences_without_noun_chunks():
+    import re
+    from app.niche.story_quality import deterministic_story_script
+    headline="Rockstar confirms three new Vice City districts for GTA 6"
+    summary="The report says the northern district includes a waterfront and several new roads."
+    card=Card(headline,"https://stories.example/full-headline","Newswire","2026-11-30",summary=summary)
+    beats=deterministic_story_script(card,source_text=summary)
+    joined=" ".join(beats)
+    assert headline.casefold() in joined.casefold()
+    assert summary.rstrip(".") in joined
+    assert len(beats)==4 and casino_structure_valid(beats)
+    assert not re.search(r"\b(?:every YouTuber discovers clue|but cracks code would adds)\b",joined,re.I)
+    assert "{subject}" not in joined.casefold() and "{object}" not in joined.casefold()
+    source_code = __import__("inspect").getsource(deterministic_story_script)
+    assert "noun_chunk" not in source_code
+    assert "phrases=[" not in source_code
+    assert "subject_words" not in source_code and "object_words" not in source_code

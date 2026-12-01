@@ -46,3 +46,42 @@ def validate_video_pixels(path,ffmpeg="ffmpeg"):
  variances=[float(x.astype("float32").var()) for x in frames]
  if min(variances)<120:raise ValueError("pixel gate detected flat/blank frame")
  return {"sampled_frames":len(frames),"unique_frames":len(set(hashes)),"minimum_pixel_variance":round(min(variances),2)}
+
+
+
+def validate_video_visual_complexity(path, ffmpeg="ffmpeg"):
+    """Reject blank/flat plates using edge density, regional color variance and scene diversity."""
+    command=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-i",str(path),
+             "-vf","fps=2,scale=192:342:flags=area,format=rgb24","-frames:v","16",
+             "-f","rawvideo","pipe:1"]
+    raw=subprocess.run(command,check=True,capture_output=True,timeout=60).stdout
+    import numpy as np
+    frame_size=192*342*3
+    frames=[np.frombuffer(raw[i:i+frame_size],dtype=np.uint8).reshape(342,192,3)
+            for i in range(0,len(raw)-frame_size+1,frame_size)]
+    if len(frames)<5:
+        raise ValueError("visual complexity gate decoded fewer than five scene samples")
+    edge_scores=[]; region_scores=[]; signatures=[]
+    for frame in frames:
+        gray=frame.astype("float32").mean(axis=2)
+        edges=(np.abs(np.diff(gray,axis=0))>18).mean()*.5+(np.abs(np.diff(gray,axis=1))>18).mean()*.5
+        edge_scores.append(float(edges))
+        means=[]
+        for y0,y1 in ((0,171),(171,342)):
+            for x0,x1 in ((0,96),(96,192)):
+                region=frame[y0:y1,x0:x1,:].astype("float32")
+                means.append(region.mean(axis=(0,1)))
+        region_scores.append(float(np.asarray(means).var()))
+        signatures.append(tuple(np.asarray(frame.mean(axis=(0,1)),dtype=np.uint8).tolist()))
+    min_edge=min(edge_scores)
+    min_region=min(region_scores)
+    distinct=len(set(signatures))
+    if min_edge<0.012:
+        raise ValueError(f"visual complexity gate detected insufficient edge density ({min_edge:.4f})")
+    if min_region<180:
+        raise ValueError(f"visual complexity gate detected insufficient multi-region color variance ({min_region:.1f})")
+    if distinct<5:
+        raise ValueError(f"visual complexity gate detected fewer than five distinct scene signatures ({distinct})")
+    return {"sampled_frames":len(frames),"distinct_scene_signatures":distinct,
+            "minimum_edge_density":round(min_edge,4),
+            "minimum_region_color_variance":round(min_region,1)}
