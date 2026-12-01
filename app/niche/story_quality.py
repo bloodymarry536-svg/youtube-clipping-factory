@@ -103,13 +103,46 @@ def deterministic_story_script(card, source_text=None):
         fact = "The available report does not confirm details beyond its published headline."
     fact = re.sub(r"\s+", " ", fact).strip(" -•")
     fact = fact.rstrip(" .!?")
-    # Preserve complete clauses; never select noun chunks or splice headline fragments.
-    beats = [
+    # Rotate among complete, natural creator hooks. No noun chunks or headline fragments.
+    hooks = (
         "One overlooked clue can change the entire mission.",
-        f'The full headline reads "{title}"; what does the report actually confirm, and what remains uncertain before anyone treats the report as confirmed fact?',
+        "A hidden detail can reshape every player decision.",
+        "The next surprise puts familiar plans under pressure.",
+        "A fresh angle can challenge a confident assumption.",
+        "A small shift can create a very different outcome.",
+        "One subtle change can overturn a familiar expectation.",
+        "A closer look exposes a consequence hiding in plain sight.",
+        "The overlooked pattern may change everything that follows.",
+        "A quiet twist can make the obvious explanation collapse.",
+        "The smallest clue may carry the biggest consequence.",
+        "One unexpected turn can alter the whole strategy.",
+        "A new perspective can make familiar choices look different.",
+    )
+    headline_words = len(_WORD.findall(title))
+    if headline_words > 14:
+        headline_line = f'The headline is "{title}"; what is confirmed, and what remains uncertain?'
+        closing_line = "The reveal returns to the headline; what should players watch next?"
+    else:
+        headline_line = f'The full headline reads "{title}"; what does the report actually confirm, and what remains uncertain before anyone treats the report as confirmed fact?'
+        closing_line = "The reveal returns to the full headline, not a guess; what should players watch as the story develops over time?"
+    beats = [
+        "",
+        headline_line,
         f"But the report's context matters: {fact}, a detail players can check before accepting wider claims.",
-        "The reveal returns to the full headline, not a guess; what should players watch as the story develops further?"
+        closing_line
     ]
+    import hashlib
+    global _FALLBACK_TEMPLATE_COUNTER, _FALLBACK_TEMPLATE_START
+    if _FALLBACK_TEMPLATE_START is None:
+        seed = int(hashlib.sha256((str(getattr(card, "id", "")) + str(getattr(card, "title", ""))).encode()).hexdigest()[:8], 16)
+        _FALLBACK_TEMPLATE_START = seed % len(hooks)
+    start = (_FALLBACK_TEMPLATE_START + _FALLBACK_TEMPLATE_COUNTER) % len(hooks)
+    _FALLBACK_TEMPLATE_COUNTER += 1
+    for offset in range(len(hooks)):
+        candidate = hooks[(start + offset) % len(hooks)]
+        if hook_explanation_overlap(candidate, headline_line) < 0.20:
+            beats[0] = candidate
+            break
     reason = casino_structure_rejection_reason(beats)
     if reason:
         # Long RSS summaries are reduced only by selecting another complete sentence.
