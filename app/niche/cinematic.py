@@ -277,6 +277,44 @@ def choose_visual_fallback(generated, broll_dir: Path, article_visual: Path | No
 def _fallback_input(width: int, height: int, fps: int, duration: float) -> str:
     return f"color=c=0x170b35:s={width}x{height}:r={fps}:d={duration:.3f}"
 
+def render_procedural_fallback(output_path: Path, duration: float, *, ffmpeg: str = "ffmpeg",
+                               width: int = 1080, height: int = 1920, fps: int = 60,
+                               timeout: int = 90) -> Path:
+    """Render a dependable vertical plate for the standard renderer."""
+    if shutil.which(ffmpeg) is None:
+        raise CinematicRenderError("FFmpeg is required for the procedural fallback renderer.")
+    if duration <= 0 or width <= 0 or height <= 0 or fps <= 0:
+        raise CinematicRenderError("Procedural fallback dimensions and duration must be positive.")
+    output_path = Path(output_path)
+    output_path.parent.mkdir(parents=True, exist_ok=True)
+    partial = output_path.with_name(output_path.stem + ".partial.mp4")
+    command = [ffmpeg, "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+        "-f", "lavfi", "-i", _fallback_input(width, height, fps, duration),
+        "-vf", "drawbox=x=0:y=ih*0.58:w=iw:h=ih*0.42:color=0x080b27@0.92:t=fill,"
+              "drawbox=x=0:y=ih*0.575:w=iw:h=5:color=0xff35c8@0.9:t=fill,"
+              "drawbox=x=iw*0.12:y=ih*0.32:w=iw*0.76:h=8:color=0x00eaff@0.8:t=fill,format=yuv420p",
+        "-an", "-t", f"{duration:.3f}", "-c:v", "libx264", "-preset", "veryfast",
+        "-pix_fmt", "yuv420p", "-r", str(fps), "-movflags", "+faststart", str(partial)]
+    try:
+        subprocess.run(command, check=True, capture_output=True, text=True, timeout=timeout)
+        if not partial.is_file() or partial.stat().st_size < 1024:
+            raise CinematicRenderError("FFmpeg did not produce a usable procedural fallback MP4.")
+        partial.replace(output_path)
+        return output_path
+    except subprocess.CalledProcessError as exc:
+        stderr = exc.stderr or exc.stdout or str(exc)
+        if isinstance(stderr, bytes):
+            stderr = stderr.decode("utf-8", "replace")
+        logger = logging.getLogger(__name__)
+        logger.error("Procedural fallback FFmpeg stderr: %s", str(stderr).strip()[-1500:])
+        logger.error("Procedural fallback FFmpeg command: %s", command)
+        partial.unlink(missing_ok=True)
+        raise CinematicRenderError("Procedural fallback FFmpeg render failed: " + str(stderr).strip()[-1500:]) from exc
+    except (OSError, subprocess.SubprocessError) as exc:
+        partial.unlink(missing_ok=True)
+        raise CinematicRenderError(f"Procedural fallback FFmpeg render failed: {exc}") from exc
+
+
 def _fallback_layers(width: int, height: int, index: int) -> str:
     """A layered retro-futurist skyline, striped sunset and perspective neon floor."""
     layers = [
@@ -506,7 +544,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 f"y='ih/2-(ih/zoom/2)+cos(on/11)*3':"
                 f"d=1:s={width}x{height}:fps={fps},"
                 f"{badge},"
-                f"drawbox=x='mod(t*230,iw)':y=ih*0.16:w=iw*0.16:h=5:color=0x{accent}@0.75:t=fill,"
+                f"drawbox=x=0:y=ih*0.16:w=iw*0.16:h=5:color=0x{accent}@0.75:t=fill,"
                 "noise=alls=6:allf=t+u,vignette=PI/5,"
                 "setpts=PTS-STARTPTS,format=yuv420p,settb=AVTB"
                 f"[v{index}]"
@@ -545,7 +583,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             stderr=exc.stderr or exc.stdout or str(exc)
             if isinstance(stderr,bytes):
                 stderr=stderr.decode("utf-8","replace")
-            logger.error("Cinematic FFmpeg render failed; stderr: %s",str(stderr).strip()[-5000:])
+            logger.error("Cinematic FFmpeg stderr: %s",str(stderr).strip()[-1500:])
+            logger.error("Cinematic FFmpeg command: %s",cmd)
             if not any(kind in {"generated_broll","veo"} for kind,_ in validated_plan):
                 raise
             fallback_plan=[("procedural",Path(".")) if kind in {"generated_broll","veo"} else (kind,asset)
@@ -559,6 +598,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 fallback_stderr=fallback_exc.stderr or fallback_exc.stdout or str(fallback_exc)
                 if isinstance(fallback_stderr,bytes):
                     fallback_stderr=fallback_stderr.decode("utf-8","replace")
+                logger.error("Cinematic fallback FFmpeg stderr: %s",str(fallback_stderr).strip()[-1500:])
+                logger.error("Cinematic fallback FFmpeg command: %s",cmd)
                 raise CinematicRenderError(
                     "Cinematic FFmpeg render failed even with procedural fallback: "
                     + str(fallback_stderr).strip()[-3000:]

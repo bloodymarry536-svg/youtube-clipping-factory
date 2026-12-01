@@ -55,32 +55,35 @@ def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") 
     return lines
 
 def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
-    """Call Google's Gemini REST API directly with explicit quota/error diagnostics."""
+    """Call Gemini with stable model candidates, then discover enabled models if needed."""
     import logging
     import urllib.error
     api_key=os.environ.get("GEMINI_API_KEY","").strip()
     if not api_key:
         return None
     logger=logging.getLogger(__name__)
-    from .gemini_models import endpoint as _endpoint, gemini_model_candidates, mark_unavailable
-    for model in gemini_model_candidates():
-        endpoint=_endpoint(model)
+    from .gemini_models import endpoint as _endpoint, gemini_model_candidates, mark_unavailable, discover_gemini_models
+    attempted=set()
+
+    def call_model(model: str) -> str | None:
+        attempted.add(model)
+        endpoint_url=_endpoint(model)
         payload={"contents":[{"parts":[{"text":prompt}]}],
                  "generationConfig":{"temperature":0.72,"maxOutputTokens":900}}
-        request=urllib.request.Request(endpoint,data=json.dumps(payload).encode("utf-8"),
+        request=urllib.request.Request(endpoint_url,data=json.dumps(payload).encode("utf-8"),
             headers={"Content-Type":"application/json","x-goog-api-key":api_key},method="POST")
         try:
             with urllib.request.urlopen(request,timeout=min(12.0,max(1.0,float(timeout)))) as response:
                 data=json.loads(response.read(1_500_000).decode("utf-8"))
-            text=" ".join(part.get("text","") for part in data.get("candidates",[{}])[0].get("content",{}).get("parts",[]) if part.get("text"))
-            if text.strip():
-                _SCRIPT_STATUS.update(provider="gemini_live", http_status=200)
+            result=" ".join(part.get("text","") for part in data.get("candidates",[{}])[0].get("content",{}).get("parts",[]) if part.get("text"))
+            if result.strip():
+                _SCRIPT_STATUS.update(provider="gemini_live",http_status=200,error_reason=None)
                 logger.info("Gemini direct REST success: model=%s",model)
-                return text.strip()
+                return result.strip()
             _SCRIPT_STATUS["error_reason"]="Gemini returned no candidate text"
             logger.warning("Gemini direct REST returned no candidate text: model=%s",model)
         except urllib.error.HTTPError as exc:
-            _SCRIPT_STATUS["http_status"] = int(exc.code)
+            _SCRIPT_STATUS["http_status"]=int(exc.code)
             detail=exc.read(1200).decode("utf-8","replace")
             error_kind="quota/rate-limit" if exc.code==429 else "provider"
             _SCRIPT_STATUS["error_reason"]=f"Gemini HTTP {exc.code}: "+re.sub(r"[^A-Za-z0-9 _.,:-]","",detail)[:180]
@@ -89,14 +92,33 @@ def _gemini_direct(prompt: str, timeout: float = 12.0) -> str | None:
             if exc.code==404:
                 mark_unavailable(model)
             if exc.code not in (404,429,500,502,503,504):
-                break
+                raise
         except (OSError,TimeoutError,ValueError,json.JSONDecodeError) as exc:
             _SCRIPT_STATUS["error_reason"]=f"Gemini {type(exc).__name__}: {str(exc)[:180]}"
-            logger.warning("Gemini direct REST transport/response error: model=%s error=%s",
-                           model,type(exc).__name__)
+            logger.warning("Gemini direct REST transport/response error: model=%s error=%s",model,type(exc).__name__)
+            raise
+        return None
+
+    for model in gemini_model_candidates():
+        try:
+            result=call_model(model)
+            if result:
+                return result
+        except Exception:
+            break
+    # Only query the model catalogue after configured/current candidates fail. This avoids
+    # adding a network round-trip to healthy requests and still discovers account-valid IDs.
+    discovered=discover_gemini_models(api_key,timeout=min(5.0,float(timeout)))
+    for model in gemini_model_candidates(discovered=discovered):
+        if model in attempted:
+            continue
+        try:
+            result=call_model(model)
+            if result:
+                return result
+        except Exception:
             break
     return None
-
 
 def _pollinations_text(prompt: str, timeout: float = 12.0) -> str | None:
     """Last live keyless text provider after Gemini and OpenRouter."""
