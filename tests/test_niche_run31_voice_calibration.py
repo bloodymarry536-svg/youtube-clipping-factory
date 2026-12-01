@@ -81,5 +81,5 @@ def test_voice_pipeline_preserves_valid_three_to_five_sentence_provider_scripts(
         tmp_path, monkeypatch, script, expected_sentences):
     monkeypatch.setattr(pipeline, "gemini_script", lambda *_a, **_k: script)
     spoken,duration=pipeline._fit_voiceover(CARD,DeafVoice(),tmp_path/f"script-{expected_sentences}.wav")
-    assert len(__import__("re").split(r"(?<=[.!?])\\s+",spoken))==expected_sentences
+    assert len(__import__("re").split(r"(?<=[.!?])\s+",spoken))==expected_sentences
     assert duration==pytest.approx(29.7)
