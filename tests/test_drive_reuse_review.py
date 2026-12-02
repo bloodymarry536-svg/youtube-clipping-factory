@@ -30,3 +30,20 @@ def test_review_never_counts_old_clips_as_fresh(tmp_path,monkeypatch):
     assert result["fresh_count"]==0 and result["reuse_approved"] is False
     assert result["verified"][0]["uploaded_this_run"] is False
     assert result["verified"][0]["eligible_for_render"] is False
+
+
+
+def test_review_skips_exact_previously_excluded_clips(tmp_path):
+    import json
+    from scripts.drive_reuse_review import REGISTRY
+    entry=json.loads(REGISTRY.read_text())["entries"][0]
+    record=item(entry["sha256"],entry["provenance_id"])
+    class ReadOnly:
+        def inventory(self):
+            return [record]
+        def download_verified(self,item):
+            raise AssertionError("Previously rejected footage must not be downloaded again")
+    result=review(ReadOnly(),tmp_path)
+    assert len(result["previously_excluded"])==1
+    assert result["selected_count"]==0 and result["fresh_count"]==0
+    assert result["reuse_approved"] is False
