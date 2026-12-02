@@ -618,13 +618,19 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             and all(isinstance(beat, str) and beat.strip() for beat in narration_beats)):
         from .local_visual_director import align_shots_to_narration, plan_local_visuals
         try:
-            visual_shots = align_shots_to_narration(shots, narration_beats)
+            beat_starts = data.get("narration_beat_starts")
+            try:
+                visual_shots = align_shots_to_narration(shots, narration_beats, beat_starts=beat_starts)
+            except ValueError:
+                beat_starts = None
+                visual_shots = align_shots_to_narration(shots, narration_beats)
         except ValueError:
-            logger.warning("Narration timing estimate unavailable; using local rotation")
+            logger.warning("Narration timing unavailable; using local rotation")
             plan = fresh_broll_plan(len(shots), [], [], veo_clips)
         else:
             plan = plan_local_visuals(visual_shots, narration_beats, veo_clips)
-            logger.info("Narration-aware visual selection enabled (estimated timing, filename hints only)")
+            logger.info("Narration-aware visual selection enabled (timing=%s; reviewed metadata or filename hints)",
+                        "whisper_token_match" if beat_starts is not None else "estimated")
     else:
         plan=fresh_broll_plan(len(shots),[],[],veo_clips)
     plan_counts={"veo":len(plan)}
