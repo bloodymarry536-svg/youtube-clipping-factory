@@ -6,7 +6,7 @@ Keep the first release small. Items below are proposals, not deployed features o
 - [x] Candidate stage timings and failure/rejection trace committed (PR #91).
 - [x] Distinguish estimated caption timing from transcription.
 - [x] Google Drive OAuth and upload/download integrity smoke test passed (run 46821039297, attempt 2).
-- [ ] Lightweight atomic checkpoint foundation and tests.
+- [x] Lightweight atomic checkpoint foundation and tests committed; new revision CI must be checked.
 - [ ] Integrate checkpoints into expensive pipeline stages; test interrupted and resumed execution.
 - [ ] Review/reconcile experimental PRs #89, #90 and #91 with current main, run CI and isolated smoke tests before merging.
 
