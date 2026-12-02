@@ -19,6 +19,13 @@ Keep the first release small. Items below are proposals, not deployed features o
 - [ ] NVIDIA SkillSpector (Apache-2.0, source commit 6fbea4d5f2500435ae0cd66ee9ca794d89afe927, package 2.13.7): isolated static-only review of Agent-Reach's skill, with no repository secrets or write permissions. Workflow committed, actual report pending. Scanner has substantial dependencies; keep outside per-Short runtime. Static results do not establish full package security or factual accuracy.
 - [ ] Evaluate candidates only after reading findings, reviewing executable dependencies and measuring overhead; do not automatically approve installation.
 
+## Second experimental Short — user review (2026-12-02)
+- [x] Run 46843942074 completed; user confirms narration gaps, smooth transitions and multiple local B-roll clips are good. Preserve these.
+- [ ] Increase excitement selectively at hooks/reveals; avoid forcing generic questions or raising energy everywhere.
+- [ ] User did not observe fresh external footage. Acquisition/Drive round trip alone is not usage proof. Record actual selected asset, provenance, source offset and duration per rendered shot; report new versus existing media accurately. Do not force irrelevant fresh media.
+- [ ] Action-aware editing: fixed ~2-second shots and occurrence-based seek offsets can interrupt a satisfying action before its payoff. Preserve setup, action and resolution when relevant; use variable shot durations within the measured narration timeline. Use existing FFmpeg plus evaluate PySceneDetect and Auto-Editor motion analysis before custom development. Scene boundaries and motion are not semantic action completion; verify action windows by reviewed metadata or bounded visual analysis, mark unknowns and use safe fallback. Cache analysis per asset digest; no continuous AI or whole-library per-render analysis.
+- [ ] Compare a small set of reviewed action windows with the fixed-cut baseline using the same narration and footage; inspect actual output before enabling by default. Retain existing audio/captions and transitions.
+
 ## Deferred enhancements
 - [ ] Progress-aware soft deadlines, bounded adaptive extension and hard overall time ceiling. Slow progress is not a stall. Use byte/frame counters, monotonic clocks and existing subprocess/network timeouts; no continuous AI watchdog. Honor remaining workflow time and preserve recoverable work.
 - [ ] Retry transient network failures with bounded backoff; honor Retry-After within budget; resume partial downloads only with validated range/identity support. Do not endlessly retry invalid credentials or denied permissions.
