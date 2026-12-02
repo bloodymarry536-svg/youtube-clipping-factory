@@ -53,3 +53,12 @@ def test_invalid_timing_fails_closed():
     from app.niche.local_visual_director import align_shots_to_narration
     with pytest.raises(ValueError):
         align_shots_to_narration([{"duration": float("nan")}], ["Cars"])
+
+
+def test_experimental_diversity_avoids_adjacent_repeat():
+    clips = [Path("car_a.mp4"), Path("car_b.mp4"), Path("generic.mp4"), Path("yacht.mp4")]
+    plan = plan_local_visuals([{"beat_index": 0}] * 6, ["Cars"], clips, prefer_diversity=True)
+    chosen = [path for _, path in plan]
+    assert len(set(chosen)) == 3
+    assert Path("yacht.mp4") not in chosen
+    assert all(a != b for a, b in zip(chosen, chosen[1:]))
