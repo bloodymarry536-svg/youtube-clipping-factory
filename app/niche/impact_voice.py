@@ -12,7 +12,7 @@ def sentence_plan(text):
     for i, beat in enumerate(beats):
         question = beat.endswith("?")
         # Questions need room and emphasis, not a quieter voice.
-        rate = "-7%" if question else "+3%" if i == 0 else "-3%" if i == 2 else "+0%"
+        rate = "-7%" if question else "+6%" if i == 0 else "-2%" if i == 2 else "+0%"
         pitch = "+6Hz" if question else "+3Hz" if i == 0 else "-2Hz" if i == 2 else "+0Hz"
         pause = 0 if i == len(beats)-1 else 550 if question else 450 if i == 1 else 300
         result.append((beat, rate, pitch, pause))
