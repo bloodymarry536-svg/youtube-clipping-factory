@@ -8,6 +8,8 @@ on:
       - 'scripts/commons_media_smoke.py'
       - 'app/niche/fresh_media.py'
       - 'app/niche/pexels_media.py'
+      - 'app/niche/visual_review.py'
+      - 'scripts/vision_preflight.py'
 permissions:
   contents: read
 concurrency:
@@ -67,6 +69,12 @@ jobs:
           with (target / "RIGHTS_CONFIRMED.txt").open("a") as marker:
               marker.write("Existing repository rights-declared B-roll; isolated experiment only.\n")
           PY
+      - name: Verify free vision on positive and negative controls
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          pip install --quiet 'Pillow>=10,<13'
+          python -m scripts.vision_preflight
       - name: Install existing renderer dependencies
         run: |
           pip install --quiet -r requirements.txt
@@ -129,6 +137,7 @@ jobs:
         with:
           name: experimental-media-short-not-for-publishing
           path: |
+            out/experimental-media/vision-preflight.json
             out/experimental-media/provenance.json
             out/experimental-media/credits.txt
             out/experimental-short/manifest_*.json

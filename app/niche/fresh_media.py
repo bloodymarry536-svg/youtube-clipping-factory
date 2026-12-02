@@ -279,7 +279,7 @@ def acquire_pair(text, broll_dir):
             if not valid or duration<2.85 or not 0<target.stat().st_size<=MAX_BYTES or digest in used_hashes:
                 raise ValueError("Clip failed duration, uniqueness or size validation")
             if os.environ.get("NICHE_CONTEXT_VISUALS") == "1":
-                from .visual_review import samples, free_frame_review
+                from .visual_review import samples, free_frame_review, ReviewUnavailable
                 record["visual_review"]=free_frame_review(samples(target,duration),text,deadline=deadline)
             used_hashes.add(digest)
             used_sources.add(identity)
@@ -291,6 +291,10 @@ def acquire_pair(text, broll_dir):
         except (OSError,ValueError,subprocess.SubprocessError) as exc:
             logger.warning("Fresh media candidate rejected: %s",type(exc).__name__)
             target.unlink(missing_ok=True)
+            if os.environ.get("NICHE_CONTEXT_VISUALS") == "1":
+                from .visual_review import ReviewUnavailable
+                if isinstance(exc,ReviewUnavailable):
+                    raise ValueError("Free visual review unavailable; stop acquisition without bypass") from None
         finally:
             source.unlink(missing_ok=True)
         if len(prepared)==2:

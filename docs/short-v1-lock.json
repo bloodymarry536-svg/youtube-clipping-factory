@@ -11,14 +11,14 @@
     "app/niche/pexels_media.py": "38287b6a3c4646e45510563cdee65c6017e2a066",
     "app/niche/local_visual_director.py": "d798da21c0304748cce0108771b55064ded3960a",
     "app/niche/run.py": "29f7bbb53f55098ae3bf8c6f764e96110efd0c3a",
-    "app/niche/fresh_media.py": "c0f72138d940ab41f38eaeecbcc4beddcf2e5fc4"
+    "app/niche/fresh_media.py": "2a8d7a58296dd96b83f2372143c3022c7379de50"
   },
   "policy": "User approved visual-only corrections after review. Voice, CTA, audio, orchestration and other locked files unchanged.",
   "exception": "No repeated path or bytes, sampled visual duplicates screened, frame-reviewed existing gaming opener, contextual fresh placement.",
   "authorized_visual_only_changes": {
     "app/niche/fresh_media.py": {
       "original_blob": "127aa8c1c9e26539b2a09b8cfb9502418da723ab",
-      "scope": "sampled-frame screening before storage; provider, licence and acquisition budget unchanged"
+      "scope": "sampled-frame screening before storage; provider, licence and acquisition budget unchanged; stop immediately on vision-provider unavailability rather than downloading more candidates"
     }
   }
 }
