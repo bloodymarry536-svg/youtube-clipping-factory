@@ -3,7 +3,10 @@
 Completion means the stage returned, not that every claim is independently true.
 The trace is diagnostic, not a resumable checkpoint or publication approval.
 """
+import logging
 from time import monotonic
+
+logger = logging.getLogger(__name__)
 
 
 class StageTrace:
@@ -18,6 +21,7 @@ class StageTrace:
         event = {"stage": stage, "status": "running"}
         self.events.append(event)
         self._started = self.clock()
+        logger.info('Stage started: %s', stage)
 
     def finish(self, status="completed", *, evidence=None):
         if self._started is None:
@@ -29,6 +33,7 @@ class StageTrace:
         if evidence is not None:
             event["evidence"] = evidence
         self._started = None
+        logger.info('Stage ended: %s status=%s elapsed_s=%s', event['stage'], status, event['elapsed_s'])
 
     def advance(self, stage, *, evidence=None):
         if self._started is not None:
