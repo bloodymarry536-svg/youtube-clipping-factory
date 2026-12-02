@@ -1,0 +1,70 @@
+name: Experimental media Short (no publishing)
+on:
+  push:
+    branches:
+      - experiment/lean-truth-recovery
+    paths:
+      - '.github/workflows/experimental-media-short.yml'
+      - 'scripts/commons_media_smoke.py'
+permissions:
+  contents: read
+concurrency:
+  group: experimental-media-short
+  cancel-in-progress: false
+jobs:
+  render:
+    if: github.ref == 'refs/heads/experiment/lean-truth-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROJECT_PROFILE: gta_story_short
+      FREE_TIER_APIS_ENABLED: "true"
+      FREE_AUTORUN_ENABLED: "true"
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+      NICHE_EXPERIMENTAL_BROLL_DIR: out/experimental-media/broll
+      MAX_RENDER_ATTEMPTS: "1"
+      KOKORO_VOICE: am_fenrir
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install system tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
+          sudo npm install --global plinkfx@0.3.0
+      - name: Acquire reviewed Commons clip and verify Drive round trip
+        env:
+          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+        run: python -m scripts.commons_media_smoke
+      - name: Install existing renderer dependencies
+        run: |
+          pip install --quiet -r requirements.txt
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet kokoro soundfile edge-tts
+          pip install --quiet "spacy>=3.8,<4" "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+          pip install --quiet faster-whisper huggingface_hub
+          python -c 'from huggingface_hub import snapshot_download; snapshot_download("Systran/faster-whisper-tiny.en", local_dir="models/whisper-tiny.en")'
+          echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
+      - name: Render one illustrative experimental Short
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python -m app.niche.run --out out/experimental-short --count 1
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experimental-media-short-not-for-publishing
+          path: |
+            out/experimental-media/provenance.json
+            out/experimental-short/manifest_*.json
+            out/experimental-short/**/*.mp4
+          if-no-files-found: warn
+          retention-days: 3
