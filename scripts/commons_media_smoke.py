@@ -82,7 +82,7 @@ def run():
         raise ValueError("Drive round trip mismatch")
     (broll / "beach_sunrise.mp4").write_bytes(downloaded)
     record = {**SOURCE, "derivative_sha256": sha, "changes": "6s excerpt, silent, 540x960, 30fps",
-              "drive_verified": True}
+              "drive_verified": True, "asset_name": "beach_sunrise.mp4", "uploaded_this_run": created}
     (root / "provenance.json").write_text(json.dumps(record, indent=2), encoding="utf-8")
     # Only an isolated, explicitly reviewed CC0 derivative; original marker untouched.
     (broll / "RIGHTS_CONFIRMED.txt").write_text(
