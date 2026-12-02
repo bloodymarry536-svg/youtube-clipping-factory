@@ -613,7 +613,20 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"No valid rights-cleared video clips found in {Path(broll_dir)}."
         )
     shots=split_scenes_into_visual_shots(scenes,2.0)
-    plan=fresh_broll_plan(len(shots),[],[],veo_clips)
+    narration_beats = data.get("narration_beats")
+    if (isinstance(narration_beats, list) and 3 <= len(narration_beats) <= 5
+            and all(isinstance(beat, str) and beat.strip() for beat in narration_beats)):
+        from .local_visual_director import align_shots_to_narration, plan_local_visuals
+        try:
+            visual_shots = align_shots_to_narration(shots, narration_beats)
+        except ValueError:
+            logger.warning("Narration timing estimate unavailable; using local rotation")
+            plan = fresh_broll_plan(len(shots), [], [], veo_clips)
+        else:
+            plan = plan_local_visuals(visual_shots, narration_beats, veo_clips)
+            logger.info("Local visual selection: estimated narration timing; filename hints, not verified image contents")
+    else:
+        plan = fresh_broll_plan(len(shots), [], [], veo_clips)
     plan_counts={"veo":len(plan)}
     transition=0.35
     punch=beat_punch_zoom_expression(fps,beat_bpm)
