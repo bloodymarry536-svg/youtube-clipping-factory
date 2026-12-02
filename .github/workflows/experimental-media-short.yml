@@ -30,6 +30,7 @@ jobs:
       NICHE_VISUAL_DIVERSITY: "1"
       NICHE_ADAPTIVE_EDIT: "1"
       NICHE_REQUIRE_TWO_FRESH: "1"
+      NICHE_NO_REPEAT_CLIPS: "1"
       MAX_RENDER_ATTEMPTS: "1"
       KOKORO_VOICE: am_fenrir
     steps:
@@ -101,6 +102,9 @@ jobs:
           assert report["status"] == "ffmpeg_rendered"
           shots = report["shots"]
           assert len(set(s["asset"] for s in shots)) >= 3
+          assert len({s["asset"] for s in shots}) == len(shots), "Repeated clip path"
+          assert len({s["asset_sha256"] for s in shots}) == len(shots), "Repeated clip bytes"
+          print("Distinct clip hashes:", len(shots))
           assert all(s["source_end"] <= s["source_length"] + 0.002 for s in shots)
           assert report["external_shots"] == sum(s["external_source"] is not None for s in shots)
           assert report["fresh_distinct"] == 2

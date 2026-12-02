@@ -616,6 +616,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     narration_beats = data.get("narration_beats")
     external_assets = {}
     reviewed_windows = {}
+    unique_source_ids = None
     if adaptive:
         from .adaptive_edit import plan_adaptive_visuals
         from .checkpoints import file_digest
@@ -640,6 +641,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 or len({external_assets[p]["source_sha1"] for p in fresh_assets})!=2
                 or any(not external_assets[p]["source_sha1"] for p in fresh_assets)):
             raise CinematicRenderError("Exactly two distinct fresh verified sources required")
+        if os.environ.get("NICHE_NO_REPEAT_CLIPS") == "1":
+            unique_source_ids = {p: file_digest(p) for p in veo_clips}
         windows_path = Path(broll_dir) / "reviewed_action_windows.json"
         if windows_path.is_file():
             windows = json.loads(windows_path.read_text(encoding="utf-8"))
@@ -652,7 +655,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 narration_beats if isinstance(narration_beats,list) else None,
                 clip_durations, external_assets=external_assets,
                 reviewed_windows=reviewed_windows,
-                required_fresh=fresh_assets if fresh_required else ())
+                required_fresh=fresh_assets if fresh_required else (),
+                unique_source_ids=unique_source_ids)
         except ValueError as exc:
             raise CinematicRenderError("Adaptive visual planning failed: " + str(exc)) from exc
     else:
@@ -775,6 +779,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                         "source_end":round(start+duration+transition,3),
                         "external_source":external_assets.get(asset),
                         "source_length":clip_durations[asset]}
+                if unique_source_ids is not None:
+                    record["asset_sha256"] = unique_source_ids[asset]
                 report.append(record)
                 elapsed+=duration
             report_path.write_text(json.dumps({"status":"ffmpeg_rendered",

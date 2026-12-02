@@ -66,3 +66,20 @@ def test_missing_or_unrelated_fresh_assets_reject():
         plan_adaptive_visuals([{"duration":20}],["Cars"],{a:6,b:6},required_fresh={a,b})
     with pytest.raises(ValueError,match="Exactly two"):
         plan_adaptive_visuals([{"duration":20}],["Cars"],{a:6},required_fresh={a})
+
+
+
+def test_no_repeat_even_when_same_file_has_two_names():
+    a,b,c,d,e=map(Path,["car_a.mp4","car_b.mp4","car_c.mp4","car_copy.mp4","car_d.mp4"])
+    clips={p:6.35 for p in (a,b,c,d,e)}
+    ids={a:"same",b:"b",c:"c",d:"same",e:"e"}
+    shots,plan=plan_adaptive_visuals([{"duration":18}],["Cars"],clips,unique_source_ids=ids)
+    chosen=[ids[p] for _,p in plan]
+    assert len(chosen)==len(set(chosen))
+    assert sum(s["duration"] for s in shots)==pytest.approx(18)
+
+
+def test_no_repeat_fails_closed_if_pool_too_small():
+    p=Path("car_a.mp4")
+    with pytest.raises(ValueError,match="no repetition"):
+        plan_adaptive_visuals([{"duration":12}],["Cars"],{p:6.35},unique_source_ids={p:"one"})

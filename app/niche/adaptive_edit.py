@@ -26,7 +26,7 @@ def _index_at(weights, t, total):
     return len(weights) - 1
 
 
-def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), reviewed_windows=None, required_fresh=()):
+def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), reviewed_windows=None, required_fresh=(), unique_source_ids=None):
     """Return shots and renderer asset plan; never loop an input in this mode.
 
     A reviewed window is (start, end) in source seconds. The caller is
@@ -57,6 +57,8 @@ def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), revie
     if any(not (all_wanted & tags[p]) for p in required):
         raise ValueError('Fresh asset has no narration concept match')
     used = dict.fromkeys(clips, 0)
+    unique_ids = None if unique_source_ids is None else {p: unique_source_ids[p] for p in clips}
+    used_ids = set()
     previous = None
     shots, plan = [], []
     elapsed = 0.0
@@ -66,6 +68,8 @@ def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), revie
         choices = []
         pending = required - {p for _, p in plan}
         for p, length in clips.items():
+            if unique_ids is not None and unique_ids[p] in used_ids:
+                continue
             if pending and p not in pending:
                 continue
             if p in required and p not in pending:
@@ -103,6 +107,8 @@ def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), revie
                      -duration, str(p))
             choices.append((score, p, duration, source_start, reviewed))
         if not choices:
+            if unique_ids is not None:
+                raise ValueError("Cannot cover narration with distinct source clips; no repetition allowed")
             raise ValueError("Cannot cover narration without looping or a tiny tail")
         _, p, duration, start, reviewed = min(choices)
         shot = {"beat_index": _index_at(scene_lengths, elapsed + duration/2, total),
@@ -113,6 +119,8 @@ def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), revie
         shots.append(shot)
         plan.append(("veo", p))  # existing renderer compatibility label only
         used[p] += 1
+        if unique_ids is not None:
+            used_ids.add(unique_ids[p])
         previous = p
         elapsed += duration
     if required and not required <= {p for _, p in plan}:
