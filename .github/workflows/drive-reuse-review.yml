@@ -1,0 +1,46 @@
+name: Drive footage reuse (read-only review)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/lean-truth-recovery
+    paths:
+      - 'scripts/drive_reuse_review.py'
+      - '.github/workflows/drive-reuse-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: drive-reuse-review
+  cancel-in-progress: false
+jobs:
+  review:
+    if: github.ref == 'refs/heads/experiment/lean-truth-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare lightweight existing review tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install --quiet 'Pillow>=10,<13'
+      - name: Verify and sample existing tagged project media
+        env:
+          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+        run: python -m scripts.drive_reuse_review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: drive-reuse-review-pack
+          path: |
+            out/drive-reuse-review/drive-review.json
+            out/drive-reuse-review/review/
+          if-no-files-found: warn
+          retention-days: 30
