@@ -112,3 +112,26 @@ def test_reviewed_subject_action_fields_used(tmp_path):
     other.write_bytes(b"b")
     _write_catalog(tmp_path, {other.name: _review(other, [], subject="supercar", action="drifting")})
     assert plan_local_visuals([{"beat_index": 0}], ["A car drifting"], [generic, other])[0][1] == other
+
+
+
+def test_exact_whisper_boundaries_override_word_count():
+    from app.niche.local_visual_director import narration_beat_starts, align_shots_to_narration
+    beats = ["Cars drift.", "Police arrive.", "Boats escape."]
+    words = [{"word": word, "start": start, "end": start + 0.2}
+             for word, start in zip("Cars drift Police arrive Boats escape".split(), [0.1, 0.5, 1.0, 1.4, 5.0, 5.5])]
+    starts = narration_beat_starts(beats, words, 6.0)
+    assert starts == [0.0, 1.0, 5.0]
+    shots = [{"duration": 1.0}] * 6
+    assert [s["beat_index"] for s in align_shots_to_narration(shots, beats, beat_starts=starts)] == [0, 1, 1, 1, 1, 2]
+
+
+def test_transcript_mismatch_abstains():
+    from app.niche.local_visual_director import narration_beat_starts
+    assert narration_beat_starts(["Cars drift."], [{"word": "Boats", "start": 0, "end": 0.5}], 2.0) is None
+
+
+def test_invalid_measured_boundaries_rejected():
+    from app.niche.local_visual_director import align_shots_to_narration
+    with pytest.raises(ValueError):
+        align_shots_to_narration([{"duration": 2.0}], ["Cars", "Boats"], beat_starts=[0, float("nan")])
