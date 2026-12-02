@@ -33,14 +33,17 @@ def request(url, *, data=None, headers=None, method=None):
 def run():
     credentials = {key: os.environ["DRIVE_" + key.upper()]
                    for key in ("client_id", "client_secret", "refresh_token")}
+    print("Stage: OAuth access token renewal", flush=True)
     token = json.loads(request("https://oauth2.googleapis.com/token",
         data=urlencode({**credentials, "grant_type": "refresh_token"}).encode(),
         headers={"Content-Type": "application/x-www-form-urlencoded"}))
     if set(token.get("scope", "").split()) != {SCOPE}:
         raise ValueError("Expected only drive.file scope; use a dedicated OAuth client")
     auth = {"Authorization": "Bearer " + token["access_token"]}
+    print("Stage: Drive account quota", flush=True)
     quota = json.loads(request(API + "/about?fields=storageQuota", headers=auth))["storageQuota"]
     # Count all files tagged by this dedicated app, including retained smoke files.
+    print("Stage: Project inventory", flush=True)
     total = 0
     params = {"q": "appProperties has { key='gta_next' and value='1' }",
               "fields": "nextPageToken,files(size)", "pageSize": 100}
@@ -61,8 +64,10 @@ def run():
     body = (("--" + boundary + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n").encode()
             + meta + ("\r\n--" + boundary + "\r\nContent-Type: text/plain\r\n\r\n").encode()
             + payload + ("\r\n--" + boundary + "--\r\n").encode())
+    print("Stage: Tiny test upload", flush=True)
     file_id = json.loads(request(UPLOAD + "?uploadType=multipart&fields=id",
         data=body, headers={**auth, "Content-Type": "multipart/related; boundary=" + boundary}))["id"]
+    print("Stage: Download and byte integrity", flush=True)
     downloaded = request(API + "/files/" + quote(file_id, safe="") + "?alt=media", headers=auth)
     if downloaded != payload:
         raise ValueError("Download integrity failure")
@@ -74,7 +79,13 @@ if __name__ == "__main__":
     try:
         run()
     except HTTPError as exc:
-        print("Drive smoke failed: HTTP", exc.code, file=sys.stderr)
+        # Only report known OAuth error identifiers, never response bodies.
+        try:
+            code = json.loads(exc.read(8192)).get("error")
+        except (ValueError, OSError, AttributeError):
+            code = None
+        allowed = ("invalid_client", "invalid_grant", "unauthorized_client", "invalid_request", "access_denied", "invalid_scope")
+        print("Drive smoke failed: HTTP", exc.code, code if code in allowed else "", file=sys.stderr)
         sys.exit(1)
     except Exception as exc:
         # Never print exception details that could contain credentials.
