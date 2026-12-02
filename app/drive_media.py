@@ -17,7 +17,7 @@ API = "https://www.googleapis.com/drive/v3"
 UPLOAD = "https://www.googleapis.com/upload/drive/v3/files"
 SCOPE = "https://www.googleapis.com/auth/drive.file"
 MAX_BYTES = 5_000_000
-FIELDS = "id,name,size,mimeType,ownedByMe,trashed,createdTime,sha256Checksum,appProperties,capabilities(canDelete)"
+FIELDS = "id,name,size,quotaBytesUsed,mimeType,ownedByMe,trashed,createdTime,sha256Checksum,appProperties,capabilities(canDelete)"
 
 
 def request(url, *, method="GET", headers=None, data=None, limit=1_000_000):
@@ -104,7 +104,7 @@ class DriveMedia:
             if len(duplicates) == 1 and eligible_media(duplicates[0]):
                 return duplicates[0], False
             raise ValueError("Duplicate or incomplete upload requires reconciliation")
-        used = sum(int(i.get("size", 0)) for i in items)
+        used = sum(int(i["quotaBytesUsed"]) for i in items)
         quota = self.quota()
         if used + len(payload) > PROJECT_CAP or int(quota["limit"]) - int(quota["usage"]) - len(payload) < ACCOUNT_RESERVE:
             raise ValueError("Capacity exhausted; no files removed")
