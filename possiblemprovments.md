@@ -12,6 +12,13 @@ Keep the first release small. Items below are proposals, not deployed features o
 - [ ] Verify actual interrupted/resumed runs with FFmpeg and measure overhead; durable cross-run recovery and remaining stage integration still pending.
 - [ ] Review/reconcile experimental PRs #89, #90 and #91 with current main, run CI and isolated smoke tests before merging.
 
+## Verified milestone and reuse-first evaluation (2026-12-02)
+- [x] Controlled external-media-to-Drive-to-render workflow succeeded in run 46839586015; artifact 15584083164 (25,164,915 bytes). Actual visual/audio quality review pending. One pinned CC0 beach clip is illustrative, not proof of dynamic discovery or relevance.
+- [ ] Review the experimental Short manually before production integration.
+- [ ] Agent-Reach (MIT, source commit 8d9ecc1f5521fe7d223cde782aaa4005695e2671, package 1.6.1): evaluate read-only research channels. Do not run broad setup, import cookies, use account sessions or allow it access to production credentials. Do not install the unrelated PyPI package.
+- [ ] NVIDIA SkillSpector (Apache-2.0, source commit 6fbea4d5f2500435ae0cd66ee9ca794d89afe927, package 2.13.7): isolated static-only review of Agent-Reach's skill, with no repository secrets or write permissions. Workflow committed, actual report pending. Scanner has substantial dependencies; keep outside per-Short runtime. Static results do not establish full package security or factual accuracy.
+- [ ] Evaluate candidates only after reading findings, reviewing executable dependencies and measuring overhead; do not automatically approve installation.
+
 ## Deferred enhancements
 - [ ] Progress-aware soft deadlines, bounded adaptive extension and hard overall time ceiling. Slow progress is not a stall. Use byte/frame counters, monotonic clocks and existing subprocess/network timeouts; no continuous AI watchdog. Honor remaining workflow time and preserve recoverable work.
 - [ ] Retry transient network failures with bounded backoff; honor Retry-After within budget; resume partial downloads only with validated range/identity support. Do not endlessly retry invalid credentials or denied permissions.
