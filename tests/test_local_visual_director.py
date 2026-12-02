@@ -30,3 +30,26 @@ def test_rejects_missing_assets_and_invalid_beat_index():
         plan_local_visuals([], [], [])
     with pytest.raises(ValueError):
         plan_local_visuals([{"beat_index": 1}], ["Cars"], [Path("car.mp4")])
+
+
+@pytest.mark.parametrize("count", [3, 4, 5])
+def test_align_all_supported_sentence_counts(count):
+    from app.niche.local_visual_director import align_shots_to_narration
+    shots = [{"beat_index": 0, "duration": 2.0} for _ in range(count)]
+    aligned = align_shots_to_narration(shots, ["Two words"] * count)
+    assert [shot["beat_index"] for shot in aligned] == list(range(count))
+    assert [shot["duration"] for shot in aligned] == [2.0] * count
+    assert all(shot["beat_index"] == 0 for shot in shots)
+
+
+def test_long_sentence_receives_more_shots():
+    from app.niche.local_visual_director import align_shots_to_narration
+    shots = [{"beat_index": 0, "duration": 1.0} for _ in range(6)]
+    aligned = align_shots_to_narration(shots, ["one", "two three four five", "six"])
+    assert [shot["beat_index"] for shot in aligned] == [0, 1, 1, 1, 1, 2]
+
+
+def test_invalid_timing_fails_closed():
+    from app.niche.local_visual_director import align_shots_to_narration
+    with pytest.raises(ValueError):
+        align_shots_to_narration([{"duration": float("nan")}], ["Cars"])
