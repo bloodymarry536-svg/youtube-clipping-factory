@@ -31,8 +31,15 @@ def request(url, *, data=None, headers=None, method=None):
 
 
 def run():
-    credentials = {key: os.environ["DRIVE_" + key.upper()]
+    credentials = {key: os.environ.get("DRIVE_" + key.upper(), "").strip()
                    for key in ("client_id", "client_secret", "refresh_token")}
+    for key, value in credentials.items():
+        if not value or any(ch.isspace() for ch in value):
+            print("Invalid or missing secret format: DRIVE_" + key.upper(), flush=True)
+            raise ValueError("Missing or malformed credential")
+    if not credentials["client_id"].endswith(".apps.googleusercontent.com"):
+        print("Invalid DRIVE_CLIENT_ID suffix", flush=True)
+        raise ValueError("Malformed client ID")
     print("Stage: OAuth access token renewal", flush=True)
     token = json.loads(request("https://oauth2.googleapis.com/token",
         data=urlencode({**credentials, "grant_type": "refresh_token"}).encode(),
