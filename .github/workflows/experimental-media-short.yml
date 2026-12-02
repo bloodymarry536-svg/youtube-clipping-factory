@@ -36,7 +36,7 @@ jobs:
       NICHE_REQUIRE_TWO_FRESH: "1"
       NICHE_NO_REPEAT_CLIPS: "1"
       NICHE_CONTEXT_VISUALS: "1"
-      NICHE_SUPERVISED_SAMPLE: ${{ github.event.head_commit.message == 'sample: render one supervised reviewed-footage Short' && '1' || '0' }}
+      NICHE_SUPERVISED_SAMPLE: "${{ github.event.head_commit.message == 'sample: render one supervised reviewed-footage Short' && '1' || '0' }}"
       MAX_RENDER_ATTEMPTS: "1"
       KOKORO_VOICE: am_fenrir
     steps:
