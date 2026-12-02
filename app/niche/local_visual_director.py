@@ -126,11 +126,53 @@ def plan_local_visuals(shots: list[dict], beats: list[str],
     return result
 
 
-def align_shots_to_narration(shots: list[dict], sentences: list[str]) -> list[dict]:
+def narration_beat_starts(sentences: list[str], words: list[dict], duration: float) -> list[float] | None:
+    """Use existing Whisper timings only if normalized spoken tokens match exactly.
+
+    This deliberately abstains on transcription differences rather than guessing
+    sentence boundaries. A missing result means estimated timing.
+    """
+    from math import isfinite
+    if not sentences or not words or not isfinite(duration) or duration <= 0:
+        return None
+    def tokens(text):
+        return re.findall(r"[a-z0-9]+", text.lower())
+    groups = [tokens(sentence) for sentence in sentences]
+    if any(not group for group in groups):
+        return None
+    expected = [token for group in groups for token in group]
+    observed, starts = [], []
+    previous = -1.0
+    for item in words:
+        try:
+            start, end = float(item["start"]), float(item["end"])
+            parts = tokens(item["word"])
+        except (KeyError, TypeError, ValueError, AttributeError):
+            return None
+        if not (isfinite(start) and isfinite(end) and 0 <= start < end <= duration + 0.05
+                and start >= previous):
+            return None
+        previous = start
+        observed.extend(parts)
+        starts.extend([start] * len(parts))
+    if observed != expected:
+        return None
+    boundaries = [0.0]
+    offset = 0
+    for group in groups[:-1]:
+        offset += len(group)
+        boundaries.append(starts[offset])
+    if any(not a < b for a, b in zip(boundaries, boundaries[1:])) or boundaries[-1] >= duration:
+        return None
+    return boundaries
+
+
+def align_shots_to_narration(shots: list[dict], sentences: list[str], *,
+                             beat_starts: list[float] | None = None) -> list[dict]:
     """Estimate sentence boundaries by word count without changing shot durations.
 
-    The shot midpoint selects its sentence. This is a timing estimate, not
-    forced alignment; use actual voice timestamps in a later upgrade.
+    The shot midpoint selects its sentence using validated Whisper boundaries
+    when present, otherwise the original word-count timing estimate.
     """
     from math import isfinite
     if not shots or not sentences:
@@ -146,6 +188,13 @@ def align_shots_to_narration(shots: list[dict], sentences: list[str]) -> list[di
     for weight in weights:
         cumulative += weight
         boundaries.append(total * cumulative / words)
+    if beat_starts is not None:
+        if (not isinstance(beat_starts, list) or len(beat_starts) != len(sentences)
+                or any(not isinstance(t, (int, float)) or not isfinite(t) for t in beat_starts)
+                or beat_starts[0] != 0 or beat_starts[-1] >= total
+                or any(a >= b for a, b in zip(beat_starts, beat_starts[1:]))):
+            raise ValueError("Invalid measured beat boundaries")
+        boundaries = beat_starts[1:] + [total]
     elapsed = 0.0
     sentence_index = 0
     result = []
