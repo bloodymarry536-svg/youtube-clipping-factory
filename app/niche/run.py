@@ -187,7 +187,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script["narration_beats"]=story_beats
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
-                broll_dir=Path("assets/broll")
+                broll_dir=Path(os.environ.get("NICHE_EXPERIMENTAL_BROLL_DIR", "assets/broll"))
+                if broll_dir != Path("assets/broll"):
+                    item["experimental_visuals"]="illustrative test footage; not verified gameplay or news evidence"
                 local_broll_clips=_assets(broll_dir)
                 valid_broll_clips=[]
                 for clip in local_broll_clips:
