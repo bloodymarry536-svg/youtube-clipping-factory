@@ -62,3 +62,6 @@ Uploaded 24.3s sample has Wikimedia promotional graphics during the first ~9s de
 
 ## Vision reliability — targeted fix
 Live run 46862384697 rejected all eight candidates; previous logs conflated malformed responses, provider failures and content rejection. Use live OpenRouter catalogue filtered to explicit :free image-input/text-output zero-priced models, bounded positive existing car clip and synthetic text-slide negative controls before heavy install, pin a passing model, log classified failures without credentials, stop acquisition on unavailable provider. No new dependencies, no paid fallback, no changes to locked audio/voice/CTA. Persistent local B-roll catalogue and Drive reuse deferred until vision controls pass. Pexels new keys paused, Pixabay docs rate limited; neither required.
+
+## Offline footage catalogue
+Run 46868099519 found four free vision models, but both preflight attempts returned HTTP 429. No repeated vision requests. Separate local catalogue workflow measures existing MP4s, samples frames, flags possible duplicates, emits review sheets and SHA-bound pending review template. Cache keyed to sources/code, artifact 30 days. No AI calls, no heavy TTS dependencies, no production or locked settings changes. Persist actual descriptions only after visual review; integration and fresh-source review remain pending.
