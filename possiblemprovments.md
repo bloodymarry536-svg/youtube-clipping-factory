@@ -26,6 +26,12 @@ Keep the first release small. Items below are proposals, not deployed features o
 - [ ] Action-aware editing: fixed ~2-second shots and occurrence-based seek offsets can interrupt a satisfying action before its payoff. Preserve setup, action and resolution when relevant; use variable shot durations within the measured narration timeline. Use existing FFmpeg plus evaluate PySceneDetect and Auto-Editor motion analysis before custom development. Scene boundaries and motion are not semantic action completion; verify action windows by reviewed metadata or bounded visual analysis, mark unknowns and use safe fallback. Cache analysis per asset digest; no continuous AI or whole-library per-render analysis.
 - [ ] Compare a small set of reviewed action windows with the fixed-cut baseline using the same narration and footage; inspect actual output before enabling by default. Retain existing audio/captions and transitions.
 
+## Third experimental Short — adaptive cut prototype (2026-12-02)
+- [x] Committed opt-in variable-duration source-fit editing, using existing FFmpeg/FFprobe; no loops in this mode, 1.4–6s normal shots, up to 8s for a reviewed action window.
+- [x] Added optional SHA-256-bound reviewed action windows; no actual clip is asserted to contain a completed stunt without review. Unreviewed timing is explicitly heuristic.
+- [x] Added executed FFmpeg shot report (asset, source interval, duration, external provenance); prefer relevant external media, never force unrelated media. Slightly faster experimental hook while preserving sentence gaps.
+- [ ] Third isolated render and CI verification pending. No production deployment. Dynamic source discovery, actual reviewed action metadata and semantic completion detection remain open. Adaptive checkpoint reuse is disabled until report validation is included.
+
 ## Deferred enhancements
 - [ ] Progress-aware soft deadlines, bounded adaptive extension and hard overall time ceiling. Slow progress is not a stall. Use byte/frame counters, monotonic clocks and existing subprocess/network timeouts; no continuous AI watchdog. Honor remaining workflow time and preserve recoverable work.
 - [ ] Retry transient network failures with bounded backoff; honor Retry-After within budget; resume partial downloads only with validated range/identity support. Do not endlessly retry invalid credentials or denied permissions.
