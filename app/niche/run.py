@@ -180,6 +180,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script=build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
                 # Match visual shots to narration independently of the four chapter boundaries.
                 script["narration_beats"] = story_beats
+                # Reuse the same transcription for shot selection and captions; no second ASR call.
+                measured_words=transcribe_word_timestamps(wav, settings.whisper_model_path)
+                from .local_visual_director import narration_beat_starts
+                measured_starts=narration_beat_starts(story_beats, measured_words, duration)
+                if measured_starts is not None:
+                    script["narration_beat_starts"] = measured_starts
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 broll_dir=Path("assets/broll")
@@ -236,7 +242,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                    "slice_start_seconds":round(float(_music_offset or 0.0),3),
                                    "slice_end_seconds":round(float(_music_offset or 0.0)+duration+0.3,3),
                                    "slice_duration_seconds":round(duration+0.3,3)}
-                timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
+                timed_words=measured_words or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
                 item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
