@@ -676,20 +676,34 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             all_wanted=_concepts(" ".join(narration_beats))
             options=sorted((p for p in veo_clips if p not in external_assets),
                 key=lambda p:(-len(wanted&_concepts(p.stem)),-len(all_wanted&_concepts(p.stem)),str(p)))
+            from .reviewed_broll import CATALOGUE, reviewed_assets, same_scene_pairs
             opening_assets=set()
-            review_deadline=time.monotonic()+45
-            for p in options[:3]:
-                try:
-                    review=free_frame_review(frames[p],narration_beats[0],opening=True,deadline=review_deadline)
-                    verified_tags[p]=set(review["concepts"])
-                    opening_assets.add(p)
-                    break
-                except ValueError:
-                    continue
+            # Review records bind to the exact clip bytes, not its filename.
+            reviewed_local=reviewed_assets(options) if CATALOGUE.is_file() else {}
+            if reviewed_local:
+                usable={p:r for p,r in reviewed_local.items() if not r["excluded"]}
+                for p,r in usable.items():
+                    verified_tags[p]=set(r["concepts"])
+                    if r["opening_approved"] and wanted & verified_tags[p]:
+                        opening_assets.add(p)
+                visual_conflicts.extend(same_scene_pairs(usable))
+                # Unknown or explicitly excluded local clips cannot enter the contextual plan.
+                clip_durations={p:d for p,d in clip_durations.items() if p in usable or p in external_assets}
+                logger.info("Reused exact-hash sampled-frame reviews: %d; scene groups screened; no local vision calls",len(usable))
+            else:
+                review_deadline=time.monotonic()+45
+                for p in options[:3]:
+                    try:
+                        review=free_frame_review(frames[p],narration_beats[0],opening=True,deadline=review_deadline)
+                        verified_tags[p]=set(review["concepts"])
+                        opening_assets.add(p)
+                        break
+                    except ValueError:
+                        continue
             if not opening_assets:
                 raise CinematicRenderError("No frame-reviewed gaming-relevant opening clip")
             logger.info("Context visual gate: reviewed opener=%s, similar source pairs=%d",
-                        next(iter(opening_assets)).name,len(visual_conflicts))
+                        ", ".join(sorted(p.name for p in opening_assets)),len(visual_conflicts))
         try:
             shots, plan = plan_adaptive_visuals(scenes,
                 narration_beats if isinstance(narration_beats,list) else None,
