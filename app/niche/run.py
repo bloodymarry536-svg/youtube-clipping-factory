@@ -245,9 +245,16 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 else:
                     background=render_background()
                     item["visual_checkpoint"]="disabled"
-                _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
-                item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
-                                     "fresh_percent":0.0,"veo_percent":100.0}
+                if os.environ.get("NICHE_ADAPTIVE_EDIT") == "1":
+                    report=json.loads(background_path.with_suffix(".shots.json").read_text(encoding="utf-8"))
+                    item["visual_edit_report"]=report
+                    item["visual_mix"]={"external_shots":report["external_shots"],
+                        "repository_or_unverified_origin_shots":report["total_shots"]-report["external_shots"],
+                        "total":report["total_shots"]}
+                else:
+                    _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
+                    item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
+                                         "fresh_percent":0.0,"veo_percent":100.0}
                 trace.advance('music_and_captions')
                 music_pool=sorted(Path("assets/music").glob("*.mp3"))
                 custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
