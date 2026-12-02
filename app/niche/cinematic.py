@@ -612,9 +612,42 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         raise CinematicRenderError(
             f"No valid rights-cleared video clips found in {Path(broll_dir)}."
         )
-    shots=split_scenes_into_visual_shots(scenes,2.0)
+    adaptive = os.environ.get("NICHE_ADAPTIVE_EDIT") == "1"
     narration_beats = data.get("narration_beats")
-    if (isinstance(narration_beats, list) and 3 <= len(narration_beats) <= 5
+    external_assets = {}
+    reviewed_windows = {}
+    if adaptive:
+        from .adaptive_edit import plan_adaptive_visuals
+        from .checkpoints import file_digest
+        # The smoke test's verified derivative is the only external asset recorded
+        # here. Availability or filename alone does not prove external provenance.
+        provenance_path = Path(broll_dir).parent / "provenance.json"
+        if provenance_path.is_file():
+            provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+            for clip in veo_clips:
+                if (clip.name == provenance.get("asset_name")
+                        and file_digest(clip) == provenance.get("derivative_sha256")
+                        and provenance.get("drive_verified") is True):
+                    external_assets[clip] = {"page": provenance.get("page"),
+                        "license": provenance.get("license"),
+                        "sha256": provenance["derivative_sha256"]}
+        windows_path = Path(broll_dir) / "reviewed_action_windows.json"
+        if windows_path.is_file():
+            windows = json.loads(windows_path.read_text(encoding="utf-8"))
+            for clip in veo_clips:
+                entry = windows.get(clip.name)
+                if entry and entry.get("sha256") == file_digest(clip):
+                    reviewed_windows[clip] = (entry["start"], entry["end"])
+        try:
+            shots, plan = plan_adaptive_visuals(scenes,
+                narration_beats if isinstance(narration_beats,list) else None,
+                clip_durations, external_assets=external_assets,
+                reviewed_windows=reviewed_windows)
+        except ValueError as exc:
+            raise CinematicRenderError("Adaptive visual planning failed: " + str(exc)) from exc
+    else:
+        shots=split_scenes_into_visual_shots(scenes,2.0)
+    if not adaptive and (isinstance(narration_beats, list) and 3 <= len(narration_beats) <= 5
             and all(isinstance(beat, str) and beat.strip() for beat in narration_beats)):
         from .local_visual_director import align_shots_to_narration, plan_local_visuals
         try:
@@ -626,7 +659,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             plan = plan_local_visuals(visual_shots, narration_beats, veo_clips,
                 prefer_diversity=os.environ.get('NICHE_VISUAL_DIVERSITY') == '1')
             logger.info("Local visual selection: estimated narration timing; filename hints, not verified image contents")
-    else:
+    elif not adaptive:
         plan = fresh_broll_plan(len(shots), [], [], veo_clips)
     unique_assets=len({asset for _,asset in plan})
     logger.info("Local visual diversity: %d distinct asset paths across %d shots",unique_assets,len(plan))
@@ -637,6 +670,9 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
+    report_path=output_path.with_suffix(".shots.json")
+    if adaptive:
+        report_path.unlink(missing_ok=True)
 
     def build_command(render_plan):
         cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
@@ -654,8 +690,12 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             clip_duration=clip_durations[asset]
             max_offset=max(0.0,clip_duration-duration)
             seek_offset=(occurrence*duration) % max_offset if max_offset>0.001 else 0.0
-            cmd += ["-ss",f"{seek_offset:.3f}","-stream_loop","-1",
-                    "-t",f"{input_duration:.3f}","-i",str(asset)]
+            if adaptive:
+                seek_offset=float(shot["source_start"])
+                cmd += ["-ss",f"{seek_offset:.3f}","-t",f"{input_duration:.3f}","-i",str(asset)]
+            else:
+                cmd += ["-ss",f"{seek_offset:.3f}","-stream_loop","-1",
+                        "-t",f"{input_duration:.3f}","-i",str(asset)]
             base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
                          f"crop={width}:{height},setsar=1,fps={fps},"
                          "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
@@ -715,6 +755,23 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         if not partial.is_file() or partial.stat().st_size<1024:
             raise CinematicRenderError("FFmpeg did not produce a usable cinematic MP4.")
         partial.replace(output_path)
+        if adaptive:
+            report=[]
+            elapsed=0.0
+            for shot,(_,asset) in zip(shots,plan):
+                duration=float(shot["duration"])
+                start=float(shot["source_start"])
+                record={**shot,"asset":asset.name,"timeline_start":round(elapsed,3),
+                        "source_end":round(start+duration+transition,3),
+                        "external_source":external_assets.get(asset),
+                        "source_length":clip_durations[asset]}
+                report.append(record)
+                elapsed+=duration
+            report_path.write_text(json.dumps({"status":"ffmpeg_rendered",
+                "timing_basis":"estimated_narration_and_source_duration",
+                "visual_semantics_verified":False,"shots":report,
+                "external_shots":sum(r["external_source"] is not None for r in report),
+                "total_shots":len(report)},indent=2),encoding="utf-8")
     except (OSError,subprocess.SubprocessError) as exc:
         partial.unlink(missing_ok=True)
         if isinstance(exc, subprocess.TimeoutExpired):
