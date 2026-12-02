@@ -28,6 +28,7 @@ from .music_slice import slice_music
 from .consumer_learning import load_weights, choose_track, choose_weighted, save_weights, register_video_features
 from .analytics_learner import refresh_consumer_learning
 from .quality_gate import validate_story_script,validate_video_pixels
+from .stage_trace import StageTrace
 
 logger = logging.getLogger(__name__)
 
@@ -163,10 +164,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
               "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
               "season":episode}
+        trace=StageTrace()
+        item['stage_trace']=trace.events
         try:
             if render:
+                trace.begin('source_fetch')
                 wav=base.with_suffix(".wav")
                 article_text=fetch_article_text(card)
+                trace.advance('script_and_voice', evidence={'article_text_present': bool(article_text)})
                 spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format)
                 from .gemini_writer import get_script_status
                 item["script_status"]=get_script_status()
@@ -177,6 +182,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
                 else:
                     raise VoiceError("Storyteller must return three to five distinct scene sentences.")
+                trace.advance('local_media_validation', evidence={'narration_duration_s': float(duration)})
                 script=build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
@@ -203,12 +209,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     music_style=choose_music_style(f"vice-city:{base.name}.warm-pad")
                     beat_bpm=MUSIC_STYLES[music_style]["bpm"]
                     item["music_style"]=music_style
+                trace.advance('cinematic_background', evidence={'valid_local_clips': len(valid_broll_clips)})
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,beat_bpm=beat_bpm,
                     timeout=_cinematic_render_timeout())
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
                                      "fresh_percent":0.0,"veo_percent":100.0}
+                trace.advance('music_and_captions')
                 music_pool=sorted(Path("assets/music").glob("*.mp3"))
                 custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
                 item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
@@ -234,9 +242,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                    "slice_start_seconds":round(float(_music_offset or 0.0),3),
                                    "slice_end_seconds":round(float(_music_offset or 0.0)+duration+0.3,3),
                                    "slice_duration_seconds":round(duration+0.3,3)}
-                timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
+                transcribed_words=transcribe_word_timestamps(wav, settings.whisper_model_path)
+                timed_words=transcribed_words or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
-                item["caption_alignment"]="post_cut_waveform_locked"
+                item["caption_alignment"]="post_cut_waveform_locked" if transcribed_words else "estimated_timing"
                 item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
                 item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
                 transition_sfx=generate_contextual_sfx(
@@ -247,6 +256,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
+                trace.advance('final_render', evidence={'caption_alignment': item['caption_alignment']})
                 rendered=render_clips(background,[{
                     "start_seconds":0.0,"end_seconds":duration + 0.3,"narration_end_seconds":duration,"cta_outro_seconds":0.3,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
@@ -259,6 +269,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])
 
+                trace.advance('quality_gate')
                 media=probe(final)
                 item["pixel_quality"] = validate_video_pixels(final)
                 visual_source="rights_cleared_local_broll"
@@ -275,17 +286,21 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
                             cinematic_visuals=True,story_id=card.id,
                             music_gain_db=-18.4,voiceover_emotions=["excited","whisper","tense","thrilling"])
+                trace.finish('completed' if ok else 'rejected', evidence={'quality_gate_passed': bool(ok)})
                 if not ok:
                     reason="; ".join(str(x) for x in why) if why else "production quality gate rejected candidate"
                     item["rejection_reason"]=reason
                     logger.warning("Candidate rejected: title=%r reason=%s",card.title,reason)
                     rejected.append(item); continue
             else:
+                trace.begin("preview_commentary")
                 item["commentary"]=" ".join(commentary(card))
+                trace.finish()
             accepted.append(card); items.append(item)
             season_state=advance_season_state(season_state,episode)
         except (VoiceError,ComposeError,CinematicRenderError,OSError,ValueError,RuntimeError,
                 subprocess.SubprocessError) as exc:
+            trace.fail_if_running()
             reason=f"{type(exc).__name__}: {exc}"[:400]
             item.update(error=reason,rejection_reason=reason)
             logger.warning("Candidate skipped: title=%r reason=%s",card.title,reason)
