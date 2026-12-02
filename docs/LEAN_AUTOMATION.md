@@ -3,6 +3,16 @@
 Scope: GTA NEXT Shorts first. Apply the same principles when other systems are developed.
 Protect existing voiceover, captions, transitions, music, uploader and rights controls.
 
+## Five permanent development principles
+
+- **Reuse before reinventing.**
+- **Evidence before confidence.**
+- **Efficiency before complexity.**
+- **Working product before perfection.**
+- **Revenue before unnecessary expansion.**
+
+Before adding a module, evaluate maintained open-source alternatives for licence, security, dependencies, actual functionality and measured overhead. Adopt only what improves the working product; do not treat a clean security scan as proof of safety or correctness. Keep nonessential enhancements in `possiblemprovments.md`. Revenue objectives never override rights, factual accuracy, security or publication safeguards.
+
 ## Required for every new stage
 - Define actual inputs, expected outputs, dependencies, evidence and failure modes.
 - Prefer deterministic checks; AI only when necessary, within a bounded call/time budget.
