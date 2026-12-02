@@ -14,7 +14,7 @@ import time
 from urllib.parse import urlencode, urlsplit, urlunsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
 
-from .local_visual_director import _concepts
+from .local_visual_director import _concepts, is_illustrative_title
 
 logger = logging.getLogger(__name__)
 API = "https://api.pexels.com/v1/videos/search"
@@ -68,7 +68,7 @@ def select_candidate(video, wanted):
     slug=urlsplit(page).path.strip("/").split("/")[-1]
     title=re.sub(r"-[0-9]+$","",slug).replace("-"," ")
     tags=_concepts(title)
-    if not wanted & tags:
+    if not is_illustrative_title(title) or not wanted & tags:
         return None
     user=video.get("user")
     author=str(user.get("name","")).strip() if isinstance(user,dict) else ""

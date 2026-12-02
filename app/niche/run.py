@@ -173,6 +173,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 article_text=fetch_article_text(card)
                 trace.advance('script_and_voice', evidence={'article_text_present': bool(article_text)})
                 spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format)
+                outro_seconds=0.3
+                if os.environ.get("NICHE_FULL_CTA") == "1":
+                    from .cta_timing import full_cta_seconds
+                    outro_seconds=full_cta_seconds(Path("assets/cta_greenscreen.mp4"),duration)
+                item["cta_outro_seconds"]=outro_seconds
                 from .gemini_writer import get_script_status
                 item["script_status"]=get_script_status()
                 item["voice"]=voice.name
@@ -277,9 +282,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 _music_offset=None
                 if custom_music:
                     try:
-                        custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=duration + 0.3)
+                        custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=duration + outro_seconds)
                         item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
-                                       "slice_end_seconds":round(float(_music_offset)+duration+0.3,3),"slice_duration_seconds":round(duration+0.3,3)}
+                                       "slice_end_seconds":round(float(_music_offset)+duration+outro_seconds,3),"slice_duration_seconds":round(duration+outro_seconds,3)}
                     except Exception as exc:
                         logger.warning("Music slice failed (%s); using the generated bed", exc)
                         custom_music=None
@@ -287,14 +292,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if archetype == "gta_showdown_rank":
                     # Rank reveals require the four-section era-switch arrangement even
                     # when a generic licensed background track is available.
-                    music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),duration + 0.3)
+                    music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),duration + outro_seconds)
                 else:
-                    music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 0.3)
+                    music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + outro_seconds)
                 if "music" not in item:
                     item["music"]={"track":str(music_track) if music_track else "generated FluidSynth synthwave bed",
                                    "slice_start_seconds":round(float(_music_offset or 0.0),3),
-                                   "slice_end_seconds":round(float(_music_offset or 0.0)+duration+0.3,3),
-                                   "slice_duration_seconds":round(duration+0.3,3)}
+                                   "slice_end_seconds":round(float(_music_offset or 0.0)+duration+outro_seconds,3),
+                                   "slice_duration_seconds":round(duration+outro_seconds,3)}
                 transcribed_words=transcribe_word_timestamps(wav, settings.whisper_model_path)
                 timed_words=transcribed_words or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
@@ -311,13 +316,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                    "no_game_footage_or_third_party_music":True}}
                 trace.advance('final_render', evidence={'caption_alignment': item['caption_alignment']})
                 rendered=render_clips(background,[{
-                    "start_seconds":0.0,"end_seconds":duration + 0.3,"narration_end_seconds":duration,"cta_outro_seconds":0.3,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
+                    "start_seconds":0.0,"end_seconds":duration + outro_seconds,"narration_end_seconds":duration,"cta_outro_seconds":outro_seconds,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
                     "transition_sfx_path":str(transition_sfx),"mute_source_audio":False,
                     "music_gain":0.501187,"music_post_gain":1.0,
-                    "music_outro_swell_seconds":0.3,"words":words,
+                    "music_outro_swell_seconds":min(3.0,outro_seconds),"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
                 final=Path(rendered[0]["path"])

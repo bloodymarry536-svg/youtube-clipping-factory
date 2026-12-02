@@ -42,3 +42,10 @@ def test_search_breadth_and_no_structured_data_dependency(monkeypatch):
     text=fm.attribution_text([{**items[0],"changes":"trimmed and silent"}])
     assert all(v in text for v in ("Example Author","https://commons.wikimedia.org/?curid=1",
                                   "https://creativecommons.org/licenses/by/4.0/","trimmed and silent"))
+
+
+def test_reject_promotional_wiki_graphics():
+    from app.niche.local_visual_director import is_illustrative_title
+    assert not is_illustrative_title("File:Wikipedia city campaign logo animation.webm")
+    assert not is_illustrative_title("Wikimedia gaming presentation.webm")
+    assert is_illustrative_title("Cars driving on a city street.webm")

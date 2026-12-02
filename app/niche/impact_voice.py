@@ -11,11 +11,17 @@ def sentence_plan(text):
     result = []
     for i, beat in enumerate(beats):
         question = beat.endswith("?")
-        # Questions need room and emphasis, not a quieter voice.
-        rate = "-7%" if question else "+6%" if i == 0 else "-2%" if i == 2 else "+0%"
-        pitch = "+6Hz" if question else "+3Hz" if i == 0 else "-2Hz" if i == 2 else "+0Hz"
-        pause = 0 if i == len(beats)-1 else 550 if question else 450 if i == 1 else 300
-        result.append((beat, rate, pitch, pause))
+        # Conversational, enthusiastic delivery rather than a slow newsreader.
+        rate = "+2%" if question else "+9%" if i == 0 else "+4%" if i == 2 else "+6%"
+        pitch = "+10Hz" if question else "+8Hz" if i == 0 else "+4Hz" if i == 2 else "+5Hz"
+        # Reduce the explicit inserted gap by exactly 200ms. Native engine
+        # punctuation pauses are separate, so total audible gaps can vary.
+        pause = 0 if i == len(beats)-1 else 350 if question else 250 if i == 1 else 100
+        # Ordinary commas should flow into the next word. Preserve numeric commas.
+        spoken = re.sub(r",(?=\s|$)", " ", beat)
+        spoken = re.sub(r"(?<!\d),(?!\d)", " ", spoken)
+        spoken = re.sub(r"\s+", " ", spoken).strip()
+        result.append((spoken, rate, pitch, pause))
     return result
 
 

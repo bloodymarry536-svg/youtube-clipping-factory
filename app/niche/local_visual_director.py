@@ -29,6 +29,12 @@ def _concepts(text: str) -> set[str]:
     return {key for key, aliases in _CONCEPTS.items()
             if any(" " + alias + " " in words for alias in aliases)}
 
+def is_illustrative_title(title: str) -> bool:
+    """Reject obvious promotional graphics; this does not validate pixels."""
+    words=" ".join(re.findall(r"[a-z0-9]+",str(title).lower()))
+    return not re.search(r"\b(?:wikipedia|wikimedia|wikimania|wiki[ -]?logo|logo|logos|favicon|wordmark|screen recording|screencast|intro animation|outro animation|presentation|slideshow|tutorial)\b",words)
+
+
 def plan_local_visuals(shots: list[dict], beats: list[str],
                        clips: list[Path], *, prefer_diversity: bool = False) -> list[tuple[str, Path]]:
     """Prefer relevant clips, vary choices on ties, and avoid adjacent repeats when possible."""

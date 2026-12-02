@@ -26,6 +26,7 @@ jobs:
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
       NICHE_EXPERIMENTAL_BROLL_DIR: out/experimental-media/broll
       NICHE_IMPACT_VOICE: "1"
+      NICHE_FULL_CTA: "1"
       NICHE_VISUAL_DIVERSITY: "1"
       NICHE_ADAPTIVE_EDIT: "1"
       NICHE_REQUIRE_TWO_FRESH: "1"
@@ -92,6 +93,10 @@ jobs:
           assert len(manifests) == 1
           manifest = json.loads(manifests[0].read_text())
           assert manifest["produced"] == 1
+          item=manifest["items"][0]
+          assert item["cta_outro_seconds"] > 0.3
+          assert abs(item["checks"]["video_s"]-item["checks"]["voiceover_s"]-item["cta_outro_seconds"]) < 0.1
+          print("Measured full CTA allocation:", item["cta_outro_seconds"])
           report = manifest["items"][0]["visual_edit_report"]
           assert report["status"] == "ffmpeg_rendered"
           shots = report["shots"]

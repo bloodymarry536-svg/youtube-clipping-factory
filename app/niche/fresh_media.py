@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 
 from app.drive_media import DriveMedia, MAX_BYTES
 from .checkpoints import file_digest
-from .local_visual_director import _concepts
+from .local_visual_director import _concepts, is_illustrative_title
 
 API = "https://commons.wikimedia.org/w/api.php"
 UA = "GTA-NEXT-media-integration/1.0 (https://github.com/bloodymarry536-svg/youtube-clipping-factory)"
@@ -162,6 +162,9 @@ def candidates(text, deadline):
             pages.sort(key=lambda p:(-len(wanted & _concepts(str(p.get("title","")))),p.get("index",999)))
             for page in pages:
                 title = str(page.get("title",""))
+                if not is_illustrative_title(title):
+                    counts["promotional_graphic"]+=1
+                    continue
                 tags = _concepts(title)
                 if not wanted.intersection(tags):
                     counts["title_mismatch"]+=1
