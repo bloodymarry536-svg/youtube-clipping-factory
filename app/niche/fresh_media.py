@@ -278,6 +278,9 @@ def acquire_pair(text, broll_dir):
             digest=file_digest(target)
             if not valid or duration<2.85 or not 0<target.stat().st_size<=MAX_BYTES or digest in used_hashes:
                 raise ValueError("Clip failed duration, uniqueness or size validation")
+            if os.environ.get("NICHE_CONTEXT_VISUALS") == "1":
+                from .visual_review import samples, free_frame_review
+                record["visual_review"]=free_frame_review(samples(target,duration),text,deadline=deadline)
             used_hashes.add(digest)
             used_sources.add(identity)
             # Keep semantic filename hints from the original title, not invented tags.

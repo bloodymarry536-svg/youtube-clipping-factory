@@ -31,6 +31,7 @@ jobs:
       NICHE_ADAPTIVE_EDIT: "1"
       NICHE_REQUIRE_TWO_FRESH: "1"
       NICHE_NO_REPEAT_CLIPS: "1"
+      NICHE_CONTEXT_VISUALS: "1"
       MAX_RENDER_ATTEMPTS: "1"
       KOKORO_VOICE: am_fenrir
     steps:
@@ -104,6 +105,9 @@ jobs:
           assert len(set(s["asset"] for s in shots)) >= 3
           assert len({s["asset"] for s in shots}) == len(shots), "Repeated clip path"
           assert len({s["asset_sha256"] for s in shots}) == len(shots), "Repeated clip bytes"
+          assert report["context_frame_screening"]
+          assert shots[0]["opening_frame_reviewed"] and shots[0]["external_source"] is None
+          assert all(s["matched_frame_concepts"] for s in shots if s["external_source"] and s["external_source"]["fresh"])
           print("Distinct clip hashes:", len(shots))
           assert all(s["source_end"] <= s["source_length"] + 0.002 for s in shots)
           assert report["external_shots"] == sum(s["external_source"] is not None for s in shots)
@@ -111,6 +115,10 @@ jobs:
           credits = Path("out/experimental-media/credits.txt").read_text()
           assert credits in manifest["items"][0]["metadata"]["description"]
           assert len({s["external_source"]["source_sha1"] for s in shots if s["external_source"] and s["external_source"]["fresh"] and s["duration"] >= 2.5}) == 2
+          from app.niche.visual_review import frame,contact_sheet
+          final=next(Path("out/experimental-short").glob("**/clip-01.mp4"))
+          images=[frame(final,s["timeline_start"]+s["duration"]/2) for s in shots]
+          contact_sheet(images,[f'{s["timeline_start"]:.1f}s {s["asset"]}' for s in shots]).save("out/experimental-short/visual-review.jpg")
           print("Fresh sources actually rendered:", report["fresh_distinct"])
           print("Actual rendered shot durations:", [round(s["duration"], 2) for s in shots])
           print("External shots used:", report["external_shots"])
@@ -125,6 +133,7 @@ jobs:
             out/experimental-media/credits.txt
             out/experimental-short/manifest_*.json
             out/experimental-short/*.shots.json
+            out/experimental-short/visual-review.jpg
             out/experimental-short/**/*.mp4
           if-no-files-found: warn
           retention-days: 3

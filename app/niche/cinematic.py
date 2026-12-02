@@ -634,7 +634,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                             "license": provenance.get("license"),
                             "sha256": provenance["derivative_sha256"],
                             "source_sha1": provenance.get("source_sha1"),
-                            "fresh": provenance.get("uploaded_this_run") is True}
+                            "fresh": provenance.get("uploaded_this_run") is True,
+                            "visual_review": provenance.get("visual_review")}
         fresh_required = os.environ.get("NICHE_REQUIRE_TWO_FRESH") == "1"
         fresh_assets = {p for p, meta in external_assets.items() if meta["fresh"]}
         if fresh_required and (len(fresh_assets)!=2
@@ -650,13 +651,54 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 entry = windows.get(clip.name)
                 if entry and entry.get("sha256") == file_digest(clip):
                     reviewed_windows[clip] = (entry["start"], entry["end"])
+        opening_assets=None
+        verified_tags={}
+        visual_conflicts=[]
+        if os.environ.get("NICHE_CONTEXT_VISUALS") == "1":
+            from .visual_review import samples, signatures, near_duplicate, free_frame_review
+            from .local_visual_director import _concepts
+            from itertools import combinations
+            import time
+            if not isinstance(narration_beats,list) or not narration_beats:
+                raise CinematicRenderError("Context visuals require narration beats")
+            # Reuse one bounded sample set per asset; never decode the full video.
+            frames={p:samples(p,clip_durations[p]) for p in veo_clips}
+            sigs={p:signatures(images) for p,images in frames.items()}
+            visual_conflicts=[(a,b) for a,b in combinations(veo_clips,2)
+                              if near_duplicate(sigs[a],sigs[b])]
+            for p in fresh_assets:
+                review=external_assets[p].get("visual_review") or {}
+                if review.get("approved") is not True:
+                    raise CinematicRenderError("Fresh source lacks frame review")
+                verified_tags[p]=set(review["concepts"])
+            # Existing footage only for the opening; inspect actual sampled frames.
+            wanted=_concepts(narration_beats[0])
+            all_wanted=_concepts(" ".join(narration_beats))
+            options=sorted((p for p in veo_clips if p not in external_assets),
+                key=lambda p:(-len(wanted&_concepts(p.stem)),-len(all_wanted&_concepts(p.stem)),str(p)))
+            opening_assets=set()
+            review_deadline=time.monotonic()+45
+            for p in options[:3]:
+                try:
+                    review=free_frame_review(frames[p],narration_beats[0],opening=True,deadline=review_deadline)
+                    verified_tags[p]=set(review["concepts"])
+                    opening_assets.add(p)
+                    break
+                except ValueError:
+                    continue
+            if not opening_assets:
+                raise CinematicRenderError("No frame-reviewed gaming-relevant opening clip")
+            logger.info("Context visual gate: reviewed opener=%s, similar source pairs=%d",
+                        next(iter(opening_assets)).name,len(visual_conflicts))
         try:
             shots, plan = plan_adaptive_visuals(scenes,
                 narration_beats if isinstance(narration_beats,list) else None,
                 clip_durations, external_assets=external_assets,
                 reviewed_windows=reviewed_windows,
                 required_fresh=fresh_assets if fresh_required else (),
-                unique_source_ids=unique_source_ids)
+                unique_source_ids=unique_source_ids,
+                opening_assets=opening_assets, verified_tags=verified_tags,
+                visual_conflicts=visual_conflicts)
         except ValueError as exc:
             raise CinematicRenderError("Adaptive visual planning failed: " + str(exc)) from exc
     else:
@@ -781,11 +823,16 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                         "source_length":clip_durations[asset]}
                 if unique_source_ids is not None:
                     record["asset_sha256"] = unique_source_ids[asset]
+                if opening_assets is not None:
+                    record["opening_frame_reviewed"] = not report and asset in opening_assets
+                    record["matched_frame_concepts"] = sorted(verified_tags.get(asset,()))
                 report.append(record)
                 elapsed+=duration
             report_path.write_text(json.dumps({"status":"ffmpeg_rendered",
                 "timing_basis":"estimated_narration_and_source_duration",
                 "visual_semantics_verified":False,"shots":report,
+                "context_frame_screening":opening_assets is not None,
+                "sampled_similar_pairs":len(visual_conflicts),
                 "external_shots":sum(r["external_source"] is not None for r in report),
                 "fresh_distinct":len({r["external_source"]["source_sha1"] for r in report
                     if r["external_source"] and r["external_source"]["fresh"]}),

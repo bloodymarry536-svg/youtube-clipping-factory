@@ -15,3 +15,6 @@ Enable NICHE_NO_REPEAT_CLIPS in the experimental workflow. Reject any repeated B
 
 ## Change control
 Baseline branch is a reference copy, not a GitHub-enforced protected branch. Immutable commit SHA is the authoritative snapshot. CI checks exact Git blob hashes for unchanged voice, CTA, renderer, acquisition and orchestration files. Changes outside the permitted exception require explicit user approval and a new named baseline. Do not merge or publish without approval. Do not change RIGHTS_CONFIRMED.txt.
+
+## Authorized visual-only revision
+User approved correction of irrelevant opening and repeated visual footage. Add opt-in three-frame free-model screening before storing fresh media, review an existing game-style opening against first narration beat, use matching later beats for fresh placement, block sampled near-duplicate pairs, and produce a final frame review sheet. Only the free OpenRouter router is called, using existing key; fail closed if unavailable. No paid fallback, no new packages. Frame and model checks are approximate, not independent rights or complete semantic verification. The original baseline remains available. Existing voice, CTA, audio, caption and orchestration locks retained. Fresh acquisition module has one authorized visual hook; updated blob lock follows.

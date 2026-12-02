@@ -83,3 +83,23 @@ def test_no_repeat_fails_closed_if_pool_too_small():
     p=Path("car_a.mp4")
     with pytest.raises(ValueError,match="no repetition"):
         plan_adaptive_visuals([{"duration":12}],["Cars"],{p:6.35},unique_source_ids={p:"one"})
+
+
+
+def test_context_opening_and_fresh_placement():
+    opener,a,b,c=map(Path,["car_open.mp4","fresh_car.mp4","fresh_boat.mp4","boat_old.mp4"])
+    clips={p:6.35 for p in (opener,a,b,c)}
+    shots,plan=plan_adaptive_visuals([{"duration":6},{"duration":6},{"duration":6}],
+        ["Cars driving on city streets","Cars drift on roads","Boats sailing at sea"],clips,
+        external_assets={a,b},required_fresh={a,b},opening_assets={opener},
+        verified_tags={a:{"car"},b:{"boat"},opener:{"car"}},unique_source_ids={p:p.name for p in clips})
+    assert plan[0][1]==opener
+    assert {a,b} <= {p for _,p in plan}
+    assert len({p for _,p in plan})==len(plan)
+
+
+def test_visually_similar_clips_cannot_both_be_used():
+    a,b=map(Path,["car_a.mp4","car_b.mp4"])
+    with pytest.raises(ValueError):
+        plan_adaptive_visuals([{"duration":12}],["Cars"],{a:6.35,b:6.35},
+            opening_assets={a},visual_conflicts=[(a,b)],unique_source_ids={a:"a",b:"b"})
