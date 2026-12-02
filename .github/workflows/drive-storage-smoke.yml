@@ -5,6 +5,7 @@ on:
       - experiment/google-drive-storage
     paths:
       - '.github/workflows/drive-storage-smoke.yml'
+      - 'scripts/drive_storage_smoke.py'
   workflow_dispatch:
 permissions:
   contents: read
