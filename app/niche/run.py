@@ -211,9 +211,34 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     beat_bpm=MUSIC_STYLES[music_style]["bpm"]
                     item["music_style"]=music_style
                 trace.advance('cinematic_background', evidence={'valid_local_clips': len(valid_broll_clips)})
-                background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
-                    broll_dir=broll_dir,beat_bpm=beat_bpm,
-                    timeout=_cinematic_render_timeout())
+                background_path=base.with_suffix(".visuals.mp4")
+                def render_background():
+                    return render_cinematic(script_path,background_path,
+                        broll_dir=broll_dir,beat_bpm=beat_bpm,
+                        timeout=_cinematic_render_timeout())
+                if os.environ.get("NICHE_RESUME_VISUALS") == "1":
+                    from .visual_checkpoint import render_or_reuse, duration_matches, render_inputs
+                    from .checkpoints import CheckpointStore, fingerprint
+                    expected_duration=sum(float(scene["duration"]) for scene in script["scenes"])
+                    inputs=render_inputs(script,local_broll_clips,broll_dir / "RIGHTS_CONFIRMED.txt",beat_bpm)
+                    inputs["valid_clips"]=[str(p) for p in valid_broll_clips]
+                    renderer_version=fingerprint({
+                        name:_sha256(Path(__file__).with_name(name))
+                        for name in ("cinematic.py","local_visual_director.py","visual_checkpoint.py")
+                    })
+                    def validate_background(path):
+                        try:
+                            return duration_matches(probe(path),expected_duration)
+                        except (OSError,ValueError,ComposeError,subprocess.SubprocessError):
+                            return False
+                    background,reused=render_or_reuse(
+                        CheckpointStore(base.with_suffix(".checkpoints")),background_path,
+                        inputs=inputs,version=renderer_version,render=render_background,
+                        validate=validate_background)
+                    item["visual_checkpoint"]="reused" if reused else "rendered"
+                else:
+                    background=render_background()
+                    item["visual_checkpoint"]="disabled"
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
                                      "fresh_percent":0.0,"veo_percent":100.0}
