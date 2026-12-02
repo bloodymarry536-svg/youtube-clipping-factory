@@ -7,7 +7,9 @@ Keep the first release small. Items below are proposals, not deployed features o
 - [x] Distinguish estimated caption timing from transcription.
 - [x] Google Drive OAuth and upload/download integrity smoke test passed (run 46821039297, attempt 2).
 - [x] Lightweight atomic checkpoint foundation and tests committed; new revision CI must be checked.
-- [ ] Integrate checkpoints into expensive pipeline stages; test interrupted and resumed execution.
+- [x] Opt-in local cinematic background checkpoint reuse integrated (`NICHE_RESUME_VISUALS=1`); tests added. Revalidates input hashes, renderer code, marker, output hash and stream durations. Extra file hashing occurs only in opt-in mode.
+- [x] Port narration-aware local filename matching from PR #89 to current foundation; estimated timing, no claim of visual recognition.
+- [ ] Verify actual interrupted/resumed runs with FFmpeg and measure overhead; durable cross-run recovery and remaining stage integration still pending.
 - [ ] Review/reconcile experimental PRs #89, #90 and #91 with current main, run CI and isolated smoke tests before merging.
 
 ## Deferred enhancements
