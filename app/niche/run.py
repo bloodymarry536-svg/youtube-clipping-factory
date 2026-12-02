@@ -220,6 +220,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     return render_cinematic(script_path,background_path,
                         broll_dir=broll_dir,beat_bpm=beat_bpm,
                         timeout=_cinematic_render_timeout())
+                if os.environ.get("NICHE_ADAPTIVE_EDIT") == "1" and os.environ.get("NICHE_RESUME_VISUALS") == "1":
+                    raise ValueError("Adaptive edit checkpoint reuse requires sidecar validation; not enabled yet")
                 if os.environ.get("NICHE_RESUME_VISUALS") == "1":
                     from .visual_checkpoint import render_or_reuse, duration_matches, render_inputs
                     from .checkpoints import CheckpointStore, fingerprint
