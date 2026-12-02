@@ -92,7 +92,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     if not 55 <= count <= 70:
         raise VoiceError(f"Source-backed narration must contain 55-70 words; got {count}.")
     duration=voice.synth(tts_text(spoken),wav)
-    if isinstance(voice,StudioVoice):
+    if isinstance(voice,StudioVoice) and not (os.environ.get('NICHE_IMPACT_VOICE') == '1' and voice.dramatic_pause_inserted):
         duration=apply_breath_gap_edit(wav,spoken,pause_seconds=0.0 if getattr(voice,"dramatic_pause_inserted",False) else 0.150)
     if not 11.7 <= float(duration) <= 57.7:
         raise VoiceError(f"Measured narration must be 11.7-57.7 seconds before the 0.3-second outro; got {float(duration):.2f}s.")
