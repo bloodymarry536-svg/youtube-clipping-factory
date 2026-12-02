@@ -623,14 +623,23 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         # here. Availability or filename alone does not prove external provenance.
         provenance_path = Path(broll_dir).parent / "provenance.json"
         if provenance_path.is_file():
-            provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
-            for clip in veo_clips:
-                if (clip.name == provenance.get("asset_name")
-                        and file_digest(clip) == provenance.get("derivative_sha256")
-                        and provenance.get("drive_verified") is True):
-                    external_assets[clip] = {"page": provenance.get("page"),
-                        "license": provenance.get("license"),
-                        "sha256": provenance["derivative_sha256"]}
+            payload = json.loads(provenance_path.read_text(encoding="utf-8"))
+            for provenance in payload.get("assets",[payload]):
+                for clip in veo_clips:
+                    if (clip.name == provenance.get("asset_name")
+                            and file_digest(clip) == provenance.get("derivative_sha256")
+                            and provenance.get("drive_verified") is True):
+                        external_assets[clip] = {"page": provenance.get("page"),
+                            "license": provenance.get("license"),
+                            "sha256": provenance["derivative_sha256"],
+                            "source_sha1": provenance.get("source_sha1"),
+                            "fresh": provenance.get("uploaded_this_run") is True}
+        fresh_required = os.environ.get("NICHE_REQUIRE_TWO_FRESH") == "1"
+        fresh_assets = {p for p, meta in external_assets.items() if meta["fresh"]}
+        if fresh_required and (len(fresh_assets)!=2
+                or len({external_assets[p]["source_sha1"] for p in fresh_assets})!=2
+                or any(not external_assets[p]["source_sha1"] for p in fresh_assets)):
+            raise CinematicRenderError("Exactly two distinct fresh verified sources required")
         windows_path = Path(broll_dir) / "reviewed_action_windows.json"
         if windows_path.is_file():
             windows = json.loads(windows_path.read_text(encoding="utf-8"))
@@ -642,7 +651,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             shots, plan = plan_adaptive_visuals(scenes,
                 narration_beats if isinstance(narration_beats,list) else None,
                 clip_durations, external_assets=external_assets,
-                reviewed_windows=reviewed_windows)
+                reviewed_windows=reviewed_windows,
+                required_fresh=fresh_assets if fresh_required else ())
         except ValueError as exc:
             raise CinematicRenderError("Adaptive visual planning failed: " + str(exc)) from exc
     else:
@@ -771,6 +781,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 "timing_basis":"estimated_narration_and_source_duration",
                 "visual_semantics_verified":False,"shots":report,
                 "external_shots":sum(r["external_source"] is not None for r in report),
+                "fresh_distinct":len({r["external_source"]["source_sha1"] for r in report
+                    if r["external_source"] and r["external_source"]["fresh"]}),
                 "total_shots":len(report)},indent=2),encoding="utf-8")
     except (OSError,subprocess.SubprocessError) as exc:
         partial.unlink(missing_ok=True)

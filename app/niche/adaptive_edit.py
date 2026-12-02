@@ -26,7 +26,7 @@ def _index_at(weights, t, total):
     return len(weights) - 1
 
 
-def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), reviewed_windows=None):
+def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), reviewed_windows=None, required_fresh=()):
     """Return shots and renderer asset plan; never loop an input in this mode.
 
     A reviewed window is (start, end) in source seconds. The caller is
@@ -50,6 +50,12 @@ def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), revie
     reviewed_windows = reviewed_windows or {}
     external = set(map(Path, external_assets))
     tags = {p: _concepts(p.stem) for p in clips}
+    required = set(map(Path, required_fresh))
+    if required and (len(required) != 2 or not required <= set(clips) or total < 5.0):
+        raise ValueError('Exactly two usable fresh assets required')
+    all_wanted = _concepts(' '.join(beats))
+    if any(not (all_wanted & tags[p]) for p in required):
+        raise ValueError('Fresh asset has no narration concept match')
     used = dict.fromkeys(clips, 0)
     previous = None
     shots, plan = [], []
@@ -58,8 +64,17 @@ def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), revie
         remaining = total - elapsed
         wanted = _concepts(beats[_index_at(weights, elapsed + min(4.5, remaining)/2, total)])
         choices = []
+        pending = required - {p for _, p in plan}
         for p, length in clips.items():
+            if pending and p not in pending:
+                continue
+            if p in required and p not in pending:
+                continue
             duration = min(MAX_SHOT, remaining, length - OVERLAP)
+            if pending:
+                duration = min(duration, remaining - 2.5 * (len(pending)-1), 4.5)
+                if duration < 2.5:
+                    continue
             window = reviewed_windows.get(p)
             source_start = 0.0
             reviewed = False
@@ -79,7 +94,7 @@ def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), revie
                 if reviewed:
                     continue
                 duration = remaining - MIN_SHOT
-            if duration < MIN_SHOT - 1e-7:
+            if duration < (2.5 if p in required else MIN_SHOT) - 1e-7:
                 continue
             matches = len(wanted & tags[p])
             unrelated = bool(wanted and tags[p] and not matches)
@@ -100,4 +115,6 @@ def plan_adaptive_visuals(scenes, beats, durations, *, external_assets=(), revie
         used[p] += 1
         previous = p
         elapsed += duration
+    if required and not required <= {p for _, p in plan}:
+        raise ValueError('Fresh media usage gate failed')
     return shots, plan

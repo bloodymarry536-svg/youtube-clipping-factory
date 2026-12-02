@@ -192,6 +192,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     if os.environ.get("YOUTUBE_UPLOAD_ENABLED", "").lower() == "true" or os.environ.get("YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED", "").lower() == "true":
                         raise ValueError("Experimental footage requires publishing disabled")
                     item["experimental_visuals"]="illustrative test footage; not verified gameplay or news evidence"
+                if os.environ.get("NICHE_REQUIRE_TWO_FRESH") == "1":
+                    if broll_dir == Path("assets/broll") or os.environ.get("NICHE_ADAPTIVE_EDIT") != "1":
+                        raise ValueError("Fresh media prototype requires isolated adaptive mode")
+                    from .fresh_media import acquire_pair
+                    trace.advance('fresh_media_acquisition')
+                    item["fresh_media"]=acquire_pair(spoken+" "+card.title,broll_dir)
                 local_broll_clips=_assets(broll_dir)
                 valid_broll_clips=[]
                 for clip in local_broll_clips:
@@ -247,6 +253,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["visual_checkpoint"]="disabled"
                 if os.environ.get("NICHE_ADAPTIVE_EDIT") == "1":
                     report=json.loads(background_path.with_suffix(".shots.json").read_text(encoding="utf-8"))
+                    if os.environ.get("NICHE_REQUIRE_TWO_FRESH") == "1" and report.get("fresh_distinct") != 2:
+                        raise ValueError("Exactly two new source clips must be rendered")
                     item["visual_edit_report"]=report
                     item["visual_mix"]={"external_shots":report["external_shots"],
                         "repository_or_unverified_origin_shots":report["total_shots"]-report["external_shots"],

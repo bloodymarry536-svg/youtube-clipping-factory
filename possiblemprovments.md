@@ -47,3 +47,6 @@ Keep the first release small. Items below are proposals, not deployed features o
 
 ## Release discipline
 No speculative complexity in the initial release. Keep main and existing YouTube credentials intact until reviewed tests pass. Do not report deployment, live rotation, hallucination-free operation or recovery as complete without corresponding evidence.
+
+## Mandatory fresh-media policy (2026-12-02)
+Exactly two distinct newly acquired clips must appear in each accepted Short; existing local, Drive and authorised YouTube clips flexible. Prototype searches Commons CC0 metadata for narration concepts, checks source/derivative hashes, uploads exactly two new derivatives with existing Drive adapter, then requires both to receive at least 2.5s planned screen time and appear in executed FFmpeg report. Fail closed when insufficient; no unrelated filler, no deletions, no publishing. Metadata screening is not independent rights review; semantic relevance uses title hints. Drive library retrieval and authorised YouTube reuse remain pending; no production change. No guarantee of near-duplicate detection across unrelated encodes. Prior adaptive run 46847905139 completed with four 6s shots, zero external and zero reviewed action windows.

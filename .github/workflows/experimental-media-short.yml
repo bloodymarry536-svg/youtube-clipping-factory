@@ -26,6 +26,7 @@ jobs:
       NICHE_IMPACT_VOICE: "1"
       NICHE_VISUAL_DIVERSITY: "1"
       NICHE_ADAPTIVE_EDIT: "1"
+      NICHE_REQUIRE_TWO_FRESH: "1"
       MAX_RENDER_ATTEMPTS: "1"
       KOKORO_VOICE: am_fenrir
     steps:
@@ -40,19 +41,14 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
           sudo npm install --global plinkfx@0.3.0
-      - name: Acquire reviewed Commons clip and verify Drive round trip
-        env:
-          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
-          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
-          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
-        run: python -m scripts.commons_media_smoke
-      - name: Combine approved local pool with verified external test clip
+      - name: Prepare existing local pool for two-fresh-clip experiment
         run: |
           python - <<'PY'
           from pathlib import Path
           import shutil
           from app.niche.cinematic import _assets, _probe_broll_asset
           target = Path("out/experimental-media/broll")
+          target.mkdir(parents=True, exist_ok=True)
           local = []
           for clip in _assets(Path("assets/broll")):
               valid, _ = _probe_broll_asset(clip)
@@ -64,7 +60,7 @@ jobs:
               raise SystemExit("Insufficient local footage for diversity test")
           # Scratch marker only; never change the repository's source marker.
           with (target / "RIGHTS_CONFIRMED.txt").open("a") as marker:
-              marker.write("Also includes existing repository rights-declared B-roll; isolated experiment only.\n")
+              marker.write("Existing repository rights-declared B-roll; isolated experiment only.\n")
           PY
       - name: Install existing renderer dependencies
         run: |
@@ -77,6 +73,9 @@ jobs:
           echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
       - name: Render one illustrative experimental Short
         env:
+          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
@@ -96,6 +95,9 @@ jobs:
           assert len(set(s["asset"] for s in shots)) >= 3
           assert all(s["source_end"] <= s["source_length"] + 0.002 for s in shots)
           assert report["external_shots"] == sum(s["external_source"] is not None for s in shots)
+          assert report["fresh_distinct"] == 2
+          assert len({s["external_source"]["source_sha1"] for s in shots if s["external_source"] and s["external_source"]["fresh"] and s["duration"] >= 2.5}) == 2
+          print("Fresh sources actually rendered:", report["fresh_distinct"])
           print("Actual rendered shot durations:", [round(s["duration"], 2) for s in shots])
           print("External shots used:", report["external_shots"])
           print("Reviewed action windows used:", sum(s["basis"] == "reviewed_action_window" for s in shots))

@@ -47,3 +47,22 @@ def test_fresh_media_preferred_when_matching_not_forced_when_unrelated():
 def test_short_source_cannot_loop_to_fill():
     with pytest.raises(ValueError, match="No source long enough"):
         plan_adaptive_visuals([{"duration": 6}], ["Cars"], {Path("car.mp4"): 1.0})
+
+
+def test_exact_two_fresh_assets_both_get_meaningful_screen_time():
+    a,b=Path("fresh_car_a.mp4"),Path("fresh_car_b.mp4")
+    old=Path("car_existing.mp4")
+    shots,plan=plan_adaptive_visuals([{"duration": 5}]*4,["Cars"]*4,
+        {a:6,b:6,old:6},external_assets={a,b},required_fresh={a,b})
+    assert [p for _,p in plan].count(a)==1
+    assert [p for _,p in plan].count(b)==1
+    assert all(s["duration"]>=2.5 for s,(_,p) in zip(shots,plan) if p in {a,b})
+    assert sum(s["duration"] for s in shots)==pytest.approx(20)
+
+
+def test_missing_or_unrelated_fresh_assets_reject():
+    a,b=Path("fresh_car_a.mp4"),Path("fresh_yacht_b.mp4")
+    with pytest.raises(ValueError,match="concept match"):
+        plan_adaptive_visuals([{"duration":20}],["Cars"],{a:6,b:6},required_fresh={a,b})
+    with pytest.raises(ValueError,match="Exactly two"):
+        plan_adaptive_visuals([{"duration":20}],["Cars"],{a:6},required_fresh={a})
