@@ -189,6 +189,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 broll_dir=Path(os.environ.get("NICHE_EXPERIMENTAL_BROLL_DIR", "assets/broll"))
                 if broll_dir != Path("assets/broll"):
+                    if os.environ.get("YOUTUBE_UPLOAD_ENABLED", "").lower() == "true" or os.environ.get("YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED", "").lower() == "true":
+                        raise ValueError("Experimental footage requires publishing disabled")
                     item["experimental_visuals"]="illustrative test footage; not verified gameplay or news evidence"
                 local_broll_clips=_assets(broll_dir)
                 valid_broll_clips=[]
