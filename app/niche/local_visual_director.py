@@ -13,7 +13,14 @@ _CONCEPTS = {
     "boat": {"boat", "boats", "yacht", "yachts", "sailing", "ship", "ships"},
     "water": {"water", "ocean", "sea", "harbor", "harbour", "waterfront", "beach"},
     "party": {"party", "parties", "partying", "nightlife", "club"},
-    "street": {"street", "streets", "road", "roads", "boulevard", "highway"},
+    "street": {"street", "streets", "road", "roads", "boulevard", "highway", "freeway", "motorway", "traffic", "intersection", "avenue", "expressway"},
+    "billboard": {"billboard", "billboards", "advertising sign", "digital signage"},
+    "city": {"city", "cities", "urban", "downtown", "skyline", "miami", "skyscraper", "skyscrapers", "cityscape"},
+    "gaming": {"gaming", "gamer", "gamers", "streamer", "streamers", "twitch", "gameplay"},
+    "motorcycle": {"motorcycle", "motorcycles", "motorbike", "motorbikes", "biker", "bikers"},
+    "aircraft": {"aircraft", "airplane", "aeroplane", "plane", "airport"},
+    "train": {"train", "trains", "railway", "railroad", "metro"},
+    "weather": {"storm", "storms", "rain", "lightning", "hurricane"},
     "wreck": {"wreck", "wreckage", "sunken", "submerged"},
 }
 

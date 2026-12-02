@@ -1,9 +1,11 @@
 """Experimental two-clip acquisition using the public Commons API and existing Drive adapter.
 
-CC0 metadata is a screening signal, not independent rights or semantic proof.
+CC0 and CC BY metadata are screening signals, not independent rights or semantic proof.
 Never enable publication for this prototype.
 """
 import hashlib
+from collections import Counter
+from html.parser import HTMLParser
 import json
 import logging
 import re
@@ -19,10 +21,32 @@ from .local_visual_director import _concepts
 
 API = "https://commons.wikimedia.org/w/api.php"
 UA = "GTA-NEXT-media-integration/1.0 (https://github.com/bloodymarry536-svg/youtube-clipping-factory)"
-MAX_SOURCE = 24_000_000
-QUERIES = {"police":"police vehicle","helicopter":"helicopter","car":"car driving",
-           "chase":"car driving","boat":"boat","water":"beach ocean",
-           "party":"nightlife","street":"city street","wreck":"shipwreck"}
+MAX_SOURCE = 35_000_000
+QUERIES = {
+    "billboard": ("billboard", "advertising sign"),
+    "street": ("road traffic", "street traffic", "highway"),
+    "car": ("car driving", "car traffic", "motor vehicle"),
+    "police": ("police car", "police vehicle"),
+    "helicopter": ("helicopter flying", "helicopter"),
+    "chase": ("car driving", "road traffic"),
+    "boat": ("boat sailing", "boat"),
+    "water": ("beach ocean", "coast"),
+    "party": ("nightlife", "dancing"),
+    "wreck": ("shipwreck", "wreck"),
+    "city": ("Miami city", "city skyline", "urban street"),
+    "gaming": ("gaming setup", "computer gaming"),
+    "motorcycle": ("motorcycle riding", "motorcycle"),
+    "aircraft": ("airplane landing", "aircraft"),
+    "train": ("train moving", "railway"),
+    "weather": ("rain storm", "lightning"),
+}
+ALLOWED_LICENSES = {
+    "cc0": ("CC0-1.0", "/publicdomain/zero/1.0"),
+    "cc0 1.0": ("CC0-1.0", "/publicdomain/zero/1.0"),
+    "cc0-1.0": ("CC0-1.0", "/publicdomain/zero/1.0"),
+    "cc by 4.0": ("CC-BY-4.0", "/licenses/by/4.0"),
+    "cc by 3.0": ("CC-BY-3.0", "/licenses/by/3.0"),
+}
 logger = logging.getLogger(__name__)
 
 
@@ -56,48 +80,127 @@ def get_bytes(url, host, limit, deadline):
                 raise ValueError("Download too large")
 
 
+class _PlainText(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.parts = []
+    def handle_data(self, data):
+        self.parts.append(data)
+
+
+def plain(value):
+    parser = _PlainText()
+    parser.feed(str(value or ""))
+    return " ".join(" ".join(parser.parts).split())
+
+
+def metadata_value(meta, key):
+    return str(meta.get(key, {}).get("value", "")).strip()
+
+
+def screen_license(meta):
+    allowed = ALLOWED_LICENSES.get(metadata_value(meta, "LicenseShortName").lower())
+    if not allowed:
+        return None
+    code, path = allowed
+    url = urlparse(metadata_value(meta, "LicenseUrl"))
+    if (url.scheme not in {"http","https"} or url.netloc != "creativecommons.org"
+            or url.path.rstrip("/") != path or url.query or url.fragment):
+        return None
+    if metadata_value(meta, "Restrictions").lower() not in {"","none"}:
+        return None
+    artist = plain(metadata_value(meta, "Artist"))
+    attribution = plain(metadata_value(meta, "Attribution"))
+    credit = plain(metadata_value(meta, "Credit"))
+    copyright_notice = plain(metadata_value(meta,"CopyrightNotice"))
+    if not artist or any(len(v)>500 for v in (artist,attribution,credit,copyright_notice)):
+        return None
+    return {"license":code,"license_url":"https://creativecommons.org"+path+"/",
+            "author":artist,"attribution":attribution,"credit":credit,
+            "copyright_notice":copyright_notice,
+            "rights_basis":"Commons metadata screened; independent rights review pending"}
+
+
+def search_queries(text):
+    wanted = _concepts(text)
+    active = [alts for k,alts in QUERIES.items() if k in wanted]
+    queries = []
+    for i in range(max(map(len,active),default=0)):
+        for alts in active:
+            if i<len(alts) and alts[i] not in queries:
+                queries.append(alts[i])
+    return queries[:7]
+
+
 def candidates(text, deadline):
     wanted = _concepts(text)
-    queries = list(dict.fromkeys(QUERIES[k] for k in sorted(wanted) if k in QUERIES))[:3]
     seen = set()
-    for query in queries:
-        params = {"action":"query","format":"json","generator":"search",
-                  "gsrnamespace":6,"gsrlimit":20,
-                  "gsrsearch":query+' filetype:video haswbstatement:P275=Q6938433',
-                  "prop":"imageinfo","iiprop":"url|size|sha1|mime|extmetadata",
-                  "iiextmetadatafilter":"LicenseShortName|LicenseUrl|Artist|Restrictions",
-                  "iilimit":1}
-        payload = json.loads(get_bytes(API+"?"+urlencode(params),"commons.wikimedia.org",2_000_000,deadline))
-        if "error" in payload:
-            raise ValueError("Commons search returned an API error")
-        for page in sorted(payload.get("query",{}).get("pages",{}).values(),key=lambda p:p.get("index",999)):
-            title = str(page.get("title",""))
-            tags = _concepts(title)
-            if not wanted.intersection(tags):
-                continue
-            info = (page.get("imageinfo") or [{}])[0]
-            meta = info.get("extmetadata",{})
-            def value(k):
-                return str(meta.get(k,{}).get("value","")).strip()
-            if (value("LicenseShortName").lower() not in {"cc0","cc0 1.0","cc0-1.0"}
-                or value("LicenseUrl").rstrip("/") not in {"https://creativecommons.org/publicdomain/zero/1.0","http://creativecommons.org/publicdomain/zero/1.0"}
-                or value("Restrictions").lower() not in {"","none"}
-                or not value("Artist") or info.get("mime") not in {"video/webm","video/ogg","video/mp4"}
-                or not 0 < int(info.get("size",0)) <= MAX_SOURCE):
-                continue
+    counts = Counter()
+    try:
+        for query in search_queries(text):
+            if time.monotonic() >= deadline:
+                break
+            params = {"action":"query","format":"json","generator":"search",
+                      "gsrnamespace":6,"gsrlimit":35,
+                      "gsrsearch":query+" filetype:video filesize:<35000",
+                      "prop":"imageinfo","iiprop":"url|size|sha1|mime|extmetadata",
+                      "iiextmetadatafilter":"LicenseShortName|LicenseUrl|Artist|Attribution|Credit|CopyrightNotice|Restrictions",
+                      "iilimit":1}
             try:
-                source = source_identity(info["sha1"])
-            except (KeyError,ValueError):
+                payload = json.loads(get_bytes(API+"?"+urlencode(params),"commons.wikimedia.org",3_000_000,deadline))
+            except (OSError,ValueError):
+                counts["query_error"]+=1
                 continue
-            if source in seen:
+            if "error" in payload:
+                counts["query_error"]+=1
                 continue
-            seen.add(source)
-            yield {"title":title,"page":f"https://commons.wikimedia.org/?curid={int(page['pageid'])}",
-                   "url":info["url"],"source_sha1":source,"size":int(info["size"]),
-                   "author_metadata":value("Artist"),"license":"CC0-1.0",
-                   "license_url":"https://creativecommons.org/publicdomain/zero/1.0/",
-                   "rights_basis":"Commons metadata screened; independent review pending",
-                   "concepts":sorted(tags)}
+            pages = list(payload.get("query",{}).get("pages",{}).values())
+            counts["queries"]+=1
+            counts["results"]+=len(pages)
+            pages.sort(key=lambda p:(-len(wanted & _concepts(str(p.get("title","")))),p.get("index",999)))
+            for page in pages:
+                title = str(page.get("title",""))
+                tags = _concepts(title)
+                if not wanted.intersection(tags):
+                    counts["title_mismatch"]+=1
+                    continue
+                info = (page.get("imageinfo") or [{}])[0]
+                licence = screen_license(info.get("extmetadata",{}))
+                if not licence:
+                    counts["license_rejected"]+=1
+                    continue
+                if (info.get("mime") not in {"video/webm","video/ogg","video/mp4"}
+                    or not 0<int(info.get("size",0))<=MAX_SOURCE):
+                    counts["format_or_size"]+=1
+                    continue
+                try:
+                    source = source_identity(info["sha1"])
+                    pageid = int(page["pageid"])
+                    url = info["url"]
+                except (KeyError,ValueError):
+                    counts["missing_identity"]+=1
+                    continue
+                if source in seen:
+                    continue
+                seen.add(source)
+                counts["eligible"]+=1
+                yield {**licence,"title":title,"page":f"https://commons.wikimedia.org/?curid={pageid}",
+                       "url":url,"source_sha1":source,"size":int(info["size"]),"concepts":sorted(tags)}
+    finally:
+        logger.info("Commons discovery counters: %s",dict(counts))
+
+
+def attribution_text(records):
+    lines = ["Illustrative footage (not GTA gameplay or source evidence):"]
+    for r in records:
+        parts = [r["title"],"Creator: "+r["author"],r["page"],r["license"]+" "+r["license_url"],
+                 "Edited: "+r["changes"]]
+        parts.extend(r[k] for k in ("attribution","credit","copyright_notice") if r.get(k))
+        lines.append(" | ".join(parts))
+    result = "\n".join(lines)
+    if len(result)>3500 or "<" in result or ">" in result:
+        raise ValueError("Credits need manual review before use")
+    return result
 
 
 def acquire_pair(text, broll_dir):
@@ -105,7 +208,7 @@ def acquire_pair(text, broll_dir):
     broll_dir = Path(broll_dir)
     root.mkdir(parents=True,exist_ok=True)
     broll_dir.mkdir(exist_ok=True)
-    deadline = time.monotonic()+150
+    deadline = time.monotonic()+180
     drive = DriveMedia.from_environment()
     inventory = drive.inventory()
     used_sources = {(i.get("appProperties") or {}).get("provenance_id") for i in inventory}
@@ -120,7 +223,7 @@ def acquire_pair(text, broll_dir):
         if identity in used_sources:
             continue
         attempts += 1
-        if attempts > 5 or time.monotonic() >= deadline:
+        if attempts > 8 or time.monotonic() >= deadline:
             break
         source = root/(record["source_sha1"]+".source")
         target = root/(record["source_sha1"]+".mp4")
@@ -156,7 +259,8 @@ def acquire_pair(text, broll_dir):
         if len(prepared)==2:
             break
     if len(prepared)!=2:
-        raise ValueError("Two relevant CC0-screened new sources not found within search budget")
+        raise ValueError("Two relevant commercially adaptable licence-screened sources not found within search budget")
+    credits = attribution_text([r for _,_,r in prepared])
     records=[]
     for target,identity,record in prepared:
         item,created=drive.upload_approved(target,approved_sha256=record["derivative_sha256"],provenance_id=identity)
@@ -167,5 +271,6 @@ def acquire_pair(text, broll_dir):
         record.update(drive_verified=True,uploaded_this_run=True)
         records.append(record)
     (root/"provenance.json").write_text(json.dumps({"assets":records},indent=2),encoding="utf-8")
+    (root/"credits.txt").write_text(credits,encoding="utf-8")
     logger.info("Two distinct new Commons derivatives uploaded and verified; rights review pending")
     return records

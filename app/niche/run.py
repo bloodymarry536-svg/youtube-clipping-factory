@@ -197,7 +197,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         raise ValueError("Fresh media prototype requires isolated adaptive mode")
                     from .fresh_media import acquire_pair
                     trace.advance('fresh_media_acquisition')
-                    item["fresh_media"]=acquire_pair(spoken+" "+card.title,broll_dir)
+                    item["fresh_media"]=acquire_pair(spoken,broll_dir)
+                    from .fresh_media import attribution_text
+                    credits=attribution_text(item["fresh_media"])
+                    description=item["metadata"]["description"]+"\n\n"+credits
+                    if len(description)>5000:
+                        raise ValueError("Full source attribution exceeds description limit")
+                    item["metadata"]["description"]=description
                 local_broll_clips=_assets(broll_dir)
                 valid_broll_clips=[]
                 for clip in local_broll_clips:

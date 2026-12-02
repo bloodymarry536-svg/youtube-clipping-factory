@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/experimental-media-short.yml'
       - 'scripts/commons_media_smoke.py'
+      - 'app/niche/fresh_media.py'
 permissions:
   contents: read
 concurrency:
@@ -96,6 +97,8 @@ jobs:
           assert all(s["source_end"] <= s["source_length"] + 0.002 for s in shots)
           assert report["external_shots"] == sum(s["external_source"] is not None for s in shots)
           assert report["fresh_distinct"] == 2
+          credits = Path("out/experimental-media/credits.txt").read_text()
+          assert credits in manifest["items"][0]["metadata"]["description"]
           assert len({s["external_source"]["source_sha1"] for s in shots if s["external_source"] and s["external_source"]["fresh"] and s["duration"] >= 2.5}) == 2
           print("Fresh sources actually rendered:", report["fresh_distinct"])
           print("Actual rendered shot durations:", [round(s["duration"], 2) for s in shots])
@@ -108,6 +111,7 @@ jobs:
           name: experimental-media-short-not-for-publishing
           path: |
             out/experimental-media/provenance.json
+            out/experimental-media/credits.txt
             out/experimental-short/manifest_*.json
             out/experimental-short/*.shots.json
             out/experimental-short/**/*.mp4
