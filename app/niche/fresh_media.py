@@ -8,6 +8,8 @@ from collections import Counter
 from html.parser import HTMLParser
 import json
 import logging
+import os
+from itertools import chain, islice
 import re
 import subprocess
 import time
@@ -218,19 +220,48 @@ def acquire_pair(text, broll_dir):
     from .cinematic import _probe_broll_asset
     prepared = []
     attempts = 0
-    for record in candidates(text,deadline):
-        identity = "commons-sha1-"+record["source_sha1"]
+    key=os.environ.get("PEXELS_API_KEY","").strip()
+    if key:
+        from .pexels_media import candidates as stock_candidates
+        # Give each configured provider a bounded share, using the same acquisition code.
+        streams=chain(islice(stock_candidates(text,search_queries(text),key,
+                                             min(deadline,time.monotonic()+75)),4),
+                      candidates(text,deadline))
+    else:
+        logger.info("Pexels key not configured; Commons-only discovery")
+        streams=candidates(text,deadline)
+    source_hashes=set()
+    for record in streams:
+        stock=record.get("provider")=="pexels"
+        identity=record["source_id"] if stock else "commons-sha1-"+record["source_sha1"]
         if identity in used_sources:
             continue
         attempts += 1
         if attempts > 8 or time.monotonic() >= deadline:
             break
-        source = root/(record["source_sha1"]+".source")
-        target = root/(record["source_sha1"]+".mp4")
+        source = root/(identity+".source")
+        target = root/(identity+".mp4")
         try:
-            payload = get_bytes(record["url"],"upload.wikimedia.org",record["size"],deadline)
-            if len(payload)!=record["size"] or hashlib.sha1(payload).hexdigest()!=record["source_sha1"]:
-                raise ValueError("Source integrity mismatch")
+            host=urlparse(record["url"]).hostname
+            if stock:
+                from .pexels_media import DOWNLOAD_HOSTS
+                if host not in DOWNLOAD_HOSTS:
+                    raise ValueError("Unexpected Pexels CDN")
+                payload=get_bytes(record["url"],host,MAX_SOURCE,deadline)
+                record["source_sha1"]=hashlib.sha1(payload).hexdigest()
+                record["size"]=len(payload)
+                record["source_hash_basis"]="locally_computed_not_provider_checksum"
+            else:
+                payload=get_bytes(record["url"],"upload.wikimedia.org",record["size"],deadline)
+                if len(payload)!=record["size"] or hashlib.sha1(payload).hexdigest()!=record["source_sha1"]:
+                    raise ValueError("Source integrity mismatch")
+                record["source_hash_basis"]="provider_checksum_verified"
+            if record["source_sha1"] in source_hashes or "commons-sha1-"+record["source_sha1"] in used_sources:
+                # A Commons candidate itself has already passed the identity check above.
+                raise ValueError("Source bytes already acquired")
+            source_hashes.add(record["source_sha1"])
+            if stock:
+                record.pop("url",None)
             source.write_bytes(payload)
             # Preserve aspect ratio; existing renderer performs vertical crop.
             subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y",
@@ -272,5 +303,5 @@ def acquire_pair(text, broll_dir):
         records.append(record)
     (root/"provenance.json").write_text(json.dumps({"assets":records},indent=2),encoding="utf-8")
     (root/"credits.txt").write_text(credits,encoding="utf-8")
-    logger.info("Two distinct new Commons derivatives uploaded and verified; rights review pending")
+    logger.info("Two distinct new media derivatives uploaded and verified; rights review pending")
     return records
