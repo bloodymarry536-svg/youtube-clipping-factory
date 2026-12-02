@@ -53,3 +53,62 @@ def test_invalid_timing_fails_closed():
     from app.niche.local_visual_director import align_shots_to_narration
     with pytest.raises(ValueError):
         align_shots_to_narration([{"duration": float("nan")}], ["Cars"])
+
+
+
+def _write_catalog(parent, entries):
+    import json
+    (parent / "catalog.json").write_text(json.dumps({"version": 1, "clips": entries}), encoding="utf-8")
+
+
+def _review(clip, tags, **extra):
+    import hashlib
+    return {"reviewed": True, "sha256": hashlib.sha256(clip.read_bytes()).hexdigest(),
+            "tags": tags, **extra}
+
+
+def test_reviewed_content_overrides_misleading_filename(tmp_path, caplog):
+    import logging
+    misleading = tmp_path / "police.mp4"
+    actual = tmp_path / "generic.mp4"
+    misleading.write_bytes(b"sample one")
+    actual.write_bytes(b"sample two")
+    _write_catalog(tmp_path, {misleading.name: _review(misleading, ["yacht"]),
+                              actual.name: _review(actual, ["police", "chopper"])})
+    with caplog.at_level(logging.INFO):
+        plan = plan_local_visuals([{"beat_index": 0}], ["Cops and a helicopter"], [misleading, actual])
+    assert plan[0][1] == actual
+    assert "reviewed_digest_match" in caplog.text
+    assert "ILLUSTRATIVE_FOOTAGE" in caplog.text
+
+
+def test_stale_catalog_falls_back_to_filename(tmp_path):
+    car = tmp_path / "car.mp4"
+    boat = tmp_path / "boat.mp4"
+    car.write_bytes(b"original")
+    boat.write_bytes(b"boat")
+    _write_catalog(tmp_path, {car.name: _review(car, ["boat"])})
+    car.write_bytes(b"replaced")
+    assert plan_local_visuals([{"beat_index": 0}], ["Cars"], [car, boat])[0][1] == car
+
+
+def test_unreviewed_and_invalid_catalog_are_safe(tmp_path):
+    car = tmp_path / "car.mp4"
+    boat = tmp_path / "boat.mp4"
+    car.write_bytes(b"car")
+    boat.write_bytes(b"boat")
+    entry = _review(car, ["boat"])
+    entry["reviewed"] = False
+    _write_catalog(tmp_path, {car.name: entry})
+    assert plan_local_visuals([{"beat_index": 0}], ["Cars"], [car, boat])[0][1] == car
+    (tmp_path / "catalog.json").write_text("{broken", encoding="utf-8")
+    assert plan_local_visuals([{"beat_index": 0}], ["Cars"], [car, boat])[0][1] == car
+
+
+def test_reviewed_subject_action_fields_used(tmp_path):
+    generic = tmp_path / "a.mp4"
+    other = tmp_path / "b.mp4"
+    generic.write_bytes(b"a")
+    other.write_bytes(b"b")
+    _write_catalog(tmp_path, {other.name: _review(other, [], subject="supercar", action="drifting")})
+    assert plan_local_visuals([{"beat_index": 0}], ["A car drifting"], [generic, other])[0][1] == other
