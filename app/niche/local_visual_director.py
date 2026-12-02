@@ -47,3 +47,35 @@ def plan_local_visuals(shots: list[dict], beats: list[str],
         used[selected] += 1
         previous = selected
     return result
+
+
+def align_shots_to_narration(shots: list[dict], sentences: list[str]) -> list[dict]:
+    """Estimate sentence boundaries by word count without changing shot durations.
+
+    The shot midpoint selects its sentence. This is a timing estimate, not
+    forced alignment; use actual voice timestamps in a later upgrade.
+    """
+    from math import isfinite
+    if not shots or not sentences:
+        raise ValueError("Shots and narration are required")
+    weights = [len(re.findall(r"\b\w+\b", sentence)) for sentence in sentences]
+    durations = [float(shot["duration"]) for shot in shots]
+    if any(w <= 0 for w in weights) or any(not isfinite(d) or d <= 0 for d in durations):
+        raise ValueError("Invalid narration or shot duration")
+    total = sum(durations)
+    words = sum(weights)
+    boundaries = []
+    cumulative = 0
+    for weight in weights:
+        cumulative += weight
+        boundaries.append(total * cumulative / words)
+    elapsed = 0.0
+    sentence_index = 0
+    result = []
+    for shot, duration in zip(shots, durations):
+        midpoint = elapsed + duration / 2
+        while sentence_index < len(sentences) - 1 and midpoint >= boundaries[sentence_index]:
+            sentence_index += 1
+        result.append({**shot, "beat_index": sentence_index})
+        elapsed += duration
+    return result
