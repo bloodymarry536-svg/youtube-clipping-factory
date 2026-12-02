@@ -184,6 +184,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     raise VoiceError("Storyteller must return three to five distinct scene sentences.")
                 trace.advance('local_media_validation', evidence={'narration_duration_s': float(duration)})
                 script=build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
+                script["narration_beats"]=story_beats
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 broll_dir=Path("assets/broll")
