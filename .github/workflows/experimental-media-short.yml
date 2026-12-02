@@ -23,6 +23,8 @@ jobs:
       YOUTUBE_UPLOAD_ENABLED: "false"
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
       NICHE_EXPERIMENTAL_BROLL_DIR: out/experimental-media/broll
+      NICHE_IMPACT_VOICE: "1"
+      NICHE_VISUAL_DIVERSITY: "1"
       MAX_RENDER_ATTEMPTS: "1"
       KOKORO_VOICE: am_fenrir
     steps:
@@ -43,6 +45,26 @@ jobs:
           DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
           DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
         run: python -m scripts.commons_media_smoke
+      - name: Combine approved local pool with verified external test clip
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import shutil
+          from app.niche.cinematic import _assets, _probe_broll_asset
+          target = Path("out/experimental-media/broll")
+          local = []
+          for clip in _assets(Path("assets/broll")):
+              valid, _ = _probe_broll_asset(clip)
+              if valid:
+                  shutil.copy2(clip, target / clip.name)
+                  local.append(clip.name)
+          print("Existing repository rights-declared clips:", local)
+          if len(local) < 2:
+              raise SystemExit("Insufficient local footage for diversity test")
+          # Scratch marker only; never change the repository's source marker.
+          with (target / "RIGHTS_CONFIRMED.txt").open("a") as marker:
+              marker.write("Also includes existing repository rights-declared B-roll; isolated experiment only.\n")
+          PY
       - name: Install existing renderer dependencies
         run: |
           pip install --quiet -r requirements.txt
