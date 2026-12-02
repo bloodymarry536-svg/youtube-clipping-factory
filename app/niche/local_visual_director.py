@@ -23,7 +23,7 @@ def _concepts(text: str) -> set[str]:
             if any(" " + alias + " " in words for alias in aliases)}
 
 def plan_local_visuals(shots: list[dict], beats: list[str],
-                       clips: list[Path]) -> list[tuple[str, Path]]:
+                       clips: list[Path], *, prefer_diversity: bool = False) -> list[tuple[str, Path]]:
     """Prefer relevant clips, vary choices on ties, and avoid adjacent repeats when possible."""
     pool = sorted(set(map(Path, clips)))
     if not pool:
@@ -42,7 +42,17 @@ def plan_local_visuals(shots: list[dict], beats: list[str],
             # Prefer untagged illustrations over unrelated specific footage.
             unrelated = bool(wanted and tags[clip] and not matches)
             return (-matches, unrelated, clip == previous, used[clip], str(clip))
-        selected = min(pool, key=score)
+        options = pool
+        if prefer_diversity:
+            suitable = [p for p in pool if not wanted or not tags[p] or wanted & tags[p]]
+            if suitable:
+                options = suitable
+            different = [p for p in options if p != previous]
+            if different:
+                options = different
+            selected = min(options, key=lambda p: (used[p], score(p)))
+        else:
+            selected = min(options, key=score)
         result.append(("veo", selected))  # legacy renderer source label
         used[selected] += 1
         previous = selected
