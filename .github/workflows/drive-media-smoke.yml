@@ -1,0 +1,35 @@
+name: Drive media smoke (isolated)
+on:
+  push:
+    branches:
+      - experiment/google-drive-storage
+    paths:
+      - '.github/workflows/drive-media-smoke.yml'
+      - 'scripts/drive_media_smoke.py'
+      - 'app/drive_media.py'
+permissions:
+  contents: read
+concurrency:
+  group: drive-storage-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/experiment/google-drive-storage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Ensure FFmpeg is available
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq ffmpeg
+          fi
+      - name: Verify two protected MP4 round trips
+        env:
+          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+        run: python3 -m scripts.drive_media_smoke
