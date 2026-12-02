@@ -623,10 +623,15 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             logger.warning("Narration timing estimate unavailable; using local rotation")
             plan = fresh_broll_plan(len(shots), [], [], veo_clips)
         else:
-            plan = plan_local_visuals(visual_shots, narration_beats, veo_clips)
+            plan = plan_local_visuals(visual_shots, narration_beats, veo_clips,
+                prefer_diversity=os.environ.get('NICHE_VISUAL_DIVERSITY') == '1')
             logger.info("Local visual selection: estimated narration timing; filename hints, not verified image contents")
     else:
         plan = fresh_broll_plan(len(shots), [], [], veo_clips)
+    unique_assets=len({asset for _,asset in plan})
+    logger.info("Local visual diversity: %d distinct asset paths across %d shots",unique_assets,len(plan))
+    if os.environ.get("NICHE_VISUAL_DIVERSITY") == "1" and unique_assets < min(3,len(plan)):
+        raise CinematicRenderError("Experimental quality gate: fewer than three distinct visual assets")
     plan_counts={"veo":len(plan)}
     transition=0.35
     punch=beat_punch_zoom_expression(fps,beat_bpm)
