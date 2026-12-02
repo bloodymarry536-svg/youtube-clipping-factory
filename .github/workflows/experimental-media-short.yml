@@ -10,8 +10,10 @@ on:
       - 'app/niche/pexels_media.py'
       - 'app/niche/visual_review.py'
       - 'scripts/vision_preflight.py'
+      - 'scripts/reviewed_sample.py'
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: experimental-media-short
   cancel-in-progress: false
@@ -34,6 +36,7 @@ jobs:
       NICHE_REQUIRE_TWO_FRESH: "1"
       NICHE_NO_REPEAT_CLIPS: "1"
       NICHE_CONTEXT_VISUALS: "1"
+      NICHE_SUPERVISED_SAMPLE: ${{ github.event.head_commit.message == 'sample: render one supervised reviewed-footage Short' && '1' || '0' }}
       MAX_RENDER_ATTEMPTS: "1"
       KOKORO_VOICE: am_fenrir
     steps:
@@ -69,7 +72,16 @@ jobs:
           with (target / "RIGHTS_CONFIRMED.txt").open("a") as marker:
               marker.write("Existing repository rights-declared B-roll; isolated experiment only.\n")
           PY
+      - name: Retrieve exact reviewed candidate bytes
+        if: env.NICHE_SUPERVISED_SAMPLE == '1'
+        uses: actions/download-artifact@v4
+        with:
+          name: fresh-candidate-review-pack
+          run-id: 46883401198
+          github-token: ${{ github.token }}
+          path: out/reviewed-fresh-input
       - name: Verify free vision on positive and negative controls
+        if: env.NICHE_SUPERVISED_SAMPLE != '1'
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: |
@@ -93,7 +105,12 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-        run: python -m app.niche.run --out out/experimental-short --count 1
+        run: |
+          if [ "$NICHE_SUPERVISED_SAMPLE" = 1 ]; then
+            python -m scripts.reviewed_sample
+          else
+            python -m app.niche.run --out out/experimental-short --count 1
+          fi
       - name: Verify actual adaptive edit report
         run: |
           python - <<'PY'
