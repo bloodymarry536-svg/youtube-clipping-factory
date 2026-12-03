@@ -754,6 +754,9 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     if adaptive:
         report_path.unlink(missing_ok=True)
 
+    portrait_director = os.environ.get("NICHE_PORTRAIT_DIRECTOR") == "1"
+    portrait_sidecar = Path(broll_dir) / "reviewed_portrait_plans.json"
+
     def build_command(render_plan):
         cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
         filters=[]
@@ -776,10 +779,20 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             else:
                 cmd += ["-ss",f"{seek_offset:.3f}","-stream_loop","-1",
                         "-t",f"{input_duration:.3f}","-i",str(asset)]
-            base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                         f"crop={width}:{height},setsar=1,fps={fps},"
-                         "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                         "eq=saturation=1.30:contrast=1.08:brightness=0.02")
+            if portrait_director:
+                from .portrait_director import build_portrait_crop_filter, load_reviewed_portrait_plan, probe_video
+                metadata = probe_video(asset)
+                plan = load_reviewed_portrait_plan(asset, portrait_sidecar, metadata=metadata)
+                portrait_filter = build_portrait_crop_filter(
+                    plan, metadata,
+                    start=seek_offset,
+                    end=min(metadata["duration_s"], seek_offset + input_duration))
+                base_filter = f"[{index}:v]{portrait_filter},"
+            else:
+                base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                             f"crop={width}:{height},setsar=1,fps={fps},")
+            base_filter += ("colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
+                            "eq=saturation=1.30:contrast=1.08:brightness=0.02")
             accent="ff35c8" if beat_index%2==0 else "00eaff"
             badge=chapter_badge_filter(beat_index)
             filters.append(
