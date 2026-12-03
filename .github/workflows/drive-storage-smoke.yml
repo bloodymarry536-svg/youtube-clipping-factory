@@ -1,0 +1,40 @@
+name: Drive storage smoke (isolated)
+on:
+  push:
+    branches:
+      - experiment/google-drive-storage
+    paths:
+      - '.github/workflows/drive-storage-smoke.yml'
+      - 'scripts/drive_storage_smoke.py'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: drive-storage-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: github.ref == 'refs/heads/experiment/google-drive-storage'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout reviewed branch
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Verify Drive access and round-trip integrity
+        id: drive
+        env:
+          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+        run: |
+          python3 scripts/drive_storage_smoke.py
+      - name: Drive health summary
+        if: always()
+        env:
+          RESULT: ${{ steps.drive.outcome }}
+        run: |
+          echo "## Google Drive smoke test" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Test outcome: $RESULT" >> "$GITHUB_STEP_SUMMARY"
+          echo "- One tiny test upload at most; no deletion, no YouTube publishing." >> "$GITHUB_STEP_SUMMARY"
