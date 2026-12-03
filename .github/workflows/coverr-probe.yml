@@ -8,7 +8,7 @@ permissions:
 jobs:
   probe:
     if: >-
-      github.event.head_commit.message == 'review Coverr two selected cinematic assets' && github.run_attempt == 1
+      github.event.head_commit.message == 'review Coverr two assets with precise validation diagnostics' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -34,9 +34,12 @@ jobs:
                       raw=resp.read(2000001)
                       if len(raw)>2000000: raise ValueError("Oversize metadata")
                       row=json.loads(raw)
+                  print("DETAIL",id,"fields",sorted(row),"premium",row.get("is_premium"),"url fields",sorted(row.get("urls") or {}))
                   if row.get("id")!=id or row.get("is_premium") is not False: raise ValueError("Not verified free")
                   url=row["urls"]["mp4_download"]
+                  if not isinstance(url,str) or not url: raise ValueError("Download URL absent")
                   u=urllib.parse.urlsplit(url)
+                  print("DOWNLOAD HOST",u.hostname if u.hostname in ("storage.coverr.co","api.coverr.co","cdn.coverr.co") else "other or absent")
                   if u.scheme!="https" or u.netloc!="storage.coverr.co" or u.username or u.password: raise ValueError("Unexpected download origin")
                   # The documented download endpoint records downloads itself.
                   with opener.open(urllib.request.Request(url,headers={"User-Agent":ua}),timeout=25) as resp:
@@ -55,8 +58,9 @@ jobs:
               except urllib.error.HTTPError as e:
                   print("REJECT",id,"HTTP",e.code)
                   break
-              except (OSError,ValueError,TypeError,KeyError,StopIteration,subprocess.SubprocessError):
-                  print("REJECT",id,"invalid or unavailable")
+              except (OSError,ValueError,TypeError,KeyError,StopIteration,subprocess.SubprocessError) as exc:
+                  safe_messages=("Not verified free","Download URL absent","Unexpected download origin","Oversize metadata","Oversize or empty video","Insufficient source quality")
+                  print("REJECT",id,type(exc).__name__,str(exc) if isinstance(exc,ValueError) and str(exc) in safe_messages else "details withheld")
                   (root/(id+".mp4")).unlink(missing_ok=True)
           (root/"review.json").write_text(json.dumps(records,indent=2))
           if len(records)!=2: raise SystemExit("Two eligible review assets not obtained")
