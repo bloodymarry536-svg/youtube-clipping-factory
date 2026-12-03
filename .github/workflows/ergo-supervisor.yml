@@ -1,0 +1,54 @@
+name: Ergo technical supervisor
+on:
+  workflow_dispatch:
+    inputs:
+      live:
+        description: "Make one paid request (otherwise offline dry run)"
+        type: boolean
+        default: false
+      budget_confirmed:
+        description: "Confirm dedicated gateway key has provider-side spending limit"
+        type: boolean
+        default: false
+      stage:
+        type: choice
+        options: [source_fetch, script_and_voice, local_media_validation, fresh_media_acquisition, cinematic_background, music_and_captions, final_render, quality_gate, preview_commentary]
+        default: final_render
+      symptom:
+        type: choice
+        options: [timeout, invalid_media, missing_audio, caption_mismatch, provider_unavailable, quality_rejected, unknown]
+        default: missing_audio
+      elapsed_seconds:
+        type: number
+        default: 120
+permissions:
+  contents: read
+concurrency:
+  group: ergo-supervisor
+  cancel-in-progress: false
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Offline diagnostic preflight
+        env:
+          STAGE: ${{ inputs.stage }}
+          SYMPTOM: ${{ inputs.symptom }}
+          ELAPSED: ${{ inputs.elapsed_seconds }}
+        run: python -m scripts.ergo_supervisor --stage "$STAGE" --symptom "$SYMPTOM" --elapsed-seconds "$ELAPSED"
+      - name: Require explicit budget confirmation
+        if: inputs.live && !inputs.budget_confirmed
+        run: exit 1
+      - name: One bounded live diagnostic
+        if: inputs.live && inputs.budget_confirmed && github.run_attempt == 1
+        env:
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          ERGO_BUDGET_CONFIRMED: '1'
+          STAGE: ${{ inputs.stage }}
+          SYMPTOM: ${{ inputs.symptom }}
+          ELAPSED: ${{ inputs.elapsed_seconds }}
+        run: python -m scripts.ergo_supervisor --stage "$STAGE" --symptom "$SYMPTOM" --elapsed-seconds "$ELAPSED" --live
