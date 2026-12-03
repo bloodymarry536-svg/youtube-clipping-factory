@@ -8,7 +8,7 @@ permissions:
 jobs:
   probe:
     if: >-
-      github.event.head_commit.message == 'review Coverr two assets with precise validation diagnostics' && github.run_attempt == 1
+      github.event.head_commit.message == 'review Coverr assets using verified CDN origin' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 4
     steps:
@@ -40,7 +40,7 @@ jobs:
                   if not isinstance(url,str) or not url: raise ValueError("Download URL absent")
                   u=urllib.parse.urlsplit(url)
                   print("DOWNLOAD HOST",u.hostname if u.hostname in ("storage.coverr.co","api.coverr.co","cdn.coverr.co") else "other or absent")
-                  if u.scheme!="https" or u.netloc!="storage.coverr.co" or u.username or u.password: raise ValueError("Unexpected download origin")
+                  if u.scheme!="https" or u.netloc not in ("storage.coverr.co","cdn.coverr.co") or u.username or u.password: raise ValueError("Unexpected download origin")
                   # The documented download endpoint records downloads itself.
                   with opener.open(urllib.request.Request(url,headers={"User-Agent":ua}),timeout=25) as resp:
                       raw=resp.read(30000001)
