@@ -123,8 +123,14 @@ class UnifiedMediaIndex:
             path = Path(raw)
             if path.is_symlink() or not path.is_file():
                 continue
-            hint = self._stat_hint(path)
-            digest = file_digest(path)  # Metadata is never trusted as content identity.
+            try:
+                hint = self._stat_hint(path)
+                digest = file_digest(path)
+            except OSError:
+                continue
+            for old_digest, old in self.data["records"].items():
+                if old_digest != digest:
+                    old["locations"] = [x for x in old["locations"] if not (x.get("kind") == "local" and x.get("path") == str(path.resolve()))]
             record = self._record(digest)
             locations = record["locations"]
             location = next((x for x in locations
@@ -136,8 +142,12 @@ class UnifiedMediaIndex:
             location.update(hint)
             touched.add(digest)
             if record.get("duration_s") is None:
-                props = probe_clip(path)
                 self.analysis_counts["ffprobe"] += 1
+                try:
+                    props = probe_clip(path)
+                except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+                    location["rights_status"] = "unverified"
+                    continue
                 record.update({"duration_s": props["duration_s"], "width": props["width"],
                                "height": props["height"], "has_audio": props["has_audio"]})
                 record["codec"] = props.get("codec")
@@ -154,8 +164,11 @@ class UnifiedMediaIndex:
             if key in approvals:
                 raise ValueError("Duplicate Drive review identity")
             approvals[key] = row
+        items = drive.inventory()
+        for record in self.data["records"].values():
+            record["locations"] = [x for x in record["locations"] if x.get("kind") != "drive"]
         added = 0
-        for item in drive.inventory():
+        for item in items:
             if not eligible_media(item):
                 continue
             digest = item.get("sha256Checksum")
@@ -179,8 +192,12 @@ class UnifiedMediaIndex:
                              "excluded" if approval.get("excluded") is True else
                              "approved" if rights and visual else "unverified",
                              "item": item})
-            if visual and approval.get("excluded") is not True:
-                self._apply_review(record, approval, reviewer="drive_registry")
+            if rights and visual and approval.get("excluded") is not True:
+                try:
+                    self._apply_review(record, approval, reviewer="drive_registry")
+                    existing["review"] = dict(record["review"])
+                except ValueError:
+                    existing["rights_status"] = "unverified"
         self.save()
         return added
 
@@ -226,6 +243,7 @@ class UnifiedMediaIndex:
             raise ValueError("Refresh local asset before recording review")
         local["rights_status"] = "approved"
         local["provenance"] = "operator_review"
+        local["review"] = dict(record["review"])
         self.save()
         return digest
 
@@ -262,24 +280,38 @@ class UnifiedMediaIndex:
                          - min(2.0, usage * 0.1))
                 candidates.append((score, digest, record, location, sorted(matches)))
         candidates.sort(key=lambda x: (-x[0], x[1], str(x[3].get("path", x[3].get("id", "")))))
-        shortlist = candidates[:limit]
+        shortlist = []
+        seen = set()
+        for candidate in candidates:
+            if candidate[1] in seen:
+                continue
+            seen.add(candidate[1])
+            shortlist.append(candidate)
+            if len(shortlist) == limit:
+                break
 
         # Expensive frame work happens only for shortlist assets. Analyzed signatures
         # are cached by digest, so warm retrieval performs no frame subprocesses.
         frame_rows = []
-        for _, digest, record, location, _ in shortlist:
-            if record.get("frame_signatures"):
-                continue
+        result = []
+        attempts = 0
+        for score, digest, record, location, matches in shortlist:
             path = None
             temporary = None
             try:
                 if location["kind"] == "local":
                     path = Path(location["path"])
+                    if path.is_symlink() or not path.is_file() or file_digest(path) != digest:
+                        location["rights_status"] = "unverified"
+                        continue
                 else:
                     item = location.get("item")
-                    if drive is None or item is None or sum(1 for r in frame_rows if r["kind"] == "drive") >= MAX_DRIVE_DOWNLOADS:
+                    if drive is None or item is None or attempts >= MAX_DRIVE_DOWNLOADS:
                         continue
+                    attempts += 1
                     data = drive.download_verified(item)
+                    if hashlib.sha256(data).hexdigest() != digest:
+                        continue
                     fd, temporary = tempfile.mkstemp(suffix=".mp4")
                     with os.fdopen(fd, "wb") as stream:
                         stream.write(data)
@@ -288,11 +320,16 @@ class UnifiedMediaIndex:
                 if not record.get("duration_s"):
                     self.analysis_counts["ffprobe"] += 1
                     record.update({k: props[k] for k in ("duration_s", "width", "height", "has_audio")})
-                images = samples(path, props["duration_s"])
-                sig = signatures(images)
-                self.analysis_counts["frames"] += 1
-                record["frame_signatures"] = [f"{item[0]:016x}" for item in sig]
-                frame_rows.append({"digest": digest, "kind": location["kind"], "signatures": sig})
+                if not record.get("frame_signatures"):
+                    images = samples(path, props["duration_s"])
+                    sig = signatures(images)
+                    self.analysis_counts["frames"] += 1
+                    record["frame_signatures"] = [f"{item[0]:016x}" for item in sig]
+                    frame_rows.append({"digest": digest, "kind": location["kind"], "signatures": sig})
+                row = {"sha256": digest, "matches": matches, "score": score, "fresh": False, "kind": location["kind"]}
+                row.update({"data": data} if location["kind"] == "drive" else {"path": location["path"]})
+                result.append(row)
+                record["usage"] = (record["usage"] + [{"at": time.time(), "narration_concepts": sorted(wanted)}])[-100:]
             except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
                 log.warning("Could not sample shortlisted asset %s", digest[:12])
             finally:
@@ -306,18 +343,7 @@ class UnifiedMediaIndex:
                 if near_duplicate(frame_rows[left]["signatures"], frame_rows[right]["signatures"]):
                     # Keep both records; deduplication is exact SHA-256 only. Similarity
                     # is retained as a screening signal, not used to erase/review assets.
-                    pass
+                    self.data.setdefault("similarity_warnings", {})[":".join(sorted([frame_rows[left]["digest"], frame_rows[right]["digest"]]))] = True
 
-        result = []
-        for score, digest, record, location, matches in shortlist:
-            if location["kind"] == "drive":
-                # The per-operation hard ceiling is independent of requested shortlist size.
-                drive_result = drive.download_verified(location["item"])
-                result.append({"sha256": digest, "matches": matches, "score": score,
-                               "fresh": False, "kind": "drive", "data": drive_result})
-            else:
-                result.append({"sha256": digest, "matches": matches, "score": score,
-                               "fresh": False, "kind": "local", "path": location["path"]})
-            record["usage"].append({"at": time.time(), "narration_concepts": sorted(wanted)})
         self.save()
         return result
