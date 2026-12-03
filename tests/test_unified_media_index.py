@@ -24,10 +24,16 @@ def _record(digest, *, concepts=("car",), rights="approved", status="approved"):
             "usage": []}
 
 
-def test_1000_record_catalogue_uses_bounded_shortlist(index):
+def test_1000_record_catalogue_uses_bounded_shortlist(index, tmp_path, monkeypatch):
     for i in range(1000):
         digest = hashlib.sha256(f"asset-{i}".encode()).hexdigest()
         index.data["records"][digest] = _record(digest, concepts=("car",) if i % 20 == 0 else ("boat",))
+    for i, (digest, row) in enumerate(index.data["records"].items()):
+        if "car" in row["concepts"]:
+            path = tmp_path / f"{i}.mp4"
+            path.write_bytes(f"asset-{i}".encode())
+            row["locations"][0]["path"] = str(path)
+            row["frame_signatures"] = ["0000000000000000"]
     index.save()
     loaded = umi.UnifiedMediaIndex(index.path)
     results = loaded.retrieve("A car chase through the city", limit=12)
@@ -58,7 +64,8 @@ def test_modified_asset_revalidated_and_old_review_not_inherited(index, tmp_path
     asset.write_bytes(b"original")
     monkeypatch.setattr(umi, "probe_clip", lambda _: {"duration_s": 8.0, "width": 1280,
         "height": 720, "has_audio": False, "codec": "h264"})
-    old = index.refresh_local([asset])
+    index.refresh_local([asset])
+    old = umi.file_digest(asset)
     index.review_local(asset, description="Car driving", concepts=["car"], reviewer="human",
                        rights_approved=True)
     asset.write_bytes(b"changed bytes with a different size")
@@ -115,17 +122,20 @@ def test_sampling_and_duplicate_comparisons_are_bounded_to_shortlist(index, monk
     for i in range(100):
         digest = hashlib.sha256(f"sample-{i}".encode()).hexdigest()
         path = tmp_path / f"{i}.mp4"
-        path.write_bytes(b"x")
+        path.write_bytes(f"sample-{i}".encode())
         row = _record(digest)
         row["locations"][0]["path"] = str(path)
         index.data["records"][digest] = row
     monkeypatch.setattr(umi, "samples", lambda path, duration: [object(), object(), object()])
     monkeypatch.setattr(umi, "signatures", lambda images: [(0, None)] * 3)
     monkeypatch.setattr(umi, "near_duplicate", lambda a, b: False)
-    index.retrieve("Car", limit=12)
+    first = index.retrieve("Car", limit=12)
+    assert len(first) == 12
     assert index.analysis_counts["frames"] == 12
     assert index.analysis_counts["near_duplicate_pairs"] == 66
     index.analysis_counts.update({"frames": 0, "near_duplicate_pairs": 0})
+    for row in index.data["records"].values():
+        row["usage"] = []
     index.retrieve("Car", limit=12)
     assert index.analysis_counts["frames"] == 0
     assert index.analysis_counts["near_duplicate_pairs"] == 0
@@ -149,7 +159,7 @@ def test_drive_downloads_never_exceed_three(index, monkeypatch, tmp_path):
         calls = 0
         def download_verified(self, item):
             self.calls += 1
-            return b"validated"
+            return f"drive-{item['id']}".encode()
     drive = FakeDrive()
     monkeypatch.setattr(umi, "probe_clip", lambda _: {"duration_s": 8.0, "width": 1280,
         "height": 720, "has_audio": False, "codec": "h264"})
@@ -157,8 +167,8 @@ def test_drive_downloads_never_exceed_three(index, monkeypatch, tmp_path):
     monkeypatch.setattr(umi, "signatures", lambda images: [(0, None)] * 3)
     monkeypatch.setattr(umi, "near_duplicate", lambda a, b: False)
     result = index.retrieve("Car", limit=12, drive=drive)
-    assert len(result) == 12
-    assert drive.calls <= 3
+    assert len(result) == 3
+    assert drive.calls == 3
     assert all(row["fresh"] is False for row in result)
 
 
@@ -168,3 +178,33 @@ def test_schema_invalidation_and_atomic_save(index, tmp_path):
     assert json.loads(index.path.read_text())["schema"] == 999
     assert not list(tmp_path.glob("*.tmp"))
     assert Path(index.path).exists()
+
+
+def test_replaced_local_asset_not_returned_even_without_refresh(index, tmp_path):
+    path = tmp_path / "clip.mp4"
+    path.write_bytes(b"original")
+    digest = umi.file_digest(path)
+    row = _record(digest)
+    row["locations"][0]["path"] = str(path)
+    row["frame_signatures"] = ["0000000000000000"]
+    index.data["records"][digest] = row
+    path.write_bytes(b"replacement")
+    assert index.retrieve("Car") == []
+    assert row["locations"][0]["rights_status"] == "unverified"
+
+
+def test_failed_drive_attempts_count_towards_budget(index):
+    for i in range(12):
+        digest = hashlib.sha256(str(i).encode()).hexdigest()
+        row = _record(digest)
+        row["locations"] = [{"kind": "drive", "id": str(i), "rights_status": "approved",
+                             "provenance": "fixture", "item": {"id": str(i)}}]
+        index.data["records"][digest] = row
+    class BrokenDrive:
+        calls = 0
+        def download_verified(self, item):
+            self.calls += 1
+            raise ValueError("Integrity failure")
+    drive = BrokenDrive()
+    assert index.retrieve("Car", drive=drive) == []
+    assert drive.calls == 3
