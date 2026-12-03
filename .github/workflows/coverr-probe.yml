@@ -8,10 +8,18 @@ permissions:
 jobs:
   probe:
     if: >-
-      github.event.head_commit.message == 'review Coverr assets using verified CDN origin' && github.run_attempt == 1
+      github.event.head_commit.message == 'review Coverr assets with explicit FFmpeg prerequisites' && github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 6
     steps:
+      - name: Ensure video inspection tools are installed
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
       - name: Retrieve two free evaluation clips
         env:
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
@@ -47,6 +55,7 @@ jobs:
                   if not 0<len(raw)<=30000000: raise ValueError("Oversize or empty video")
                   p=root/(id+".mp4")
                   p.write_bytes(raw)
+                  print("DOWNLOADED",id,len(raw))
                   probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(p)],timeout=15))
                   v=next(s for s in probe["streams"] if s["codec_type"]=="video")
                   duration=float(probe["format"]["duration"])
@@ -60,7 +69,7 @@ jobs:
                   break
               except (OSError,ValueError,TypeError,KeyError,StopIteration,subprocess.SubprocessError) as exc:
                   safe_messages=("Not verified free","Download URL absent","Unexpected download origin","Oversize metadata","Oversize or empty video","Insufficient source quality")
-                  print("REJECT",id,type(exc).__name__,str(exc) if isinstance(exc,ValueError) and str(exc) in safe_messages else "details withheld")
+                  print("REJECT",id,type(exc).__name__, ("missing executable "+str(exc.filename) if isinstance(exc,FileNotFoundError) and exc.filename in ("ffmpeg","ffprobe") else ""),str(exc) if isinstance(exc,ValueError) and str(exc) in safe_messages else "details withheld")
                   (root/(id+".mp4")).unlink(missing_ok=True)
           (root/"review.json").write_text(json.dumps(records,indent=2))
           if len(records)!=2: raise SystemExit("Two eligible review assets not obtained")
