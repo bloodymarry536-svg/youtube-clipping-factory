@@ -7,11 +7,12 @@ permissions:
   contents: read
 jobs:
   probe:
-    if: github.event.head_commit.message == 'probe: test Coverr free API authentication and search' && github.run_attempt == '1'
+    if: >-
+      github.event.head_commit.message == 'probe Coverr AI search and free portrait results' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Read-only search (maximum four requests)
+      - name: Read-only search (maximum five requests)
         env:
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
         run: |
@@ -22,8 +23,9 @@ jobs:
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args,**kwargs): return None
           opener=urllib.request.build_opener(NoRedirect())
-          for query in ("", "car chase", "night city", "helicopter"):
-              params={"page_size":10}
+          for query, mode, ai_only in (("", "", False), ("car chase", "", False), ("car chase", "ai", False), ("cinematic night car chase", "ai", True), ("helicopter over city", "ai", False)):
+              params={"page_size":12,"filter":"is_premium:false,is_vertical:true"+(",is_ai_generated:true" if ai_only else "")}
+              if mode: params["searchMode"]=mode
               if query: params["query"]=query
               url="https://api.coverr.co/videos"+("/search" if query else "")+"?"+urllib.parse.urlencode(params)
               try:
@@ -31,7 +33,7 @@ jobs:
                       body=response.read(2000001)
                       if len(body)>2000000: raise SystemExit("Response too large")
                       obj=json.loads(body)
-                      print("HTTP",response.status,"query",query or "authentication")
+                      print("HTTP",response.status,"query",query or "authentication","mode",mode or "default","AI only",ai_only)
               except urllib.error.HTTPError as e:
                   raise SystemExit("HTTP "+str(e.code)+"; stopped without retry")
               except Exception as e:
@@ -44,5 +46,5 @@ jobs:
               print("Returned rows:",len(rows))
               for row in rows[:10]:
                   if not isinstance(row,dict): continue
-                  print(json.dumps({k:row[k] for k in ("id","title","is_premium","is_ai_generated","width","height","duration","orientation") if k in row}))
+                  print(json.dumps({k:row[k] for k in ("id","title","is_premium","is_ai_generated","max_width","max_height","duration","is_vertical","description","tags") if k in row}))
           PY
