@@ -20,7 +20,8 @@ def _record(digest, *, concepts=("car",), rights="approved", status="approved"):
                        "concepts": list(concepts), "action_windows": [], "reviewer": "human",
                        "reviewed_at": 1},
             "locations": [{"kind": "local", "path": f"/fixture/{digest}",
-                           "rights_status": rights, "provenance": "fixture"}],
+                           "rights_status": rights, "provenance": "fixture",
+                           "review": {"status": status, "concepts": list(concepts), "action_windows": []}}],
             "usage": []}
 
 
@@ -153,7 +154,7 @@ def test_drive_downloads_never_exceed_three(index, monkeypatch, tmp_path):
         digest = hashlib.sha256(f"drive-{i}".encode()).hexdigest()
         row = _record(digest)
         row["locations"] = [{"kind": "drive", "id": str(i), "rights_status": "approved",
-                             "provenance": f"p-{i}", "item": {"id": str(i)}}]
+                             "provenance": f"p-{i}", "item": {"id": str(i)}, "review": dict(row["review"])}]
         index.data["records"][digest] = row
     class FakeDrive:
         calls = 0
@@ -198,7 +199,7 @@ def test_failed_drive_attempts_count_towards_budget(index):
         digest = hashlib.sha256(str(i).encode()).hexdigest()
         row = _record(digest)
         row["locations"] = [{"kind": "drive", "id": str(i), "rights_status": "approved",
-                             "provenance": "fixture", "item": {"id": str(i)}}]
+                             "provenance": "fixture", "item": {"id": str(i)}, "review": dict(row["review"])}]
         index.data["records"][digest] = row
     class BrokenDrive:
         calls = 0
@@ -208,3 +209,27 @@ def test_failed_drive_attempts_count_towards_budget(index):
     drive = BrokenDrive()
     assert index.retrieve("Car", drive=drive) == []
     assert drive.calls == 3
+
+
+@pytest.mark.parametrize("windows", [[[-1, 2]], [[2, 1]], [[0, 9]], [[0, float("nan")]], [[True, 2]]])
+def test_invalid_action_windows_rejected(index, tmp_path, monkeypatch, windows):
+    path = tmp_path / "car.mp4"
+    path.write_bytes(b"car")
+    monkeypatch.setattr(umi, "probe_clip", lambda _: {"duration_s": 8.0, "width": 1280, "height": 720, "has_audio": False})
+    index.refresh_local([path])
+    with pytest.raises(ValueError):
+        index.review_local(path, description="Car", concepts=["car"], reviewer="human", rights_approved=True, action_windows=windows)
+    assert index.retrieve("Car") == []
+
+
+def test_source_reviews_do_not_cross_locations(index, tmp_path):
+    path = tmp_path / "car.mp4"
+    path.write_bytes(b"car")
+    digest = umi.file_digest(path)
+    row = _record(digest)
+    row["locations"][0]["path"] = str(path)
+    row["locations"][0]["review"]["concepts"] = ["boat"]
+    row["frame_signatures"] = ["0000000000000000"]
+    index.data["records"][digest] = row
+    assert index.retrieve("Car") == []
+    assert len(index.retrieve("Boat")) == 1
