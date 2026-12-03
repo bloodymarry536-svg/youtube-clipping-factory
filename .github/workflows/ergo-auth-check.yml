@@ -1,0 +1,54 @@
+name: Ergo gateway authentication check
+on:
+  push:
+    branches: [experiment/unified-system-v2]
+    paths: ['.github/workflows/ergo-auth-check.yml']
+permissions:
+  contents: read
+jobs:
+  auth:
+    if: github.ref == 'refs/heads/experiment/unified-system-v2' && github.run_attempt == '1' && github.event.head_commit.message == 'test: one-time gateway credits authentication'
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read-only credits authentication
+        env:
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os, json, re
+          from urllib.request import Request, build_opener, HTTPRedirectHandler
+          from urllib.error import HTTPError, URLError
+          class NoRedirect(HTTPRedirectHandler):
+              def redirect_request(self, *args, **kwargs):
+                  return None
+          key = os.environ.get("AI_GATEWAY_API_KEY", "").strip()
+          if not key:
+              raise SystemExit("Missing API key")
+          print("Gateway key format:", "expected prefix" if key.startswith("vck_") else "other prefix")
+          req = Request("https://ai-gateway.vercel.sh/v1/credits", headers={"Authorization": "Bearer " + key})
+          try:
+              with build_opener(NoRedirect()).open(req, timeout=20) as response:
+                  raw = response.read(65537)
+                  if len(raw)>65536: raise SystemExit("Oversized response")
+                  data = json.loads(raw)
+                  print("HTTP", response.status)
+                  for field in ("balance", "total_used"):
+                      value = str(data.get(field, ""))
+                      if re.fullmatch(r"[0-9]{1,12}(?:\.[0-9]{1,12})?", value):
+                          print(field + ": " + value)
+                  if "balance" not in data: raise SystemExit("Unexpected response schema")
+          except HTTPError as exc:
+              print("HTTP", exc.code)
+              try:
+                  data=json.loads(exc.read(16384))
+                  err=data.get("error", {})
+                  if isinstance(err,dict):
+                      code=err.get("type") or err.get("code")
+                      if isinstance(code,str) and code in {"access_denied","authentication_error","invalid_api_key","forbidden","insufficient_credits","rate_limit_exceeded","unauthorized","budget_exceeded"}:
+                          print("Gateway error type:",code)
+              except (ValueError, AttributeError): pass
+              raise SystemExit(1) from None
+          except (URLError, TimeoutError, ValueError):
+              raise SystemExit("Connection or response failure") from None
+          PY
