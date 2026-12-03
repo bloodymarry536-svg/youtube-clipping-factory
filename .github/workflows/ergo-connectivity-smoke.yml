@@ -1,0 +1,31 @@
+name: Ergo one-time connectivity smoke (no publishing)
+on:
+  push:
+    branches:
+      - experiment/lean-truth-recovery
+    paths:
+      - '.github/workflows/ergo-connectivity-smoke.yml'
+permissions:
+  contents: read
+concurrency:
+  group: ergo-one-time-connectivity-smoke
+  cancel-in-progress: false
+jobs:
+  smoke:
+    if: >-
+      github.ref == 'refs/heads/experiment/lean-truth-recovery' &&
+      github.run_attempt == '1' &&
+      github.event.head_commit.message == 'test: one-time bounded Ergo connectivity smoke'
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Offline payload preflight
+        run: python -m scripts.ergo_supervisor --stage final_render --symptom missing_audio --elapsed-seconds 120
+      - name: One synthetic diagnostic request (no retries)
+        env:
+          AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }}
+          ERGO_BUDGET_CONFIRMED: '1'
+        run: python -m scripts.ergo_supervisor --stage final_render --symptom missing_audio --elapsed-seconds 120 --live

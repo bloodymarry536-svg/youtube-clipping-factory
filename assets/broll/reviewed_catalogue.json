@@ -1,0 +1,170 @@
+{
+  "schema": 1,
+  "basis": "assistant_review_of_three_actual_sampled_frames_per_clip",
+  "artifact_id": 15598463528,
+  "limitations": "Illustrative cinematic footage, not authenticated GTA gameplay. Sampled frames do not establish full motion, rights or action payoff. Small sparkle-like marks visible in several clips; prominent text/logo variant excluded.",
+  "entries": {
+    "250f3f4756bb5af6f4e791f108bdb03d3066f0721768d155f7c0ff98b5c406ff": {
+      "description": "Red sports car on wet neon waterfront road; helicopter searchlights and rooftop landing pad.",
+      "concepts": [
+        "car",
+        "street",
+        "city",
+        "helicopter"
+      ],
+      "group": "helicopter_rooftop",
+      "opening_approved": true,
+      "excluded": false
+    },
+    "66b973f188c57ef9cab942b6cd7714e9d92c78e6dd2c7af41f41c3c724f26fb6": {
+      "description": "Red sports car on palm-lined road; multiple helicopters above neon rooftops.",
+      "concepts": [
+        "car",
+        "street",
+        "city",
+        "helicopter"
+      ],
+      "group": "helicopter_rooftop",
+      "opening_approved": true,
+      "excluded": false
+    },
+    "4f9ae67b8f25e36747ae033776b3f53b33deff40106e5ca25d21c7515b064bea": {
+      "description": "Black muscle car sliding on rainy street near burning police vehicles; lightning and tire smoke.",
+      "concepts": [
+        "car",
+        "street",
+        "police",
+        "city",
+        "weather"
+      ],
+      "group": "muscle_drift",
+      "opening_approved": true,
+      "excluded": false
+    },
+    "b9dfa4db89117a7cdbae90f31142e40edbc9a80663fdf67fc9939d3bee4f6876": {
+      "description": "Black muscle car sliding on wet city road near burning police car, sparks and smoke.",
+      "concepts": [
+        "car",
+        "street",
+        "police",
+        "city",
+        "weather"
+      ],
+      "group": "muscle_drift",
+      "opening_approved": true,
+      "excluded": false
+    },
+    "702e9a68a09bd4b317f672f9f92dfae91454e5a461eb863d4fdd9ef4a0b67624": {
+      "description": "Luxury yacht at sunset, people on deck and neon waterfront.",
+      "concepts": [
+        "boat",
+        "water",
+        "city"
+      ],
+      "group": "yacht",
+      "opening_approved": false,
+      "excluded": false
+    },
+    "e02caec42d900af540c856578f6f4a341954ce6617b208bcbe0ecff4ec7eadea": {
+      "description": "Uniformed tactical officer beside helicopter on wet rooftop, moving toward camera.",
+      "concepts": [
+        "police",
+        "helicopter",
+        "city"
+      ],
+      "group": "officer_rooftop",
+      "opening_approved": true,
+      "excluded": false
+    },
+    "e3f69e2b72d789e1af9e376084d65c564aaeccc695436e0b6ef75cbc72e881a6": {
+      "description": "Uniformed tactical officer beside helicopter on wet rooftop, walking forward.",
+      "concepts": [
+        "police",
+        "helicopter",
+        "city"
+      ],
+      "group": "officer_rooftop",
+      "opening_approved": true,
+      "excluded": false
+    },
+    "08f8802d4ac899321a6341992f064bd4b69dd8072073f503a576b3ec0134f485": {
+      "description": "Red convertible and other sports cars on palm-lined oceanfront city road at sunset.",
+      "concepts": [
+        "car",
+        "street",
+        "water",
+        "city"
+      ],
+      "group": "coastal_supercars",
+      "opening_approved": true,
+      "excluded": false
+    },
+    "1f95579d859bcd48609424d0ef0c98057a9e516255af8fe94120b36297a6442b": {
+      "description": "Night harbor and underwater wreck with searchlights; prominent corner graphic and location text.",
+      "concepts": [
+        "water",
+        "wreck"
+      ],
+      "group": "underwater_wreck",
+      "opening_approved": false,
+      "excluded": true
+    },
+    "32ae79cbd87d9b669b295d09beed707460af5188cec0e75c15daa3cf3d284ad6": {
+      "description": "Night harbor and submerged metal wreck with searchlights and red beacon.",
+      "concepts": [
+        "water",
+        "wreck"
+      ],
+      "group": "underwater_wreck",
+      "opening_approved": false,
+      "excluded": false
+    },
+    "e7ba573d1fc5e3f8f0101cb847845f2079a56c62d5ca477f47ad34da907adf96": {
+      "description": "Formal guests at rooftop pool, neon skyline and helicopter searchlight.",
+      "concepts": [
+        "party",
+        "water",
+        "city",
+        "helicopter"
+      ],
+      "group": "rooftop_party",
+      "opening_approved": false,
+      "excluded": false
+    },
+    "143ceb18e563f6a4dc66065cc02011e350a81fa3bafb39b9a0d3584d8c206154": {
+      "description": "Dark sports car with upward-opening door outside neon nightlife venue, people on sidewalk.",
+      "concepts": [
+        "car",
+        "street",
+        "party",
+        "city"
+      ],
+      "group": "nightclub_car",
+      "opening_approved": true,
+      "excluded": false
+    },
+    "a4d032be0fcce351a3d7733a8dd61adb5cc2f32ac497aca4477394b16701b14e": {
+      "description": "Two people in speeding motorboat, wake, sparks and illuminated waterfront.",
+      "concepts": [
+        "boat",
+        "water",
+        "city"
+      ],
+      "group": "speedboat",
+      "opening_approved": true,
+      "excluded": false
+    },
+    "cd6c6a54152ae7e998e7f024a21f375488e25ed5759f6b782e9509613bd846cf": {
+      "description": "White sports car shown from changing angles on rain-slick neon street.",
+      "concepts": [
+        "car",
+        "street",
+        "city",
+        "weather"
+      ],
+      "group": "white_supercar",
+      "opening_approved": true,
+      "excluded": false
+    }
+  }
+}

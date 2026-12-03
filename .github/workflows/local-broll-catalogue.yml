@@ -1,0 +1,66 @@
+name: Local B-roll catalogue (offline review)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/lean-truth-recovery
+    paths:
+      - 'app/niche/broll_catalogue.py'
+      - '.github/workflows/local-broll-catalogue.yml'
+      - 'assets/broll/**'
+permissions:
+  contents: read
+concurrency:
+  group: local-broll-catalogue
+  cancel-in-progress: false
+jobs:
+  catalogue:
+    if: github.ref == 'refs/heads/experiment/lean-truth-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/cache@v4
+        id: catalogue-cache
+        with:
+          path: out/broll-catalogue
+          key: broll-catalogue-v1-${{ hashFiles('assets/broll/*.mp4', 'app/niche/broll_catalogue.py', 'app/niche/visual_review.py', 'app/niche/local_visual_director.py', 'app/niche/checkpoints.py') }}
+      - name: Sample and catalogue footage offline
+        if: steps.catalogue-cache.outputs.cache-hit != 'true'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install --quiet 'Pillow>=10,<13'
+          python -m app.niche.broll_catalogue
+      - name: Verify catalogue coverage and source digests
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from app.niche.checkpoints import file_digest
+          root=Path("out/broll-catalogue")
+          data=json.loads((root/"catalogue.json").read_text())
+          files={p.name:p for p in Path("assets/broll").glob("*.mp4") if p.is_file() and not p.is_symlink()}
+          assert data["schema"]==1 and not data["rejected"]
+          assert {r["asset"] for r in data["entries"]}==set(files)
+          for row in data["entries"]:
+              assert row["sha256"]==file_digest(files[row["asset"]])
+              assert len(row["sample_dhashes"])==3
+              assert row["visual_review"]["status"]=="pending"
+              assert row["visual_review"]["opening_approved"] is False
+          assert list(root.glob("review-*.jpg"))
+          print("Verified catalogue coverage:",len(files))
+          print("Possible duplicate pairs:",len(data["possible_duplicates"]))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: local-broll-review-pack
+          path: out/broll-catalogue/
+          if-no-files-found: error
+          retention-days: 30
