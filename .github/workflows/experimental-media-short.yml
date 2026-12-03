@@ -18,7 +18,8 @@ concurrency:
   cancel-in-progress: false
 jobs:
   render:
-    if: github.ref == 'refs/heads/experiment/unified-system-v2' && github.event.head_commit.message == 'sample: render one supervised reviewed-footage Short'
+    if: >-
+      github.ref == 'refs/heads/experiment/unified-system-v2' && github.event.head_commit.message == 'sample: render one supervised reviewed-footage Short'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
