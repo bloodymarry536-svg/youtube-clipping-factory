@@ -15,7 +15,7 @@ jobs:
     if: >-
       github.ref == 'refs/heads/experiment/unified-system-v2' &&
       github.run_attempt == '1' &&
-      github.event.head_commit.message == 'test: one-time bounded Ergo connectivity smoke'
+      github.event.head_commit.message == 'test: bounded Ergo inference after verified gateway authentication'
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
