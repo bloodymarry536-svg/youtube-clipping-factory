@@ -2,9 +2,8 @@ name: Experimental media Short (no publishing)
 on:
   push:
     branches:
-      - experiment/lean-truth-recovery
+      - experiment/unified-system-v2
     paths:
-      - '.github/workflows/experimental-media-short.yml'
       - 'scripts/commons_media_smoke.py'
       - 'app/niche/fresh_media.py'
       - 'app/niche/pexels_media.py'
@@ -19,7 +18,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   render:
-    if: github.ref == 'refs/heads/experiment/lean-truth-recovery'
+    if: github.ref == 'refs/heads/experiment/unified-system-v2' && github.event.head_commit.message == 'sample: render one supervised reviewed-footage Short'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
