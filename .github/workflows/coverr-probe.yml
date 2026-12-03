@@ -8,43 +8,46 @@ permissions:
 jobs:
   probe:
     if: >-
-      github.event.head_commit.message == 'probe Coverr AI search and free portrait results' && github.run_attempt == 1
+      github.event.head_commit.message == 'probe Coverr minimal documented authentication' && github.run_attempt == 1
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 2
     steps:
-      - name: Read-only search (maximum five requests)
+      - name: Test documented bare endpoint without filters
         env:
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
         run: |
           python - <<'PY'
-          import os,json,urllib.request,urllib.parse,urllib.error
-          key=os.environ.get("COVERR_API_KEY")
-          if not key: raise SystemExit("Missing COVERR_API_KEY")
+          import os, json, urllib.request, urllib.error
+          key = os.environ.get("COVERR_API_KEY", "").strip()
+          if not key:
+              raise SystemExit("Missing COVERR_API_KEY")
+          if any(c.isspace() for c in key):
+              raise SystemExit("API key contains internal whitespace")
           class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self,*args,**kwargs): return None
-          opener=urllib.request.build_opener(NoRedirect())
-          for query, mode, ai_only in (("", "", False), ("car chase", "", False), ("car chase", "ai", False), ("cinematic night car chase", "ai", True), ("helicopter over city", "ai", False)):
-              params={"page_size":12,"filter":"is_premium:false,is_vertical:true"+(",is_ai_generated:true" if ai_only else "")}
-              if mode: params["searchMode"]=mode
-              if query: params["query"]=query
-              url="https://api.coverr.co/videos"+("/search" if query else "")+"?"+urllib.parse.urlencode(params)
-              try:
-                  with opener.open(urllib.request.Request(url,headers={"x-api-key":key}),timeout=15) as response:
-                      body=response.read(2000001)
-                      if len(body)>2000000: raise SystemExit("Response too large")
-                      obj=json.loads(body)
-                      print("HTTP",response.status,"query",query or "authentication","mode",mode or "default","AI only",ai_only)
-              except urllib.error.HTTPError as e:
-                  raise SystemExit("HTTP "+str(e.code)+"; stopped without retry")
-              except Exception as e:
-                  raise SystemExit("Request failed: "+type(e).__name__)
-              if isinstance(obj,list): rows=obj
-              elif isinstance(obj,dict):
-                  print("Response fields:", sorted(obj.keys()))
-                  rows=next((obj[k] for k in ("hits","videos","data","results","items") if isinstance(obj.get(k),list)),[])
-              else: rows=[]
-              print("Returned rows:",len(rows))
-              for row in rows[:10]:
-                  if not isinstance(row,dict): continue
-                  print(json.dumps({k:row[k] for k in ("id","title","is_premium","is_ai_generated","max_width","max_height","duration","is_vertical","description","tags") if k in row}))
+              def redirect_request(self,*args,**kwargs):
+                  return None
+          req = urllib.request.Request("https://api.coverr.co/videos", headers={"x-api-key": key, "Accept": "application/json"})
+          try:
+              with urllib.request.build_opener(NoRedirect()).open(req, timeout=15) as response:
+                  raw = response.read(2000001)
+                  if len(raw) > 2000000:
+                      raise SystemExit("Response exceeds limit")
+                  print("HTTP", response.status)
+                  data = json.loads(raw)
+                  print("Response fields:", sorted(data) if isinstance(data, dict) else type(data).__name__)
+                  if isinstance(data, dict) and type(data.get("total")) is int:
+                      print("Total:", data["total"])
+          except urllib.error.HTTPError as e:
+              print("HTTP", e.code)
+              print("Content type:", e.headers.get_content_type())
+              print("Cloudflare challenge:", e.headers.get("cf-mitigated") == "challenge")
+              raw = e.read(8192).decode("utf-8", "replace")
+              # Only report known diagnostic categories; never print raw response or credentials.
+              low = raw.lower()
+              for marker in ("invalid api key", "missing api key", "unauthorized", "forbidden", "access denied", "cloudflare", "just a moment", "quota", "rate limit", "subscription", "origin", "not active"):
+                  if marker in low:
+                      print("Diagnostic marker:", marker)
+              raise SystemExit("Request rejected; no automatic retry")
+          except (OSError, ValueError) as e:
+              raise SystemExit("Request failed: " + type(e).__name__)
           PY
