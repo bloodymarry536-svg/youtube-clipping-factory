@@ -592,6 +592,16 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
 
     logger = logging.getLogger(__name__)
     candidates=_assets(broll_dir)
+    if os.environ.get("NICHE_INDEX_SHORTLIST") == "1":
+        # Preview-only local shortlist; preserve fresh inputs and existing context gates.
+        from .index_preview import shortlist_existing
+        if os.environ.get("NICHE_ADAPTIVE_EDIT") != "1" or os.environ.get("NICHE_CONTEXT_VISUALS") != "1":
+            raise CinematicRenderError("Indexed preview requires adaptive context gates")
+        try:
+            candidates = shortlist_existing(candidates, data.get("narration_beats"),
+                                            Path(broll_dir), output_path)
+        except (OSError, ValueError, TypeError) as exc:
+            raise CinematicRenderError("Indexed preview rejected: " + str(exc)) from exc
     veo_clips=[]
     clip_durations={}
     clip_has_audio={}
