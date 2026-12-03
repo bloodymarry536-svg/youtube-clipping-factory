@@ -2,7 +2,7 @@ name: Ergo one-time connectivity smoke (no publishing)
 on:
   push:
     branches:
-      - experiment/lean-truth-recovery
+      - experiment/unified-system-v2
     paths:
       - '.github/workflows/ergo-connectivity-smoke.yml'
 permissions:
@@ -13,7 +13,7 @@ concurrency:
 jobs:
   smoke:
     if: >-
-      github.ref == 'refs/heads/experiment/lean-truth-recovery' &&
+      github.ref == 'refs/heads/experiment/unified-system-v2' &&
       github.run_attempt == '1' &&
       github.event.head_commit.message == 'test: one-time bounded Ergo connectivity smoke'
     runs-on: ubuntu-latest
