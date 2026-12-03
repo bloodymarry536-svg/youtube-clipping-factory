@@ -8,11 +8,11 @@ permissions:
 jobs:
   probe:
     if: >-
-      github.event.head_commit.message == 'probe Coverr minimal documented authentication' && github.run_attempt == 1
+      github.event.head_commit.message == 'probe Coverr documented Bearer authentication' && github.run_attempt == 1
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Test documented bare endpoint without filters
+      - name: Test documented Bearer authentication without filters
         env:
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
         run: |
@@ -26,7 +26,7 @@ jobs:
           class NoRedirect(urllib.request.HTTPRedirectHandler):
               def redirect_request(self,*args,**kwargs):
                   return None
-          req = urllib.request.Request("https://api.coverr.co/videos", headers={"x-api-key": key, "Accept": "application/json"})
+          req = urllib.request.Request("https://api.coverr.co/videos", headers={"Authorization": "Bearer " + key, "Accept": "application/json"})
           try:
               with urllib.request.build_opener(NoRedirect()).open(req, timeout=15) as response:
                   raw = response.read(2000001)
