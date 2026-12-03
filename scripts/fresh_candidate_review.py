@@ -12,7 +12,8 @@ from app.niche.checkpoints import file_digest
 from app.niche.broll_catalogue import build_catalogue, probe_clip
 
 # Curated initial illustrative road/city test; not authentic GTA footage.
-TITLES=("File:Traffic at dusk (time lapse).webm","File:City at night.webm",
+TITLES=("File:City Timelapse - Free video.webm",
+        "File:Fence Traffic Time Lapse - (Free to Use HD Stock Video Footage).webm",
         "File:Traffic on bridge at night.webm")
 LOG=logging.getLogger(__name__)
 
