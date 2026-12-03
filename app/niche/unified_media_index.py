@@ -24,7 +24,7 @@ from app.niche.local_visual_director import _concepts
 from app.niche.visual_review import samples, signatures, near_duplicate
 
 log = logging.getLogger(__name__)
-SCHEMA = 1
+SCHEMA = 2
 MAX_SHORTLIST = 12
 MAX_DRIVE_DOWNLOADS = 3
 _SHA256 = re.compile(r"^[0-9a-f]{64}$")
@@ -202,6 +202,24 @@ class UnifiedMediaIndex:
         return added
 
     @staticmethod
+    def _valid_windows(windows, duration):
+        if not isinstance(windows, list):
+            return False
+        if not windows:
+            return True
+        if type(duration) not in (int, float) or not math.isfinite(duration) or duration <= 0:
+            return False
+        for window in windows:
+            if not isinstance(window, (list, tuple)) or len(window) != 2:
+                return False
+            start, end = window
+            if any(type(v) not in (int, float) or not math.isfinite(v) for v in (start, end)):
+                return False
+            if not 0 <= start < end <= duration:
+                return False
+        return True
+
+    @staticmethod
     def _apply_review(record, review, *, reviewer):
         """Apply explicitly supplied human review. This is never called by analysis."""
         concepts = review.get("concepts")
@@ -210,7 +228,7 @@ class UnifiedMediaIndex:
         if (review.get("excluded") is True or not isinstance(description, str) or not description.strip()
                 or not isinstance(concepts, list) or not concepts
                 or not all(isinstance(x, str) for x in concepts)
-                or not isinstance(windows, list)):
+                or not UnifiedMediaIndex._valid_windows(windows, record.get("duration_s"))):
             raise ValueError("Invalid human media review")
         record["review"] = {"status": "approved", "description": description.strip(),
                             "concepts": sorted(set(concepts)), "action_windows": windows,
@@ -226,21 +244,21 @@ class UnifiedMediaIndex:
         digest = file_digest(path)
         record = self._record(digest)
         if excluded or not rights_approved:
-            record["review"] = {"status": "excluded" if excluded else "pending",
-                                "description": None, "concepts": [], "action_windows": [],
-                                "reviewer": reviewer, "reviewed_at": time.time()}
             local = next((x for x in record["locations"] if x.get("kind") == "local"
                           and x.get("path") == str(path.resolve())), None)
             if local:
                 local["rights_status"] = "excluded" if excluded else "unverified"
+                local.pop("review", None)
             self.save()
             return digest
-        self._apply_review(record, {"description": description, "concepts": list(concepts),
-                                    "action_windows": list(action_windows)}, reviewer=reviewer)
         local = next((x for x in record["locations"] if x.get("kind") == "local"
                       and x.get("path") == str(path.resolve())), None)
         if local is None:
             raise ValueError("Refresh local asset before recording review")
+        if record.get("duration_s") is None:
+            raise ValueError("Validate media before recording review")
+        self._apply_review(record, {"description": description, "concepts": list(concepts),
+                                    "action_windows": list(action_windows)}, reviewer=reviewer)
         local["rights_status"] = "approved"
         local["provenance"] = "operator_review"
         local["review"] = dict(record["review"])
@@ -265,14 +283,16 @@ class UnifiedMediaIndex:
             return []
         candidates = []
         for digest, record in self.data["records"].items():
-            review = record.get("review", {})
-            if review.get("status") != "approved" or not review.get("concepts"):
-                continue
-            matches = wanted & set(record.get("concepts", []))
-            if not matches:
-                continue
             for location in record["locations"]:
                 if location.get("rights_status") != "approved" or location.get("kind") == "drive" and drive is None:
+                    continue
+                review = location.get("review", {})
+                if review.get("status") != "approved" or not isinstance(review.get("concepts"), list):
+                    continue
+                if not self._valid_windows(review.get("action_windows", []), record.get("duration_s")):
+                    continue
+                matches = wanted & set(review["concepts"])
+                if not matches:
                     continue
                 usage = len(record.get("usage", []))
                 action = 1.0 if review.get("action_windows") else 0.0
@@ -326,7 +346,8 @@ class UnifiedMediaIndex:
                     self.analysis_counts["frames"] += 1
                     record["frame_signatures"] = [f"{item[0]:016x}" for item in sig]
                     frame_rows.append({"digest": digest, "kind": location["kind"], "signatures": sig})
-                row = {"sha256": digest, "matches": matches, "score": score, "fresh": False, "kind": location["kind"]}
+                row = {"sha256": digest, "matches": matches, "score": score, "fresh": False, "kind": location["kind"],
+                       "action_windows": location["review"].get("action_windows", [])}
                 row.update({"data": data} if location["kind"] == "drive" else {"path": location["path"]})
                 result.append(row)
                 record["usage"] = (record["usage"] + [{"at": time.time(), "narration_concepts": sorted(wanted)}])[-100:]
