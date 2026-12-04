@@ -75,3 +75,52 @@ def test_search_budget():
         return b'{"hits":[]}'
     assert list(media.candidates([str(i) for i in range(20)], "test", fetch=fetch)) == []
     assert len(calls) == 6
+
+def test_reviewed_handoff(monkeypatch, tmp_path):
+    import hashlib
+    monkeypatch.chdir(tmp_path)
+    for k in ("NICHE_COVERR_REVIEWED", "NICHE_ADAPTIVE_EDIT", "NICHE_CONTEXT_VISUALS"):
+        monkeypatch.setenv(k, "1")
+    monkeypatch.delenv("NICHE_REQUIRE_TWO_FRESH", raising=False)
+    root = tmp_path / "stage"
+    root.mkdir()
+    source = root / "night.mp4"
+    source.write_bytes(b"synthetic test fixture, not real footage")
+    digest = hashlib.sha256(source.read_bytes()).hexdigest()
+    (root / "review.json").write_text(json.dumps([dict(provider="coverr", source_id="night",
+        asset_name="night.mp4", sha256=digest, title="Night car")]))
+    review = tmp_path / "approvals.json"
+    approval = dict(sha256=digest, visual_approved=True, asset_rights_reviewed=True,
+        reviewer="test fixture", concepts=["car"], creator="Not listed",
+        page="https://coverr.co/videos/night")
+    review.write_text(json.dumps(dict(mode="human_review", assets={"night": approval})))
+    monkeypatch.setenv("NICHE_COVERR_STAGE_DIR", str(root))
+    monkeypatch.setenv("NICHE_COVERR_APPROVALS", str(review))
+    pool = tmp_path / "out" / "sample" / "broll"
+    records = media.prepare_for_render("A car driving down the street.", pool)
+    assert len(records) == 1
+    record = records[0]
+    clip = pool / record["asset_name"]
+    assert media.verified_local_record(clip, record, pool)
+    assert record["drive_verified"] is False and record["uploaded_this_run"] is False
+    assert json.loads((pool.parent / "provenance.json").read_text())["assets"] == records
+    clip.write_bytes(b"changed")
+    assert not media.verified_local_record(clip, record, pool)
+    approval["asset_rights_reviewed"] = False
+    review.write_text(json.dumps(dict(mode="human_review", assets={"night": approval})))
+    with pytest.raises(ValueError, match="Invalid or stale"):
+        media.prepare_for_render("A car driving down the street.", pool)
+    assert not clip.exists()
+    assert not (pool.parent / "provenance.json").exists()
+
+
+def test_integration_guard(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    for k in ("NICHE_COVERR_REVIEWED", "NICHE_ADAPTIVE_EDIT", "NICHE_CONTEXT_VISUALS"):
+        monkeypatch.setenv(k, "1")
+    monkeypatch.delenv("NICHE_REQUIRE_TWO_FRESH", raising=False)
+    with pytest.raises(ValueError, match="isolated"):
+        media.integration_guard(tmp_path / "assets" / "broll")
+    monkeypatch.setenv("NICHE_REQUIRE_TWO_FRESH", "1")
+    with pytest.raises(ValueError, match="mandatory fresh quota"):
+        media.integration_guard(tmp_path / "out" / "broll")
