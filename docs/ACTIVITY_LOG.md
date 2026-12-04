@@ -83,3 +83,7 @@ Current active task: audit P01/P02 (canonical identity keys, artifact provenance
 ### Verification reuse rule — owner instruction
 
 Added authoritative E01–E08 verification ledger to Master Target Register. Reuse existing passed CI and immutable commit evidence; reopen only affected checks after meaningful changes or documented defects. E03–E05 closed at tested revision, E07 actual archive provenance unverified. No tests rerun or CI polled for this documentation update. No production changes.
+
+### E07 — CLOSED: actual archive provenance verified
+
+- Python zipfile audit of 10 mounted original production archives completed successfully: each source manifest, publisher manifest and upload result contained one item; source URLs, canonical SHA-256 identities/story IDs, actual publisher/clip-01.mp4 SHA-256, upload video IDs and upload_status matched recovered records. All ten run/artifact/video/story/checksum tuples subsequently compared against committed data/publication_history.json blob 6317fc939811f6c4983fed0b923720a819220553 at PR #94 head 1d1dbf1654db7d575c4df19bc8474c6f5efb7ca1: exact match. Four distinct story identities; ten uploads. No new production upload or channel ownership claim; entries remain uncertain. CI E03–E05 reused, not rerun. E07 closed at this evidence revision; reopen only on changed journal or contradictory evidence. Next: third checkpoint and explicit merge approval.
