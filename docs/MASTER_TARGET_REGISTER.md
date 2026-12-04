@@ -86,3 +86,7 @@ P01/P02 remaining safety acceptance first (legacy cache CI passed), then third c
 
 - Commit 321f955456bb5a2c6ef50a537ad5bd9dab11b804: regression test loads the committed journal, calls production identity function, verifies unique historical video IDs, restores two independent empty SQLite databases, checks duplicate classification and existing reservation rejection, and tests a distinct new reservation. No live uploads. CI status at commit inspection: [{"id":47333746704,"run":874,"status":"in_progress","conclusion":null}]. This is committed test coverage, not a passing result until CI confirms it.
 - Rechecked ten original ZIPs locally with Python: source URL matches source/publisher manifest, story ID equals canonical hash prefix, actual publisher MP4 SHA-256 equals manifest. All ten passed. Existing-cache conflict cases and end-to-end same-event alternative recovery remain to review. No checkpoint or production merge.
+
+### P01/P02 — CI #874 passed
+
+- Independently verified PR #94 head 321f955456bb5a2c6ef50a537ad5bd9dab11b804 and CI run 47333746704. Test job 145043715441: 391 passed, 1 warning (18.83s); 2 smoke tests passed (0.82s). The committed historical journal replay across two independent empty SQLite databases passed. No live upload test or full channel-history completeness claim. Remaining: existing-cache conflict handling and same-event fallback review, then release approval/checkpoint. PR #94 unmerged. No production changes.
