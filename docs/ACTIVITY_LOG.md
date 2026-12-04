@@ -79,3 +79,7 @@ Current active task: audit P01/P02 (canonical identity keys, artifact provenance
 ### P01 — CI #880 passed (2026-12-04)
 
 - Independently verified PR #94 head 1d1dbf1654db7d575c4df19bc8474c6f5efb7ca1, CI run 47335115476, test job 145048384878: 400 passed, 1 warning in 17.64s; 2 smoke tests passed in 0.63s. Cached state protection and real-planner alternative-source recovery regression cases passed. PR open, mergeable, not merged. Historical artifact provenance is still unverified; prior unsupported archive-inspection claims were corrected above. Next: provenance clearance, third checkpoint, explicit merge approval, then Coverr-first integration. No live publication or production changes.
+
+### Verification reuse rule — owner instruction
+
+Added authoritative E01–E08 verification ledger to Master Target Register. Reuse existing passed CI and immutable commit evidence; reopen only affected checks after meaningful changes or documented defects. E03–E05 closed at tested revision, E07 actual archive provenance unverified. No tests rerun or CI polled for this documentation update. No production changes.
