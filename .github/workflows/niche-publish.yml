@@ -61,6 +61,7 @@ jobs:
         with:
           path: |
             data/niche_ledger.json
+            data/learned_weights.json
             data/factory.sqlite3
             data/factory.sqlite3-wal
             data/factory.sqlite3-shm
@@ -98,10 +99,15 @@ jobs:
           from app.db import init_db
           from app.youtube_publisher import publish_manifest_clip
           manifest = Path("out/niche/publisher/render_manifest.json")
-          count = len(json.loads(manifest.read_text(encoding="utf-8"))["clips"])
+          from app.niche.consumer_learning import load_weights, register_video_features, save_weights
+          clips = json.loads(manifest.read_text(encoding="utf-8"))["clips"]
+          weights = load_weights()
           init_db()
-          for index in range(1, count + 1):
-              print(json.dumps(publish_manifest_clip(manifest, index), sort_keys=True))
+          for index, clip in enumerate(clips, 1):
+              result = publish_manifest_clip(manifest, index)
+              register_video_features(weights, result.get("video_id"), clip.get("learning_features", {}))
+              save_weights(weights)
+              print(json.dumps(result, sort_keys=True))
           PY
       - name: Checkpoint persistent upload ledger
         if: always()
@@ -115,6 +121,7 @@ jobs:
         with:
           path: |
             data/niche_ledger.json
+            data/learned_weights.json
             data/factory.sqlite3
             data/factory.sqlite3-wal
             data/factory.sqlite3-shm

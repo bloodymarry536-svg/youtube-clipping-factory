@@ -63,8 +63,10 @@ def retime_wav(wav: Path, target_s: float) -> float:
     return wav_duration(wav)
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
-                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None) -> tuple[str,float]:
+                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None,
+                   script_writer=None) -> tuple[str,float]:
     """Synthesize narration once and use its measured duration without retiming."""
+    script_writer = script_writer or gemini_script
     if archetype == "gta_showdown_rank":
         from .story_archetypes import build_gta_showdown_rank
         entries=[x.strip() for x in re.split(r"[;\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
@@ -72,13 +74,13 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
             try:
                 parts=build_gta_showdown_rank(entries[:4])
             except ValueError:
-                parts=gemini_script(card,hook=hook,source_text=source_text,archetype=None)
+                parts=script_writer(card,hook=hook,source_text=source_text,archetype=None)
                 parts=normalize_story_beats(parts or [],card,source_text=source_text)
         else:
-            parts=gemini_script(card,hook=hook,source_text=source_text,archetype=None)
+            parts=script_writer(card,hook=hook,source_text=source_text,archetype=None)
             parts=normalize_story_beats(parts or [],card,source_text=source_text)
     else:
-        parts=gemini_script(card,hook=hook,source_text=source_text,archetype=archetype,story_format=story_format)
+        parts=script_writer(card,hook=hook,source_text=source_text,archetype=archetype,story_format=story_format)
         parts=normalize_story_beats(parts or [],card,source_text=source_text)
     if not parts:
         raise VoiceError("No validated source-backed script; skipping candidate.")
@@ -102,12 +104,13 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
-        season_ledger_path: Path=DEFAULT_SEASON_LEDGER) -> dict:
+        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *,
+        collect_cards=None, fetch_story_text=None, script_writer=None) -> dict:
     profile, route_scorecard = route_stages()
     if profile.name != DEFAULT_PROFILE:
         raise RuntimeError(f"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.")
     out_dir.mkdir(parents=True,exist_ok=True)
-    cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
+    cards,status=(collect_cards or collect)(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
     weights_path=Path("data/learned_weights.json")
     music_history_path=Path("data/music_history.json")
@@ -172,9 +175,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             if render:
                 trace.begin('source_fetch')
                 wav=base.with_suffix(".wav")
-                article_text=fetch_article_text(card)
+                article_text=(fetch_story_text or fetch_article_text)(card)
                 trace.advance('script_and_voice', evidence={'article_text_present': bool(article_text)})
-                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format)
+                writer_options = {"script_writer": script_writer} if script_writer else {}
+                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,
+                    source_text=article_text,archetype=archetype,story_format=story_format,**writer_options)
                 outro_seconds=0.3
                 if os.environ.get("NICHE_FULL_CTA") == "1":
                     from .cta_timing import full_cta_seconds
@@ -250,17 +255,31 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     return render_cinematic(script_path,background_path,
                         broll_dir=broll_dir,beat_bpm=beat_bpm,
                         timeout=_cinematic_render_timeout())
-                if os.environ.get("NICHE_ADAPTIVE_EDIT") == "1" and os.environ.get("NICHE_RESUME_VISUALS") == "1":
-                    raise ValueError("Adaptive edit checkpoint reuse requires sidecar validation; not enabled yet")
                 if os.environ.get("NICHE_RESUME_VISUALS") == "1":
                     from .visual_checkpoint import render_or_reuse, duration_matches, render_inputs
                     from .checkpoints import CheckpointStore, fingerprint
                     expected_duration=sum(float(scene["duration"]) for scene in script["scenes"])
                     inputs=render_inputs(script,local_broll_clips,broll_dir / "RIGHTS_CONFIRMED.txt",beat_bpm)
                     inputs["valid_clips"]=[str(p) for p in valid_broll_clips]
+                    adaptive = os.environ.get("NICHE_ADAPTIVE_EDIT") == "1"
+                    sidecars = (background_path.with_suffix(".shots.json"),) if adaptive else ()
+                    evidence_paths = [
+                        broll_dir.parent / "provenance.json", broll_dir / "reviewed_action_windows.json",
+                        broll_dir / "reviewed_portrait_plans.json",
+                    ]
+                    from .reviewed_broll import CATALOGUE
+                    evidence_paths.append(CATALOGUE)
+                    inputs["editorial_evidence"] = {str(p): _sha256(p) for p in evidence_paths if p.is_file()}
+                    inputs["flags"] = {
+                        name: os.environ.get(name) for name in (
+                            "NICHE_ADAPTIVE_EDIT", "NICHE_CONTEXT_VISUALS", "NICHE_VISUAL_DIVERSITY",
+                            "NICHE_NO_REPEAT_CLIPS", "NICHE_REQUIRE_TWO_FRESH", "NICHE_PORTRAIT_DIRECTOR")
+                    }
+                    inputs["coverr_mode"] = coverr_mode
                     renderer_version=fingerprint({
                         name:_sha256(Path(__file__).with_name(name))
-                        for name in ("cinematic.py","local_visual_director.py","visual_checkpoint.py")
+                        for name in ("cinematic.py","local_visual_director.py","visual_checkpoint.py",
+                                     "adaptive_edit.py","portrait_director.py","reviewed_broll.py","visual_review.py")
                     })
                     def validate_background(path):
                         try:
@@ -270,7 +289,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     background,reused=render_or_reuse(
                         CheckpointStore(base.with_suffix(".checkpoints")),background_path,
                         inputs=inputs,version=renderer_version,render=render_background,
-                        validate=validate_background)
+                        validate=validate_background, sidecars=sidecars)
                     item["visual_checkpoint"]="reused" if reused else "rendered"
                 else:
                     background=render_background()
@@ -409,7 +428,12 @@ def main(argv=None) -> int:
     parser.add_argument("--ledger",default="data/niche_ledger.json")
     parser.add_argument("--count",type=int,default=NEWS["daily_count"])
     parser.add_argument("--season-ledger",default=str(DEFAULT_SEASON_LEDGER))
+    parser.add_argument("--reviewed-stories", type=Path,
+                        help="Run a batch from an exact-hash reviewed source registry")
     args=parser.parse_args(argv)
+    if args.reviewed_stories:
+        from .reviewed_creator import run_reviewed
+        return run_reviewed(args.reviewed_stories, Path(args.out), Path(args.ledger))
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
                  season_ledger_path=Path(args.season_ledger))
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","selection","sources")},indent=2))

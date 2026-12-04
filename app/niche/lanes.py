@@ -11,9 +11,11 @@ class Requirements:
     max_unmodified_source_s: float=8.0
     layout: str|None=None
     require_cinematic_visuals: bool=False
+    renderer: str = "app.rendering.cinematic_news"
 
 NEWS={"name":"news","daily_count":1,  # per run; 3 scheduled runs/day = 3 Shorts, under the 5/day upload cap
       "requirements":Requirements(require_cinematic_visuals=True)}
+REVIEWED_CREATOR_REQUIREMENTS = Requirements(require_cinematic_visuals=True, renderer="app.rendering.center_crop")
 STREAMER={"name":"streamer","daily_count":3,"requirements":Requirements(layout="split_5050")}
 
 def evaluate(facts: dict, req: Requirements) -> tuple[bool,list[str]]:
@@ -29,7 +31,7 @@ def evaluate(facts: dict, req: Requirements) -> tuple[bool,list[str]]:
         why.append("unmodified source segment too long")
     if req.require_cinematic_visuals:
         if facts.get("cinematic_visuals") is not True: why.append("cinematic visuals are required")
-        if facts.get("renderer")!="app.rendering.cinematic_news": why.append("shared cinematic-news renderer is required")
+        if facts.get("renderer") != req.renderer: why.append("shared cinematic-news renderer is required")
         if facts.get("highlighted_word_captions") is not True: why.append("highlighted word captions are required")
         if facts.get("music_used") is not True: why.append("background music is required")
     return not why,why

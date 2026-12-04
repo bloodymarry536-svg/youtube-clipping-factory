@@ -2,7 +2,6 @@
 import os, json, html, re, hashlib, shutil, urllib.request, urllib.parse
 from pathlib import Path
 from datetime import date
-from unittest.mock import patch
 from app.niche.creator_hygiene import clean_creator_description, has_promotion
 
 def exclusions():
@@ -128,7 +127,6 @@ def main():
         if count<3:
             raise RuntimeError("Script probe did not produce three validated scripts")
         return
-    from contextlib import ExitStack
     if reuse:
         from app.niche.gemini_writer import _valid_script
         probe=json.loads((root/"script-probe.json").read_text())
@@ -146,13 +144,11 @@ def main():
     # Existing repository B-roll and actual V1 voice/render stack only.
     if history:
         prepare_different_pool(root,history,runner)
-    with ExitStack() as stack:
-        stack.enter_context(patch.object(runner,"collect",return_value=(cards,[{"name":"YouTube metadata","ok":True,"cards":len(cards)}])))
-        stack.enter_context(patch.object(runner,"fetch_article_text",side_effect=lambda card:card.summary))
-        if reuse:
-            stack.enter_context(patch.object(runner,"gemini_script",side_effect=lambda card,**kwargs:approved.get(card.source_url)))
-        result=runner.run(Path("config/niche_sources.json"),root,root/"ledger.json",date.today(),
-                          count=1,season_ledger_path=root/"season.json")
+    result=runner.run(Path("config/niche_sources.json"),root,root/"ledger.json",date.today(),
+                      count=1,season_ledger_path=root/"season.json",
+                      collect_cards=lambda *_: (cards,[{"name":"YouTube metadata","ok":True,"cards":len(cards)}]),
+                      fetch_story_text=lambda card: card.summary,
+                      script_writer=(lambda card, **kwargs: approved.get(card.source_url)) if reuse else None)
     if result.get("produced")!=1:
         raise RuntimeError("No Short passed existing render gates")
     if history:
