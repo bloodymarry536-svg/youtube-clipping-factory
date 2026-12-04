@@ -15,7 +15,7 @@ jobs:
   render:
     if: github.event_name != 'push' || github.event.head_commit.message == 'Enable isolated daily creator Short trial'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     env:
       PROJECT_PROFILE: gta_story_short
       YOUTUBE_UPLOAD_ENABLED: "false"
@@ -30,11 +30,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: b20627906bff6b8d4712e762b9351901e51c981c
+          ref: 950522d51f82da9042ccd04e1154a1f661d8eef8
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements.txt
       - name: Install script probe prerequisites
         run: pip install --quiet -r requirements.txt
       - name: Validate three live creator scripts before rendering
@@ -46,15 +48,31 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: python -m scripts.daily_youtube_private
-      - name: Install existing rendering prerequisites
+      - name: Install system media tools
+        timeout-minutes: 8
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
-          sudo npm install --global plinkfx@0.3.0
-          pip install --quiet -r requirements.txt
-          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
-          pip install --quiet kokoro soundfile edge-tts faster-whisper huggingface_hub
-          pip install --quiet "spacy>=3.8,<4" "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+          sudo apt-get update -o Acquire::Retries=2 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30
+          sudo apt-get install -y ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
+          sudo npm install --global plinkfx@0.3.0 --fetch-retries=1 --fetch-timeout=60000
+      - name: Cache speech model downloads
+        uses: actions/cache@v4
+        with:
+          path: |
+            models/whisper-tiny.en
+            ~/.cache/huggingface
+          key: speech-models-tiny-en-kokoro-v1
+      - name: Install CPU PyTorch
+        timeout-minutes: 12
+        run: pip install --progress-bar off --timeout 60 --retries 2 torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Install speech and caption dependencies
+        timeout-minutes: 12
+        run: pip install --progress-bar off --timeout 60 --retries 2 kokoro soundfile edge-tts faster-whisper huggingface_hub
+      - name: Install language model
+        timeout-minutes: 8
+        run: pip install --progress-bar off --timeout 60 --retries 2 "spacy>=3.8,<4" "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+      - name: Prepare Whisper model
+        timeout-minutes: 8
+        run: |
           python -c 'from huggingface_hub import snapshot_download; snapshot_download("Systran/faster-whisper-tiny.en", local_dir="models/whisper-tiny.en")'
           echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
       - name: Check empty-script rejection before live render
@@ -71,8 +89,9 @@ jobs:
               else:
                   raise AssertionError("Empty script was accepted")
           PY
-      - name: Discover YouTube stories and render one private candidate
+      - name: Render previously validated private candidate
         env:
+          NICHE_REUSE_VALIDATED_SCRIPTS: "1"
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID || secrets.YOUTUBE_OAUTH_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET || secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
