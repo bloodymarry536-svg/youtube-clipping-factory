@@ -437,3 +437,67 @@ def test_committed_historical_journal_replays_after_total_cache_loss(tmp_path, m
         for e in historical:
             assert not reserve_youtube_upload(e["clip_key"], date.today().isoformat(), 5, e["title"])
         assert reserve_youtube_upload("new-unrelated-identity", date.today().isoformat(), 5, "A different story")
+
+
+@pytest.mark.parametrize("cached_status,journal_status,expected", [
+    ("succeeded", "uncertain", "uncertain"),
+    ("failed", "uncertain", "uncertain"),
+    ("failed", "succeeded", "succeeded"),
+    ("pending", "uncertain", "uncertain"),
+])
+def test_cache_status_cannot_override_durable_publication_evidence(
+    tmp_path, monkeypatch, cached_status, journal_status, expected,
+):
+    db_path = tmp_path / "factory.sqlite3"
+    monkeypatch.setattr(settings, "database_path", str(db_path))
+    key = "news-url:cached-conflict"
+    assert reserve_youtube_upload(key, "2026-12-04", 5, "GTA update")
+    if cached_status != "pending":
+        assert record_youtube_upload_outcome(
+            key, cached_status, video_id="yt-known",
+            upload_status="processed" if cached_status == "succeeded" else None,
+        )
+    entry = {
+        "clip_key": key, "quota_day": "2026-12-04", "status": journal_status,
+        "video_id": "yt-known", "source_url": "https://news.example/update",
+        "title": "GTA update", "summary": "A new mission is discussed.",
+        "visibility": "public",
+    }
+    if journal_status == "succeeded":
+        entry["upload_status"] = "processed"
+    history = {"version": 1, "entries": [entry]}
+    recover_publication_history(history)
+    recover_publication_history(history)
+    assert entry["status"] == expected
+    with sqlite3.connect(db_path) as db:
+        assert db.execute("SELECT status,video_id FROM youtube_uploads").fetchone() == (expected,"yt-known")
+    assert not reserve_youtube_upload(key,"2026-12-04",5,"GTA update")
+
+
+def test_recovery_preserves_cached_video_id_for_later_readback(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings,"database_path",str(tmp_path/"factory.sqlite3"))
+    key="news-url:interrupted"
+    assert reserve_youtube_upload(key,"2026-12-04",5,"GTA update")
+    assert record_upload_video_id(key,"yt-returned")
+    entry={"clip_key":key,"status":"uncertain","video_id":None}
+    recover_publication_history({"entries":[entry]})
+    assert entry["video_id"]=="yt-returned"
+
+
+@pytest.mark.parametrize("audited",[False,True])
+def test_cached_conflicting_video_id_is_never_silently_adopted(tmp_path,monkeypatch,audited):
+    db_path=tmp_path/"factory.sqlite3"
+    monkeypatch.setattr(settings,"database_path",str(db_path))
+    key="news-url:id-conflict"
+    assert reserve_youtube_upload(key,"2026-12-04",5,"GTA update")
+    assert record_upload_video_id(key,"yt-old")
+    entry={"clip_key":key,"status":"uncertain","video_id":"yt-new"}
+    if audited:
+        entry["uploads"]=[{"video_id":"yt-old"},{"video_id":"yt-new"}]
+        recover_publication_history({"entries":[entry]})
+        with sqlite3.connect(db_path) as db:
+            assert db.execute("SELECT video_id FROM youtube_uploads").fetchone()==("yt-new",)
+    else:
+        with pytest.raises(RuntimeError,match="conflicting video IDs"):
+            recover_publication_history({"entries":[entry]})
+    assert entry["video_id"]=="yt-new"
