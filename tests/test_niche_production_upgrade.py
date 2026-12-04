@@ -54,12 +54,11 @@ def test_cta_filtergraph_starts_strictly_after_narration_end():
     assert "colorkey=0x00FF00" in graph
 
 def test_gemini_validator_rejects_spoken_ctas_and_requires_four_beat_viral_script():
-    source=("Rockstar confirmed 3 regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
-            "The map includes three distinct playable areas, with coastal roads and different terrain.")
-    script=("Leonida's coastline could turn a routine getaway into chaos. "
-            "Which route stays useful when patrols push drivers away from familiar streets? "
-            "But Rockstar confirmed wetlands and coastal roads reward changing plans instead of repeating one escape route for players. "
-            "The reveal circles back to that shoreline, because one overlooked junction may decide who gets away first?")
+    source=("Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
+        "The report describes coastal roads and varied terrain across those named areas, without describing any mission, vehicle, or price. "
+        "It provides no exact release date or map dimensions, which remain unknown. "
+        "The report does not establish a broader gameplay plan for GTA 6 players.")
+    script=source
     accepted=_valid_script(script,source_text=source)
     assert accepted and 55<=len(" ".join(accepted).split())<=70
     assert _valid_script(script+" Subscribe now.",source_text=source) is not None

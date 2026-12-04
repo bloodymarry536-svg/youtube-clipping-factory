@@ -1,6 +1,7 @@
 """Five repeatable GTA gamer-story archetypes and four scene prompts per Short."""
 from __future__ import annotations
 import hashlib
+import math
 import re
 from dataclasses import dataclass
 from .cards import Card
@@ -74,22 +75,114 @@ def validate_story(beats: list[str] | tuple[str, ...]) -> bool:
             and len({re.sub(r"\W+", " ", b.casefold()).strip() for b in beats}) == len(beats)
             and is_non_repetitive(text))
 
+@dataclass(frozen=True)
+class BeatVisualDirection:
+    beat: int
+    subject: str
+    action: str
+    environment: str
+    mood: str
+    essential_visual_details: tuple[str, ...]
+    preferred_framing: str
+    search_phrases: tuple[str, ...]
+    edit_energy: str
+    action_payoff: str
+    footage_classification: str
+
+
+def build_beat_visual_directions(card: Card, beats: list[str] | tuple[str, ...]) -> tuple[BeatVisualDirection, ...]:
+    """Build distinct, clearly illustrative visual requirements without image generation."""
+    if not 3 <= len(beats) <= 5:
+        raise ValueError("Three to five story beats are required")
+    directions = []
+    for index, beat in enumerate(beats, 1):
+        lower = beat.casefold()
+        capitalized = re.findall(r"\b[A-Z][A-Za-z'-]{2,}\b", beat)
+        proper = [word for word in capitalized if word.casefold() not in {
+            "the", "this", "that", "these", "those", "report", "article", "source",
+            "according", "however", "therefore", "as", "any", "it",
+        }]
+        terms = [word.casefold() for word in re.findall(r"\b[A-Za-z][A-Za-z'-]{3,}\b", beat)
+                 if word.casefold() not in {
+                     "about", "after", "also", "article", "because", "before", "being", "both",
+                     "could", "does", "from", "have", "into", "just", "more", "most", "only",
+                     "other", "report", "source", "that", "the", "their", "them", "then", "there",
+                     "these", "they", "this", "those", "through", "unknown", "unconfirmed", "what",
+                     "when", "where", "which", "while", "with", "would",
+                 }]
+        subject_detail = " ".join(dict.fromkeys(proper or terms[:4])) or re.sub(r"\s+", " ", card.title).strip()[:80]
+        is_speculation = any(term in lower for term in ("speculation", "speculative", "theory", "may compare"))
+        is_geography = any(term in lower for term in ("region", "coast", "wetland", "terrain", "map", "location"))
+        is_timeline = any(term in lower for term in ("date", "delay", "announced", "timeline", "unknown"))
+        is_character = any(term in lower for term in ("lucia", "jason", "character", "creator", "streamer"))
+        if is_speculation:
+            action = "show a clearly labeled speculative comparison; do not imply a measured or confirmed result"
+            environment = "abstract comparison layout, explicitly marked speculation rather than game footage"
+            framing = "balanced split frame with a visible speculation label"
+            mood = "curious, qualified"
+            energy = "measured reveal"
+            payoff = "separate the analyst's possibility from confirmed source details"
+        elif is_timeline:
+            action = "place only the source-stated event and unknowns on a restrained timeline"
+            environment = "neutral editorial timeline with no invented calendar date or launch imagery"
+            framing = "legible timeline close-up with unresolved points kept distinct"
+            mood = "measured, unresolved"
+            energy = "restrained"
+            payoff = "show exactly what changed and what remains unknown"
+        elif is_character:
+            action = "show names as source text; use likenesses only from independently approved references"
+            environment = "neutral editorial space, not a fabricated game scene"
+            framing = "typographic name card with an optional approved portrait"
+            mood = "human-focused, factual"
+            energy = "intimate"
+            payoff = "connect the named person to the sourced statement without inventing a scene"
+        elif is_geography:
+            action = "trace only the named geographic detail on a non-game illustrative map"
+            environment = "clearly illustrative terrain texture, never a claimed GTA map or gameplay capture"
+            framing = "wide terrain view followed by a labeled detail"
+            mood = "curious, documentary"
+            energy = "controlled exploration"
+            payoff = "make the named place or terrain detail easy to follow"
+        else:
+            action = "present the beat's source-named subject through neutral editorial imagery"
+            environment = "non-game documentary context; imagery is illustrative, not factual evidence"
+            framing = "medium subject frame with a source-detail insert"
+            mood = "documentary-neutral"
+            energy = "steady"
+            payoff = "clarify the stated detail without adding a gameplay implication"
+        search_terms = " ".join(dict.fromkeys(terms[:5])) or subject_detail
+        search = (f"{search_terms} documentary context", f"{search_terms} illustrative landscape or editorial footage",
+                  f"{search_terms} neutral close detail")
+        directions.append(BeatVisualDirection(
+            beat=index,
+            subject=subject_detail,
+            action=action,
+            environment=environment,
+            mood=mood,
+            essential_visual_details=(subject_detail, "label all external footage illustrative", "no invented logos, characters or claims"),
+            preferred_framing=framing,
+            search_phrases=search,
+            edit_energy=energy,
+            action_payoff=payoff,
+            footage_classification="illustrative",
+        ))
+    return tuple(directions)
+
+
 def build_scene_prompts(card: Card, beats: list[str] | tuple[str, ...]) -> tuple[str, ...]:
-    """Return one distinct, source-matched visual prompt for each of 3-5 narration sentences."""
+    """Return one distinct, illustrative visual direction for each narration sentence."""
     if not 3 <= len(beats) <= 5:
         raise ValueError("Three to five story sentences are required.")
-    base = (f"Original fictional GTA-inspired neon-noir Vice City/Leonida atmosphere; "
-            f"story context: {card.title[:150]}. No logos, game UI, copied characters, text, "
-            "watermarks, or depiction of unverified events.")
-    shots = (
-      "Immediate cinematic hook: dramatic wide establishing frame visualizing the opening sentence.",
-      "Concrete player detail: close street-level action composition visualizing the next sentence.",
-      "Consequence or evidence: dynamic medium-wide cinematic frame visualizing the next sentence.",
-      "Reveal or context: distinct cinematic angle visualizing the next sentence.",
-      "Closing payoff: return to the opening visual motif with a changed camera angle.",
+    directions = build_beat_visual_directions(card, beats)
+    return tuple(
+        f"Illustrative only, not factual evidence. Story context: {card.title[:150]}. "
+        f"Beat {direction.beat} subject: {direction.subject}. Action: {direction.action}. "
+        f"Environment: {direction.environment}. Mood: {direction.mood}. "
+        f"Framing: {direction.preferred_framing}. Essential details: "
+        f"{'; '.join(direction.essential_visual_details)}. Search: "
+        f"{' | '.join(direction.search_phrases)}. Narration: {beat[:220]}"
+        for beat, direction in zip(beats, directions)
     )
-    return tuple(f"{base} Scene {i+1}. {shots[i]} Beat context: {beat[:220]}"
-                 for i, beat in enumerate(beats))
 
 def make_story(card: Card, beats: list[str] | tuple[str, ...], archetype: str | None = None,
                rotation: int = 0) -> GamerStory:
@@ -104,32 +197,76 @@ def make_story(card: Card, beats: list[str] | tuple[str, ...], archetype: str | 
 STORY_FORMATS = ("cold_reveal", "single_burning_question", "myth_vs_reality", "countdown_hidden_detail", "timeline_stakes")
 
 _FORMAT_GUIDANCE = {
- "cold_reveal": "FORMAT A — COLD REVEAL: sentence 1 makes a bold but source-supported surprising claim; sentence 2 gives quick evidence; sentence 3 explains the gameplay consequence; sentence 4 lands the GTA 6 implication and a natural loop. Do not open with a question.",
- "single_burning_question": "FORMAT B — SINGLE BURNING QUESTION: use exactly one sharp question as sentence 1 or 2, then leave a dramatic 450ms audio beat before a crisp, authoritative answer. Do not stack rhetorical questions.",
- "myth_vs_reality": "FORMAT C — MYTH VS REALITY: sentence 1 states what players commonly assume; sentence 2 creates a short turn; sentence 3 states what the supplied Rockstar/source evidence actually establishes; sentence 4 explains the real consequence. Label speculation clearly.",
- "countdown_hidden_detail": "FORMAT D — COUNTDOWN / HIDDEN DETAIL: open with a specific overlooked clue in a Vice City frame or source detail; guide the listener to the clue; reveal its supported meaning; finish with why it matters. Never invent a visual clue absent from the source.",
- "timeline_stakes": "FORMAT E — TIMELINE / STAKES: establish what just changed or was reported; explain why fans or players may be divided only when source evidence supports it; state what happens next or remains unknown; close on the stakes.",
+ "cold_reveal": "COLD REVEAL: lead with the strongest surprising detail the source actually supports, then distinguish confirmed facts from what is not established. Do not invent a gameplay consequence or force a question.",
+ "single_burning_question": "OPEN QUESTION: let one source-supported unknown organize the story if useful; a spoken question is optional. Resolve only what the evidence answers and state the boundary plainly.",
+ "myth_vs_reality": "CLAIM VS EVIDENCE: distinguish the specific circulating claim from what the supplied source establishes. Do not invent a fan consensus, treat a denial as proof of the opposite, or imply speculation is confirmed.",
+ "countdown_hidden_detail": "DISCOVERY: build around a clue or detail explicitly described by the source. Do not invent a visual clue, gameplay meaning, or hidden feature; explain only what the source supports.",
+ "timeline_stakes": "TIMELINE: order the source-stated events and separate confirmed, reported, denied, and unknown details. Mention a next step only when the source provides one.",
 }
 
 def choose_story_format(card: Card, rotation: int = 0, learned_weights: dict | None = None) -> str:
-    """Choose a five-format structure using topic fit, persisted learning, and stable rotation."""
+    """Choose topic fit first; use learning and rotation only for neutral topics."""
     text=f"{card.title} {card.summary}".casefold()
-    if any(k in text for k in ("leak","rumor","confirmed","denied","update","patch","timeline")):
-        preferred="timeline_stakes"
-    elif any(k in text for k in ("myth","actually","misconception","rumour","fake")):
+    preferred = None
+    if any(k in text for k in ("myth","actually","misconception","rumour","fake")):
         preferred="myth_vs_reality"
     elif any(k in text for k in ("hidden","easter egg","clue","frame","noticed","detail")):
         preferred="countdown_hidden_detail"
+    elif any(k in text for k in ("leak","rumor","confirmed","denied","update","patch","timeline","date","unknown","delay")):
+        preferred="timeline_stakes"
     elif any(k in text for k in ("why","how","question","could it")):
         preferred="single_burning_question"
-    else:
-        preferred=STORY_FORMATS[(rotation + int(hashlib.sha256(card.id.encode()).hexdigest()[:8],16)) % len(STORY_FORMATS)]
+    elif any(k in text for k in ("versus", " vs ", "compare", "comparison", "larger than", "smaller than")):
+        preferred="cold_reveal"
+    elif any(k in text for k in ("chase", "escape", "action", "record", "discovery")):
+        preferred="cold_reveal"
+    if preferred:
+        return preferred
     weights=(learned_weights or {}).get("story_format",{})
-    if isinstance(weights,dict) and weights:
-        ranked=sorted((k for k in STORY_FORMATS if k in weights),key=lambda k:float(weights[k]),reverse=True)
-        if ranked and float(weights.get(ranked[0],0))>float(weights.get(preferred,0)):
-            preferred=ranked[0]
-    return preferred
+    valid_weights = {}
+    if isinstance(weights, dict):
+        for key in STORY_FORMATS:
+            try:
+                value = float(weights[key])
+            except (KeyError, TypeError, ValueError):
+                continue
+            if math.isfinite(value):
+                valid_weights[key] = value
+    if valid_weights:
+        best = max(valid_weights.values())
+        tied = [key for key in STORY_FORMATS if valid_weights.get(key) == best]
+        return tied[rotation % len(tied)]
+    digest = int(hashlib.sha256(card.id.encode()).hexdigest()[:8], 16)
+    return STORY_FORMATS[(rotation + digest) % len(STORY_FORMATS)]
+
+def build_creative_metadata(card: Card, archetype: str, story_format: str,
+                           beats: tuple[str, ...], directions: tuple[BeatVisualDirection, ...],
+                           ending: str) -> dict:
+    """Build compact reusable metadata for existing ledger/history persistence."""
+    hook = re.sub(r"\s+", " ", beats[0]).strip() if beats else ""
+    return {
+        "hook": hook[:180],
+        "archetype": archetype,
+        "format": story_format,
+        "beat_count": len(beats),
+        "beats": [re.sub(r"\s+", " ", beat).strip()[:220] for beat in beats],
+        "beat_subjects": [direction.subject[:120] for direction in directions],
+        "footage_classes": [direction.footage_classification for direction in directions],
+        "beat_visuals": [{
+            "subject": direction.subject[:120],
+            "action": direction.action[:160],
+            "environment": direction.environment[:140],
+            "mood": direction.mood[:60],
+            "essential_visual_details": list(direction.essential_visual_details[:3]),
+            "preferred_framing": direction.preferred_framing[:100],
+            "search_phrases": list(direction.search_phrases[:3]),
+            "edit_energy": direction.edit_energy[:60],
+            "action_payoff": direction.action_payoff[:140],
+            "footage_classification": direction.footage_classification,
+        } for direction in directions],
+        "ending": re.sub(r"\s+", " ", ending).strip()[:180],
+    }
+
 
 def story_format_instructions(story_format: str) -> str:
     try: return _FORMAT_GUIDANCE[story_format]

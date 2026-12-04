@@ -22,7 +22,11 @@ class ObedientVoice:
     speed = 1.06; name = "obedient"
     def synth(self, text, wav): return _write(wav, 29.7 * 1.06 / self.speed)
 
-CARD = Card("GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida", "https://x.example/a", "MMO Culture", "2026-11-29", "news", "Easter eggs in Leonida.")
+CARD = Card("GTA 6 regions and Leonida terrain", "https://x.example/a", "MMO Culture", "2026-11-29", "news",
+    "Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
+    "The report describes coastal roads and varied terrain across those named areas, without describing any mission, vehicle, or price. "
+    "It provides no exact release date or map dimensions, which remain unknown. "
+    "The report does not establish a broader gameplay plan for GTA 6 players.")
 
 @pytest.fixture(autouse=True)
 def fixed_script(monkeypatch):
@@ -65,21 +69,22 @@ def test_exact_12_and_58_second_narration_bounds_are_accepted(tmp_path):
 
 @pytest.mark.parametrize("script,expected_sentences", [
     ([
-        "Leonida's coastline could change how every getaway unfolds.",
-        "Rockstar confirmed three distinct regions, with coastal roads and wetlands giving players different terrain to explore.",
-        "That means familiar routes may not tell the whole story, while the map details leave one important question open for the next reveal without claiming facts that the available report has not yet established."
+        "As speculation, Leonida's coastline could change how every getaway unfolds when future map details are confirmed.",
+        "Rockstar confirmed three distinct regions for GTA 6, including Vice City, Leonida wetlands, and Grassrivers, with coastal roads and varied terrain described in the report.",
+        "The article names no mission, vehicle, or price, says no exact release date was announced, and marks any wider map plan unconfirmed for players."
     ], 3),
     ([
-        "Leonida's coastline could change how every getaway unfolds.",
+        "As speculation, Leonida's coastline could change how every getaway unfolds when future map details are confirmed.",
         "Rockstar confirmed three distinct regions for GTA six.",
-        "The map includes coastal roads and wetlands with different terrain.",
-        "That gives players more than one route to consider when plans change.",
-        "The wider layout could make each journey feel different as more official details arrive in the latest report."
+        "They include Vice City, Leonida wetlands, and Grassrivers, with coastal roads and varied terrain described in the report.",
+        "The article names no mission, vehicle, or price, and says no exact release date was announced.",
+        "Any wider map plan remains explicitly unconfirmed."
     ], 5),
 ])
 def test_voice_pipeline_preserves_valid_three_to_five_sentence_provider_scripts(
         tmp_path, monkeypatch, script, expected_sentences):
     monkeypatch.setattr(pipeline, "gemini_script", lambda *_a, **_k: script)
-    spoken,duration=pipeline._fit_voiceover(CARD,DeafVoice(),tmp_path/f"script-{expected_sentences}.wav")
+    script_card=Card(CARD.title,CARD.source_url,CARD.source_name,CARD.published,CARD.kind," ".join(script))
+    spoken,duration=pipeline._fit_voiceover(script_card,DeafVoice(),tmp_path/f"script-{expected_sentences}.wav")
     assert len(__import__("re").split(r"(?<=[.!?])\s+",spoken))==expected_sentences
     assert duration==pytest.approx(29.7)

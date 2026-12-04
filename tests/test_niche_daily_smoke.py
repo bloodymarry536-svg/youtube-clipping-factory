@@ -21,15 +21,12 @@ def test_niche_daily_cli_smoke_with_mocked_providers(tmp_path, monkeypatch, tts_
              "A GTA creator event covers Rockstar's three regions and Vice City details."),
     ]
     source = (
-        "Rockstar confirmed 3 regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
-        "The map includes three distinct playable areas, with coastal roads and different terrain."
+        "Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
+        "The report describes coastal roads and varied terrain across those named areas, without describing any mission, vehicle, or price. "
+        "It provides no exact release date or map dimensions, which remain unknown. "
+        "The report does not establish a broader gameplay plan for GTA 6 players."
     )
-    script = (
-        "Leonida's coastal roads could change every escape tonight. "
-        "Which route stays useful when patrols push drivers away from familiar streets? "
-        "But Rockstar confirmed three regions, including Vice City and Leonida wetlands, giving players distinct terrain to navigate. "
-        "The reveal circles back to those coastlines, where the smartest getaway may depend on what players notice before the chase begins?"
-    )
+    script = source
     monkeypatch.setattr(pipeline, "collect", lambda *_a, **_k: (cards, [
         {"name": "mock-rss", "url": "https://smoke.example/feed.xml", "ok": True, "cards": 2}
     ]))

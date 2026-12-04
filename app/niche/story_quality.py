@@ -79,78 +79,69 @@ def sanitize_headline(value):
     return text[:180].rsplit(" ",1)[0].rstrip(" -'")   # cut on a word boundary, never mid-word
 
 
-def deterministic_story_script(card, source_text=None):
-    """Build complete source-grounded sentences; never slice headlines into noun chunks."""
+_FORMAT_OPENING_CUES = {
+    "cold_reveal": ("confirmed", "revealed", "record", "first", "new", "largest"),
+    "single_burning_question": ("unknown", "whether", "question", "unanswered", "unclear"),
+    "myth_vs_reality": ("denied", "rumor", "rumour", "claim", "false", "myth", "misconception"),
+    "countdown_hidden_detail": ("hidden", "clue", "detail", "noticed", "easter egg"),
+    "timeline_stakes": ("date", "delay", "announced", "before", "after", "timeline", "launch"),
+}
+
+
+def deterministic_story_script(card, source_text=None, story_format=None):
+    """Select complete source sentences; reject when evidence cannot fill the contract."""
+    from .source_grounding import claim_evidence_report, evidence_quality
     import html
-    headline = sanitize_headline(getattr(card, "title", ""))
-    if not headline:
-        headline = "The latest Grand Theft Auto six report"
-    summary = html.unescape(str(source_text or getattr(card, "summary", "") or ""))
+
+    summary = html.unescape(str(source_text if source_text is not None else getattr(card, "summary", "") or ""))
     summary = re.sub(r"<[^>]+>", " ", summary)
     summary = re.sub(r"https?://\S+", " ", summary)
-    summary = re.sub(r"\s+", " ", summary).strip(" .;:-")
-    headline_tokens = set(re.findall(r"[a-z0-9]+", headline.casefold()))
-    headline_words = " ".join(re.findall(r"[a-z0-9]+", headline.casefold()))
-    summary_sentences = re.split(r"(?<=[.!?])\s+", summary)
-    summary_sentences = [
-        sentence for sentence in summary_sentences
-        if headline_words not in " ".join(re.findall(r"[a-z0-9]+", sentence.casefold()))
-        and len(headline_tokens.intersection(re.findall(r"[a-z0-9]+", sentence.casefold()))
-                - {"gta", "six", "grand", "theft", "auto", "vice", "city", "the", "and", "a", "of", "in", "for", "to", "with"}) < 2
-    ]
-    summary = " ".join(summary_sentences).strip(" .;:-")
-    # Keep the complete summary as one grammatical clause; punctuation inside the
-    # source text becomes semicolons so the four-beat contract remains unambiguous.
-    summary = re.sub(r"[.!?]+", ";", summary).strip(" ;")
-    if not summary:
-        summary = "no extra facts are confirmed beyond the headline"
-    summary = summary[:80].rsplit(" ", 1)[0] if len(summary) > 80 else summary
-    headline = headline[:65].rsplit(" ", 1)[0] if len(headline) > 65 else headline
-    hooks = (
-        "Leonida's coastline could turn every getaway into chaos.",
-        "One confirmed map clue could change your next escape.",
-        "This vehicle detail could make familiar routes risky.",
-        "A hidden mission choice may reshape the whole chase.",
-        "Rockstar's latest detail changes what players should watch.",
-        "One small world detail could expose a bigger secret.",
-        "Vice City's layout may punish the obvious escape route.",
-        "This character clue could flip the mission's meaning.",
-        "A new gameplay detail makes the map feel different.",
-        "The next GTA six reveal could change your strategy.",
-        "One overlooked Leonida detail could catch players off guard.",
-        "This confirmed change could make every route matter."
-    )
-    import hashlib
-    numbered = re.search(r"(\d+)\s*$", headline)
-    hook_index = (int(numbered.group(1)) % len(hooks) if numbered else
-                  int(hashlib.sha256((str(getattr(card, "id", "")) + headline).encode()).hexdigest()[:8], 16) % len(hooks))
-    beats = [
-        hooks[hook_index],
-        "Which clue matters most before players trust the headline?",
-        f"But the available source adds: {summary}; the bigger question remains unresolved for players.",
-        f"The reveal circles back to {headline}; which clue matters next?"
-    ]
-    padding = (" so fans can judge the evidence before forming their own view without rushing ahead",)
-    # Keep deterministic fallback concise; pad only enough to reach the 55-word floor.
-    for phrase in padding:
-        count=len(_WORD.findall(" ".join(beats)))
-        if count >= 55:
-            break
-        beats[2] = beats[2].rstrip(".") + phrase + "."
-    # The headline loop can push long source titles over budget; preserve its core
-    # named subject while trimming only the final question clause if needed.
-    while len(_WORD.findall(" ".join(beats))) > 70:
-        tail = beats[3].rsplit(";", 1)
-        if len(tail) == 2 and len(_WORD.findall(tail[-1])) > 4:
-            beats[3] = tail[0] + "; what comes next?"
-        else:
-            break
-    reason = casino_structure_rejection_reason(beats)
-    if reason:
-        raise ValueError(f"Deterministic GTA story failed quality gate: {reason}")
-    return beats
+    summary = re.sub(r"\s+", " ", summary).strip()[:6500]
+    quality = evidence_quality(summary)
+    if not quality["usable"]:
+        raise ValueError("Deterministic story rejected: insufficient source evidence (" + ", ".join(quality["reasons"]) + ")")
+
+    source_sentences = [x.strip(" -•") for x in re.split(r"(?<=[.!?])\s+", summary) if x.strip(" -•")]
+    if not source_sentences:
+        raise ValueError("Deterministic story rejected: source contains no complete evidence sentences")
+
+    cues = _FORMAT_OPENING_CUES.get(story_format, ())
+    windows = []
+    for size in range(3, min(5, len(source_sentences)) + 1):
+        for start in range(len(source_sentences) - size + 1):
+            beats = source_sentences[start:start + size]
+            opening = beats[0].casefold()
+            format_fit = sum(bool(re.search(rf"\b{re.escape(cue)}\b", opening)) for cue in cues)
+            windows.append((-format_fit, size, start, beats))
+
+    rejection = "insufficient source evidence for 55-70 words across 3-5 complete sentences"
+    for _, _, _, beats in sorted(windows):
+        reason = casino_structure_rejection_reason(beats)
+        if reason:
+            rejection = reason
+            continue
+        report = claim_evidence_report(" ".join(beats), summary)
+        if not report["supported"]:
+            rejection = "source consistency checks failed"
+            continue
+        return beats
+    raise ValueError("Deterministic story rejected: " + rejection)
+
+def estimate_narration_duration(text: str, words_per_minute: float = 150.0) -> dict:
+    """Estimate measured-style narration duration; 150 wpm is a conservative baseline."""
+    if type(words_per_minute) not in (int, float) or not 1 <= words_per_minute <= 250:
+        raise ValueError("Invalid narration words-per-minute estimate")
+    words = len(_WORD.findall(str(text or "")))
+    duration = words * 60.0 / float(words_per_minute)
+    return {"word_count": words, "words_per_minute": float(words_per_minute),
+            "duration_seconds": round(duration, 2),
+            "target_range_seconds": (30.0, 38.0),
+            "within_experimental_target": 30.0 <= duration <= 38.0}
+
 
 def normalize_story_beats(beats,card,source_text=None):
+    from .source_grounding import claim_evidence_report, evidence_quality
+    evidence_source = source_text or getattr(card, "summary", "")
     if isinstance(beats,str): candidate=_sentences(beats)
     else:
         candidate=[str(x).strip() for x in (beats or []) if str(x).strip()]
@@ -161,6 +152,13 @@ def normalize_story_beats(beats,card,source_text=None):
         for sentence in candidate:
             ending=sentence[-1] if sentence[-1:] in ".!?" else "."
             normalized.append(sentence.rstrip(" .!?")+ending)
-        if casino_structure_valid(normalized): return normalized
+        if casino_structure_valid(normalized):
+            quality = evidence_quality(evidence_source)
+            report = claim_evidence_report(" ".join(normalized), evidence_source)
+            if quality["usable"] and report["supported"]:
+                return normalized
 
-    return deterministic_story_script(card,source_text)
+    try:
+        return deterministic_story_script(card, evidence_source)
+    except ValueError:
+        return None

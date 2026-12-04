@@ -1,5 +1,6 @@
 from pathlib import Path
 import random
+import pytest
 
 from app.niche.consumer_learning import choose_track, load_weights
 from app.niche.analytics_learner import refresh_consumer_learning
@@ -49,13 +50,10 @@ def test_analytics_scope_fallback_uses_data_api_and_learns_per_video_dimensions(
         assert weights["weights"][dimension][key]>0
 
 
-def test_twelve_deterministic_fallbacks_use_distinct_opening_structures():
+def test_short_deterministic_fallbacks_reject_insufficient_source_evidence():
     from app.niche.cards import Card
     from app.niche.story_quality import deterministic_story_script
-    hooks=set()
     for index in range(12):
         card=Card(f"GTA 6 story angle {index}",f"https://example.test/story-{index}","Test","2026-11-30",summary="Leonida coastal routes and police response reshape the mission approach.")
-        beats=deterministic_story_script(card,card.summary)
-        hooks.add(beats[0])
-        assert 8 <= len(beats[0].split()) <= 11
-    assert len(hooks)==12
+        with pytest.raises(ValueError, match="insufficient source evidence"):
+            deterministic_story_script(card,card.summary)
