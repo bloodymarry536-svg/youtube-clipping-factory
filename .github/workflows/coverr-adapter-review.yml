@@ -1,0 +1,50 @@
+name: Coverr adapter real acquisition (review only)
+on:
+  push:
+    branches: [experiment/unified-system-v2]
+    paths: ['.github/workflows/coverr-adapter-review.yml']
+permissions:
+  contents: read
+jobs:
+  acquire:
+    if: github.event.head_commit.message == 'Run bounded Coverr adapter review' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Ensure inspection tools
+        run: |
+          if ! command -v ffprobe >/dev/null || ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          fi
+      - name: Stage illustrative candidates through actual adapter
+        env:
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from app.niche.coverr_media import stage
+          root = Path("out/coverr-adapter-review")
+          records = stage(["city night traffic", "sports car driving at night", "coastal city aerial"], root, os.environ.get("COVERR_API_KEY",""))
+          for row in records:
+              print({k: row[k] for k in ("source_id", "title", "width", "height", "duration", "bytes", "status")})
+          if not records:
+              raise SystemExit("No eligible review assets obtained")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverr-adapter-review-only
+          path: out/coverr-adapter-review/
+          retention-days: 3
+          if-no-files-found: warn

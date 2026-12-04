@@ -104,21 +104,13 @@ def test_headline_echo_summary_does_not_invent_missing_facts():
     item = card(title, "https://news.example/echo", f"{title} - Test Desk")
     assert commentary(item) == []
 
-def test_headline_only_sources_get_cautious_four_beat_fallback(tmp_path: Path, monkeypatch):
-    from app.niche import run as niche_run
-    monkeypatch.setattr(niche_run, "gemini_script", lambda *a, **k: None)
-    class FixedVoice:
-        name = "fixed-duration"
-        def synth(self, text, wav):
-            wav.write_bytes(b"test-wav")
-            return 34.0
+def test_headline_only_sources_are_rejected_without_fabricated_fallback():
+    from app.niche.story_quality import deterministic_story_script
     title = "GTA 6 trailer reveals Lucia and Jason in Vice City"
     for summary in ("", f"{title} - Test Desk", f"<a>{title}</a>&nbsp; - Test Desk"):
         item = card(title, "https://news.example/echo"+str(len(summary)), summary)
-        spoken, duration = niche_run._fit_voiceover(item, FixedVoice(), tmp_path/f"echo-{len(summary)}.wav")
-        assert 55 <= len(spoken.split()) <= 70
-        assert len([x for x in re.split(r"(?<=[.!?])\s+",spoken) if x.strip()]) == 4
-        assert duration == 34.0
+        with pytest.raises(ValueError, match="insufficient source evidence"):
+            deterministic_story_script(item, summary)
 
 def test_summary_with_headline_plus_real_facts_keeps_only_new_facts():
     title = "Rockstar confirms Vice City setting"

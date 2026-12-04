@@ -1,0 +1,47 @@
+name: Fresh footage candidates (review only)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/unified-system-v2
+    paths:
+      - 'scripts/fresh_candidate_review.py'
+      - '.github/workflows/fresh-candidate-review.yml'
+permissions:
+  contents: read
+concurrency:
+  group: fresh-candidate-review
+  cancel-in-progress: false
+jobs:
+  review:
+    if: >-
+      github.ref == 'refs/heads/experiment/unified-system-v2' &&
+      github.run_attempt == '1' &&
+      github.event.head_commit.message == 'review: stage one bounded Short V2 footage pack'
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare existing lightweight tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          pip install --quiet 'Pillow>=10,<13'
+      - name: Stage candidates without Drive writes or AI calls
+        env:
+          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+        run: python -m scripts.fresh_candidate_review
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fresh-candidate-review-pack
+          path: out/fresh-candidate-review/
+          if-no-files-found: warn
+          retention-days: 3

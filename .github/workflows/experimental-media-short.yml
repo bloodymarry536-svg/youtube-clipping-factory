@@ -1,0 +1,165 @@
+name: Experimental media Short (no publishing)
+on:
+  push:
+    branches:
+      - experiment/unified-system-v2
+    paths:
+      - 'scripts/commons_media_smoke.py'
+      - 'app/niche/fresh_media.py'
+      - 'app/niche/pexels_media.py'
+      - 'app/niche/visual_review.py'
+      - 'scripts/vision_preflight.py'
+      - 'scripts/reviewed_sample.py'
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: experimental-media-short
+  cancel-in-progress: false
+jobs:
+  render:
+    if: >-
+      github.ref == 'refs/heads/experiment/unified-system-v2' && github.event.head_commit.message == 'sample: render one supervised reviewed-footage Short'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PROJECT_PROFILE: gta_story_short
+      FREE_TIER_APIS_ENABLED: "true"
+      FREE_AUTORUN_ENABLED: "true"
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+      NICHE_EXPERIMENTAL_BROLL_DIR: out/experimental-media/broll
+      NICHE_IMPACT_VOICE: "1"
+      NICHE_FULL_CTA: "1"
+      NICHE_VISUAL_DIVERSITY: "1"
+      NICHE_ADAPTIVE_EDIT: "1"
+      NICHE_REQUIRE_TWO_FRESH: "1"
+      NICHE_NO_REPEAT_CLIPS: "1"
+      NICHE_CONTEXT_VISUALS: "1"
+      NICHE_SUPERVISED_SAMPLE: "${{ github.event.head_commit.message == 'sample: render one supervised reviewed-footage Short' && '1' || '0' }}"
+      MAX_RENDER_ATTEMPTS: "1"
+      KOKORO_VOICE: am_fenrir
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install system tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
+          sudo npm install --global plinkfx@0.3.0
+      - name: Prepare existing local pool for two-fresh-clip experiment
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import shutil
+          from app.niche.cinematic import _assets, _probe_broll_asset
+          target = Path("out/experimental-media/broll")
+          target.mkdir(parents=True, exist_ok=True)
+          local = []
+          for clip in _assets(Path("assets/broll")):
+              valid, _ = _probe_broll_asset(clip)
+              if valid:
+                  shutil.copy2(clip, target / clip.name)
+                  local.append(clip.name)
+          print("Existing repository rights-declared clips:", local)
+          if len(local) < 2:
+              raise SystemExit("Insufficient local footage for diversity test")
+          # Scratch marker only; never change the repository's source marker.
+          with (target / "RIGHTS_CONFIRMED.txt").open("a") as marker:
+              marker.write("Existing repository rights-declared B-roll; isolated experiment only.\n")
+          PY
+      - name: Retrieve exact reviewed candidate bytes
+        if: env.NICHE_SUPERVISED_SAMPLE == '1'
+        uses: actions/download-artifact@v4
+        with:
+          name: fresh-candidate-review-pack
+          run-id: 46883401198
+          github-token: ${{ github.token }}
+          path: out/reviewed-fresh-input
+      - name: Verify free vision on positive and negative controls
+        if: env.NICHE_SUPERVISED_SAMPLE != '1'
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: |
+          pip install --quiet 'Pillow>=10,<13'
+          python -m scripts.vision_preflight
+      - name: Install existing renderer dependencies
+        run: |
+          pip install --quiet -r requirements.txt
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet kokoro soundfile edge-tts
+          pip install --quiet "spacy>=3.8,<4" "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+          pip install --quiet faster-whisper huggingface_hub
+          python -c 'from huggingface_hub import snapshot_download; snapshot_download("Systran/faster-whisper-tiny.en", local_dir="models/whisper-tiny.en")'
+          echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
+      - name: Render one illustrative experimental Short
+        env:
+          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: |
+          if [ "$NICHE_SUPERVISED_SAMPLE" = 1 ]; then
+            python -m scripts.reviewed_sample
+          else
+            python -m app.niche.run --out out/experimental-short --count 1
+          fi
+      - name: Verify actual adaptive edit report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          manifests = list(Path("out/experimental-short").glob("manifest_*.json"))
+          assert len(manifests) == 1
+          manifest = json.loads(manifests[0].read_text())
+          assert manifest["produced"] == 1
+          item=manifest["items"][0]
+          assert item["cta_outro_seconds"] > 0.3
+          assert abs(item["checks"]["video_s"]-item["checks"]["voiceover_s"]-item["cta_outro_seconds"]) < 0.1
+          print("Measured full CTA allocation:", item["cta_outro_seconds"])
+          report = manifest["items"][0]["visual_edit_report"]
+          assert report["status"] == "ffmpeg_rendered"
+          shots = report["shots"]
+          assert len(set(s["asset"] for s in shots)) >= 3
+          assert len({s["asset"] for s in shots}) == len(shots), "Repeated clip path"
+          assert len({s["asset_sha256"] for s in shots}) == len(shots), "Repeated clip bytes"
+          assert report["context_frame_screening"]
+          assert shots[0]["opening_frame_reviewed"] and shots[0]["external_source"] is None
+          assert all(s["matched_frame_concepts"] for s in shots if s["external_source"] and s["external_source"]["fresh"])
+          print("Distinct clip hashes:", len(shots))
+          assert all(s["source_end"] <= s["source_length"] + 0.002 for s in shots)
+          assert report["external_shots"] == sum(s["external_source"] is not None for s in shots)
+          assert report["fresh_distinct"] == 2
+          credits = Path("out/experimental-media/credits.txt").read_text()
+          assert credits in manifest["items"][0]["metadata"]["description"]
+          assert len({s["external_source"]["source_sha1"] for s in shots if s["external_source"] and s["external_source"]["fresh"] and s["duration"] >= 2.5}) == 2
+          from app.niche.visual_review import frame,contact_sheet
+          final=next(Path("out/experimental-short").glob("**/clip-01.mp4"))
+          images=[frame(final,s["timeline_start"]+s["duration"]/2) for s in shots]
+          contact_sheet(images,[f'{s["timeline_start"]:.1f}s {s["asset"]}' for s in shots]).save("out/experimental-short/visual-review.jpg")
+          print("Fresh sources actually rendered:", report["fresh_distinct"])
+          print("Actual rendered shot durations:", [round(s["duration"], 2) for s in shots])
+          print("External shots used:", report["external_shots"])
+          print("Reviewed action windows used:", sum(s["basis"] == "reviewed_action_window" for s in shots))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: experimental-media-short-not-for-publishing
+          path: |
+            out/experimental-media/vision-preflight.json
+            out/experimental-media/provenance.json
+            out/experimental-media/credits.txt
+            out/experimental-short/manifest_*.json
+            out/experimental-short/*.shots.json
+            out/experimental-short/visual-review.jpg
+            out/experimental-short/**/*.mp4
+          if-no-files-found: warn
+          retention-days: 3

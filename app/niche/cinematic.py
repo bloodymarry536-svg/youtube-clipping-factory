@@ -592,6 +592,24 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
 
     logger = logging.getLogger(__name__)
     candidates=_assets(broll_dir)
+    from .coverr_media import integration_enabled, integration_guard, verified_local_record
+    coverr_mode = integration_enabled()
+    if coverr_mode:
+        integration_guard(broll_dir)
+        if os.environ.get("NICHE_INDEX_SHORTLIST") == "1":
+            raise CinematicRenderError("Coverr contextual shortlist is handled by the adaptive planner")
+    else:
+        candidates = [p for p in candidates if not p.name.startswith("coverr_")]
+    if os.environ.get("NICHE_INDEX_SHORTLIST") == "1":
+        # Preview-only local shortlist; preserve fresh inputs and existing context gates.
+        from .index_preview import shortlist_existing
+        if os.environ.get("NICHE_ADAPTIVE_EDIT") != "1" or os.environ.get("NICHE_CONTEXT_VISUALS") != "1":
+            raise CinematicRenderError("Indexed preview requires adaptive context gates")
+        try:
+            candidates = shortlist_existing(candidates, data.get("narration_beats"),
+                                            Path(broll_dir), output_path)
+        except (OSError, ValueError, TypeError) as exc:
+            raise CinematicRenderError("Indexed preview rejected: " + str(exc)) from exc
     veo_clips=[]
     clip_durations={}
     clip_has_audio={}
@@ -612,13 +630,145 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         raise CinematicRenderError(
             f"No valid rights-cleared video clips found in {Path(broll_dir)}."
         )
-    shots=split_scenes_into_visual_shots(scenes,2.0)
-    plan=fresh_broll_plan(len(shots),[],[],veo_clips)
+    adaptive = os.environ.get("NICHE_ADAPTIVE_EDIT") == "1"
+    narration_beats = data.get("narration_beats")
+    external_assets = {}
+    reviewed_windows = {}
+    unique_source_ids = None
+    if adaptive:
+        from .adaptive_edit import plan_adaptive_visuals
+        from .checkpoints import file_digest
+        # The smoke test's verified derivative is the only external asset recorded
+        # here. Availability or filename alone does not prove external provenance.
+        provenance_path = Path(broll_dir).parent / "provenance.json"
+        if provenance_path.is_file():
+            payload = json.loads(provenance_path.read_text(encoding="utf-8"))
+            for provenance in payload.get("assets",[payload]):
+                for clip in veo_clips:
+                    if (clip.name == provenance.get("asset_name")
+                            and file_digest(clip) == provenance.get("derivative_sha256")
+                            and (provenance.get("drive_verified") is True
+                                 or verified_local_record(clip, provenance, broll_dir))):
+                        external_assets[clip] = {"provider": provenance.get("provider"),
+                            "page": provenance.get("page"),
+                            "license": provenance.get("license"),
+                            "sha256": provenance["derivative_sha256"],
+                            "source_sha1": provenance.get("source_sha1"),
+                            "fresh": provenance.get("uploaded_this_run") is True,
+                            "visual_review": provenance.get("visual_review")}
+        if coverr_mode:
+            veo_clips = [p for p in veo_clips if not p.name.startswith("coverr_") or p in external_assets]
+            clip_durations = {p: d for p, d in clip_durations.items() if p in veo_clips}
+        fresh_required = os.environ.get("NICHE_REQUIRE_TWO_FRESH") == "1"
+        fresh_assets = {p for p, meta in external_assets.items() if meta["fresh"]}
+        if fresh_required and (len(fresh_assets)!=2
+                or len({external_assets[p]["source_sha1"] for p in fresh_assets})!=2
+                or any(not external_assets[p]["source_sha1"] for p in fresh_assets)):
+            raise CinematicRenderError("Exactly two distinct fresh verified sources required")
+        if os.environ.get("NICHE_NO_REPEAT_CLIPS") == "1":
+            unique_source_ids = {p: file_digest(p) for p in veo_clips}
+        windows_path = Path(broll_dir) / "reviewed_action_windows.json"
+        if windows_path.is_file():
+            windows = json.loads(windows_path.read_text(encoding="utf-8"))
+            for clip in veo_clips:
+                entry = windows.get(clip.name)
+                if entry and entry.get("sha256") == file_digest(clip):
+                    reviewed_windows[clip] = (entry["start"], entry["end"])
+        opening_assets=None
+        verified_tags={}
+        visual_conflicts=[]
+        if os.environ.get("NICHE_CONTEXT_VISUALS") == "1":
+            from .visual_review import samples, signatures, near_duplicate, free_frame_review
+            from .local_visual_director import _concepts
+            from itertools import combinations
+            import time
+            if not isinstance(narration_beats,list) or not narration_beats:
+                raise CinematicRenderError("Context visuals require narration beats")
+            # Reuse one bounded sample set per asset; never decode the full video.
+            frames={p:samples(p,clip_durations[p]) for p in veo_clips}
+            sigs={p:signatures(images) for p,images in frames.items()}
+            visual_conflicts=[(a,b) for a,b in combinations(veo_clips,2)
+                              if near_duplicate(sigs[a],sigs[b])]
+            for p in fresh_assets | {p for p, meta in external_assets.items() if meta.get("provider") == "coverr"}:
+                review=external_assets[p].get("visual_review") or {}
+                if review.get("approved") is not True:
+                    raise CinematicRenderError("Fresh source lacks frame review")
+                verified_tags[p]=set(review["concepts"])
+            # Existing footage only for the opening; inspect actual sampled frames.
+            wanted=_concepts(narration_beats[0])
+            all_wanted=_concepts(" ".join(narration_beats))
+            options=sorted((p for p in veo_clips if p not in external_assets),
+                key=lambda p:(-len(wanted&_concepts(p.stem)),-len(all_wanted&_concepts(p.stem)),str(p)))
+            from .reviewed_broll import CATALOGUE, reviewed_assets, same_scene_pairs
+            opening_assets=set()
+            # Review records bind to the exact clip bytes, not its filename.
+            reviewed_local=reviewed_assets(options) if CATALOGUE.is_file() else {}
+            if reviewed_local:
+                usable={p:r for p,r in reviewed_local.items() if not r["excluded"]}
+                for p,r in usable.items():
+                    verified_tags[p]=set(r["concepts"])
+                    if r["opening_approved"] and wanted & verified_tags[p]:
+                        opening_assets.add(p)
+                visual_conflicts.extend(same_scene_pairs(usable))
+                # Unknown or explicitly excluded local clips cannot enter the contextual plan.
+                clip_durations={p:d for p,d in clip_durations.items() if p in usable or p in external_assets}
+                logger.info("Reused exact-hash sampled-frame reviews: %d; scene groups screened; no local vision calls",len(usable))
+            else:
+                review_deadline=time.monotonic()+45
+                for p in options[:3]:
+                    try:
+                        review=free_frame_review(frames[p],narration_beats[0],opening=True,deadline=review_deadline)
+                        verified_tags[p]=set(review["concepts"])
+                        opening_assets.add(p)
+                        break
+                    except ValueError:
+                        continue
+            if not opening_assets:
+                raise CinematicRenderError("No frame-reviewed gaming-relevant opening clip")
+            logger.info("Context visual gate: reviewed opener=%s, similar source pairs=%d",
+                        ", ".join(sorted(p.name for p in opening_assets)),len(visual_conflicts))
+        try:
+            shots, plan = plan_adaptive_visuals(scenes,
+                narration_beats if isinstance(narration_beats,list) else None,
+                clip_durations, external_assets=external_assets,
+                reviewed_windows=reviewed_windows,
+                required_fresh=fresh_assets if fresh_required else (),
+                unique_source_ids=unique_source_ids,
+                opening_assets=opening_assets, verified_tags=verified_tags,
+                visual_conflicts=visual_conflicts)
+        except ValueError as exc:
+            raise CinematicRenderError("Adaptive visual planning failed: " + str(exc)) from exc
+    else:
+        shots=split_scenes_into_visual_shots(scenes,2.0)
+    if not adaptive and (isinstance(narration_beats, list) and 3 <= len(narration_beats) <= 5
+            and all(isinstance(beat, str) and beat.strip() for beat in narration_beats)):
+        from .local_visual_director import align_shots_to_narration, plan_local_visuals
+        try:
+            visual_shots = align_shots_to_narration(shots, narration_beats)
+        except ValueError:
+            logger.warning("Narration timing estimate unavailable; using local rotation")
+            plan = fresh_broll_plan(len(shots), [], [], veo_clips)
+        else:
+            plan = plan_local_visuals(visual_shots, narration_beats, veo_clips,
+                prefer_diversity=os.environ.get('NICHE_VISUAL_DIVERSITY') == '1')
+            logger.info("Local visual selection: estimated narration timing; filename hints, not verified image contents")
+    elif not adaptive:
+        plan = fresh_broll_plan(len(shots), [], [], veo_clips)
+    unique_assets=len({asset for _,asset in plan})
+    logger.info("Local visual diversity: %d distinct asset paths across %d shots",unique_assets,len(plan))
+    if os.environ.get("NICHE_VISUAL_DIVERSITY") == "1" and unique_assets < min(3,len(plan)):
+        raise CinematicRenderError("Experimental quality gate: fewer than three distinct visual assets")
     plan_counts={"veo":len(plan)}
     transition=0.35
     punch=beat_punch_zoom_expression(fps,beat_bpm)
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
+    report_path=output_path.with_suffix(".shots.json")
+    if adaptive:
+        report_path.unlink(missing_ok=True)
+
+    portrait_director = os.environ.get("NICHE_PORTRAIT_DIRECTOR") == "1"
+    portrait_sidecar = Path(broll_dir) / "reviewed_portrait_plans.json"
 
     def build_command(render_plan):
         cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
@@ -636,12 +786,26 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             clip_duration=clip_durations[asset]
             max_offset=max(0.0,clip_duration-duration)
             seek_offset=(occurrence*duration) % max_offset if max_offset>0.001 else 0.0
-            cmd += ["-ss",f"{seek_offset:.3f}","-stream_loop","-1",
-                    "-t",f"{input_duration:.3f}","-i",str(asset)]
-            base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                         f"crop={width}:{height},setsar=1,fps={fps},"
-                         "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
-                         "eq=saturation=1.30:contrast=1.08:brightness=0.02")
+            if adaptive:
+                seek_offset=float(shot["source_start"])
+                cmd += ["-ss",f"{seek_offset:.3f}","-t",f"{input_duration:.3f}","-i",str(asset)]
+            else:
+                cmd += ["-ss",f"{seek_offset:.3f}","-stream_loop","-1",
+                        "-t",f"{input_duration:.3f}","-i",str(asset)]
+            if portrait_director:
+                from .portrait_director import build_portrait_crop_filter, load_reviewed_portrait_plan, probe_video
+                metadata = probe_video(asset)
+                plan = load_reviewed_portrait_plan(asset, portrait_sidecar, metadata=metadata)
+                portrait_filter = build_portrait_crop_filter(
+                    plan, metadata,
+                    start=seek_offset,
+                    end=min(metadata["duration_s"], seek_offset + input_duration))
+                base_filter = f"[{index}:v]{portrait_filter},"
+            else:
+                base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                             f"crop={width}:{height},setsar=1,fps={fps},")
+            base_filter += ("colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
+                            "eq=saturation=1.30:contrast=1.08:brightness=0.02")
             accent="ff35c8" if beat_index%2==0 else "00eaff"
             badge=chapter_badge_filter(beat_index)
             filters.append(
@@ -697,6 +861,32 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         if not partial.is_file() or partial.stat().st_size<1024:
             raise CinematicRenderError("FFmpeg did not produce a usable cinematic MP4.")
         partial.replace(output_path)
+        if adaptive:
+            report=[]
+            elapsed=0.0
+            for shot,(_,asset) in zip(shots,plan):
+                duration=float(shot["duration"])
+                start=float(shot["source_start"])
+                record={**shot,"asset":asset.name,"timeline_start":round(elapsed,3),
+                        "source_end":round(start+duration+transition,3),
+                        "external_source":external_assets.get(asset),
+                        "source_length":clip_durations[asset]}
+                if unique_source_ids is not None:
+                    record["asset_sha256"] = unique_source_ids[asset]
+                if opening_assets is not None:
+                    record["opening_frame_reviewed"] = not report and asset in opening_assets
+                    record["matched_frame_concepts"] = sorted(verified_tags.get(asset,()))
+                report.append(record)
+                elapsed+=duration
+            report_path.write_text(json.dumps({"status":"ffmpeg_rendered",
+                "timing_basis":"estimated_narration_and_source_duration",
+                "visual_semantics_verified":False,"shots":report,
+                "context_frame_screening":opening_assets is not None,
+                "sampled_similar_pairs":len(visual_conflicts),
+                "external_shots":sum(r["external_source"] is not None for r in report),
+                "fresh_distinct":len({r["external_source"]["source_sha1"] for r in report
+                    if r["external_source"] and r["external_source"]["fresh"]}),
+                "total_shots":len(report)},indent=2),encoding="utf-8")
     except (OSError,subprocess.SubprocessError) as exc:
         partial.unlink(missing_ok=True)
         if isinstance(exc, subprocess.TimeoutExpired):

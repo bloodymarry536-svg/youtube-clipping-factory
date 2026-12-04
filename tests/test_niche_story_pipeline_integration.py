@@ -8,7 +8,7 @@ from app.niche.voice import build_narration_ssml, _ssml_segments
 
 RSS = """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>GTA feed</title>
 <item><title>GTA 6 Lucia Vice City story details</title><link>https://rss.example/gta-story</link>
-<pubDate>Sun, 29 Nov 2026 10:00:00 GMT</pubDate><description>Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. The map includes three distinct playable areas, with coastal roads and different terrain.</description></item>
+<pubDate>Sun, 29 Nov 2026 10:00:00 GMT</pubDate><description>Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. The report describes coastal roads and varied terrain across those named areas, without describing any mission, vehicle, or price. It provides no exact release date or map dimensions, which remain unknown. The report does not establish a broader gameplay plan for GTA 6 players.</description></item>
 </channel></rss>"""
 
 class FixedDurationVoice:
@@ -29,6 +29,9 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     monkeypatch.setattr(pipeline, "refresh_learning", lambda *_a, **_k: {"enabled":False,"reason":"integration"})
     monkeypatch.setattr(pipeline, "choose_hook", lambda *_a, **_k: ("hook","fixture"))
     monkeypatch.setattr(pipeline, "fetch_article_text", lambda *_a, **_k: "")
+    monkeypatch.setattr("app.niche.gemini_writer._groq_direct", lambda *_a, **_k: None)
+    monkeypatch.setattr("app.niche.gemini_writer._gemini_direct", lambda *_a, **_k: None)
+    monkeypatch.setattr("app.niche.gemini_writer._pollinations_text", lambda *_a, **_k: None)
     monkeypatch.setattr("app.niche.provider_router.generate_with_failover",
         lambda *_a, **_k: SimpleNamespace(text="INSUFFICIENT_SOURCE",detail="fixture",provider="fixture",model="fixture"))
     # Supply a probed local video fixture; no article-image or FLUX visual path exists.
@@ -93,6 +96,11 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert visual_mix["veo"] == visual_mix["total"] > 0
     assert visual_mix["veo_percent"] == 100.0
     assert manifest["items"][0]["checks"]["visual_source"] == "rights_cleared_local_broll"
+    scene_prompts = manifest["items"][0]["scene_prompts"]
+    assert len(scene_prompts) == 4
+    assert all("Illustrative only" in prompt and "Framing:" in prompt and "Search:" in prompt
+               for prompt in scene_prompts)
+    assert len(set(scene_prompts)) == 4
     spoken=manifest["items"][0]["commentary"]
     beats=[x.strip() for x in re.split(r"(?<=[.!?])\s+",spoken) if x.strip()]
     assert len(beats)==4 and 55<=len(spoken.split())<=70

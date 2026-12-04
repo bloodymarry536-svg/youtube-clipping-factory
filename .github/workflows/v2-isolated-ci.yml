@@ -1,0 +1,53 @@
+name: V2 isolated regression
+on:
+  push:
+    branches: [experiment/unified-system-v2]
+    paths:
+      - 'app/**'
+      - 'tests/**'
+      - 'scripts/**'
+      - 'requirements.txt'
+      - 'pyproject.toml'
+      - 'docs/short-v1-lock.json'
+      - '.github/workflows/v2-isolated-ci.yml'
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Validate automation and niche-daily workflow YAML files
+        run: |
+          ruby -e 'require "yaml"; ARGV.each { |file| YAML.parse_file(file); puts "Valid YAML: #{file}" }' \
+            .github/workflows/auto-snapshot.yml .github/workflows/repo-scout.yml .github/workflows/niche-daily.yml .github/workflows/daily-broll-studio.yml
+      - name: Validate embedded Python in niche-daily workflow
+        run: |
+          python - <<'PY'
+          import ast
+          import re
+          import textwrap
+          from pathlib import Path
+
+          snippets = []
+          for workflow_path in (".github/workflows/niche-daily.yml",
+                                ".github/workflows/daily-broll-studio.yml"):
+              workflow = Path(workflow_path).read_text(encoding="utf-8")
+              run_blocks = re.findall(r"(?m)^\s*run:\s*\|\s*\n((?:^[ ]{10,}.*\n?)*)", workflow)
+              for block in run_blocks:
+                  block = textwrap.dedent(block)
+                  snippets.extend(re.findall(r"(?ms)^python\s+-\s+<<'PY'\s*\n(.*?)^\s*PY\s*$", block))
+          if not snippets:
+              raise SystemExit("No embedded Python heredocs found in niche-daily.yml")
+          for index, snippet in enumerate(snippets, 1):
+              ast.parse(snippet, filename=f"niche-daily.yml:inline-python-{index}")
+          print(f"Validated syntax for {len(snippets)} embedded Python snippets")
+          PY
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q
+      - name: Smoke-test niche-daily CLI with mocked providers
+        run: python -m pytest -q tests/test_niche_daily_smoke.py

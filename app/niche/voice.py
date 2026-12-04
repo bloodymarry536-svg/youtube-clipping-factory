@@ -210,7 +210,17 @@ class StudioVoice:
             for voice in self.voices:
                 try:
                     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",clean_text) if part.strip()]
-                    if len(beats)==4:
+                    if os.environ.get("NICHE_IMPACT_VOICE") == "1" and 3 <= len(beats) <= 5:
+                        from .impact_voice import synth_impact
+                        def render_segment(beat, rate, pitch, wav):
+                            mp3=wav.with_suffix(".mp3")
+                            async def save():
+                                await asyncio.wait_for(edge_tts.Communicate(beat,voice,rate=rate,pitch=pitch).save(str(mp3)),timeout=20)
+                            asyncio.run(save())
+                            subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-ar","24000","-ac","1","-c:a","pcm_s16le",str(wav)],check=True,capture_output=True,timeout=20)
+                        synth_impact(clean_text,out_wav,render_segment)
+                        self.dramatic_pause_inserted = True
+                    elif len(beats)==4:
                         _synth_emotional_edge_beats(clean_text,out_wav,voice,self.hook_rate,self.story_rate)
                         self.dramatic_pause_inserted = True
                     else:
@@ -228,7 +238,15 @@ class StudioVoice:
         # Edge failures are deliberately non-fatal: try the local default voice.
         self.kokoro.speed = self.speed
         try:
-            duration = self.kokoro.synth(clean_text or str(text), out_wav)
+            if os.environ.get("NICHE_IMPACT_VOICE") == "1" and 3 <= len(re.split(r"(?<=[.!?])\s+",clean_text)) <= 5:
+                from .impact_voice import synth_impact
+                def local_segment(beat, rate, pitch, wav):
+                    self.kokoro.speed = max(0.8, self.speed * (1 + int(rate.rstrip("%")) / 100))
+                    self.kokoro.synth(beat, wav)
+                duration = synth_impact(clean_text, out_wav, local_segment)
+                self.dramatic_pause_inserted = True
+            else:
+                duration = self.kokoro.synth(clean_text or str(text), out_wav)
         except Exception as exc:
             detail = f"; Edge Neural also failed: {edge_error}" if edge_error else ""
             raise VoiceError(f"Edge Neural and Kokoro speech synthesis failed: {exc}{detail}") from exc

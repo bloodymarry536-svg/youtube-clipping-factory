@@ -15,9 +15,12 @@ from app.niche.compose import contextual_sfx_schedule
 from app.niche.story_archetypes import build_gta_showdown_rank
 
 def _card():
-    return Card("GTA 6 Vice City economy and heist details",
+    return Card("GTA 6 Vice City regions and terrain details",
                 "https://test.example/gta-heist","Test Desk","2026-11-29",
-                summary="The source describes cash, a heist, a hidden vault, and an empire strategy for players.")
+                summary=("Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers. "
+                         "The report describes coastal roads and varied terrain across those named areas, without describing any mission, vehicle, or price. "
+                         "It provides no exact release date or map dimensions, which remain unknown. "
+                         "The report does not establish a broader gameplay plan for GTA 6 players."))
 
 def test_pollinations_allows_up_to_sixteen_requests_and_caps_each_at_12_seconds(tmp_path,monkeypatch):
     from app.niche import cinematic
@@ -49,10 +52,10 @@ def test_long_form_story_has_55_to_70_words_and_low_hook_explanation_overlap():
     beats=deterministic_story_script(_card(),_card().summary)
     spoken=" ".join(beats)
     assert len(re.findall(r"\b[\w'-]+\b",spoken)) in range(55,71)
-    assert len(beats)==4 and 8<=len(beats[0].split())<=11 and beats[3].startswith("The reveal")
+    assert len(beats)==4 and spoken==_card().summary
     assert hook_explanation_overlap(beats[0],beats[1])<0.20
-    assert "Everyone assumes" not in beats[2] and beats[3].endswith("?")
-    assert "that distinction separates confirmed information" not in spoken.lower()
+    from app.niche.source_grounding import claim_evidence_report
+    assert claim_evidence_report(spoken,_card().summary)["supported"]
 
 def test_contextual_sfx_schedule_caps_three_story_hits_with_4_5s_cooldown():
     words=[
@@ -140,6 +143,5 @@ def test_showdown_music_has_four_real_instrument_switches_and_safe_fallback(tmp_
 def test_deterministic_gamer_phrasing_is_complete_and_not_robotic():
     from app.niche.story_quality import deterministic_story_script
     story=" ".join(deterministic_story_script(_card(),_card().summary))
+    assert story==_card().summary
     assert "the source's detail about" not in story.casefold()
-    assert "Everyone assumes" not in story and any(p in story.casefold() for p in ("however","yet","but","instead","the catch"))
-    assert "The reveal" in story

@@ -1,0 +1,82 @@
+name: Coverr free API probe
+on:
+  push:
+    branches: [experiment/unified-system-v2]
+    paths: ['.github/workflows/coverr-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: >-
+      github.event.head_commit.message == 'review Coverr assets with explicit FFmpeg prerequisites' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Ensure video inspection tools are installed
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
+      - name: Retrieve two free evaluation clips
+        env:
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os,json,urllib.request,urllib.error,urllib.parse,hashlib,pathlib,subprocess
+          key=os.environ["COVERR_API_KEY"].strip()
+          if not key: raise SystemExit("Missing key")
+          ua="youtube-clipping-factory/1.0 (+https://github.com/bloodymarry536-svg/youtube-clipping-factory)"
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args,**kwargs): return None
+          opener=urllib.request.build_opener(NoRedirect())
+          root=pathlib.Path("out/coverr-review")
+          root.mkdir(parents=True,exist_ok=True)
+          records=[]
+          for id in ("DOmFmq5oKj","ni2blF5Md9"):
+              try:
+                  req=urllib.request.Request("https://api.coverr.co/videos/"+id,headers={"Authorization":"Bearer "+key,"Accept":"application/json","User-Agent":ua})
+                  with opener.open(req,timeout=15) as resp:
+                      raw=resp.read(2000001)
+                      if len(raw)>2000000: raise ValueError("Oversize metadata")
+                      row=json.loads(raw)
+                  print("DETAIL",id,"fields",sorted(row),"premium",row.get("is_premium"),"url fields",sorted(row.get("urls") or {}))
+                  if row.get("id")!=id or row.get("is_premium") is not False: raise ValueError("Not verified free")
+                  url=row["urls"]["mp4_download"]
+                  if not isinstance(url,str) or not url: raise ValueError("Download URL absent")
+                  u=urllib.parse.urlsplit(url)
+                  print("DOWNLOAD HOST",u.hostname if u.hostname in ("storage.coverr.co","api.coverr.co","cdn.coverr.co") else "other or absent")
+                  if u.scheme!="https" or u.netloc not in ("storage.coverr.co","cdn.coverr.co") or u.username or u.password: raise ValueError("Unexpected download origin")
+                  # The documented download endpoint records downloads itself.
+                  with opener.open(urllib.request.Request(url,headers={"User-Agent":ua}),timeout=25) as resp:
+                      raw=resp.read(30000001)
+                  if not 0<len(raw)<=30000000: raise ValueError("Oversize or empty video")
+                  p=root/(id+".mp4")
+                  p.write_bytes(raw)
+                  print("DOWNLOADED",id,len(raw))
+                  probe=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(p)],timeout=15))
+                  v=next(s for s in probe["streams"] if s["codec_type"]=="video")
+                  duration=float(probe["format"]["duration"])
+                  if duration<2.85 or min(v["width"],v["height"])<720: raise ValueError("Insufficient source quality")
+                  for i,t in enumerate((.15,.5,.85)):
+                      subprocess.run(["ffmpeg","-v","error","-ss",str(duration*t),"-i",str(p),"-frames:v","1","-vf","scale=640:-2",str(root/(id+"-"+str(i)+".jpg"))],check=True,timeout=15)
+                  records.append({"id":id,"title":row.get("title"),"sha256":hashlib.sha256(raw).hexdigest(),"bytes":len(raw),"width":v["width"],"height":v["height"],"duration":duration,"license":"https://coverr.co/license","credit":"Coverr.co","status":"pending visual and rights review","ai_generated":row.get("is_ai_generated")})
+                  print("STAGED",id,v["width"],v["height"],duration,len(raw))
+              except urllib.error.HTTPError as e:
+                  print("REJECT",id,"HTTP",e.code)
+                  break
+              except (OSError,ValueError,TypeError,KeyError,StopIteration,subprocess.SubprocessError) as exc:
+                  safe_messages=("Not verified free","Download URL absent","Unexpected download origin","Oversize metadata","Oversize or empty video","Insufficient source quality")
+                  print("REJECT",id,type(exc).__name__, ("missing executable "+str(exc.filename) if isinstance(exc,FileNotFoundError) and exc.filename in ("ffmpeg","ffprobe") else ""),str(exc) if isinstance(exc,ValueError) and str(exc) in safe_messages else "details withheld")
+                  (root/(id+".mp4")).unlink(missing_ok=True)
+          (root/"review.json").write_text(json.dumps(records,indent=2))
+          if len(records)!=2: raise SystemExit("Two eligible review assets not obtained")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: coverr-cinematic-review
+          path: out/coverr-review/
+          retention-days: 3

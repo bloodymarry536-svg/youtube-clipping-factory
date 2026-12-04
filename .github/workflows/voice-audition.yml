@@ -1,0 +1,40 @@
+name: Short V2 voice audition (audio only)
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - experiment/lean-truth-recovery
+    paths:
+      - 'scripts/voice_audition.py'
+      - '.github/workflows/voice-audition.yml'
+permissions:
+  contents: read
+jobs:
+  audition:
+    if: github.ref == 'refs/heads/experiment/lean-truth-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    env:
+      NICHE_IMPACT_VOICE: '1'
+      YOUTUBE_UPLOAD_ENABLED: 'false'
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install existing voice dependencies only
+        run: |
+          command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+          pip install --quiet edge-tts
+      - name: Generate three comparable narration samples
+        run: python -m scripts.voice_audition
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: short-v2-voice-audition
+          path: out/voice-audition/
+          retention-days: 14
+          if-no-files-found: warn

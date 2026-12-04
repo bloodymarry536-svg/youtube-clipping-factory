@@ -105,15 +105,11 @@ class _Card:
     def __init__(self, title, summary=""): self.title, self.summary = title, summary
 
 
-def test_fallback_is_complete_sentences_without_robotic_filler():
+def test_fallback_rejects_headline_only_or_short_source_text():
     for title, summary in [("GTA 6 trailer map reveals marina district", "Trailer shows marina district and neon boulevards."),
                            ("GTA 6", ""), ("Rockstar update", "Report")]:
-        beats = deterministic_story_script(_Card(title, summary), summary)
-        text = " ".join(beats).casefold()
-        assert len(beats) == 4
-        for bad in ("the source's detail about", "reported material", "source detail", "  "):
-            assert bad not in text
-        assert all(b.rstrip()[-1] in ".?!" for b in beats) and not any(b.rstrip().endswith(("the", "of", "and", "a", "to")) for b in beats)
+        with pytest.raises(ValueError, match="insufficient source evidence"):
+            deterministic_story_script(_Card(title, summary), summary)
 
 
 def test_niche_workflow_preinstalls_english_spacy_model_before_render():

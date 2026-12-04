@@ -1,0 +1,48 @@
+name: Open-source skill review (static only)
+on:
+  push:
+    branches:
+      - experiment/lean-truth-recovery
+    paths:
+      - '.github/workflows/opensource-skill-review.yml'
+permissions: {}
+concurrency:
+  group: opensource-skill-review
+  cancel-in-progress: false
+jobs:
+  scan:
+    if: github.ref == 'refs/heads/experiment/lean-truth-recovery'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Fetch pinned public candidate and scanner
+        run: |
+          set -euo pipefail
+          git init candidate
+          git -C candidate fetch --depth=1 https://github.com/Panniantong/Agent-Reach.git 8d9ecc1f5521fe7d223cde782aaa4005695e2671
+          git -C candidate checkout --detach FETCH_HEAD
+          test "$(git -C candidate rev-parse HEAD)" = 8d9ecc1f5521fe7d223cde782aaa4005695e2671
+          git init scanner
+          git -C scanner fetch --depth=1 https://github.com/NVIDIA/SkillSpector.git 6fbea4d5f2500435ae0cd66ee9ca794d89afe927
+          git -C scanner checkout --detach FETCH_HEAD
+          test "$(git -C scanner rev-parse HEAD)" = 6fbea4d5f2500435ae0cd66ee9ca794d89afe927
+      - name: Install scanner in disposable environment
+        run: |
+          python -m venv .scan-venv
+          timeout 240s .scan-venv/bin/python -m pip install ./scanner
+      - name: Inspect skill without executing candidate or calling an LLM
+        run: |
+          mkdir -p review
+          timeout 180s .scan-venv/bin/skillspector scan candidate/agent_reach/skill --no-llm --format json --output review/agent-reach.json
+          python -m json.tool review/agent-reach.json >/dev/null
+          echo "Static report generated; human review required, not security approval."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: agent-reach-static-review
+          path: review/
+          if-no-files-found: warn
+          retention-days: 7

@@ -1,0 +1,102 @@
+{
+  "schema": 1,
+  "basis": "Actual three sampled frames per clip in Drive review artifact 15601847248; matched to historical provenance manifests. Not legal clearance.",
+  "entries": [
+    {
+      "provenance_id": "commons-sha1-cea2bbec0e33c0147d5c7ef1d2de2ceca45afded",
+      "sha256": "395498fd8bc359a8e34c4350ee6a80019766cfdc096da157e4cc6d8d4065ede3",
+      "title": "Cab interior of Via Rail Siemens Venture Cab Car 2310",
+      "author": "Keira's Trains",
+      "page": "https://commons.wikimedia.org/?curid=179591004",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "original_artifact": 15594731227,
+      "status": "excluded",
+      "reason": "Railway cab controls; not road-car footage"
+    },
+    {
+      "provenance_id": "commons-sha1-c30082084d330d86a8a82c03bb538bf1e7898e5d",
+      "sha256": "10e0bc893df12036e01ec094fc88379f3550f768ec14678322232b71d64a4cc6",
+      "title": "Go Driving with the Google Assistant (Take Me Home)",
+      "author": "Google",
+      "page": "https://commons.wikimedia.org/?curid=83078021",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "original_artifact": 15594731227,
+      "status": "excluded",
+      "reason": "Car interior with actors in product promotion; not cinematic action"
+    },
+    {
+      "provenance_id": "commons-sha1-6c14349655118bce1d9523dbc1fb842e56a38a64",
+      "sha256": "f4ffdc3037310e9fbf7def70eff2a70ab552be6c89aae03cde57eb08bc8bd398",
+      "title": "Travis Kalanick on why we need self-driving cars",
+      "author": "World Economic Forum",
+      "page": "https://commons.wikimedia.org/?curid=59817682",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "original_artifact": 15591177074,
+      "status": "excluded",
+      "reason": "Conference interview with subtitles"
+    },
+    {
+      "provenance_id": "commons-sha1-19dfbad067c6eaf6088d377df3172799c490fb70",
+      "sha256": "cc056894330df557c3fe0a93cfdcede81e14df1262fbb57239f3c52bbdd01c88",
+      "title": "Go Driving with the Google Assistant (Play the News)",
+      "author": "Google",
+      "page": "https://commons.wikimedia.org/?curid=83078014",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "original_artifact": 15591177074,
+      "status": "excluded",
+      "reason": "Static product interface and logo graphics"
+    },
+    {
+      "provenance_id": "commons-sha1-cfe66b1f75619f5624b24d92a92d7491ac0bd02e",
+      "sha256": "633e4ca1e8152a1a65bca95c28b24b0174da98fc2492cc162a6559b363259e0a",
+      "title": "WACN - Video clip of newiki digital billboard at Biratnagar",
+      "author": "WACN Wiki Awareness Campaign in Nepal",
+      "page": "https://commons.wikimedia.org/?curid=79476933",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "original_artifact": 15589974789,
+      "status": "excluded",
+      "reason": "Dark shot of Wiki campaign billboard"
+    },
+    {
+      "provenance_id": "commons-sha1-dc0f21f51860d5977b6853018c824d50d41af841",
+      "sha256": "7c4044bfd473db04aba21fef2776318aaa1cd4588d1268ff69d5d298729c8209",
+      "title": "WACN - Video clip of maiwiki digital billboard at Biratnagar",
+      "author": "WACN Wiki Awareness Campaign in Nepal",
+      "page": "https://commons.wikimedia.org/?curid=79476888",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "original_artifact": 15589974789,
+      "status": "excluded",
+      "reason": "Dark shot of Wiki campaign billboard"
+    },
+    {
+      "provenance_id": "commons-sha1-248db85313d388a60425d19f288171ab201d49e9",
+      "sha256": "e520a54e9833257dc020ce15f628708e268caa163bacfca56894e7019f49e0b9",
+      "title": "WACN - maiwiki digital Billboard clip",
+      "author": "WACN Wiki Awareness Campaign in Nepal",
+      "page": "https://commons.wikimedia.org/?curid=79458160",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "original_artifact": 15590501323,
+      "status": "excluded",
+      "reason": "Wikipedia awareness graphics and logos"
+    },
+    {
+      "provenance_id": "commons-sha1-9c5571f96bcb313b7eb8c7df6ac1368dacb8dd18",
+      "sha256": "edf6d86b3da46359436e6554229bbcc19bf1ef5e7e0797e9ab8c97a73fbbf56d",
+      "title": "WACN - newiki digital Billboard clip",
+      "author": "WACN Wiki Awareness Campaign in Nepal",
+      "page": "https://commons.wikimedia.org/?curid=79456469",
+      "license": "CC-BY-3.0",
+      "license_url": "https://creativecommons.org/licenses/by/3.0/",
+      "original_artifact": 15590501323,
+      "status": "excluded",
+      "reason": "Wikipedia awareness graphics and logos"
+    }
+  ]
+}

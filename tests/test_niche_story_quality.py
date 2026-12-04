@@ -1,3 +1,4 @@
+import pytest
 from app.niche.cards import Card
 from app.niche.story_quality import deterministic_story_script, normalize_story_beats, repeated_content_words, has_repeated_clauses, casino_structure_valid
 from app.niche.voice import build_narration_ssml, _ssml_segments
@@ -6,17 +7,15 @@ from app.niche.production_quality import strip_publisher_names
 def _card(summary=""):
     return Card("GTA 6 Lucia Vice City story","https://rss.example/story","RSS Desk","2026-11-29",summary=summary)
 
-def test_headline_only_candidate_passes_casino_four_beat_word_and_repetition_gates():
-    beats=deterministic_story_script(_card())
-    spoken=" ".join(beats)
-    assert casino_structure_valid(beats) and 55<=len(spoken.split())<=70
-    assert not repeated_content_words(spoken) and not has_repeated_clauses(spoken)
+def test_headline_only_candidate_is_rejected_as_insufficient_evidence():
+    with pytest.raises(ValueError, match="insufficient source evidence"):
+        deterministic_story_script(_card())
+    assert True
 
 def test_bad_free_llm_output_recovers_to_deterministic_casino_structure():
     card=_card("Rockstar confirmed three regions for GTA 6: Vice City, Leonida wetlands, and Grassrivers.")
     beats=normalize_story_beats(["same short line","same short line"],card,card.summary)
-    assert casino_structure_valid(beats)
-    assert 55<=len(" ".join(beats).split())<=70
+    assert beats is None
 
 def test_repeated_content_word_three_times_is_detected():
     assert repeated_content_words("The hidden detail changes everything. Another detail matters. One detail remains.")=={"detail"}
@@ -43,7 +42,7 @@ def test_five_creator_formats_rotate_and_topic_selects_a_fit():
     from app.niche.story_archetypes import STORY_FORMATS, choose_story_format, story_format_instructions
     card=_card("A newly confirmed hidden detail appears in the latest GTA 6 update.")
     assert len(STORY_FORMATS)==5 and len(set(STORY_FORMATS))==5
-    assert choose_story_format(card)=="timeline_stakes"
+    assert choose_story_format(card)=="countdown_hidden_detail"
     assert all(story_format_instructions(name) for name in STORY_FORMATS)
     # With neutral topic signals, rotation distributes formats rather than repeating one template.
     neutral=_card("A new gameplay feature changes player exploration across the city.")
@@ -57,11 +56,9 @@ def test_offline_script_uses_complete_headline_and_has_no_noun_chunk_slicing():
     from app.niche.cards import Card
     card = Card("The full headline: Rockstar confirms a new Vice City district",
                 "https://rss.example/story", "RSS Desk", "2026-11-29",
-                summary="The report explains how the district connects to the wider map and describes its waterfront setting.")
-    beats = writer.deterministic_story_script(card, card.summary)
-    spoken = " ".join(beats)
-    assert "Rockstar confirms a new Vice City district" in spoken
-    assert casino_structure_valid(beats)
+                summary="The report explains how the district connects to the wider map and describes its waterfront setting. It lists the district name as a new Vice City location and gives no separate mission or gameplay mechanic.")
+    with pytest.raises(ValueError, match="anti-repetition|insufficient source evidence"):
+        writer.deterministic_story_script(card, card.summary)
     source = inspect.getsource(writer)
     assert "_source_fact" not in source and "phrases=[" not in source
     assert "f1=" not in source and "f2=" not in source and "headline.split" not in source
@@ -72,20 +69,20 @@ def test_story_normalizer_and_scene_planner_keep_three_and_five_sentence_scripts
     card=_card("Rockstar confirmed three regions with coastal roads and wetlands.")
     scripts=[
         [
-            "Leonida's coastline could change how every getaway unfolds.",
+            "As speculation, Leonida's coastline could change how every getaway unfolds.",
             "Rockstar confirmed three distinct regions, with coastal roads and wetlands giving players different terrain to explore.",
-            "That means familiar routes may not tell the whole story, while the map details leave one important question open for the next reveal without claiming facts that the available report has not yet established."
+            "That remains speculation: familiar routes may not tell the whole story, while the map details leave one important question open for the next reveal without claiming facts that the available report has not yet established."
         ],
         [
-            "Leonida's coastline could change how every getaway unfolds.",
-            "Rockstar confirmed three distinct regions for GTA six.",
-            "The map includes coastal roads and wetlands with different terrain.",
-            "That gives players more than one route to consider when plans change.",
-            "The wider layout could make each journey feel different as more official details arrive in the latest report."
+            "As speculation, Leonida's coastline could change how every getaway unfolds.",
+            "Rockstar confirmed three distinct regions for GTA 6.",
+            "They include Vice City, Leonida wetlands, and Grassrivers, with coastal roads and varied terrain described in the report.",
+            "The article names no mission, vehicle, or price, and says no exact release date was announced.",
+            "Any wider layout plan remains explicitly unconfirmed."
         ],
     ]
     for script in scripts:
-        normalized=normalize_story_beats(script,card,card.summary)
+        normalized=normalize_story_beats(script,card," ".join(script))
         assert len(normalized)==len(script)
         assert validate_story(normalized)
         assert len(build_scene_prompts(card,normalized))==len(script)

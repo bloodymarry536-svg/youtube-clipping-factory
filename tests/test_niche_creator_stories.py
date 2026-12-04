@@ -90,7 +90,10 @@ def test_gemini_prompt_uses_creator_story_guidance(monkeypatch):
         "https://stories.example/creator",
         "Creator Desk",
         "2026-11-28",
-        summary="A GTA Online streamer completed a speedrun during a live broadcast. The event included a verified final time and community reactions.",
+        summary=("A GTA Online streamer completed a speedrun during a live broadcast. "
+             "The report says the event included a verified final time but gives no exact time, route, or prior record. "
+             "It provides no direct quote or named creator identity. "
+             "The excerpt does not describe a wider NoPixel history or establish a fan response or community reaction."),
         story_tag="CREATOR_STORY",
     )
     result = gemini_script(card)
@@ -124,11 +127,15 @@ def test_gemini_prompt_uses_official_news_guidance(monkeypatch):
         "https://stories.example/official",
         "Newswire",
         "2026-11-28",
-        summary="Rockstar confirmed a concrete GTA 6 gameplay detail in its latest official update. The publisher described the change and its intended effect.",
+        summary=("Rockstar confirmed a concrete GTA 6 gameplay detail in its latest official update. "
+             "The publisher described the change and its intended effect for players. "
+             "The excerpt provides no exact release date, platform specification, mission title, or price. "
+             "It gives no named feature or additional examples beyond that description. "
+             "The broader gameplay plan remains unconfirmed in this report."),
         story_tag="OFFICIAL_NEWS",
     )
     result = gemini_script(card)
-    assert result is not None and len(result) == 4
+    assert result is not None and 3 <= len(result) <= 5
     assert "STORY TAG: OFFICIAL_NEWS" in captured["prompt"]
     assert "Prioritize concrete game facts" in captured["prompt"]
     assert "distinguish confirmed details from reports or speculation" in captured["prompt"]
