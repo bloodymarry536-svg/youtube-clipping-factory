@@ -317,8 +317,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
               "sources":status,"radar":radar_status,"consumer_learning":analytics_status,"hook_template":hook_key,"items":items,"rejected":rejected}
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
-    if accepted:
-        ledger=record(ledger,accepted,today)
+    # Publication confirmation owns story history; render acceptance is not published history.
     ledger_path.parent.mkdir(parents=True,exist_ok=True)
     ledger_path.write_text(json.dumps(ledger,indent=2),encoding="utf-8")
     save_weights(learned_weights,weights_path)

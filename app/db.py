@@ -109,19 +109,80 @@ def init_db() -> None:
         )
         """)
         db.execute("""
-        CREATE TABLE IF NOT EXISTS youtube_uploads (
-            clip_key TEXT PRIMARY KEY,
-            quota_day TEXT NOT NULL,
-            status TEXT NOT NULL CHECK (status IN ('pending', 'succeeded')),
-            video_id TEXT,
-            attempted_at TEXT NOT NULL,
-            completed_at TEXT,
-            title_key TEXT
+        CREATE TABLE IF NOT EXISTS schema_metadata (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL,
+            updated_at TEXT NOT NULL
         )
         """)
-        upload_columns = {row["name"] for row in db.execute("PRAGMA table_info(youtube_uploads)").fetchall()}
-        if "title_key" not in upload_columns:
-            db.execute("ALTER TABLE youtube_uploads ADD COLUMN title_key TEXT")
+
+        db.execute("BEGIN IMMEDIATE")
+        try:
+            version_row=db.execute(
+                "SELECT value FROM schema_metadata WHERE key=?",
+                ("youtube_upload_v2",),
+            ).fetchone()
+            table_exists=db.execute(
+                "SELECT 1 FROM sqlite_master WHERE type='table' AND name='youtube_uploads'"
+            ).fetchone()
+            upload_columns={row["name"] for row in db.execute("PRAGMA table_info(youtube_uploads)").fetchall()} if table_exists else set()
+            required={"clip_key","quota_day","status","video_id","attempted_at","completed_at","title_key","updated_at","attempt_count","retryable","error_kind","error"}
+            needs_migration=(version_row is None or version_row["value"] != "2" or not required.issubset(upload_columns))
+
+            if needs_migration:
+                db.execute("DROP TABLE IF EXISTS youtube_uploads_v2")
+                db.execute("""
+                CREATE TABLE youtube_uploads_v2 (
+                    clip_key TEXT PRIMARY KEY,
+                    quota_day TEXT NOT NULL,
+                    status TEXT NOT NULL CHECK (status IN ('pending','succeeded','failed','uncertain')),
+                    video_id TEXT,
+                    attempted_at TEXT NOT NULL,
+                    completed_at TEXT,
+                    updated_at TEXT NOT NULL,
+                    title_key TEXT,
+                    attempt_count INTEGER NOT NULL DEFAULT 1,
+                    retryable INTEGER NOT NULL DEFAULT 0,
+                    error_kind TEXT,
+                    error TEXT
+                )
+                """)
+
+                if table_exists:
+                    source_columns={row["name"] for row in db.execute("PRAGMA table_info(youtube_uploads)").fetchall()}
+                    title_key="title_key" if "title_key" in source_columns else "NULL"
+                    video_id="video_id" if "video_id" in source_columns else "NULL"
+                    completed_at="completed_at" if "completed_at" in source_columns else "NULL"
+                    db.execute(f"""
+                    INSERT OR IGNORE INTO youtube_uploads_v2 (
+                        clip_key, quota_day, status, video_id, attempted_at,
+                        completed_at, updated_at, title_key, attempt_count,
+                        retryable, error_kind, error
+                    )
+                    SELECT clip_key, quota_day,
+                           CASE WHEN status IN ('pending','succeeded','failed','uncertain') THEN status ELSE 'uncertain' END,
+                           {video_id}, attempted_at,
+                           {completed_at}, COALESCE({completed_at}, attempted_at),
+                           {title_key}, 1, 0, NULL, NULL
+                    FROM youtube_uploads
+                    """)
+                    db.execute("DROP TABLE youtube_uploads")
+
+                db.execute("ALTER TABLE youtube_uploads_v2 RENAME TO youtube_uploads")
+
+            db.execute("CREATE INDEX IF NOT EXISTS idx_youtube_uploads_status_day ON youtube_uploads(status, quota_day)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_youtube_uploads_title_key ON youtube_uploads(title_key)")
+            db.execute("CREATE INDEX IF NOT EXISTS idx_youtube_uploads_video_id ON youtube_uploads(video_id)")
+            db.execute(
+                "INSERT INTO schema_metadata(key,value,updated_at) VALUES(?,?,?) "
+                "ON CONFLICT(key) DO UPDATE SET value=excluded.value, updated_at=excluded.updated_at",
+                ("youtube_upload_v2","2",utc_now()),
+            )
+            db.execute("COMMIT")
+        except Exception:
+            db.execute("ROLLBACK")
+            raise
+
 
 def canonical_source_key(url: str) -> str:
     return hashlib.sha256(url.strip().encode("utf-8")).hexdigest()
@@ -196,38 +257,125 @@ def get_authorized_media(job_id: int) -> dict[str, Any] | None:
     return result
 
 def reserve_youtube_upload(clip_key: str, quota_day: str, daily_limit: int, title: str | None = None) -> bool:
-    """Reserve one upload slot; a pending upload is never retried automatically."""
+    """Atomically reserve an identity before an external upload request."""
     init_db()
-    now = utc_now()
+    now=utc_now()
+    title_key=title_fingerprint(title) if title else None
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        title_key = title_fingerprint(title) if title else None
-        if db.execute(
-            "SELECT 1 FROM youtube_uploads WHERE clip_key=? OR (? IS NOT NULL AND title_key=?)",
-            (clip_key, title_key, title_key),
-        ).fetchone():
+        existing=db.execute("SELECT status FROM youtube_uploads WHERE clip_key=? OR (? IS NOT NULL AND title_key=?)",(clip_key,title_key,title_key)).fetchone()
+        if existing:
+            db.execute("ROLLBACK")
             return False
-        used = db.execute(
-            "SELECT COUNT(*) FROM youtube_uploads WHERE quota_day=?",
-            (quota_day,),
-        ).fetchone()[0]
-        if used >= daily_limit:
+        used=db.execute("SELECT COUNT(*) FROM youtube_uploads WHERE quota_day=?",(quota_day,)).fetchone()[0]
+        if used>=daily_limit:
+            db.execute("ROLLBACK")
             return False
-        db.execute(
-            "INSERT INTO youtube_uploads(clip_key,quota_day,status,attempted_at,title_key) "
-            "VALUES(?,?, 'pending', ?, ?)",
-            (clip_key, quota_day, now, title_key),
-        )
+        db.execute("""
+            INSERT INTO youtube_uploads (
+                clip_key,quota_day,status,attempted_at,updated_at,title_key,
+                attempt_count,retryable,error_kind,error
+            ) VALUES (?, ?, 'pending', ?, ?, ?, 1, 0, NULL, NULL)
+        """,(clip_key,quota_day,now,now,title_key))
+        db.execute("COMMIT")
         return True
 
-def complete_youtube_upload(clip_key: str, video_id: str) -> bool:
+def record_upload_video_id(clip_key: str, video_id: str) -> bool:
+    """Persist a returned video ID immediately before channel/readback ambiguity."""
+    init_db()
+    now=utc_now()
     with connect() as db:
-        cursor = db.execute(
-            "UPDATE youtube_uploads SET status='succeeded',video_id=?,completed_at=? "
-            "WHERE clip_key=? AND status='pending'",
-            (video_id, utc_now(), clip_key),
-        )
-    return cursor.rowcount == 1
+        cursor=db.execute("""
+            UPDATE youtube_uploads
+            SET video_id=?,status='uncertain',updated_at=?,error_kind='video_id_received'
+            WHERE clip_key=? AND status IN ('pending','uncertain')
+        """,(video_id,now,clip_key))
+    return cursor.rowcount==1
+
+def record_youtube_upload_outcome(clip_key: str,status: str,*,video_id: str|None=None,error_kind: str|None=None,error: str|None=None) -> bool:
+    """Persist definitive success/failure or unresolved state; exceptions alone do not imply failure."""
+    if status not in {"succeeded","failed","uncertain"}:
+        return False
+    init_db()
+    now=utc_now()
+    with connect() as db:
+        cursor=db.execute("""
+            UPDATE youtube_uploads
+            SET status=?,video_id=COALESCE(?,video_id),
+                completed_at=CASE WHEN ?='succeeded' THEN ? ELSE completed_at END,
+                updated_at=?,retryable=0,error_kind=?,error=?
+            WHERE clip_key=? AND status IN ('pending','uncertain')
+        """,(status,video_id,status,now,now,error_kind,error,clip_key))
+    return cursor.rowcount==1
+
+def recover_upload_cache(results_path: str | Path) -> list[dict[str,str|None]]:
+    """Recover only publish identities carried by a durable publish-results artifact."""
+    path=Path(results_path)
+    if not path.is_file():
+        return []
+    try:
+        payload=json.loads(path.read_text(encoding="utf-8"))
+    except (OSError,ValueError) as exc:
+        raise RuntimeError(f"Upload history recovery is unsafe: unreadable publish results: {exc}") from exc
+    if not isinstance(payload,list):
+        raise RuntimeError("Upload history recovery is unsafe: publish results are not a list")
+
+    recovered=[]
+    for result in payload:
+        if not isinstance(result,dict):
+            raise RuntimeError("Upload history recovery is unsafe: invalid publish result")
+        status=result.get("status")
+        clip_key=result.get("clip_key")
+        video_id=result.get("video_id")
+        quota_day=result.get("quota_day")
+        if status not in {"uploaded","succeeded","uncertain","failed"}:
+            continue
+        if status in {"uploaded","succeeded","uncertain"}:
+            if not clip_key or not video_id or not quota_day:
+                raise RuntimeError("Upload history recovery is unsafe: missing clip identity or video ID")
+        if status=="failed":
+            continue
+        init_db()
+        now=utc_now()
+        with connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            existing=db.execute("SELECT 1 FROM youtube_uploads WHERE clip_key=?",(clip_key,)).fetchone()
+            if not existing:
+                db.execute("""
+                    INSERT INTO youtube_uploads (
+                        clip_key,quota_day,status,video_id,attempted_at,completed_at,updated_at,
+                        title_key,attempt_count,retryable,error_kind,error
+                    ) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                """,(
+                    clip_key,quota_day,"succeeded" if status in {"uploaded","succeeded"} else "uncertain",
+                    video_id,now,None if status=="uncertain" else now,now,None,1,0,
+                    "recovered_confirmed" if status in {"uploaded","succeeded"} else "recovered_uncertain",None,
+                ))
+            db.execute("COMMIT")
+        recovered.append({"clip_key":clip_key,"status":status,"video_id":video_id})
+    return recovered
+
+def reconcile_youtube_uploads(callback) -> list[dict[str,str|None]]:
+    """Reconcile rows that already have a durable video ID."""
+    init_db()
+    with connect() as db:
+        rows=db.execute("""
+            SELECT clip_key,quota_day,status,video_id,attempted_at,updated_at,title_key,
+                   attempt_count,error_kind,error
+            FROM youtube_uploads
+            WHERE status IN ('pending','uncertain') AND video_id IS NOT NULL
+        """).fetchall()
+    reconciled=[]
+    for row in rows:
+        result=callback(dict(row))
+        if not isinstance(result,dict) or result.get("status") not in {"succeeded","failed","uncertain"}:
+            continue
+        record_youtube_upload_outcome(row["clip_key"],result["status"],video_id=result.get("video_id") or row["video_id"],error_kind=result.get("error_kind"),error=result.get("error"))
+        reconciled.append({"clip_key":row["clip_key"],"status":result["status"],"video_id":result.get("video_id") or row["video_id"]})
+    return reconciled
+
+def complete_youtube_upload(clip_key: str,video_id: str) -> bool:
+    return record_youtube_upload_outcome(clip_key,"succeeded",video_id=video_id,error_kind="confirmed_publication")
 
 def list_jobs(limit: int = 100) -> list[dict[str, Any]]:
     init_db()

@@ -71,6 +71,7 @@ jobs:
           path: |
             data/niche_ledger.json
             data/season_ledger.json
+            out/niche/youtube-publish-results.json
             data/factory.sqlite3
             data/factory.sqlite3-wal
             data/factory.sqlite3-shm
@@ -179,6 +180,9 @@ jobs:
           clips = json.loads(manifest.read_text(encoding="utf-8"))["clips"]
           limit = max(0, min(1, int(os.environ.get("MAX_NICHE_UPLOADS_PER_RUN", "1"))))
           init_db()
+          from app.db import recover_upload_cache
+          recovered = recover_upload_cache("out/niche/youtube-publish-results.json")
+          print(json.dumps({"recovered_uploads": recovered}, sort_keys=True))
           published = 0
           results = []
           for index in range(1, min(len(clips), limit) + 1):
@@ -265,6 +269,12 @@ jobs:
         with:
           path: data/generated_broll
           key: daily-broll-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Checkpoint publication upload ledger
+        if: always()
+        run: |
+          if [[ -f data/factory.sqlite3 ]]; then
+            python -c "import sqlite3; db=sqlite3.connect('data/factory.sqlite3'); db.execute('PRAGMA wal_checkpoint(TRUNCATE)'); db.close()"
+          fi
       - name: Save story and provider quota ledger
         if: always()
         uses: actions/cache/save@v4
@@ -272,6 +282,10 @@ jobs:
           path: |
             data/niche_ledger.json
             data/season_ledger.json
+            out/niche/youtube-publish-results.json
+            data/factory.sqlite3
+            data/factory.sqlite3-wal
+            data/factory.sqlite3-shm
             data/provider_quota.sqlite3
             data/provider_quota.sqlite3-wal
             data/provider_quota.sqlite3-shm

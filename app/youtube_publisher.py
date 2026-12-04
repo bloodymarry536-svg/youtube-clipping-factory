@@ -5,13 +5,19 @@ import json
 import sys
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
 from .config import settings
-from .db import complete_youtube_upload, reserve_youtube_upload
+from .db import (
+    complete_youtube_upload,
+    record_upload_video_id,
+    record_youtube_upload_outcome,
+    reserve_youtube_upload,
+)
+from .niche.planner import load_ledger, record_confirmed_publication
 from .niche.season import (
     DEFAULT_SEASON_LEDGER, advance_uploaded_episode, cached_playlist_id,
     store_playlist_id,
@@ -322,6 +328,7 @@ def publish_manifest_clip(
     service_factory: Callable[[], Any] | None = None,
     media_upload_factory: Callable[[str], Any] | None = None,
     season_ledger_path: str | Path | None = None,
+    ledger_path: str | Path | None = None,
 ) -> dict[str, Any]:
     manifest_path = Path(manifest_path)
     manifest, clip = _clip_for_review(manifest_path, clip_index)
@@ -396,11 +403,28 @@ def publish_manifest_clip(
         media_body=media_upload_factory(clip["path"]),
     )
     response = None
-    while response is None:
-        _, response = request.next_chunk()
+    try:
+        while response is None:
+            _, response = request.next_chunk()
+    except Exception as exc:
+        record_youtube_upload_outcome(
+            clip_key,
+            "uncertain",
+            error_kind="network_or_api_before_video_id",
+            error=f"{type(exc).__name__}: {exc}"[:400],
+        )
+        raise
     video_id = response.get("id") if isinstance(response, dict) else None
     if not isinstance(video_id, str) or not video_id:
-        raise RuntimeError("YouTube upload returned no video ID; reservation remains pending for reconciliation.")
+        record_youtube_upload_outcome(
+            clip_key,
+            "uncertain",
+            error_kind="upload_response_without_video_id",
+            error="YouTube upload response returned no video ID",
+        )
+        raise RuntimeError("YouTube upload returned no video ID; reservation remains uncertain for reconciliation.")
+    if not record_upload_video_id(clip_key, video_id):
+        raise RuntimeError("Upload response received but its video ID could not be persisted durably.")
 
     try:
         readback = service.videos().list(
@@ -424,15 +448,60 @@ def publish_manifest_clip(
     snippet = uploaded.get("snippet", {})
     status = uploaded.get("status", {})
     processing = uploaded.get("processingDetails", {})
-    if uploaded and (
+    definitive_failed = bool(uploaded and (
+        status.get("uploadStatus") in {"failed", "rejected", "deleted"}
+        or processing.get("processingStatus") == "failed"
+    ))
+    if definitive_failed:
+        record_youtube_upload_outcome(
+            clip_key,
+            "failed",
+            video_id=video_id,
+            error_kind="confirmed_processing_failure",
+            error="YouTube read-back confirmed failed, rejected, deleted, or processing-failed state.",
+        )
+        raise RuntimeError("YouTube read-back confirmed a failed upload.")
+
+    verification_failed = bool(uploaded and (
         snippet.get("channelId") != settings.youtube_expected_channel_id
         or status.get("privacyStatus") != visibility
-        or status.get("uploadStatus") in {"failed", "rejected", "deleted"}
-        or processing.get("processingStatus") == "failed"
-    ):
-        raise RuntimeError("YouTube read-back did not match the requested channel, visibility, or processing state.")
+    ))
+    if verification_failed:
+        record_youtube_upload_outcome(
+            clip_key,
+            "uncertain",
+            video_id=video_id,
+            error_kind="channel_or_visibility_mismatch",
+            error="YouTube read-back did not match the configured channel or visibility.",
+        )
+        raise RuntimeError("YouTube read-back did not match the requested channel or visibility.")
+    if readback is None:
+        record_youtube_upload_outcome(
+            clip_key,
+            "uncertain",
+            video_id=video_id,
+            error_kind="public_oembed_without_channel_verification" if visibility == "public" else "readback_unavailable",
+            error="Channel/readback verification is unavailable; outcome remains uncertain.",
+        )
+        return {
+            "status": "uncertain",
+            "clip_key": clip_key,
+            "quota_day": quota_day,
+            "video_id": video_id,
+            "channel_verification": "unavailable_upload_only_scope",
+            "visibility": visibility,
+            "upload_status": "accepted_unverified",
+            "processing_status": "unknown",
+            "url": f"https://www.youtube.com/shorts/{video_id}",
+        }
     if not complete_youtube_upload(clip_key, video_id):
         raise RuntimeError("Upload succeeded but local quota ledger could not be completed.")
+
+    confirmed_ledger_path = Path(ledger_path or "data/niche_ledger.json")
+    confirmed_ledger = load_ledger(confirmed_ledger_path)
+    record_confirmed_publication(confirmed_ledger, clip, date.today())
+    confirmed_ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    confirmed_ledger_path.write_text(json.dumps(confirmed_ledger, indent=2), encoding="utf-8")
     playlist_result = _add_to_routed_playlist(
         service, video_id, clip, Path(season_ledger_path or __import__("os").environ.get(
             "VICE_CITY_SEASON_LEDGER", str(DEFAULT_SEASON_LEDGER)))
@@ -452,6 +521,8 @@ def publish_manifest_clip(
         advance_uploaded_episode(season_episode, state_path)
     result = {
         "status": "uploaded",
+        "clip_key": clip_key,
+        "quota_day": quota_day,
         "video_id": video_id,
         "channel_id": snippet.get("channelId"),
         "channel_verification": "verified" if channel_verified and uploaded else "unavailable_upload_only_scope",

@@ -104,6 +104,8 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
 
     monkeypatch.setattr(publisher, "reserve_youtube_upload", reserve)
     monkeypatch.setattr(publisher, "complete_youtube_upload", lambda key, video_id: True)
+    monkeypatch.setattr(publisher, "record_upload_video_id", lambda key, video_id: True)
+    monkeypatch.setattr(publisher, "record_youtube_upload_outcome", lambda *args, **kwargs: True)
 
     class Request:
         def next_chunk(self):

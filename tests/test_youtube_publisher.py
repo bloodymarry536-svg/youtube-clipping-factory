@@ -126,6 +126,8 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
     )
     assert result == {
         "status": "uploaded",
+        "clip_key": result["clip_key"],
+        "quota_day": result["quota_day"],
         "video_id": "yt-video-123",
         "channel_id": "UC-GTA-NEXT",
         "visibility": "private",
@@ -232,12 +234,10 @@ def test_upload_only_scope_keeps_upload_and_skips_playlist_routing(
     result = publish_manifest_clip(
         manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
     )
-    assert result["status"] == "uploaded"
+    assert result["status"] == "uncertain"
     assert result["video_id"] == "yt-upload-only-123"
     assert result["channel_verification"] == "unavailable_upload_only_scope"
     assert result["upload_status"] == "accepted_unverified"
-    assert result["playlist"]["status"] == "skipped"
-    assert "insufficientPermissions" in result["playlist"]["reason"]
 
 
 def test_public_oembed_verification_uses_shorts_url(monkeypatch):

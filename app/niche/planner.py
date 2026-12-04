@@ -246,6 +246,14 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
         if len(chosen)==count: break
     return chosen
 
+def record_confirmed_publication(ledger: dict, clip: dict, today: date) -> dict:
+    """Record a story only after a confirmed successful upload."""
+    source_url=canonical_url(str(clip.get("source_url","")))
+    if not source_url:
+        return ledger
+    card=Card(str(clip.get("title","GTA confirmed publication")),source_url,"YouTube",today.isoformat(),"news",str(clip.get("description","")))
+    return record(ledger,[card],today)
+
 def record(ledger: dict, cards: list[Card], today: date) -> dict:
     used=ledger.setdefault("used",{})
     for card in cards:
