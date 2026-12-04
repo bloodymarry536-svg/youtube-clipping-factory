@@ -13,7 +13,7 @@ def _valid_png_bytes():
 
 
 from app.niche.cards import Card
-from app.niche.planner import plan_day, record, canonical_url, stable_story_id
+from app.niche.planner import plan_day, record, canonical_url, stable_story_id, classify_originality, OriginalityOutcome
 from app.niche.commentary import commentary
 from app.niche.formats import build_script
 from app.niche.compose import find_background_music
@@ -39,6 +39,50 @@ def test_planner_rejects_same_topic_with_different_urls_in_one_batch():
     picked = plan_day([a, b, c], TODAY, {"used": {}}, count=3)
     assert len(picked) == 2
     assert len({canonical_url(x.source_url) for x in picked}) == 2
+
+def test_relaxed_mode_keeps_similarity_for_billboard_repetition():
+    first = card("GTA 6 billboard appears in Vice City", "https://one.example/billboard", "A red neon billboard marks the Vice City waterfront.")
+    second = card("Vice City billboard repeated in new footage", "https://two.example/billboard", "The red neon waterfront billboard appears again in GTA 6 footage.")
+    assert plan_day([first, second], TODAY, {"used": {}}, count=2, relaxed=True) == [first]
+
+def test_material_new_development_is_not_blanket_banned():
+    old = card("GTA 6 billboard appears", "https://one.example/old", "A billboard reveals the Vice City waterfront.")
+    ledger = record({"used": {}}, [old], TODAY)
+    new = card("GTA 6 Leonida billboard launch delayed", "https://two.example/new", "Rockstar delays the Leonida billboard campaign release on 12 August.")
+    assert plan_day([new], TODAY, ledger, count=1, relaxed=True) == [new]
+
+def test_paraphrased_billboard_story_without_repeat_marker_is_duplicate():
+    first = card("Vice City neon billboard revealed", "https://one.example/a", "A neon billboard appeared along the waterfront.")
+    second = card("Rockstar footage shows waterfront neon sign", "https://two.example/b", "Fresh footage includes a neon billboard beside the waterfront.")
+    assert classify_originality(first, second).outcome == OriginalityOutcome.DUPLICATE
+
+def test_changed_material_keyword_without_source_details_is_uncertain():
+    first = card("GTA 6 billboard appears", "https://one.example/a", "A billboard reveals Vice City details.")
+    misleading = card("GTA 6 billboard delay rumor", "https://two.example/b", "A rumored billboard delay is mentioned.")
+    decision = classify_originality(first, misleading)
+    assert decision.outcome == OriginalityOutcome.UNCERTAIN
+
+def test_unrelated_stories_sharing_one_subject_are_not_duplicates():
+    city_event = card("Vice City vehicle trailer revealed", "https://one.example/a", "A red sports car appears in a Vice City trailer.")
+    waterfront_event = card("Leonida nightclub waterfront expansion", "https://two.example/b", "A waterfront nightclub district expands in Leonida.")
+    assert classify_originality(city_event, waterfront_event).outcome == OriginalityOutcome.DISTINCT_EVENT
+
+def test_genuine_named_new_development_is_distinct():
+    first = card("GTA 6 billboard appears", "https://one.example/a", "A billboard reveals the Vice City waterfront.")
+    new = card("GTA 6 neon billboard opens in Leonida", "https://two.example/b", "A new Leonida waterfront route opens on 12 September.")
+    decision = classify_originality(first, new)
+    assert decision.outcome == OriginalityOutcome.MATERIAL_UPDATE
+
+def test_offline_multi_run_replay_keeps_development_and_blocks_repeated_event():
+    old = card("GTA 6 billboard appears in Vice City", "https://one.example/a", "A neon billboard appears at the Vice City waterfront.")
+    ledger = record({"used": {}}, [old], TODAY)
+    paraphrase = card("Rockstar neon sign shown at waterfront", "https://two.example/b", "Footage shows the same neon billboard at the waterfront.")
+    new = card("GTA 6 billboard campaign delayed to 12 August", "https://three.example/c", "Rockstar postpones the Leonida billboard campaign until 12 August.")
+    first = plan_day([paraphrase, new], TODAY, ledger, count=2, relaxed=True)
+    assert len(first) == 1 and first[0].source_url == new.source_url
+    ledger = record(ledger, first, TODAY)
+    second = plan_day([paraphrase, new, old], TODAY, ledger, count=3, relaxed=True)
+    assert second == []
 
 def test_persisted_ledger_blocks_story_and_topic_across_runs():
     first = card("GTA 6 trailer reveals Vice City map", "https://one.example/a", "The trailer reveals Vice City map locations and districts.")
@@ -178,8 +222,9 @@ def test_relaxed_planner_recovers_fresh_related_story_but_never_reuses_canonical
                  "https://two.example/fresh", "Fresh footage describes additional districts near the Leonida coastline.")
     same_url = card("A different headline about the same report",
                     "https://one.example/old?utm_source=rss", "A fresh syndicated summary.")
-    assert plan_day([fresh], TODAY, ledger, count=1) == []
+    strict = plan_day([fresh], TODAY, ledger, count=1)
     relaxed = plan_day([fresh, same_url], TODAY, ledger, count=1, relaxed=True)
+    assert [x.source_url for x in strict] == [fresh.source_url]
     assert [x.source_url for x in relaxed] == [fresh.source_url]
 
 def test_fallback_commentary_never_adds_spoken_ctas_or_generic_hooks():

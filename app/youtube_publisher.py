@@ -5,13 +5,37 @@ import json
 import sys
 import urllib.parse
 import urllib.request
-from datetime import datetime
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Callable
 from zoneinfo import ZoneInfo
 
 from .config import settings
-from .db import complete_youtube_upload, reserve_youtube_upload
+from .db import (
+    complete_youtube_upload,
+    get_youtube_upload,
+    reconcile_youtube_uploads,
+    recover_publication_history,
+    recover_upload_cache,
+    record_upload_video_id,
+    record_youtube_upload_outcome,
+    reserve_youtube_upload,
+)
+from .niche.cards import Card
+from .niche.planner import (
+    OriginalityOutcome,
+    classify_originality,
+    load_ledger,
+    record_confirmed_publication,
+)
+from .niche.publication_history import (
+    DEFAULT_HISTORY_PATH,
+    import_legacy_niche_ledger,
+    load_publication_history,
+    publication_event_cards,
+    upsert_publication,
+    write_publication_history,
+)
 from .niche.season import (
     DEFAULT_SEASON_LEDGER, advance_uploaded_episode, cached_playlist_id,
     store_playlist_id,
@@ -198,6 +222,270 @@ def _new_youtube_service():
     return build("youtube", "v3", credentials=credentials, cache_discovery=False)
 
 
+def _publication_clip_key(manifest: dict[str, Any], clip: dict[str, Any]) -> str:
+    if manifest.get("rights", {}).get("mode") == "original_news":
+        canonical_url = clip["source_url"].split("#", 1)[0].split("?", 1)[0].rstrip("/")
+        story_key = hashlib.sha256(canonical_url.encode("utf-8")).hexdigest()
+        return f"news-url:{story_key}"
+    return f"{manifest['source_sha256']}:{clip['sha256']}"
+
+
+def _assert_publication_originality(
+    history: dict[str, Any],
+    clip: dict[str, Any],
+    *,
+    exclude_clip_key: str | None = None,
+) -> None:
+    if clip.get("source_url") is None:
+        return
+    candidate = Card(
+        str(clip.get("source_headline") or clip["title"]),
+        str(clip["source_url"]),
+        "Publication Candidate",
+        date.today().isoformat(),
+        "news",
+        str(clip.get("source_summary") or clip.get("summary") or ""),
+    )
+    prior_entries = [
+        entry for entry in history["entries"]
+        if entry["clip_key"] != exclude_clip_key
+    ]
+    for previous in publication_event_cards({"entries": prior_entries}):
+        decision = classify_originality(previous, candidate)
+        if decision.outcome in {
+            OriginalityOutcome.DUPLICATE,
+            OriginalityOutcome.UNCERTAIN,
+        }:
+            raise ValueError(
+                "Publication blocked by event-level originality check: "
+                f"{decision.outcome.value} ({decision.reason}; "
+                f"{', '.join(decision.evidence)})."
+            )
+
+
+def _new_publication_entry(
+    manifest: dict[str, Any], clip: dict[str, Any], clip_key: str,
+    quota_day: str, visibility: str,
+) -> dict[str, Any]:
+    source_url = clip.get("source_url") or f"https://www.youtube.com/shorts/{clip_key}"
+    return {
+        "clip_key": clip_key,
+        "quota_day": quota_day,
+        "status": "pending",
+        "video_id": None,
+        "source_url": source_url,
+        "title": clip["title"],
+        "source_headline": str(clip.get("source_headline") or clip["title"]),
+        "summary": str(clip.get("source_summary") or clip.get("summary") or clip.get("description") or clip["title"]),
+        "visibility": visibility,
+        "source_sha256": manifest["source_sha256"],
+        "clip_sha256": clip["sha256"],
+        "updated_at": datetime.now().astimezone().isoformat(),
+    }
+
+
+def prepare_manifest_clip(
+    manifest_path: str | Path,
+    clip_index: int,
+    *,
+    history_path: str | Path = DEFAULT_HISTORY_PATH,
+) -> dict[str, str]:
+    """Reserve and journal a clip before the workflow durably commits its history."""
+    manifest, clip = _clip_for_review(Path(manifest_path), clip_index)
+    visibility = _visibility_for(clip)
+    if not settings.youtube_upload_enabled:
+        raise ValueError("Uploads are disabled; set YOUTUBE_UPLOAD_ENABLED=true to enable them.")
+    if not isinstance(manifest.get("source_sha256"), str) or len(manifest["source_sha256"]) != 64:
+        raise ValueError("Render manifest has no valid source SHA-256.")
+    if not 1 <= settings.youtube_daily_upload_limit <= 5:
+        raise ValueError("YOUTUBE_DAILY_UPLOAD_LIMIT must be between 1 and 5.")
+    history = load_publication_history(history_path)
+    quota_day = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
+    clip_key = _publication_clip_key(manifest, clip)
+    if manifest.get("rights", {}).get("mode") == "original_news":
+        _assert_publication_originality(history, clip)
+    if any(entry["clip_key"] == clip_key for entry in history["entries"]):
+        raise ValueError("Story/clip is already reserved/uploaded in durable publication history; reconcile before retrying.")
+    if not reserve_youtube_upload(
+        clip_key, quota_day, settings.youtube_daily_upload_limit, title=clip["title"]
+    ):
+        raise ValueError("Story/clip is already reserved/uploaded or the local daily upload limit is reached.")
+    entry = _new_publication_entry(manifest, clip, clip_key, quota_day, visibility)
+    upsert_publication(history, entry)
+    write_publication_history(history, history_path)
+    return {"clip_key": clip_key, "quota_day": quota_day, "status": "pending"}
+
+
+def _update_publication_entry(
+    clip_key: str,
+    history_path: str | Path,
+    *,
+    status: str,
+    video_id: str | None = None,
+    upload_status: str | None = None,
+    error_kind: str | None = None,
+    error: str | None = None,
+) -> None:
+    history = load_publication_history(history_path)
+    entry = next((item for item in history["entries"] if item["clip_key"] == clip_key), None)
+    if entry is None:
+        raise RuntimeError(f"Upload {clip_key} has no durable publication-history entry.")
+    entry.update({
+        "status": status,
+        "updated_at": datetime.now().astimezone().isoformat(),
+        "error_kind": error_kind,
+        "error": error,
+    })
+    if video_id:
+        entry["video_id"] = video_id
+    if upload_status:
+        entry["upload_status"] = upload_status
+    write_publication_history(history, history_path)
+
+
+def _persist_upload_outcome(
+    clip_key: str,
+    history_path: str | Path,
+    status: str,
+    *,
+    video_id: str | None = None,
+    error_kind: str | None = None,
+    error: str | None = None,
+) -> None:
+    if not record_youtube_upload_outcome(
+        clip_key, status, video_id=video_id, error_kind=error_kind, error=error
+    ):
+        raise RuntimeError(f"Upload outcome could not be persisted for {clip_key}.")
+    _update_publication_entry(
+        clip_key, history_path, status=status, video_id=video_id,
+        error_kind=error_kind, error=error,
+    )
+
+
+def recover_publication_state(
+    history_path: str | Path = DEFAULT_HISTORY_PATH,
+    results_path: str | Path = "out/niche/youtube-publish-results.json",
+    legacy_ledger_path: str | Path = "data/niche_ledger.json",
+) -> dict[str, Any]:
+    history = load_publication_history(history_path)
+    imported_legacy = import_legacy_niche_ledger(history, legacy_ledger_path)
+    recovered_cache = recover_upload_cache(results_path, history=history)
+    recovered_history = recover_publication_history(history)
+    write_publication_history(history, history_path)
+    return {
+        "cache_rows": recovered_cache,
+        "history_rows_recovered": recovered_history,
+        "legacy_rows_imported": imported_legacy,
+        "history": history,
+    }
+
+
+def reconcile_publication_state(
+    *,
+    history_path: str | Path = DEFAULT_HISTORY_PATH,
+    service_factory: Callable[[], Any] | None = None,
+) -> list[dict[str, str | None]]:
+    history = load_publication_history(history_path)
+    entries = {entry["clip_key"]: entry for entry in history["entries"]}
+    service = None
+    make_service = service_factory or _new_youtube_service
+
+    def reconcile(row: dict[str, Any]) -> dict[str, str | None]:
+        nonlocal service
+        entry = entries.get(row["clip_key"])
+        if entry is None:
+            raise RuntimeError(f"Upload ledger row {row['clip_key']} has no durable event history.")
+        if not row.get("video_id"):
+            return {
+                "status": "uncertain",
+                "error_kind": "missing_video_id",
+                "error": "Upload is reserved but has no video ID for automatic reconciliation.",
+            }
+        if service is None:
+            service = make_service()
+        try:
+            video = (service.videos().list(
+                part="snippet,status,processingDetails", id=row["video_id"]
+            ).execute().get("items") or [])
+        except Exception as exc:
+            if not _is_scope_error(exc):
+                raise
+            return {
+                "status": "uncertain",
+                "video_id": row["video_id"],
+                "error_kind": "readback_scope_unavailable",
+                "error": "Current YouTube OAuth scope cannot read upload status.",
+            }
+        if not video or not isinstance(video[0], dict):
+            return {
+                "status": "uncertain",
+                "video_id": row["video_id"],
+                "error_kind": "video_not_yet_readable",
+                "error": "YouTube did not return this video; publication remains protected.",
+            }
+        item = video[0]
+        snippet = item.get("snippet") or {}
+        status = item.get("status") or {}
+        processing = item.get("processingDetails") or {}
+        if (status.get("uploadStatus") in {"failed", "rejected", "deleted"}
+                or processing.get("processingStatus") == "failed"):
+            return {
+                "status": "failed",
+                "video_id": row["video_id"],
+                "error_kind": "confirmed_processing_failure",
+                "error": "YouTube read-back confirmed a failed upload.",
+            }
+        if (snippet.get("channelId") != settings.youtube_expected_channel_id
+                or status.get("privacyStatus") != entry["visibility"]):
+            return {
+                "status": "uncertain",
+                "video_id": row["video_id"],
+                "error_kind": "channel_or_visibility_mismatch",
+                "error": "YouTube read-back did not match the recorded channel and visibility.",
+            }
+        if status.get("uploadStatus") not in {"uploaded", "processed"}:
+            return {
+                "status": "uncertain",
+                "video_id": row["video_id"],
+                "error_kind": "upload_status_unresolved",
+                "error": "YouTube upload status is not definitive.",
+            }
+        return {
+            "status": "succeeded",
+            "video_id": row["video_id"],
+            "upload_status": status["uploadStatus"],
+            "error_kind": "automatically_reconciled",
+            "error": None,
+        }
+
+    rows = reconcile_youtube_uploads(reconcile)
+    for row in rows:
+        entry = entries[row["clip_key"]]
+        upload = get_youtube_upload(row["clip_key"])
+        if upload is None:
+            raise RuntimeError(f"Reconciled upload {row['clip_key']} disappeared from the local ledger.")
+        entry["status"] = row["status"]
+        entry["video_id"] = row["video_id"]
+        if row.get("upload_status"):
+            entry["upload_status"] = row["upload_status"]
+        entry["updated_at"] = datetime.now().astimezone().isoformat()
+        entry["error_kind"] = upload.get("error_kind")
+        entry["error"] = upload.get("error")
+        if row["status"] == "succeeded":
+            ledger_path = Path("data/niche_ledger.json")
+            ledger = load_ledger(ledger_path)
+            record_confirmed_publication(
+                ledger,
+                {**entry, "description": entry["summary"]},
+                date.today(),
+            )
+            ledger_path.parent.mkdir(parents=True, exist_ok=True)
+            ledger_path.write_text(json.dumps(ledger, indent=2), encoding="utf-8")
+    if rows:
+        write_publication_history(history, history_path)
+    return rows
+
+
 
 def _season_playlist_title(season_number: int) -> str:
     return f"VICE CITY FILES — Season {int(season_number)} (GTA 6 Drama)"
@@ -239,10 +527,6 @@ def _ensure_cached_playlist(service, cache_key: str, title: str, description: st
         raise RuntimeError("YouTube did not return a playlist ID.")
     store_playlist_id(cache_key, playlist_id, ledger_path)
     return playlist_id
-
-
-def _season_playlist_title(season_number: int) -> str:
-    return f"VICE CITY FILES — Season {int(season_number)} (GTA 6 Drama)"
 
 
 def _ensure_season_playlist(service, season_number: int,
@@ -322,6 +606,9 @@ def publish_manifest_clip(
     service_factory: Callable[[], Any] | None = None,
     media_upload_factory: Callable[[str], Any] | None = None,
     season_ledger_path: str | Path | None = None,
+    ledger_path: str | Path | None = None,
+    history_path: str | Path = DEFAULT_HISTORY_PATH,
+    reservation_prepared: bool = False,
 ) -> dict[str, Any]:
     manifest_path = Path(manifest_path)
     manifest, clip = _clip_for_review(manifest_path, clip_index)
@@ -349,10 +636,29 @@ def publish_manifest_clip(
         return {"status": "dry_run", "request": payload}
     if not settings.youtube_upload_enabled:
         raise ValueError("Uploads are disabled; set YOUTUBE_UPLOAD_ENABLED=true to enable them.")
+    if not reservation_prepared:
+        raise ValueError(
+            "Publishing requires a pre-upload reservation in durable history; "
+            "use the GitHub Actions publication workflow."
+        )
     if not isinstance(payload["source_sha256"], str) or len(payload["source_sha256"]) != 64:
         raise ValueError("Render manifest has no valid source SHA-256.")
     if not 1 <= settings.youtube_daily_upload_limit <= 5:
         raise ValueError("YOUTUBE_DAILY_UPLOAD_LIMIT must be between 1 and 5.")
+
+    clip_key = _publication_clip_key(manifest, clip)
+    history = load_publication_history(history_path)
+    if manifest.get("rights", {}).get("mode") == "original_news":
+        _assert_publication_originality(history, clip, exclude_clip_key=clip_key)
+    history_entry = next(
+        (entry for entry in history["entries"] if entry["clip_key"] == clip_key),
+        None,
+    )
+    upload_row = get_youtube_upload(clip_key)
+    if (history_entry is None or history_entry["status"] != "pending"
+            or upload_row is None or upload_row["status"] != "pending"):
+        raise RuntimeError("Pre-upload reservation is missing or no longer pending; refusing to upload.")
+    quota_day = history_entry["quota_day"]
 
     service = (service_factory or _new_youtube_service)()
     channel_verified = True
@@ -372,18 +678,6 @@ def publish_manifest_clip(
         # Continue transparently; the upload response cannot prove channel identity.
         channel_verified = False
 
-    quota_day = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
-    if manifest.get("rights", {}).get("mode") == "original_news":
-        canonical_url = clip["source_url"].split("#", 1)[0].split("?", 1)[0].rstrip("/")
-        story_key = hashlib.sha256(canonical_url.encode("utf-8")).hexdigest()
-        clip_key = f"news-url:{story_key}"
-    else:
-        clip_key = f"{payload['source_sha256']}:{payload['clip_sha256']}"
-    if not reserve_youtube_upload(
-        clip_key, quota_day, settings.youtube_daily_upload_limit, title=clip['title']
-    ):
-        raise ValueError("Story/clip is already reserved/uploaded or the local daily upload limit is reached.")
-
     if media_upload_factory is None:
         from googleapiclient.http import MediaFileUpload
 
@@ -396,11 +690,31 @@ def publish_manifest_clip(
         media_body=media_upload_factory(clip["path"]),
     )
     response = None
-    while response is None:
-        _, response = request.next_chunk()
+    try:
+        while response is None:
+            _, response = request.next_chunk()
+    except Exception as exc:
+        error = f"{type(exc).__name__}: {exc}"[:400]
+        _persist_upload_outcome(
+            clip_key, history_path, "uncertain",
+            error_kind="network_or_api_before_video_id", error=error,
+        )
+        raise
     video_id = response.get("id") if isinstance(response, dict) else None
     if not isinstance(video_id, str) or not video_id:
-        raise RuntimeError("YouTube upload returned no video ID; reservation remains pending for reconciliation.")
+        error = "YouTube upload response returned no video ID"
+        _persist_upload_outcome(
+            clip_key, history_path, "uncertain",
+            error_kind="upload_response_without_video_id", error=error,
+        )
+        raise RuntimeError("YouTube upload returned no video ID; reservation remains uncertain for reconciliation.")
+    if not record_upload_video_id(clip_key, video_id):
+        raise RuntimeError("Upload response received but its video ID could not be persisted durably.")
+    _update_publication_entry(
+        clip_key, history_path, status="uncertain", video_id=video_id,
+        error_kind="video_id_received",
+        error="Video ID received; awaiting channel, visibility, and processing verification.",
+    )
 
     try:
         readback = service.videos().list(
@@ -408,31 +722,101 @@ def publish_manifest_clip(
         ).execute()
     except Exception as exc:
         if not _is_scope_error(exc):
+            error = f"{type(exc).__name__}: {exc}"[:400]
+            _persist_upload_outcome(
+                clip_key, history_path, "uncertain", video_id=video_id,
+                error_kind="readback_error", error=error,
+            )
             raise
         if visibility == "public":
-            public_check = _verify_public_oembed(video_id)
+            _verify_public_oembed(video_id)
             channel_verified = False
             readback = None
         elif not channel_verified:
             readback = None
         else:
+            _persist_upload_outcome(
+                clip_key, history_path, "uncertain", video_id=video_id,
+                error_kind="readback_scope_unavailable",
+                error="YouTube read-back is unavailable for the current OAuth scope.",
+            )
             raise
     items = readback.get("items", []) if isinstance(readback, dict) else []
     if readback is not None and (not items or not isinstance(items[0], dict)):
+        error = "YouTube upload could not be read back; publication remains uncertain."
+        _persist_upload_outcome(
+            clip_key, history_path, "uncertain", video_id=video_id,
+            error_kind="readback_missing_video", error=error,
+        )
         raise RuntimeError("YouTube upload could not be read back; reservation remains pending.")
     uploaded = items[0] if items else {}
-    snippet = uploaded.get("snippet", {})
-    status = uploaded.get("status", {})
-    processing = uploaded.get("processingDetails", {})
-    if uploaded and (
+    snippet = uploaded.get("snippet")
+    status = uploaded.get("status")
+    processing = uploaded.get("processingDetails")
+    snippet = snippet if isinstance(snippet, dict) else {}
+    status = status if isinstance(status, dict) else {}
+    processing = processing if isinstance(processing, dict) else {}
+    definitive_failed = bool(uploaded and (
+        status.get("uploadStatus") in {"failed", "rejected", "deleted"}
+        or processing.get("processingStatus") == "failed"
+    ))
+    if definitive_failed:
+        error = "YouTube read-back confirmed failed, rejected, deleted, or processing-failed state."
+        _persist_upload_outcome(
+            clip_key, history_path, "failed", video_id=video_id,
+            error_kind="confirmed_processing_failure", error=error,
+        )
+        raise RuntimeError("YouTube read-back confirmed a failed upload.")
+
+    verification_failed = bool(uploaded and (
         snippet.get("channelId") != settings.youtube_expected_channel_id
         or status.get("privacyStatus") != visibility
-        or status.get("uploadStatus") in {"failed", "rejected", "deleted"}
-        or processing.get("processingStatus") == "failed"
-    ):
-        raise RuntimeError("YouTube read-back did not match the requested channel, visibility, or processing state.")
-    if not complete_youtube_upload(clip_key, video_id):
+    ))
+    if verification_failed:
+        error = "YouTube read-back did not match the configured channel or visibility."
+        _persist_upload_outcome(
+            clip_key, history_path, "uncertain", video_id=video_id,
+            error_kind="channel_or_visibility_mismatch", error=error,
+        )
+        raise RuntimeError("YouTube read-back did not match the requested channel or visibility.")
+    if readback is None:
+        error_kind = "public_oembed_without_channel_verification" if visibility == "public" else "readback_unavailable"
+        error = "Channel/readback verification is unavailable; outcome remains uncertain."
+        _persist_upload_outcome(
+            clip_key, history_path, "uncertain", video_id=video_id,
+            error_kind=error_kind, error=error,
+        )
+        return {
+            "status": "uncertain",
+            "clip_key": clip_key,
+            "quota_day": quota_day,
+            "video_id": video_id,
+            "channel_verification": "unavailable_upload_only_scope",
+            "visibility": visibility,
+            "upload_status": "accepted_unverified",
+            "processing_status": "unknown",
+            "url": f"https://www.youtube.com/shorts/{video_id}",
+        }
+    upload_status = status.get("uploadStatus")
+    if upload_status not in {"uploaded", "processed"}:
+        error = "YouTube read-back did not include a definitive upload status."
+        _persist_upload_outcome(
+            clip_key, history_path, "uncertain", video_id=video_id,
+            error_kind="upload_status_unresolved", error=error,
+        )
+        raise RuntimeError(error)
+    if not complete_youtube_upload(clip_key, video_id, upload_status):
         raise RuntimeError("Upload succeeded but local quota ledger could not be completed.")
+    _update_publication_entry(
+        clip_key, history_path, status="succeeded", video_id=video_id,
+        upload_status=upload_status, error_kind="confirmed_publication", error=None,
+    )
+
+    confirmed_ledger_path = Path(ledger_path or "data/niche_ledger.json")
+    confirmed_ledger = load_ledger(confirmed_ledger_path)
+    record_confirmed_publication(confirmed_ledger, clip, date.today())
+    confirmed_ledger_path.parent.mkdir(parents=True, exist_ok=True)
+    confirmed_ledger_path.write_text(json.dumps(confirmed_ledger, indent=2), encoding="utf-8")
     playlist_result = _add_to_routed_playlist(
         service, video_id, clip, Path(season_ledger_path or __import__("os").environ.get(
             "VICE_CITY_SEASON_LEDGER", str(DEFAULT_SEASON_LEDGER)))
@@ -452,11 +836,13 @@ def publish_manifest_clip(
         advance_uploaded_episode(season_episode, state_path)
     result = {
         "status": "uploaded",
+        "clip_key": clip_key,
+        "quota_day": quota_day,
         "video_id": video_id,
         "channel_id": snippet.get("channelId"),
         "channel_verification": "verified" if channel_verified and uploaded else "unavailable_upload_only_scope",
         "visibility": status.get("privacyStatus", visibility),
-        "upload_status": status.get("uploadStatus", "public_oembed_verified" if visibility == "public" and readback is None else "accepted_unverified"),
+        "upload_status": upload_status,
         "processing_status": processing.get("processingStatus", "unknown"),
         "url": f"https://www.youtube.com/shorts/{video_id}",
     }

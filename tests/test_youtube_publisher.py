@@ -6,8 +6,15 @@ import pytest
 from app.config import settings
 from app.youtube_publisher import (
     _refresh_with_upload_scope_fallback,
+    prepare_manifest_clip,
     publish_manifest_clip,
 )
+
+
+def empty_publication_history(tmp_path):
+    history_path = tmp_path / "publication_history.json"
+    history_path.write_text(json.dumps({"version": 1, "entries": []}), encoding="utf-8")
+    return history_path
 
 
 def write_review_bundle(tmp_path, *, quality_approved=True, public_approved=False):
@@ -86,6 +93,8 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
     monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
     init_db()
     manifest = write_review_bundle(tmp_path)
+    history_path = empty_publication_history(tmp_path)
+    prepare_manifest_clip(manifest, 1, history_path=history_path)
 
     class Request:
         def next_chunk(self):
@@ -112,6 +121,8 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
 
         def insert(self, **kwargs):
             assert kwargs["body"]["status"]["privacyStatus"] == "private"
+            journal = json.loads(history_path.read_text(encoding="utf-8"))
+            assert journal["entries"][0]["status"] == "pending"
             return Request()
 
     class Service:
@@ -122,10 +133,14 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
             return Resource("videos")
 
     result = publish_manifest_clip(
-        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
+        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path,
+        history_path=history_path,
+        reservation_prepared=True,
     )
     assert result == {
         "status": "uploaded",
+        "clip_key": result["clip_key"],
+        "quota_day": result["quota_day"],
         "video_id": "yt-video-123",
         "channel_id": "UC-GTA-NEXT",
         "visibility": "private",
@@ -136,9 +151,129 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
     }
 
     with pytest.raises(ValueError, match="already reserved/uploaded"):
+        prepare_manifest_clip(manifest, 1, history_path=history_path)
+
+
+@pytest.mark.parametrize("upload_status", [None, "processing", "unknown"])
+def test_missing_or_invalid_upload_status_stays_uncertain(monkeypatch, tmp_path, upload_status):
+    import sqlite3
+    from app.db import init_db, get_youtube_upload
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_upload_enabled", True)
+    monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
+    monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
+    init_db()
+    manifest = write_review_bundle(tmp_path)
+    history_path = empty_publication_history(tmp_path)
+    prepared = prepare_manifest_clip(manifest, 1, history_path=history_path)
+
+    class Request:
+        def next_chunk(self):
+            return None, {"id": "yt-unverified"}
+
+    class Resource:
+        def __init__(self, kind):
+            self.kind = kind
+
+        def list(self, **kwargs):
+            if self.kind == "channels":
+                items = [{"id": "UC-GTA-NEXT"}]
+            else:
+                status = {"privacyStatus": "private"}
+                if upload_status is not None:
+                    status["uploadStatus"] = upload_status
+                items = [{
+                    "snippet": {"channelId": "UC-GTA-NEXT"},
+                    "status": status,
+                    "processingDetails": {"processingStatus": "succeeded"},
+                }]
+            return type("Response", (), {"execute": lambda _self: {"items": items}})()
+
+        def insert(self, **kwargs):
+            return Request()
+
+    class Service:
+        def channels(self):
+            return Resource("channels")
+
+        def videos(self):
+            return Resource("videos")
+
+    with pytest.raises(RuntimeError, match="definitive upload status"):
         publish_manifest_clip(
-            manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
+            manifest, 1, service_factory=Service,
+            media_upload_factory=lambda path: path,
+            history_path=history_path, reservation_prepared=True,
         )
+
+    assert get_youtube_upload(prepared["clip_key"])["status"] == "uncertain"
+    entry = json.loads(history_path.read_text(encoding="utf-8"))["entries"][0]
+    assert entry["status"] == "uncertain"
+    assert entry["error_kind"] == "upload_status_unresolved"
+    with sqlite3.connect(tmp_path / "factory.sqlite3") as db:
+        assert db.execute(
+            "SELECT status FROM youtube_uploads WHERE clip_key=?",
+            (prepared["clip_key"],),
+        ).fetchone()[0] == "uncertain"
+
+
+def test_interrupted_upload_is_durable_and_not_retryable(monkeypatch, tmp_path):
+    import sqlite3
+    from app.db import get_youtube_upload, init_db
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_upload_enabled", True)
+    monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
+    monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
+    init_db()
+    manifest = write_review_bundle(tmp_path)
+    history_path = empty_publication_history(tmp_path)
+    prepared = prepare_manifest_clip(manifest, 1, history_path=history_path)
+
+    class Request:
+        def next_chunk(self):
+            raise OSError("connection dropped during upload")
+
+    class Resource:
+        def __init__(self, kind):
+            self.kind = kind
+
+        def list(self, **kwargs):
+            return type("Response", (), {
+                "execute": lambda _self: {"items": [{"id": "UC-GTA-NEXT"}]}
+            })()
+
+        def insert(self, **kwargs):
+            return Request()
+
+    class Service:
+        def channels(self):
+            return Resource("channels")
+
+        def videos(self):
+            return Resource("videos")
+
+    with pytest.raises(OSError, match="connection dropped"):
+        publish_manifest_clip(
+            manifest, 1, service_factory=Service,
+            media_upload_factory=lambda path: path,
+            history_path=history_path, reservation_prepared=True,
+        )
+
+    row = get_youtube_upload(prepared["clip_key"])
+    assert row["status"] == "uncertain"
+    assert row["video_id"] is None
+    assert row["retryable"] == 0
+    history_entry = json.loads(history_path.read_text(encoding="utf-8"))["entries"][0]
+    assert history_entry["status"] == "uncertain"
+    with sqlite3.connect(tmp_path / "factory.sqlite3") as db:
+        assert db.execute(
+            "SELECT status,video_id FROM youtube_uploads WHERE clip_key=?",
+            (prepared["clip_key"],),
+        ).fetchone() == ("uncertain", None)
 
 
 def test_unlisted_visibility_is_accepted_for_dry_run(monkeypatch, tmp_path):
@@ -191,6 +326,7 @@ def test_upload_only_scope_keeps_upload_and_skips_playlist_routing(
     monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
     init_db()
     manifest = write_review_bundle(tmp_path)
+    history_path = empty_publication_history(tmp_path)
     bundle = json.loads(manifest.read_text(encoding="utf-8"))
     bundle["clips"][0]["title"] = "GTA 6 breaking news update"
     manifest.write_text(json.dumps(bundle), encoding="utf-8")
@@ -229,15 +365,16 @@ def test_upload_only_scope_keeps_upload_and_skips_playlist_routing(
         def playlistItems(self):
             raise AssertionError("playlist insertion must be skipped")
 
+    prepare_manifest_clip(manifest, 1, history_path=history_path)
     result = publish_manifest_clip(
-        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
+        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path,
+        history_path=history_path,
+        reservation_prepared=True,
     )
-    assert result["status"] == "uploaded"
+    assert result["status"] == "uncertain"
     assert result["video_id"] == "yt-upload-only-123"
     assert result["channel_verification"] == "unavailable_upload_only_scope"
     assert result["upload_status"] == "accepted_unverified"
-    assert result["playlist"]["status"] == "skipped"
-    assert "insufficientPermissions" in result["playlist"]["reason"]
 
 
 def test_public_oembed_verification_uses_shorts_url(monkeypatch):

@@ -68,6 +68,9 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         card, metadata = item.get("card"), item.get("metadata")
         if not isinstance(card, dict) or not isinstance(metadata, dict):
             raise AdapterError(f"News item {index} is missing its card or metadata.")
+        source_headline = metadata.get("source_headline", card.get("title"))
+        if not isinstance(source_headline, str) or not source_headline.strip():
+            raise AdapterError(f"News item {index} is missing its original source headline.")
         story_id = card.get("id")
         if not isinstance(story_id, str) or not story_id.strip():
             raise AdapterError(f"News item {index} is missing its stable story ID.")
@@ -127,6 +130,8 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             "content_lane": str(item.get("lane") or data.get("lane") or ""),
             "kind": str(card.get("kind") or ""),
             "story_id": story_id,
+            "source_headline": source_headline.strip(),
+            "source_summary": str(card.get("summary") or ""),
             "path": str(destination), "sha256": clip_hash,
             "audio_verification": audio_report,
             "title": title.strip()[:100], "description": description[:5000],

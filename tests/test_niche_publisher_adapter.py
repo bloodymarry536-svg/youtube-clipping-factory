@@ -13,7 +13,8 @@ def _write_audio_video(path: Path, *, silent: bool = False) -> None:
 import pytest
 from app.config import settings
 from app.niche.publisher_adapter import AdapterError, adapt_news_manifest
-from app.youtube_publisher import publish_manifest_clip
+from app.youtube_publisher import prepare_manifest_clip, publish_manifest_clip
+from app.niche.publication_history import write_publication_history
 
 def make_bundle(tmp_path: Path) -> Path:
     tmp_path.mkdir(parents=True, exist_ok=True)
@@ -30,8 +31,11 @@ def make_bundle(tmp_path: Path) -> Path:
                        "pixel_quality": {"sampled_frames": 8, "unique_frames": 8, "minimum_pixel_variance": 400.0},
                        "script_quality": {"passed": True, "sentences": 4},
                        "video_s": 27.0, "voiceover_s": 27.0, "caption_s": 27.0},
-            "card": {"id": "story-a1", "source_url": "https://news.example/story"},
+            "card": {"id": "story-a1", "title": "Original source headline",
+                     "summary": "The original source reports a distinct GTA mission.",
+                     "source_url": "https://news.example/story"},
             "metadata": {"title": "GTA update #Shorts",
+                         "source_headline": "Original source headline",
                          "description": "Source: https://news.example/story",
                          "tags": ["GTA", "Shorts"]},
             "video": str(video),
@@ -47,6 +51,9 @@ def test_adapter_builds_review_only_manifest(tmp_path):
     assert data["clips"][0]["quality_approved"] is False
     assert data["clips"][0]["public_publish_approved"] is False
     assert data["clips"][0]["story_id"] == "story-a1"
+    assert data["clips"][0]["title"] == "GTA update #Shorts"
+    assert data["clips"][0]["source_headline"] == "Original source headline"
+    assert data["clips"][0]["source_summary"] == "The original source reports a distinct GTA mission."
 
 def test_adapter_rejects_failed_pipeline_check(tmp_path):
     source = make_bundle(tmp_path)
@@ -87,7 +94,7 @@ def test_publisher_dry_run_is_unlisted_and_never_contacts_youtube(monkeypatch, t
     assert result["request"]["visibility"] == "unlisted"
 
 
-def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch, tmp_path):
+def test_original_news_upload_dedupes_cross_source_event_after_rebuild(monkeypatch, tmp_path):
     from app import youtube_publisher as publisher
 
     monkeypatch.setattr(settings, "youtube_default_visibility", "unlisted")
@@ -103,7 +110,10 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
         return True
 
     monkeypatch.setattr(publisher, "reserve_youtube_upload", reserve)
-    monkeypatch.setattr(publisher, "complete_youtube_upload", lambda key, video_id: True)
+    monkeypatch.setattr(publisher, "get_youtube_upload", lambda key: {"status": "pending"})
+    monkeypatch.setattr(publisher, "complete_youtube_upload", lambda key, video_id, upload_status: True)
+    monkeypatch.setattr(publisher, "record_upload_video_id", lambda key, video_id: True)
+    monkeypatch.setattr(publisher, "record_youtube_upload_outcome", lambda *args, **kwargs: True)
 
     class Request:
         def next_chunk(self):
@@ -135,28 +145,76 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
             return Resource("videos")
 
     first_source = make_bundle(tmp_path / "first")
+    history_path = tmp_path / "publication_history.json"
+    write_publication_history({"version": 1, "entries": []}, history_path)
     first_manifest = adapt_news_manifest(
         first_source, tmp_path / "first-publisher", quality_approved=True,
     )
+    prepare_manifest_clip(first_manifest, 1, history_path=history_path)
     result = publish_manifest_clip(
         first_manifest, 1, service_factory=Service,
         media_upload_factory=lambda path: path,
+        history_path=history_path,
+        reservation_prepared=True,
+        ledger_path=tmp_path / "niche-ledger.json",
+        season_ledger_path=tmp_path / "season-ledger.json",
     )
     assert result["status"] == "uploaded"
 
     second_source = make_bundle(tmp_path / "second")
     source_data = json.loads(second_source.read_text(encoding="utf-8"))
     source_data["items"][0]["card"]["id"] = "story-renamed"
+    source_data["items"][0]["card"]["source_url"] = "https://other.example/repeat"
+    source_data["items"][0]["metadata"]["description"] = "Source: https://other.example/repeat"
     source_data["items"][0]["video"] = str(tmp_path / "second" / "news.mp4")
     _write_audio_video(tmp_path / "second" / "news.mp4")
     second_source.write_text(json.dumps(source_data), encoding="utf-8")
     second_manifest = adapt_news_manifest(
         second_source, tmp_path / "second-publisher", quality_approved=True,
     )
-    with pytest.raises(ValueError, match="already reserved/uploaded"):
+    with pytest.raises(ValueError, match="event-level originality"):
+        prepare_manifest_clip(second_manifest, 1, history_path=history_path)
+
+
+def test_publish_rechecks_originality_after_reservation_without_youtube_call(
+    monkeypatch, tmp_path,
+):
+    from app.db import init_db
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    monkeypatch.setattr(settings, "youtube_default_visibility", "unlisted")
+    monkeypatch.setattr(settings, "youtube_upload_enabled", True)
+    monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
+    init_db()
+    source = make_bundle(tmp_path / "source")
+    manifest = adapt_news_manifest(source, tmp_path / "publisher", quality_approved=True)
+    history_path = tmp_path / "publication_history.json"
+    write_publication_history({"version": 1, "entries": []}, history_path)
+    prepare_manifest_clip(manifest, 1, history_path=history_path)
+
+    history = json.loads(history_path.read_text(encoding="utf-8"))
+    history["entries"].append({
+        "clip_key": "news-url:other-publisher",
+        "quota_day": "2026-12-03",
+        "status": "uncertain",
+        "video_id": None,
+        "source_url": "https://different.example/same-event",
+        "title": "GTA update #Shorts",
+        "source_headline": "Original source headline",
+        "summary": "The original source reports a distinct GTA mission.",
+        "visibility": "unknown",
+    })
+    write_publication_history(history, history_path)
+
+    monkeypatch.setattr(
+        "app.rendering.verify_audio_track", lambda path: {"verified": True},
+    )
+    with pytest.raises(ValueError, match="event-level originality"):
         publish_manifest_clip(
-            second_manifest, 1, service_factory=Service,
-            media_upload_factory=lambda path: path,
+            manifest, 1,
+            service_factory=lambda: pytest.fail("duplicate must be blocked before YouTube"),
+            history_path=history_path,
+            reservation_prepared=True,
         )
 
 def test_adapter_rejects_non_cinematic_legacy_text_card(tmp_path):

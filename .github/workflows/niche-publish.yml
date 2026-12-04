@@ -23,7 +23,7 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: read
+  contents: write
   actions: read
 
 jobs:
@@ -45,9 +45,11 @@ jobs:
         env:
           QUALITY_APPROVED: ${{ inputs.quality_approved }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          UPLOADS_ENABLED: ${{ vars.YOUTUBE_UPLOAD_ENABLED || 'true' }}
         run: |
           [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::source_run_id must be numeric"; exit 1; }
           [[ "$QUALITY_APPROVED" == "true" ]] || { echo "::error::Set quality_approved=true only after watching the selected cinematic artifact."; exit 1; }
+          [[ "$UPLOADS_ENABLED" == "true" ]] || { echo "::error::YouTube uploads are disabled by the YOUTUBE_UPLOAD_ENABLED repository variable."; exit 1; }
           case "$YOUTUBE_DEFAULT_VISIBILITY" in
             unlisted|public|private) ;;
             *) echo "::error::AUTO_PUBLISH_VISIBILITY must be unlisted, public, or private."; exit 1 ;;
@@ -61,6 +63,7 @@ jobs:
         with:
           path: |
             data/niche_ledger.json
+            out/niche/youtube-publish-results.json
             data/factory.sqlite3
             data/factory.sqlite3-wal
             data/factory.sqlite3-shm
@@ -69,6 +72,18 @@ jobs:
             niche-state-
       - name: Install publisher dependencies
         run: pip install --quiet -r requirements.txt
+      - name: Recover durable publication history and reconcile uploads
+        run: |
+          python - <<'PY'
+          import json
+          from app.youtube_publisher import recover_publication_state, reconcile_publication_state
+          state = recover_publication_state()
+          print(json.dumps({
+              "cache_rows": state["cache_rows"],
+              "history_rows_recovered": state["history_rows_recovered"],
+          }, sort_keys=True))
+          print(json.dumps({"reconciled": reconcile_publication_state()}, sort_keys=True))
+          PY
       - name: Download the reviewed cinematic build artifact
         uses: actions/download-artifact@v4
         with:
@@ -90,18 +105,44 @@ jobs:
               quality_approved=True, public_publish_approved=(visibility == "public"))
           print(f"Prepared reviewed cinematic publisher manifest: {result}")
           PY
+      - name: Reserve upload identities in durable publication history
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from app.youtube_publisher import prepare_manifest_clip
+          manifest = Path("out/niche/publisher/render_manifest.json")
+          count = len(json.loads(manifest.read_text(encoding="utf-8"))["clips"])
+          prepared = [prepare_manifest_clip(manifest, index) for index in range(1, count + 1)]
+          print(json.dumps({"pre_upload_reservations": prepared}, sort_keys=True))
+          PY
+      - name: Commit pre-upload publication checkpoint
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- data/publication_history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Checkpoint pending YouTube publication"
+            git push origin HEAD:main
+          else
+            echo "::error::No durable pre-upload publication checkpoint was created."
+            exit 1
+          fi
       - name: Publish reviewed cinematic Shorts via app.youtube_publisher
         run: |
           python - <<'PY'
           import json
           from pathlib import Path
-          from app.db import init_db
           from app.youtube_publisher import publish_manifest_clip
           manifest = Path("out/niche/publisher/render_manifest.json")
           count = len(json.loads(manifest.read_text(encoding="utf-8"))["clips"])
-          init_db()
+          results = []
           for index in range(1, count + 1):
-              print(json.dumps(publish_manifest_clip(manifest, index), sort_keys=True))
+              result = publish_manifest_clip(manifest, index, reservation_prepared=True)
+              results.append(result)
+              print(json.dumps(result, sort_keys=True))
+          Path("out/niche/youtube-publish-results.json").write_text(
+              json.dumps(results, indent=2, default=str) + "\n", encoding="utf-8")
           PY
       - name: Checkpoint persistent upload ledger
         if: always()
@@ -109,12 +150,25 @@ jobs:
           if [[ -f data/factory.sqlite3 ]]; then
             python -c "import sqlite3; db=sqlite3.connect('data/factory.sqlite3'); db.execute('PRAGMA wal_checkpoint(TRUNCATE)'); db.close()"
           fi
+      - name: Commit publication outcomes to durable history
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- data/publication_history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Record YouTube publication outcome"
+            git push origin HEAD:main
+          else
+            echo "No publication outcome changes to persist."
+          fi
       - name: Save story and upload deduplication state
         if: always()
         uses: actions/cache/save@v4
         with:
           path: |
             data/niche_ledger.json
+            out/niche/youtube-publish-results.json
             data/factory.sqlite3
             data/factory.sqlite3-wal
             data/factory.sqlite3-shm
