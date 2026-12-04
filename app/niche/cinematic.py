@@ -592,6 +592,14 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
 
     logger = logging.getLogger(__name__)
     candidates=_assets(broll_dir)
+    from .coverr_media import integration_enabled, integration_guard, verified_local_record
+    coverr_mode = integration_enabled()
+    if coverr_mode:
+        integration_guard(broll_dir)
+        if os.environ.get("NICHE_INDEX_SHORTLIST") == "1":
+            raise CinematicRenderError("Coverr contextual shortlist is handled by the adaptive planner")
+    else:
+        candidates = [p for p in candidates if not p.name.startswith("coverr_")]
     if os.environ.get("NICHE_INDEX_SHORTLIST") == "1":
         # Preview-only local shortlist; preserve fresh inputs and existing context gates.
         from .index_preview import shortlist_existing
@@ -639,13 +647,18 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 for clip in veo_clips:
                     if (clip.name == provenance.get("asset_name")
                             and file_digest(clip) == provenance.get("derivative_sha256")
-                            and provenance.get("drive_verified") is True):
-                        external_assets[clip] = {"page": provenance.get("page"),
+                            and (provenance.get("drive_verified") is True
+                                 or verified_local_record(clip, provenance, broll_dir))):
+                        external_assets[clip] = {"provider": provenance.get("provider"),
+                            "page": provenance.get("page"),
                             "license": provenance.get("license"),
                             "sha256": provenance["derivative_sha256"],
                             "source_sha1": provenance.get("source_sha1"),
                             "fresh": provenance.get("uploaded_this_run") is True,
                             "visual_review": provenance.get("visual_review")}
+        if coverr_mode:
+            veo_clips = [p for p in veo_clips if not p.name.startswith("coverr_") or p in external_assets]
+            clip_durations = {p: d for p, d in clip_durations.items() if p in veo_clips}
         fresh_required = os.environ.get("NICHE_REQUIRE_TWO_FRESH") == "1"
         fresh_assets = {p for p, meta in external_assets.items() if meta["fresh"]}
         if fresh_required and (len(fresh_assets)!=2
@@ -676,7 +689,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             sigs={p:signatures(images) for p,images in frames.items()}
             visual_conflicts=[(a,b) for a,b in combinations(veo_clips,2)
                               if near_duplicate(sigs[a],sigs[b])]
-            for p in fresh_assets:
+            for p in fresh_assets | {p for p, meta in external_assets.items() if meta.get("provider") == "coverr"}:
                 review=external_assets[p].get("visual_review") or {}
                 if review.get("approved") is not True:
                     raise CinematicRenderError("Fresh source lacks frame review")
