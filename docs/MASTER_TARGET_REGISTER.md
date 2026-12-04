@@ -18,7 +18,8 @@
 | Dynamic scriptwriter | Experimental implementation, CI green | Real source-backed generated scripts, adversarial grounding tests, compelling diverse hooks; lexical overlap not factual proof |
 | Intelligent cinematic editor | Pending | Story-specific cuts, timing, transitions, attention continuity and action payoff; adapt to narration |
 | Dual voice intelligence | Proposed | Preserve exceptional V1 profile and V2 candidate; matched-script listening approval before alternating complete Shorts 50:50; V1 fallback; no mid-video switches |
-| Music and sound design | Partial | Relevant variable music and contextual SFX without obscuring narration |
+| Music and sound design | Partial; trend-aware upgrade queued | Rights-cleared viral-style music, story-specific mood/energy/BPM, impactful track sections, persistent rotation and contextual SFX without obscuring narration; evaluate against audience retention, not assumed virality |
+| Intelligent SEO and discovery | Basic V1 implementation; upgrade queued | Story-specific accurate titles, descriptions, keywords, hashtags and playlist routing; use available trend/search evidence and actual discovery metrics; avoid misleading metadata and keyword stuffing |
 | Thumbnail intelligence | Pending | Investigate warm red/cool blue composition of Short 89_0x8PtvvM as user-described reference; vary subject and composition; verify actual frames |
 | Creative memory | Partial | Reuse existing persistence; track topics, hooks, scripts, footage, edits, music, voice and endings |
 | Consumer learning | Partial | Actual retention, average percentage viewed, subscriber conversion; account for topic/format confounding |
