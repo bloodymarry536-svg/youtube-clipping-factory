@@ -318,7 +318,8 @@ def run_reviewed(registry, out, ledger):
         weights = load_weights(weights_path)
         analytics = refresh_consumer_learning(weights)
         _json(weights_path, weights)
-        manifest = {"lane": "news", "items": [], "rejected": [], "consumer_learning": analytics}
+        manifest = {"lane": "news", "requested": len(stories), "items": [],
+                    "rejected": [], "consumer_learning": analytics}
         for story in stories:
             family = story["family"]
             try:
@@ -351,7 +352,7 @@ def run_reviewed(registry, out, ledger):
                 manifest["items"].append(result)
             except (OSError, RuntimeError, ValueError, KeyError, subprocess.SubprocessError) as exc:
                 manifest["rejected"].append({"family": family, "reason": str(exc)})
-            manifest["produced"] = len(manifest["items"])
-            _json(out / "manifest_reviewed.json", manifest)
+        manifest["produced"] = len(manifest["items"])
+        _json(out / "manifest_reviewed.json", manifest)
     print(json.dumps({"produced": manifest["produced"], "rejected": manifest["rejected"]}, indent=2))
     return 0 if manifest["produced"] == len(stories) else 2

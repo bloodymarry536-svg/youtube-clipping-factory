@@ -41,6 +41,9 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
     items = data["items"]
     if not items or len(items) > 5 or data.get("produced") != len(items):
         raise AdapterError("News manifest must contain 1-5 produced items.")
+    if any(isinstance(item, dict) and item.get("reviewed_creator_preview") for item in items):
+        if data.get("requested") != len(items):
+            raise AdapterError("Reviewed creator batch is incomplete.")
     root = source_manifest.parent.resolve()
     out = Path(output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
