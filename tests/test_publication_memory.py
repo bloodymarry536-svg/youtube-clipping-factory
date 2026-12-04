@@ -401,3 +401,39 @@ def test_unknown_or_conflicting_legacy_oembed_still_fails_closed(
     }]), encoding="utf-8")
     with pytest.raises(RuntimeError, match="no unique matching audited publication"):
         recover_upload_cache(results, history=history)
+
+
+def test_committed_historical_journal_replays_after_total_cache_loss(tmp_path, monkeypatch):
+    from pathlib import Path
+    from app.youtube_publisher import _publication_clip_key
+    from app.niche.publication_history import publication_event_cards
+    from app.niche.planner import classify_originality, OriginalityOutcome
+
+    source = Path(__file__).resolve().parents[1] / "data/publication_history.json"
+    history = load_publication_history(source)
+    historical = [e for e in history["entries"] if e.get("uploads")]
+    assert len(historical) >= 4
+    ids = [u["video_id"] for e in historical for u in e["uploads"]]
+    assert len(ids) >= 10 and len(ids) == len(set(ids))
+    for e in historical:
+        assert _publication_clip_key({"rights": {"mode": "original_news"}}, e) == e["clip_key"]
+        assert e["video_id"] in e["youtube_video_ids"]
+        assert set(e["youtube_video_ids"]) == {u["video_id"] for u in e["uploads"]}
+
+    for attempt in range(2):
+        db_path = tmp_path / f"independent-{attempt}.sqlite3"
+        monkeypatch.setattr(settings, "database_path", str(db_path))
+        history_path = tmp_path / f"history-{attempt}.json"
+        write_publication_history(history, history_path)
+        restored = recover_publication_state(
+            history_path, tmp_path / "missing-results.json",
+            tmp_path / "missing-ledger.json",
+        )
+        assert restored["history_rows_recovered"] == len(history["entries"])
+        assert restored["history"] == history
+        cards = publication_event_cards(restored["history"])
+        for card in cards:
+            assert classify_originality(card, card).outcome == OriginalityOutcome.DUPLICATE
+        for e in historical:
+            assert not reserve_youtube_upload(e["clip_key"], date.today().isoformat(), 5, e["title"])
+        assert reserve_youtube_upload("new-unrelated-identity", date.today().isoformat(), 5, "A different story")
