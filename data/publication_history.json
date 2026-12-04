@@ -1,4 +1,185 @@
 {
-  "entries": [],
+  "entries": [
+    {
+      "channel_id": null,
+      "channel_verification": "unavailable_upload_only_scope",
+      "error_kind": "channel_ownership_unverified",
+      "status": "uncertain",
+      "visibility": "public",
+      "clip_key": "news-url:09a20f3802292a7e62514fd30517f89da284a13d125ca49018e787b3dac0110e",
+      "story_id": "09a20f3802292a7e6251",
+      "quota_day": "2026-12-02",
+      "updated_at": "2026-12-02",
+      "source_headline": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
+      "title": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
+      "summary": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery GAMINGbible",
+      "source_url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQRHRUcl9QQV91ejFWSktFUUJRd1Q5akhFdjZHbnhKVkhPUHNXZ2dVdFplQWVZNjVVWC1PcWF1bzFzU1k3SXd1eHlCbDNPenljaHA3N0FuQXJ3VUI2ckFidDNwVDdidDhSaDRaUXhKaGE3OHc0WHFDdTFicjBsa1dVNFd3WWFxT0ZLaHByTjdtNFdqb0hudnBYcg?oc=5",
+      "video_id": "2vpDVEMXgM8",
+      "youtube_video_ids": [
+        "2vpDVEMXgM8"
+      ],
+      "uploads": [
+        {
+          "run_id": 46806697481,
+          "artifact_id": 15569830676,
+          "date": "2026-12-02",
+          "video_id": "2vpDVEMXgM8",
+          "clip_sha256": "743d938bca52dd0ce6b8bc916a314c8bd1ed54c6c80751adc2600f28ed3499bd",
+          "upload_status": "public_oembed_verified",
+          "channel_verification": "unavailable_upload_only_scope"
+        }
+      ]
+    },
+    {
+      "channel_id": null,
+      "channel_verification": "unavailable_upload_only_scope",
+      "error_kind": "channel_ownership_unverified",
+      "status": "uncertain",
+      "visibility": "public",
+      "clip_key": "news-url:63074f7b349006fc0bf5bc4f05f5c5b906c6149bce10c245c73925a028b7a251",
+      "story_id": "63074f7b349006fc0bf5",
+      "quota_day": "2026-12-02",
+      "updated_at": "2026-12-04",
+      "source_headline": "Is Asmongold in GTA 6? ‘Freeway Flasher’ billboard prompts Easter Egg theories among Twitch community - Indiatimes",
+      "title": "Is Asmongold in GTA 6? ‘Freeway Flasher’ billboard prompts Easter Egg theories among Twitch community - Indiatimes",
+      "summary": "Is Asmongold in GTA 6? ‘Freeway Flasher’ billboard prompts Easter Egg theories among Twitch community Indiatimes",
+      "source_url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxNSVUzaU52WWNXcDNlMWZvUkxzRzhZeU4wUEhObWNpS0I5RUFjQUNiZHljOF9hU0QzNDVzQnZuX0VaN1k5TGozNks0a3JpT2dBc3RSLVVRUEpsMXhLN25tZjVHTlRZN3U0S0IzV2R2OWxvZGNfcm9rQm1IUGJVWjFwSG9ERVpqM25BRF9ra3lrQ1B4WjUxcDJlX09kejVlZEdWTFJTbV8xdjk4MUk1cnlFamN5LWtXNHlFS2R3MkdVbWFOMXdYcmQtMHctMnFsQ1cybF9pa2pNR1ItWFh5dV9tVkk3ak5aYl9zWE5sbkFIVDlxdkXSAfgBQVVfeXFMTVU4ZlFENTg1T2V1OC04YUl1RjhHenFIRG1IbmJ0eldXN1p6X3JTNFNWcFF4aVVDcGE5YUdJZjIxdWp3alU3QlBNRTI0bTZZTWRwTWtLRXBhemhXdWtRM1FmWExJUnBrSTJaZ0lPQXoxVXBsclBiM3NQOGJjRTBxOTd5M1ZiYTlSTjdXblpZU0FQaUllSW5tT2lxbDV6TlFXcWRWS21xNHgzVTVFTGtsXzI5a29SUGZhMUJBQ0E3WFRyRnVaOFhLNWhodDlDbHhhWjhaOTk0OXE3akZhcl9TN0g1MmpVd0JpVlpmYmRZSVVsMjJ0SnQ5YWc?oc=5",
+      "video_id": "CA_G-ZESrlY",
+      "youtube_video_ids": [
+        "ouFCfTs7eZA",
+        "usJnf2PLVv0",
+        "AUrccDxLvVk",
+        "3Yw23HNVF-A",
+        "knYZNWoPZxk",
+        "CA_G-ZESrlY"
+      ],
+      "uploads": [
+        {
+          "run_id": 46783661096,
+          "artifact_id": 15558717913,
+          "date": "2026-12-02",
+          "video_id": "ouFCfTs7eZA",
+          "clip_sha256": "dfca635d10f7652547904aeecc9f079bc6035bcb9d1760f8479a41c2be50da15",
+          "upload_status": "public_oembed_verified",
+          "channel_verification": "unavailable_upload_only_scope"
+        },
+        {
+          "run_id": 46813927232,
+          "artifact_id": 15573455194,
+          "date": "2026-12-02",
+          "video_id": "usJnf2PLVv0",
+          "clip_sha256": "d081acee2021a8ffdd83354a1b5b4b78cbe6aa6b7bbcc10eea09543f29d122a4",
+          "upload_status": "public_oembed_verified",
+          "channel_verification": "unavailable_upload_only_scope"
+        },
+        {
+          "run_id": 46825258332,
+          "artifact_id": 15577802514,
+          "date": "2026-12-02",
+          "video_id": "AUrccDxLvVk",
+          "clip_sha256": "d638f8d7680b968cd888cd9a9387263c6f62c6fd8e464fa4e3e6922c9a066511",
+          "upload_status": "public_oembed_verified",
+          "channel_verification": "unavailable_upload_only_scope"
+        },
+        {
+          "run_id": 47031958826,
+          "artifact_id": 15685080550,
+          "date": "2026-12-03",
+          "video_id": "3Yw23HNVF-A",
+          "clip_sha256": "3ce00adea9af9f7fbddd9d39738905bca4643cbcde4c96d6c56af93d920fbeb6",
+          "upload_status": "public_oembed_verified",
+          "channel_verification": "unavailable_upload_only_scope"
+        },
+        {
+          "run_id": 47239993921,
+          "artifact_id": 15791232878,
+          "date": "2026-12-04",
+          "video_id": "knYZNWoPZxk",
+          "clip_sha256": "b395d7b3cb2a1775e6f41d4cade725a81d0b068e6e57f3de36b09a8ceafe6dcd",
+          "upload_status": "public_oembed_verified",
+          "channel_verification": "unavailable_upload_only_scope"
+        },
+        {
+          "run_id": 47270646069,
+          "artifact_id": 15811735996,
+          "date": "2026-12-04",
+          "video_id": "CA_G-ZESrlY",
+          "clip_sha256": "15ba15760fdcb91425bc40065a6870d1edc5be0b1f17b854b4577151352d7f5c",
+          "upload_status": "public_oembed_verified",
+          "channel_verification": "unavailable_upload_only_scope"
+        }
+      ]
+    },
+    {
+      "channel_id": null,
+      "channel_verification": "unavailable_upload_only_scope",
+      "error_kind": "channel_ownership_unverified",
+      "status": "uncertain",
+      "visibility": "public",
+      "clip_key": "news-url:792b67e00f82d81e2012258ed46e9da50c371ef53662912d135ebfadff820a58",
+      "story_id": "792b67e00f82d81e2012",
+      "quota_day": "2026-12-03",
+      "updated_at": "2026-12-03",
+      "source_headline": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
+      "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
+      "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
+      "source_url": "https://news.google.com/rss/articles/CBMiQkFVX3lxTE1CV1BVRlMwNF9vMzBpV3JpMkZfdGpyWkNlakF4MlYxSWg4SWM1dnRScEJCa2lRSzBlUWxEVEZLOTJTUQ?oc=5",
+      "video_id": "78RN1TXX_a4",
+      "youtube_video_ids": [
+        "78RN1TXX_a4"
+      ],
+      "uploads": [
+        {
+          "run_id": 47039395074,
+          "artifact_id": 15686798043,
+          "date": "2026-12-03",
+          "video_id": "78RN1TXX_a4",
+          "clip_sha256": "acf24da4ac1758e5199906f1538b75629a6d02b9e96eb7664b0467adb784161b",
+          "upload_status": "public_oembed_verified",
+          "channel_verification": "unavailable_upload_only_scope"
+        }
+      ]
+    },
+    {
+      "channel_id": null,
+      "channel_verification": "unavailable_upload_only_scope",
+      "error_kind": "channel_ownership_unverified",
+      "status": "uncertain",
+      "visibility": "public",
+      "clip_key": "news-url:d46346af246c620bb09155d5e9e6d42e3a0cb243f9e6bdbf3e33f347562a04b9",
+      "story_id": "d46346af246c620bb091",
+      "quota_day": "2026-12-03",
+      "updated_at": "2026-12-03",
+      "source_headline": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
+      "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
+      "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
+      "source_url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxQcE9DSUg2M3V2VWJsUE5DY0RVYmlocFpZeGkxaU5XZHpKWFZvd1VYaWVLS1BHX2pyMzI4MVBjZ3dCLTExdUJ2cnh6ZnZNMnZwelZ5UGE5WlhidU84Tm5VcDNMOV80TExPa01DNWoyUWFrQktSQUdCZnMxUEk0RGI5U0JHYmNwSEhWNWJtazJsQQ?oc=5",
+      "video_id": "lcWbeg-MEDc",
+      "youtube_video_ids": [
+        "BLYYCq8xxNg",
+        "lcWbeg-MEDc"
+      ],
+      "uploads": [
+        {
+          "run_id": 47007904534,
+          "artifact_id": 15672553014,
+          "date": "2026-12-03",
+          "video_id": "BLYYCq8xxNg",
+          "clip_sha256": "9e241a2186f8839b781793ff98bacb131d6db011072bcb0d0a01f3ff970c241d",
+          "upload_status": "public_oembed_verified",
+          "channel_verification": "unavailable_upload_only_scope"
+        },
+        {
+          "run_id": 47050637497,
+          "artifact_id": 15692826945,
+          "date": "2026-12-03",
+          "video_id": "lcWbeg-MEDc",
+          "clip_sha256": "648d97e0221218d6cebca32712e306ea013b0049ba096e25af988063774d0462",
+          "upload_status": "public_oembed_verified",
+          "channel_verification": "unavailable_upload_only_scope"
+        }
+      ]
+    }
+  ],
   "version": 1
 }
