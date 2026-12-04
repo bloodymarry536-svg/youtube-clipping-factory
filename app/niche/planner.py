@@ -35,6 +35,33 @@ def same_topic(a: Card, b: Card, *, title_threshold: float=0.66, story_threshold
     shared=len(af & bf)
     return shared>=3 and _overlap(af,bf)>=story_threshold
 
+_EVENT_SUBJECTS=("billboard","map","district","waterfront","nightclub","vehicle","trailer","red car","neon","vice city")
+_MATERIAL_TERMS=("launch","delayed","delay","postpone","postponed","release","patch","fix","ban","deadline","coastline","new district","new location","new feature")
+
+def _event_subject(card: Card) -> frozenset[str]:
+    text=re.sub(r"[^a-z0-9]+", " ", f"{card.title} {card.summary}".lower())
+    return frozenset(subject.replace(" ", "_") for subject in _EVENT_SUBJECTS if subject in text)
+
+def same_underlying_event(a: Card, b: Card, *, allow_material_new: bool=False) -> bool:
+    """Block reposted or paraphrased events without blanket-banning a topic."""
+    if canonical_url(a.source_url)==canonical_url(b.source_url):
+        return True
+    subjects_a=_event_subject(a)
+    subjects_b=_event_subject(b)
+    if not subjects_a or not subjects_a & subjects_b:
+        return same_topic(a,b)
+    text_a=f"{a.title} {a.summary}".lower()
+    text_b=f"{b.title} {b.summary}".lower()
+    repeat_markers=("again","repeated","same report","same story","syndicated","republished")
+    if any(marker in text_a or marker in text_b for marker in repeat_markers):
+        return True
+    material_a={term for term in _MATERIAL_TERMS if term in text_a}
+    material_b={term for term in _MATERIAL_TERMS if term in text_b}
+    if material_a != material_b:
+        return not allow_material_new
+    overlap=_overlap(_norm(f"{a.title} {a.summary}"), _norm(f"{b.title} {b.summary}"))
+    return overlap>=0.72
+
 def viral_topic_score(card: Card, ledger: dict | None = None) -> int:
     """Prioritize curiosity-led GTA angles over low-curiosity corporate headlines."""
     text=f"{card.title} {card.summary}".casefold()
@@ -99,8 +126,8 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
                 key=lambda c:(c.published,c.id),reverse=True)
     pool.sort(key=lambda c:(_trend_score(c,ledger),c.published,c.id),reverse=True)
     chosen=[]; per_kind={}; domains={}; batch_urls=set()
-    title_threshold=1.01 if relaxed else 0.66
-    story_threshold=1.01 if relaxed else 0.62
+    title_threshold=0.66
+    story_threshold=0.62
     for card in pool:
         sid=stable_story_id(card); url=canonical_url(card.source_url); topic=topic_key(card)
         title_id=title_fingerprint(card.title)
@@ -108,8 +135,10 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
         if title_id in used_title_ids or title_id in batch_title_ids: continue
         if not relaxed and topic and topic in used_topic_keys: continue
         if card.id in used or per_kind.get(card.kind,0)>=max_per_kind or domains.get(card.domain,0)>=max_per_domain: continue
-        if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) for old in chosen): continue
-        if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) for old in used_cards): continue
+        if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) and same_underlying_event(card,old,allow_material_new=relaxed) for old in chosen): continue
+        if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) and same_underlying_event(card,old,allow_material_new=relaxed) for old in used_cards): continue
+        if any(same_underlying_event(card,old,allow_material_new=relaxed) for old in chosen): continue
+        if any(same_underlying_event(card,old,allow_material_new=relaxed) for old in used_cards): continue
         chosen.append(card); batch_urls.add(url); batch_title_ids.add(title_id)
         per_kind[card.kind]=per_kind.get(card.kind,0)+1
         domains[card.domain]=domains.get(card.domain,0)+1

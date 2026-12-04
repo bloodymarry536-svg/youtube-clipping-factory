@@ -40,6 +40,17 @@ def test_planner_rejects_same_topic_with_different_urls_in_one_batch():
     assert len(picked) == 2
     assert len({canonical_url(x.source_url) for x in picked}) == 2
 
+def test_relaxed_mode_keeps_similarity_for_billboard_repetition():
+    first = card("GTA 6 billboard appears in Vice City", "https://one.example/billboard", "A red neon billboard marks the Vice City waterfront.")
+    second = card("Vice City billboard repeated in new footage", "https://two.example/billboard", "The red neon waterfront billboard appears again in GTA 6 footage.")
+    assert plan_day([first, second], TODAY, {"used": {}}, count=2, relaxed=True) == [first]
+
+def test_material_new_development_is_not_blanket_banned():
+    old = card("GTA 6 billboard appears", "https://one.example/old", "A billboard reveals Vice City details.")
+    ledger = record({"used": {}}, [old], TODAY)
+    new = card("GTA 6 billboard launch delayed", "https://two.example/new", "Rockstar delays the new billboard campaign release.")
+    assert plan_day([new], TODAY, ledger, count=1, relaxed=True) == [new]
+
 def test_persisted_ledger_blocks_story_and_topic_across_runs():
     first = card("GTA 6 trailer reveals Vice City map", "https://one.example/a", "The trailer reveals Vice City map locations and districts.")
     ledger = record({"used": {}}, [first], TODAY)
