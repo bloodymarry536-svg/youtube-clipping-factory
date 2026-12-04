@@ -443,39 +443,49 @@ def recover_publication_history(history: dict) -> int:
             recovered+=1
             continue
         video_id=entry.get("video_id")
-        if video_id and not row.get("video_id"):
-            record_upload_video_id(clip_key,video_id)
-        if (row["status"] == "succeeded"
-                and entry.get("upload_status") in {"uploaded", "processed"}
-                and (entry["status"] != "succeeded"
-                     or (not entry.get("video_id") and row.get("video_id")))):
-            entry["status"]="succeeded"
-            entry["video_id"]=row.get("video_id") or video_id
-            entry["error_kind"]=row.get("error_kind") or "recovered_confirmed"
-            entry["error"]=row.get("error")
-            entry["updated_at"]=row.get("updated_at") or utc_now()
-        elif row["status"] == "succeeded" and entry["status"] != "succeeded":
-            entry["status"]="uncertain"
-            entry["error_kind"]="missing_upload_readback_status"
-            entry["error"]="Cached success has no explicit valid upload readback status; event remains protected."
-        elif row["status"] == "failed" and entry["status"] not in {"succeeded","failed"}:
-            entry["status"]="failed"
-            entry["video_id"]=row.get("video_id") or video_id
-            entry["error_kind"]=row.get("error_kind") or "recovered_confirmed_failure"
-            entry["error"]=row.get("error")
-            entry["updated_at"]=row.get("updated_at") or utc_now()
-        elif row["status"] == "uncertain" and entry["status"] == "pending":
-            entry["status"]="uncertain"
-            entry["video_id"]=row.get("video_id") or video_id
-            entry["error_kind"]=row.get("error_kind") or "recovered_uncertain"
-            entry["error"]=row.get("error")
-            entry["updated_at"]=row.get("updated_at") or utc_now()
-        if entry["status"] in {"succeeded","failed","uncertain"} and row["status"] in {"pending","uncertain"}:
-            record_youtube_upload_outcome(
-                clip_key,entry["status"],video_id=video_id,
-                upload_status=entry.get("upload_status"),
-                error_kind=entry.get("error_kind"),error=entry.get("error"),
-            )
+        cached_id=row.get("video_id")
+        if video_id and cached_id and video_id != cached_id:
+            # Historical grouped entries may contain several independently
+            # recorded uploads. Preserve the journal's representative ID.
+            audited_ids={u.get("video_id") for u in entry.get("uploads", [])
+                         if isinstance(u,dict)}
+            if cached_id not in audited_ids or video_id not in audited_ids:
+                raise RuntimeError(
+                    f"Upload history recovery is unsafe: conflicting video IDs for {clip_key}"
+                )
+        resolved_id=video_id or cached_id
+        # The Git journal is authoritative for confirmed publication. Cached
+        # success/failure alone cannot erase or promote protected history.
+        if entry["status"] == "succeeded":
+            target="succeeded"
+        elif entry["status"] == "failed":
+            if row["status"] in {"succeeded","uncertain"} or cached_id:
+                raise RuntimeError(
+                    f"Upload history recovery is unsafe: conflicting terminal state for {clip_key}"
+                )
+            target="failed"
+        elif row["status"] == "pending" and entry["status"] == "pending" and not resolved_id:
+            target="pending"
+        else:
+            target="uncertain"
+        if target != entry["status"] or resolved_id != video_id:
+            entry["status"]=target
+            entry["video_id"]=resolved_id
+            entry["updated_at"]=utc_now()
+            if target=="uncertain":
+                entry["error_kind"]="cached_upload_requires_readback"
+                entry["error"]="Cached upload evidence requires reconciliation; event remains protected."
+        if target != row["status"] or resolved_id != cached_id:
+            now=utc_now()
+            with connect() as db:
+                db.execute("""
+                    UPDATE youtube_uploads
+                    SET status=?,video_id=?,completed_at=CASE WHEN ?='succeeded'
+                        THEN COALESCE(completed_at,?) ELSE NULL END,
+                        updated_at=?,retryable=0,error_kind=?,error=?
+                    WHERE clip_key=?
+                """,(target,resolved_id,target,now,now,entry.get("error_kind"),
+                     entry.get("error"),clip_key))
     known={entry["clip_key"] for entry in history["entries"]}
     with connect() as db:
         orphaned=[
