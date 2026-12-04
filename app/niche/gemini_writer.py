@@ -245,36 +245,27 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     prompt = re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b", "gameplay detail", prompt, flags=re.I)
-    generated = _groq_direct(prompt, timeout=timeout)
-    if not generated:
-        generated = _gemini_direct(prompt, timeout=timeout)
-    if not generated:
-        generated = _pollinations_text(prompt,timeout=timeout)
-    def _bounded_fallback():
+    import logging
+    logger=logging.getLogger(__name__)
+    for provider in (_groq_direct, _gemini_direct, _openrouter_direct, _pollinations_text):
         try:
-            return deterministic_story_script(card, source_text=source, story_format=story_format)
-        except ValueError as exc:
-            _SCRIPT_STATUS["provider"]="rejected"
-            _SCRIPT_STATUS["error_reason"] = str(exc)
-            return None
-
-    if not generated:
-        _SCRIPT_STATUS["provider"]="fallback"
-        _SCRIPT_STATUS["error_reason"]=_SCRIPT_STATUS.get("error_reason") or "No live script provider returned a valid response"
-        return _bounded_fallback()
-    generated = generated.strip()
-    if generated.upper() == "INSUFFICIENT_SOURCE":
-        _SCRIPT_STATUS["provider"] = "fallback"
-        _SCRIPT_STATUS["error_reason"]="Provider marked source as insufficient"
-        return _bounded_fallback()
-    result = _valid_script(generated, card.title, "", source)
-    if result is None:
-        import logging
-        logger=logging.getLogger(__name__)
-        lines=_sentences(strip_spoken_ctas(generated))
-        reason=casino_structure_rejection_reason(lines)
-        _SCRIPT_STATUS["error_reason"]=f"Generated script rejected: {reason}"
-        logger.warning("Gemini story candidate rejected; reason=%s; using deterministic fallback",reason)
-        _SCRIPT_STATUS["provider"] = "fallback"
-        return _bounded_fallback()
-    return normalize_story_beats(result, card, source_text=source)
+            generated=provider(prompt,timeout=timeout)
+            if not generated or generated.strip().upper()=="INSUFFICIENT_SOURCE":
+                continue
+            result=_valid_script(generated.strip(),card.title,"",source)
+            if result is not None:
+                normalized=normalize_story_beats(result,card,source_text=source)
+                if normalized:
+                    return normalized
+            logger.warning("Script provider %s returned rejected content; trying next provider",provider.__name__)
+        except (OSError,ValueError,TypeError,RuntimeError) as exc:
+            logger.warning("Script provider %s failed: %s",provider.__name__,type(exc).__name__)
+    _SCRIPT_STATUS.update(provider="fallback",error_reason="No live provider returned a validated script")
+    try:
+        result=deterministic_story_script(card,source_text=source,story_format=story_format)
+        if result:
+            return result
+    except ValueError as exc:
+        _SCRIPT_STATUS["error_reason"]=str(exc)
+    _SCRIPT_STATUS["provider"]="rejected"
+    return None
