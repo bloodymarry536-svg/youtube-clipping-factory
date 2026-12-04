@@ -20,6 +20,7 @@ jobs:
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
       NICHE_IMPACT_VOICE: "0"
       NICHE_ADAPTIVE_EDIT: "1"
+      NICHE_ORIGINAL_REACTIONS: "1"
       NICHE_NO_REPEAT_CLIPS: "1"
       MAX_RENDER_ATTEMPTS: "2"
       KOKORO_VOICE: am_fenrir
@@ -28,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: a3bf4813b80ad5038b6bde44dfdff7ea8144769c
+          ref: 43ad4fc14812879006b9772ed6ab50c5e70f1d42
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -38,7 +39,7 @@ jobs:
       - name: Install script probe prerequisites
         run: pip install --quiet -r requirements.txt
       - name: Verify promotional content regression tests
-        run: python -m pytest -q tests/test_creator_hygiene.py
+        run: python -m pytest -q tests/test_creator_hygiene.py tests/test_emotional_media.py
       - name: Validate three live creator scripts before rendering
         env:
           NICHE_SCRIPT_PROBE: "1"
@@ -122,6 +123,7 @@ jobs:
             out/daily-private/*.json
             out/daily-private/*.shots.json
             out/daily-private/**/*.mp4
+            out/daily-private/**/*.gif
             out/daily-private/coverr-review/review.json
           if-no-files-found: warn
           retention-days: 3
