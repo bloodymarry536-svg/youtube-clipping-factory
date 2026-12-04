@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "feedback": [
+    {
+      "run_id": 47375007786,
+      "positive": [
+        "neural voice"
+      ],
+      "negative": [
+        "sponsor promotion",
+        "local-only visual mix"
+      ]
+    },
+    {
+      "run_id": 47380028521,
+      "positive": [
+        "script"
+      ],
+      "negative": [
+        "local B-roll only",
+        "no GIFs"
+      ]
+    },
+    {
+      "run_id": 47406831500,
+      "positive": [
+        "different footage"
+      ],
+      "negative": [
+        "script too difficult or descriptive",
+        "local B-roll only",
+        "too few GIFs"
+      ]
+    }
+  ],
+  "policy": {
+    "language": "simple everyday spoken English",
+    "sentence_style": "short direct sentences; one useful insight per beat",
+    "viewer_payoff": "help the viewer understand something surprising without invented facts",
+    "avoid": "source-description narration, jargon, advertising, unsupported claims",
+    "reaction_target": [
+      4,
+      6
+    ],
+    "reaction_area_max": 0.2,
+    "prefer_fresh_relevant_video": true,
+    "protect_authentic_event": true
+  }
+}
