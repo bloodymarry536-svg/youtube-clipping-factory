@@ -30,11 +30,22 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: d4d2108c88d6321a5ac48e7243f9b90457e3b2f2
+          ref: b20627906bff6b8d4712e762b9351901e51c981c
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install script probe prerequisites
+        run: pip install --quiet -r requirements.txt
+      - name: Validate three live creator scripts before rendering
+        env:
+          NICHE_SCRIPT_PROBE: "1"
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID || secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET || secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python -m scripts.daily_youtube_private
       - name: Install existing rendering prerequisites
         run: |
           sudo apt-get update -qq
@@ -69,7 +80,7 @@ jobs:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
         run: python -m scripts.daily_youtube_private
       - name: Stage additional Coverr candidates for separate rights review
-        if: always()
+        if: success()
         env:
           COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
         run: |
