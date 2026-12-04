@@ -1,0 +1,46 @@
+name: Export existing creator preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/export-creator-preview.yml']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  export:
+    if: github.event_name != 'push' || github.event.head_commit.message == 'Export existing creator preview final video only'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 47391170009
+          name: creator-quality-preview-not-for-publishing
+          path: recovered
+      - name: Extract final video from successful manifest
+        run: |
+          python - <<'PY'
+          import json, pathlib, shutil
+          root=pathlib.Path("recovered")
+          manifests=list(root.rglob("manifest_*.json"))
+          assert len(manifests)==1, manifests
+          manifest=json.loads(manifests[0].read_text())
+          assert manifest["produced"]==1
+          item=manifest["items"][0]
+          assert item["check_passed"] and item["reaction_edit"]
+          videos=list(root.rglob("clip-01.mp4"))
+          assert len(videos)==1, videos
+          out=pathlib.Path("final-export")
+          out.mkdir()
+          shutil.copy2(videos[0],out/"GIF_Integrated_Short.mp4")
+          shutil.copy2(manifests[0],out/"manifest.json")
+          print(json.dumps({"title":item["metadata"]["title"],"reactions":item["reaction_edit"],"checks":item["checks"]}))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: final-gif-integrated-short
+          path: final-export/
+          if-no-files-found: error
+          retention-days: 3
