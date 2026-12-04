@@ -1,0 +1,56 @@
+name: YouTube read-only discovery probe
+on:
+  push:
+    branches: [experiment/unified-system-v2]
+    paths: ['.github/workflows/youtube-discovery-probe.yml']
+permissions:
+  contents: read
+jobs:
+  probe:
+    if: github.event.head_commit.message == 'Probe existing YouTube discovery credentials' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      YOUTUBE_API_KEY: ${{ secrets.YOUTUBE_API_KEY }}
+      YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID || secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+      YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET || secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+      YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+    steps:
+      - name: Probe public search without exposing credentials
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.parse, urllib.error
+          def request(url, params=None, headers=None, body=None):
+              if params: url += "?" + urllib.parse.urlencode(params)
+              try:
+                  with urllib.request.urlopen(urllib.request.Request(url, data=body, headers=headers or {}), timeout=20) as response:
+                      return response.status, json.load(response)
+              except urllib.error.HTTPError as e:
+                  return e.code, json.loads(e.read())
+          params = dict(part="snippet", type="video", q="GTA 6 streamer gameplay", maxResults=5)
+          methods = []
+          key = os.getenv("YOUTUBE_API_KEY")
+          if key: methods.append(("api_key", dict(params,key=key), {}))
+          names = ["YOUTUBE_CLIENT_ID","YOUTUBE_CLIENT_SECRET","YOUTUBE_REFRESH_TOKEN"]
+          if all(os.getenv(n) for n in names):
+              code, token = request("https://oauth2.googleapis.com/token",body=urllib.parse.urlencode(dict(client_id=os.environ[names[0]],client_secret=os.environ[names[1]],refresh_token=os.environ[names[2]],grant_type="refresh_token")).encode(),headers={"Content-Type":"application/x-www-form-urlencoded"})
+              print("OAuth refresh HTTP",code)
+              if code == 200 and token.get("access_token"):
+                  print("Granted scopes:",token.get("scope","not returned"))
+                  methods.append(("oauth",params,{"Authorization":"Bearer "+token["access_token"]}))
+          if not methods: raise SystemExit("No usable discovery credentials")
+          success=False
+          for method,p,h in methods:
+              code,data=request("https://www.googleapis.com/youtube/v3/search",p,h)
+              print("Search",method,"HTTP",code)
+              if code==200:
+                  rows=[{"video_id":i.get("id",{}).get("videoId"),"title":i.get("snippet",{}).get("title"),"channel":i.get("snippet",{}).get("channelTitle")} for i in data.get("items",[])]
+                  print(json.dumps(rows,ensure_ascii=True))
+                  success=success or bool(rows)
+              else:
+                  err=data.get("error",{})
+                  print("Error reasons:",[e.get("reason") for e in err.get("errors",[])] if isinstance(err,dict) else "request rejected")
+          if not success: raise SystemExit("No successful search with results")
+          PY
