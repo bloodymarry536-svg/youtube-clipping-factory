@@ -328,8 +328,10 @@ def record_youtube_upload_outcome(
         """,(status,video_id,status,now,now,error_kind,error,clip_key))
     return cursor.rowcount==1
 
-def recover_upload_cache(results_path: str | Path) -> list[dict[str,str|None]]:
-    """Recover only publish identities carried by a durable publish-results artifact."""
+def recover_upload_cache(
+    results_path: str | Path, *, history: dict | None = None,
+) -> list[dict[str,str|None]]:
+    """Recover modern results; recognize legacy oEmbed results only from audited history."""
     path=Path(results_path)
     if not path.is_file():
         return []
@@ -351,6 +353,37 @@ def recover_upload_cache(results_path: str | Path) -> list[dict[str,str|None]]:
         quota_day=result.get("quota_day")
         if status not in {"uploaded","succeeded","uncertain","failed"}:
             raise RuntimeError(f"Upload history recovery is unsafe: unknown publish status {status!r}")
+        # Old production artifacts had a video ID but no clip key/quota day,
+        # and oEmbed did not establish ownership. A known historical upload
+        # needs no second reservation: the durable event journal protects it.
+        # Never promote such a result to succeeded or guess unknown identities.
+        if (history is not None and status in {"uploaded", "succeeded"}
+                and result.get("upload_status") == "public_oembed_verified"
+                and isinstance(video_id, str) and video_id):
+            matches = [
+                (entry, audit)
+                for entry in history["entries"]
+                if entry["status"] in {"pending", "uncertain", "succeeded"}
+                and entry.get("visibility") == result.get("visibility")
+                for audit in entry.get("uploads", [])
+                if isinstance(audit, dict)
+                and audit.get("video_id") == video_id
+                and audit.get("upload_status") == "public_oembed_verified"
+            ]
+            if len(matches) == 1:
+                entry, audit = matches[0]
+                if ((clip_key is None or clip_key == entry["clip_key"])
+                        and (quota_day is None or quota_day == audit.get("date"))):
+                    recovered.append({
+                        "clip_key": entry["clip_key"],
+                        "status": "uncertain",
+                        "video_id": video_id,
+                    })
+                    continue
+            raise RuntimeError(
+                "Upload history recovery is unsafe: legacy oEmbed result "
+                "has no unique matching audited publication"
+            )
         if not isinstance(clip_key,str) or not clip_key or not isinstance(quota_day,str) or not quota_day:
             raise RuntimeError("Upload history recovery is unsafe: missing clip identity or quota day")
         if clip_key in seen:
