@@ -42,7 +42,8 @@ def main():
         raise RuntimeError("Private trial only")
     root=Path("out/daily-private")
     root.mkdir(parents=True,exist_ok=True)
-    rows=discover()
+    reuse=os.environ.get("NICHE_REUSE_VALIDATED_SCRIPTS")=="1"
+    rows=json.loads((root/"youtube-discovery.json").read_text()) if reuse else discover()
     (root/"youtube-discovery.json").write_text(json.dumps(rows,indent=2))
     print("Discovered",len(rows),"videos; no download authorization inferred")
     from app.niche.cards import Card, validate_card, CardError
@@ -59,8 +60,8 @@ def main():
                  ". The title describes the creator's upload, not independently verified gameplay results. "
                  "No world record or first achievement is established by this metadata.")
         description=html.unescape(str(s.get("description","")))[:1800]
-        description=re.sub(r"https?://\\S+"," ",description)
-        description=re.sub(r"\\s+"," ",description).strip()
+        description=re.sub(r"https?://\S+"," ",description)
+        description=re.sub(r"\s+"," ",description).strip()
         if description:
             summary += " Creator-supplied description: " + description
         try:
@@ -90,10 +91,27 @@ def main():
         if count<3:
             raise RuntimeError("Script probe did not produce three validated scripts")
         return
+    from contextlib import ExitStack
+    if reuse:
+        from app.niche.gemini_writer import _valid_script
+        probe=json.loads((root/"script-probe.json").read_text())
+        saved={x["source_url"]:x["script"] for x in probe if x.get("valid") and x.get("source_url") and x.get("script")}
+        approved={}
+        for card in cards:
+            parts=_valid_script(saved.get(card.source_url,""),source_text=card.summary)
+            if parts:
+                approved[card.source_url]=parts
+        cards=[card for card in cards if card.source_url in approved]
+        if not cards:
+            raise RuntimeError("No previously validated scripts survived source revalidation")
+        print("Revalidated saved scripts:",len(cards))
     # No raw YouTube video download and no unreviewed stock assets inserted.
     # Existing repository B-roll and actual V1 voice/render stack only.
-    with patch.object(runner,"collect",return_value=(cards,[{"name":"YouTube metadata","ok":True,"cards":len(cards)}])), \
-         patch.object(runner,"fetch_article_text",side_effect=lambda card:card.summary):
+    with ExitStack() as stack:
+        stack.enter_context(patch.object(runner,"collect",return_value=(cards,[{"name":"YouTube metadata","ok":True,"cards":len(cards)}])))
+        stack.enter_context(patch.object(runner,"fetch_article_text",side_effect=lambda card:card.summary))
+        if reuse:
+            stack.enter_context(patch.object(runner,"gemini_script",side_effect=lambda card,**kwargs:approved.get(card.source_url)))
         result=runner.run(Path("config/niche_sources.json"),root,root/"ledger.json",date.today(),
                           count=1,season_ledger_path=root/"season.json")
     if result.get("produced")!=1:
