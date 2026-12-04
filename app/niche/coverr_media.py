@@ -9,6 +9,7 @@ import json
 import os
 import re
 import subprocess
+import math
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, HTTPRedirectHandler, build_opener
 
@@ -106,7 +107,7 @@ def stage(queries, root, key, *, fetch=read_bytes, probe=None):
                 info = probe(path)
             v = next(s for s in info["streams"] if s["codec_type"] == "video")
             duration = float(info["format"]["duration"])
-            if duration < 2.85 or min(v["width"], v["height"]) < 720:
+            if not math.isfinite(duration) or duration < 2.85 or min(v["width"], v["height"]) < 720:
                 raise ValueError("Insufficient HD quality")
         except (OSError, ValueError, KeyError, StopIteration, subprocess.SubprocessError):
             path.unlink(missing_ok=True)
@@ -124,3 +125,76 @@ def stage(queries, root, key, *, fetch=read_bytes, probe=None):
         })
     (root / "review.json").write_text(json.dumps(records, indent=2), encoding="utf-8")
     return records
+
+def reviewed_assets(root, review_path, *, narration, broll_dir):
+    """Accept only exact-byte, explicitly human-reviewed illustrative assets.
+
+    A metadata hit alone never authorizes rendering. No Coverr bytes are sent
+    to AI models. Rights review and creator attribution are per asset.
+    """
+    from .local_visual_director import _concepts, _CONCEPTS
+    safe_mode()
+    root, broll_dir = Path(root), Path(broll_dir)
+    if broll_dir.resolve() == Path("assets/broll").resolve():
+        raise ValueError("Coverr cannot enter the production B-roll pool")
+    rows = json.loads((root / "review.json").read_text(encoding="utf-8"))
+    approvals = json.loads(Path(review_path).read_text(encoding="utf-8"))
+    if not isinstance(approvals, dict) or approvals.get("mode") != "human_review":
+        raise ValueError("Explicit human review pack required")
+    approved = approvals.get("assets", {})
+    if not isinstance(approved, dict):
+        raise ValueError("Invalid approval registry")
+    wanted = _concepts(narration)
+    records = []
+    for row in rows:
+        asset_id = row["source_id"]
+        review = approved.get(asset_id)
+        if not review:
+            continue
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", asset_id):
+            raise ValueError("Invalid Coverr asset ID")
+        source = root / (asset_id + ".mp4")
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        if (row.get("provider") != "coverr" or row.get("asset_name") != source.name
+                or digest != row.get("sha256") or digest != review.get("sha256")
+                or review.get("visual_approved") is not True
+                or review.get("asset_rights_reviewed") is not True
+                or not isinstance(review.get("reviewer"), str) or not review["reviewer"].strip()):
+            raise ValueError("Invalid or stale human review for Coverr asset")
+        concepts = review.get("concepts")
+        if not isinstance(concepts, list) or not all(isinstance(x, str) for x in concepts):
+            raise ValueError("Invalid reviewed concepts")
+        concepts = sorted(set(concepts) & set(_CONCEPTS))
+        if not wanted.intersection(concepts):
+            continue
+        creator = review.get("creator")
+        creator_url = review.get("creator_url")
+        page = review.get("page")
+        if not isinstance(creator, str) or not creator.strip():
+            raise ValueError("Creator credit must be verified, or explicitly marked not listed")
+        def coverr_link(value):
+            if not isinstance(value, str):
+                return False
+            url = urlsplit(value)
+            return url.scheme == "https" and url.netloc in {"coverr.co", "www.coverr.co"} and not url.query and not url.fragment
+        if not coverr_link(page) or (creator != "Not listed" and not coverr_link(creator_url)):
+            raise ValueError("Verified Coverr source and creator links required")
+        name = "coverr_" + asset_id + ".mp4"
+        record = dict(provider="coverr", source_id=asset_id, asset_name=name,
+                      derivative_sha256=digest, source_sha1=hashlib.sha1(source.read_bytes()).hexdigest(),
+                      title=row.get("title"), page=page, license="Coverr", license_url=LICENSE,
+                      author=creator, creator_url=creator_url, credit="Coverr.co https://coverr.co/",
+                      changes="Edited into illustrative Short", local_review_verified=True,
+                      drive_verified=False, uploaded_this_run=False, illustrative_only=True,
+                      visual_review={"approved": True, "concepts": concepts, "kind": "real_world",
+                                     "basis": "explicit_human_review", "reviewer": review["reviewer"]})
+        records.append((source, record))
+    if len({r["derivative_sha256"] for _, r in records}) != len(records):
+        raise ValueError("Duplicate reviewed bytes")
+    broll_dir.mkdir(parents=True, exist_ok=True)
+    for source, record in records:
+        target = broll_dir / record["asset_name"]
+        if target.exists() and hashlib.sha256(target.read_bytes()).hexdigest() != record["derivative_sha256"]:
+            raise ValueError("Conflicting scratch asset")
+        target.write_bytes(source.read_bytes())
+    return [record for _, record in records]
