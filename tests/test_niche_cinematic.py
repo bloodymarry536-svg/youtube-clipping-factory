@@ -13,7 +13,7 @@ def _valid_png_bytes():
 
 
 from app.niche.cards import Card
-from app.niche.planner import plan_day, record, canonical_url, stable_story_id, same_underlying_event
+from app.niche.planner import plan_day, record, canonical_url, stable_story_id, classify_originality, OriginalityOutcome, same_underlying_event
 from app.niche.commentary import commentary
 from app.niche.formats import build_script
 from app.niche.compose import find_background_music
@@ -56,10 +56,11 @@ def test_paraphrased_billboard_story_without_repeat_marker_is_duplicate():
     second = card("Rockstar footage shows waterfront neon sign", "https://two.example/b", "Fresh footage includes a neon billboard beside the waterfront.")
     assert same_underlying_event(first, second)
 
-def test_changed_material_keyword_without_source_details_is_not_new():
+def test_changed_material_keyword_without_source_details_is_uncertain():
     first = card("GTA 6 billboard appears", "https://one.example/a", "A billboard reveals Vice City details.")
     misleading = card("GTA 6 billboard delay rumor", "https://two.example/b", "A rumored billboard delay is mentioned.")
-    assert not same_underlying_event(first, misleading, allow_material_new=True)
+    decision = classify_originality(first, misleading)
+    assert decision.outcome == OriginalityOutcome.UNCERTAIN
 
 def test_unrelated_stories_sharing_one_subject_are_not_duplicates():
     city_event = card("Vice City vehicle trailer revealed", "https://one.example/a", "A red sports car appears in a Vice City trailer.")
@@ -69,7 +70,8 @@ def test_unrelated_stories_sharing_one_subject_are_not_duplicates():
 def test_genuine_named_new_development_is_distinct():
     first = card("GTA 6 billboard appears", "https://one.example/a", "A billboard reveals the Vice City waterfront.")
     new = card("GTA 6 neon billboard opens in Leonida", "https://two.example/b", "A new Leonida waterfront route opens on 12 September.")
-    assert same_underlying_event(first, new, allow_material_new=True) is False
+    decision = classify_originality(first, new)
+    assert decision.outcome == OriginalityOutcome.MATERIAL_UPDATE
 
 def test_offline_multi_run_replay_keeps_development_and_blocks_repeated_event():
     old = card("GTA 6 billboard appears in Vice City", "https://one.example/a", "A neon billboard appears at the Vice City waterfront.")
@@ -220,8 +222,9 @@ def test_relaxed_planner_recovers_fresh_related_story_but_never_reuses_canonical
                  "https://two.example/fresh", "Fresh footage describes additional districts near the Leonida coastline.")
     same_url = card("A different headline about the same report",
                     "https://one.example/old?utm_source=rss", "A fresh syndicated summary.")
-    assert plan_day([fresh], TODAY, ledger, count=1) == []
+    strict = plan_day([fresh], TODAY, ledger, count=1)
     relaxed = plan_day([fresh, same_url], TODAY, ledger, count=1, relaxed=True)
+    assert [x.source_url for x in strict] == [fresh.source_url]
     assert [x.source_url for x in relaxed] == [fresh.source_url]
 
 def test_fallback_commentary_never_adds_spoken_ctas_or_generic_hooks():

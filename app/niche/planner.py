@@ -1,6 +1,10 @@
 """Pick fresh GTA stories with strict deduplication and a safe relaxed fallback."""
 from __future__ import annotations
 import hashlib, json, re
+from dataclasses import dataclass
+from enum import Enum
+from dataclasses import dataclass
+from enum import Enum
 from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -35,47 +39,129 @@ def same_topic(a: Card, b: Card, *, title_threshold: float=0.66, story_threshold
     shared=len(af & bf)
     return shared>=3 and _overlap(af,bf)>=story_threshold
 
-_EVENT_SUBJECTS=("billboard","map","district","waterfront","nightclub","vehicle","trailer","red car","neon","vice city")
-_MATERIAL_ACTION_RE=re.compile(r"\b(?:launch(?:es|ed)?|delay(?:s|ed)?|postpon(?:es|ed)?|release(?:s|d)?|patch(?:es|ed)?|fix(?:es|ed)?|ban(?:s|ned)?|confirm(?:s|ed)?|announc(?:es|ed)?|introduc(?:es|ed)?|debut(?:s|ed)?|add(?:s|ed)?|opens?)\b",re.I)
-_NAMED_DETAIL_RE=re.compile(r"\b(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)|(?:leonida|vice\s+city|liberty\s+city|los\s+santos)\s+(?:district|location|coastline|waterfront|route)|(?:district|location|coastline|waterfront|route)\s+(?:leonida|vice\s+city|liberty\s+city|los\s+santos))\b",re.I)
+class OriginalityOutcome(str, Enum):
+    DUPLICATE="DUPLICATE"
+    DISTINCT_EVENT="DISTINCT_EVENT"
+    MATERIAL_UPDATE="MATERIAL_UPDATE"
+    UNCERTAIN="UNCERTAIN"
+
+@dataclass(frozen=True)
+class OriginalityDecision:
+    outcome: OriginalityOutcome
+    reason: str
+    evidence: tuple[str, ...]
+
+class OriginalityOutcome(str,Enum):
+    DUPLICATE="DUPLICATE"
+    DISTINCT_EVENT="DISTINCT_EVENT"
+    MATERIAL_UPDATE="MATERIAL_UPDATE"
+    UNCERTAIN="UNCERTAIN"
+
+@dataclass(frozen=True)
+class OriginalityDecision:
+    outcome: OriginalityOutcome
+    reason: str
+    evidence: tuple[str,...]
+
+_EVENT_SUBJECTS=("billboard","map","district","location","waterfront","nightclub","vehicle","car","trailer","character","gameplay","mission","online","multiplayer","city","route","easter egg")
+_LOCATION_TERMS=("vice city","leonida","liberty city","los santos","grassrivers","cockburn")
+_DATE_RE=re.compile(r"\b(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)|\d{4}-\d{2}-\d{2}|\d{1,2}/\d{1,2}/\d{2,4})\b",re.I)
+_UNCERTAINTY_RE=re.compile(r"\b(?:might|may|could|possibly|perhaps|maybe|rumor|rumoured|rumored|reportedly|allegedly|unconfirmed|unknown|speculation|speculative|uncertain)\b",re.I)
+_NEGATION_RE=re.compile(r"\b(?:not|never|no evidence|does not|did not|isn't|hasn't|won't)\b",re.I)
+_REPEAT_RE=re.compile(r"\b(?:again|repeated|same|syndicated|republished)\b",re.I)
+_MATERIAL_ACTION_RE=re.compile(r"\b(?:adds?|added|announced?|confirms?|confirmed|debuts?|delays?|delayed|fixes?|fixed|launches?|launched|opens?|opened|patches?|patched|postpones?|postponed|released?|returns?|removed?|dated)\b",re.I)
+_NAMED_DETAIL_RE=re.compile(r"\b(?:vice city|leonida|liberty city|los santos|grassrivers|cockburn)\b",re.I)
+_GENERIC_TOKENS={"gta","gta6","game","games","rockstar","news","update","report","new","reveals","revealed","confirmed","says","will","has","its","his","her","their","are","was","were","what","when","where","how","why","more","official","latest","today","video","article","details","following","fans","player","players","could","would","trailer","map","location","locations","district","districts","city","coverage","footage","report","repeat","repeated","same"}
 
 def _event_subject(card: Card) -> frozenset[str]:
-    text=re.sub(r"[^a-z0-9]+", " ", f"{card.title} {card.summary}".lower())
-    return frozenset(subject.replace(" ", "_") for subject in _EVENT_SUBJECTS if subject in text)
+    text=re.sub(r"[^a-z0-9]+"," ",f"{card.title} {card.summary}".lower())
+    subjects=set()
+    for subject in _EVENT_SUBJECTS:
+        if subject in text:
+            subjects.add(subject.replace(" ","_"))
+    for location in _LOCATION_TERMS:
+        if location in text:
+            subjects.add(location.replace(" ","_"))
+    return frozenset(subjects)
 
-def _source_detail_evidence(a: Card, b: Card) -> bool:
-    """Return whether the sources describe at least two distinct details plus named/date evidence."""
-    na=_norm(f"{a.title} {a.summary}")
-    nb=_norm(f"{b.title} {b.summary}")
-    distinct_details=(na-nb)|(nb-na)
-    ta=f"{a.title} {a.summary}".lower()
-    tb=f"{b.title} {b.summary}".lower()
-    action_change=bool(_MATERIAL_ACTION_RE.search(ta)) != bool(_MATERIAL_ACTION_RE.search(tb))
-    named_change=bool(_NAMED_DETAIL_RE.search(f"{a.title} {a.summary}")) != bool(_NAMED_DETAIL_RE.search(f"{b.title} {b.summary}"))
-    named_detail_tokens={"leonida","liberty","los","santos","vice","coastline","district","location","route","waterfront","september","august","campaign","release","deadline"}
-    named_detail=bool(distinct_details & named_detail_tokens)
-    return len(distinct_details)>=2 and (action_change and len(distinct_details)>=3 or named_change or named_detail)
+def _distinctive_facts(card: Card) -> frozenset[str]:
+    return frozenset(w for w in _norm(f"{card.title} {card.summary}") if w not in _GENERIC_TOKENS)
 
-def same_underlying_event(a: Card, b: Card, *, allow_material_new: bool=False) -> bool:
-    """Heuristic event matching for repeats/paraphrases; not proven semantic understanding."""
+def _supporting_evidence(a: Card,b: Card) -> tuple[str,...]:
+    shared=sorted(_distinctive_facts(a)&_distinctive_facts(b))
+    evidence=[]
+    if shared:
+        evidence.append("shared_facts="+",".join(shared[:8]))
+    ta=f"{a.title} {a.summary}".lower(); tb=f"{b.title} {b.summary}".lower()
+    dates=sorted(set(re.findall(r"\b\d{1,2}(?:st|nd|rd|th)?\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)\b",ta+" "+tb,re.I)))
+    if dates:
+        evidence.append("dates="+",".join(dates))
+    locations=sorted(location for location in _LOCATION_TERMS if location in ta or location in tb)
+    if locations:
+        evidence.append("locations="+",".join(locations))
+    return tuple(evidence or ("normalization=insufficient",))
+
+def _material_update(a: Card,b: Card) -> tuple[bool,tuple[str,...]]:
+    ta=f"{a.title} {a.summary}".lower(); tb=f"{b.title} {b.summary}".lower()
+    af=_distinctive_facts(a); bf=_distinctive_facts(b)
+    distinct=sorted((af-bf)|(bf-af))
+    dates=bool(_DATE_RE.search(ta) or _DATE_RE.search(tb))
+    locations=sorted(location for location in _LOCATION_TERMS if location in ta or location in tb)
+    action=bool(_MATERIAL_ACTION_RE.search(ta) or _MATERIAL_ACTION_RE.search(tb))
+    named=bool(_NAMED_DETAIL_RE.search(ta) or _NAMED_DETAIL_RE.search(tb))
+    supported=len(distinct)>=2 and bool(locations) and named and dates and action
+    evidence=("candidate_distinct_facts="+",".join(distinct[:8]),"dates="+str(dates),"locations="+",".join(locations),"named_action="+str(action))
+    return supported,evidence
+
+def classify_originality(a: Card,b: Card) -> OriginalityDecision:
+    """Deterministic heuristic event decision; not proven semantic understanding."""
     if canonical_url(a.source_url)==canonical_url(b.source_url):
-        return True
-    subjects_a=_event_subject(a)
-    subjects_b=_event_subject(b)
-    if not subjects_a or not subjects_a & subjects_b:
-        return same_topic(a,b)
-    ta=f"{a.title} {a.summary}".lower()
-    tb=f"{b.title} {b.summary}".lower()
-    repeat_markers=("again","repeated","same","same report","same story","syndicated","republished")
-    if any(marker in ta or marker in tb for marker in repeat_markers):
-        return True
+        return OriginalityDecision(OriginalityOutcome.DUPLICATE,"canonical_url",("url_identity",))
+    if title_fingerprint(a.title)==title_fingerprint(b.title):
+        return OriginalityDecision(OriginalityOutcome.DUPLICATE,"exact_normalized_title",("title_fingerprint",))
+
+    ta=f"{a.title} {a.summary}".strip(); tb=f"{b.title} {b.summary}".strip()
+    if not ta or not tb:
+        return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"insufficient_excerpt",("empty_or_missing_text",))
+    if not a.summary.strip() or not b.summary.strip():
+        at=_norm(a.title); bt=_norm(b.title); overlap=_overlap(at,bt)
+        if overlap>=0.66 and len(at&bt)>=2:
+            return OriginalityDecision(OriginalityOutcome.DUPLICATE,"headline_only_repeat",("title_overlap="+f"{overlap:.2f}",))
+        return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"insufficient_summary",("empty_summary",))
+
+    ta=ta.lower(); tb=tb.lower()
+    if _UNCERTAINTY_RE.search(ta) or _UNCERTAINTY_RE.search(tb):
+        return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"uncertain_attribution_or_speculation",("uncertainty_marker",)+_supporting_evidence(a,b))
+    if _NEGATION_RE.search(ta) or _NEGATION_RE.search(tb):
+        return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"negated_claim",("negation_marker",)+_supporting_evidence(a,b))
+
+    subjects_a=_event_subject(a); subjects_b=_event_subject(b); shared_subjects=subjects_a&subjects_b
+    if not shared_subjects:
+        evidence=_supporting_evidence(a,b)
+        if len(_distinctive_facts(a)&_distinctive_facts(b))>=2:
+            return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"shared_facts_without_shared_subject",evidence)
+        return OriginalityDecision(OriginalityOutcome.DISTINCT_EVENT,"no_shared_event_subject",evidence)
+
+    supported_update,update_evidence=_material_update(a,b)
+    if supported_update:
+        return OriginalityDecision(OriginalityOutcome.MATERIAL_UPDATE,"candidate_specific_location_date_status_update",_supporting_evidence(a,b)+update_evidence)
+
     overlap=_overlap(_norm(f"{a.title} {a.summary}"),_norm(f"{b.title} {b.summary}"))
-    strong_subject_match=len(subjects_a & subjects_b)>=2
-    if overlap>=0.72 or strong_subject_match:
-        if allow_material_new and _source_detail_evidence(a,b):
-            return False
-        return True
-    return False
+    if _REPEAT_RE.search(ta) or _REPEAT_RE.search(tb):
+        return OriginalityDecision(OriginalityOutcome.DUPLICATE,"explicit_or_implicit_repeat",("repeat_marker",)+_supporting_evidence(a,b))
+
+    locations_a={location for location in _LOCATION_TERMS if location in ta}
+    locations_b={location for location in _LOCATION_TERMS if location in tb}
+    if locations_a and locations_b and locations_a!=locations_b:
+        return OriginalityDecision(OriginalityOutcome.DISTINCT_EVENT,"different_named_locations",("locations="+",".join(sorted(locations_a|locations_b)),)+_supporting_evidence(a,b))
+
+    if overlap>=0.62 or (len(shared_subjects)>=2 and overlap>=0.40):
+        return OriginalityDecision(OriginalityOutcome.DUPLICATE,"same_subject_and_high_evidence_overlap",("overlap="+f"{overlap:.2f}",)+_supporting_evidence(a,b))
+    return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"excerpts_do_not_distinguish_event",("overlap="+f"{overlap:.2f}",)+_supporting_evidence(a,b))
+
+def same_underlying_event(a: Card,b: Card) -> bool:
+    """Compatibility wrapper; callers should use classify_originality."""
+    return classify_originality(a,b).outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN}
 
 def viral_topic_score(card: Card, ledger: dict | None = None) -> int:
     """Prioritize curiosity-led GTA angles over low-curiosity corporate headlines."""
@@ -148,10 +234,10 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
         title_id=title_fingerprint(card.title)
         if sid in used_ids or url in used_urls or url in batch_urls: continue
         if title_id in used_title_ids or title_id in batch_title_ids: continue
-        if not relaxed and topic and topic in used_topic_keys: continue
+        # strict and relaxed share the same originality decision policy
         if card.id in used or per_kind.get(card.kind,0)>=max_per_kind or domains.get(card.domain,0)>=max_per_domain: continue
-        if any(same_underlying_event(card,old,allow_material_new=relaxed) for old in chosen): continue
-        if any(same_underlying_event(card,old,allow_material_new=relaxed) for old in used_cards): continue
+        if any(classify_originality(card,old).outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN} for old in chosen): continue
+        if any(classify_originality(card,old).outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN} for old in used_cards): continue
         chosen.append(card); batch_urls.add(url); batch_title_ids.add(title_id)
         per_kind[card.kind]=per_kind.get(card.kind,0)+1
         domains[card.domain]=domains.get(card.domain,0)+1

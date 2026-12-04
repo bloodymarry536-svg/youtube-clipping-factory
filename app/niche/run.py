@@ -17,7 +17,7 @@ from .production_quality import strip_spoken_ctas, strip_publisher_names
 from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_showdown_music, generate_transition_sfx, generate_contextual_sfx, contextual_sfx_schedule
 from .lanes import NEWS, evaluate
 from .voice import StudioVoice, VoiceError, apply_breath_gap_edit
-from .planner import load_ledger, plan_day, record, canonical_url, same_underlying_event
+from .planner import load_ledger, plan_day, record, canonical_url, classify_originality, OriginalityOutcome
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
@@ -136,7 +136,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     relaxed=[c for c in plan_day(cards,today,ledger,max(count,len(cards)),relaxed=True,
                     max_per_kind=max(count,len(cards)),max_per_domain=max(2,len(cards)))
              if canonical_url(c.source_url) not in strict_urls
-             and not any(same_underlying_event(c,strict_card,allow_material_new=True)==True
+             and not any(classify_originality(c,strict_card).outcome in
+                         {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN}
                          for strict_card in strict)]
     candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
     # Consumer-learning bias nudges topic selection without defeating URL deduplication.
@@ -145,22 +146,34 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     candidates.sort(key=lambda pair: (pair[1]=="strict",
         str(getattr(pair[0],"story_tag","OFFICIAL_NEWS"))==topic_choice,
         float(learned_weights.get("weights",{}).get("topic_angle",{}).get(str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")),1.0))), reverse=True)
-    # A bounded retry pool prevents hundreds of RSS candidates being rendered after
-    # the daily target is failing; strict candidates always get first priority.
+    # Scan the finite pool, while limiting only expensive render attempts.
     max_render_attempts = min(2, max(1, int(os.environ.get("MAX_RENDER_ATTEMPTS", "2"))))
-    candidate_limit=min(len(candidates),max(count,count*max_render_attempts))
+    candidate_limit=len(candidates)
+    attempt_limit=max(count,count*max_render_attempts)
     attempted=0
     fallback_used=False
-    for card,selection_pass in candidates[:candidate_limit]:
-        if len(accepted)==count: break
-        duplicate=canonical_url(card.source_url) in {canonical_url(old.source_url) for old in accepted}
-        if not duplicate:
-            duplicate=any(same_underlying_event(card,old,allow_material_new=True) for old in accepted)
-        if duplicate:
+    for card,selection_pass in candidates:
+        if len(accepted)==count:
+            break
+        if attempted>=attempt_limit:
+            break
+        if canonical_url(card.source_url) in {canonical_url(old.source_url) for old in accepted}:
             rejected.append({"card":card.to_dict(),"lane":"news","selection_pass":selection_pass,
                              "reason":"duplicate_of_accepted_candidate"})
             continue
-        attempted += 1
+        decision=None
+        for old in accepted:
+            candidate_decision=classify_originality(card,old)
+            if candidate_decision.outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN}:
+                decision=candidate_decision
+                break
+        if decision is not None:
+            rejected.append({"card":card.to_dict(),"lane":"news","selection_pass":selection_pass,
+                             "reason":"originality_rejected","originality_outcome":decision.outcome.value,
+                             "originality_reason":decision.reason,"originality_evidence":list(decision.evidence)})
+            continue
+        if render:
+            attempted += 1
         if selection_pass=="relaxed": fallback_used=True
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         episode=episode_context(season_state,card)
