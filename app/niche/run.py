@@ -80,12 +80,14 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     else:
         parts=gemini_script(card,hook=hook,source_text=source_text,archetype=archetype,story_format=story_format)
         parts=normalize_story_beats(parts or [],card,source_text=source_text)
+    if not parts:
+        raise VoiceError("No validated source-backed script; skipping candidate.")
     raw_script=" ".join(p.strip() if p.strip().endswith((".", "!", "?")) else p.strip()+"." for p in parts)
     spoken=strip_publisher_names(strip_spoken_ctas(raw_script),getattr(card,"source_name",None))
     parts=validate_story_script(spoken)
     if archetype != "gta_showdown_rank":
         parts=normalize_story_beats(parts,card,source_text=source_text)
-    if not 3 <= len(parts) <= 5:
+    if not parts or not 3 <= len(parts) <= 5:
         raise VoiceError("Story format must contain three to five complete spoken sentences.")
     spoken=" ".join(parts)
     count=len(re.findall(r"\b[\w'-]+\b",spoken))
