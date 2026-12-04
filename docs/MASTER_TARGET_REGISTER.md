@@ -7,23 +7,29 @@
 - before-experiment: 52a5502639282d73a38cc9554cebce94ded77024
 - 2ND-CHECKPOINT-V2: a8ce7eb429027f491cbbbc94d3946a0ee320a502 (CI #853 green)
 
+## Current verified baseline — 2026-12-04
+
+- Production: `52a5502639282d73a38cc9554cebce94ded77024`; V1+ PR #94: `237ca15580eaac91fcc3363007ae027db30b7e6a`, open/unmerged, [CI #864](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/47328871995) success. V2 engineering baseline before documentation reconciliation: `02cd6e43aec0d6555d99ab6ca067347fdd255c66`, draft PR #93.
+- Business objective: original, engaging and replayable Shorts; sustainable monetization and revenue. No claim of achieved retention, YPP eligibility or revenue without analytics evidence.
+- Evidence labels: PRODUCTION CODE = present on main, not necessarily playback-verified; EXPERIMENTAL = present on V2; CI PASS = verified workflow result; REPORTED = prior chat/agent evidence not independently reproduced; PENDING = acceptance evidence missing. Do not restart completed implementation merely because integration or playback remains pending.
+
 ## Targets
 | Target | Status | Acceptance evidence |
 | --- | --- | --- |
 | Production and V2 recovery | Verified | Remote tags preserved; rollback documented |
-| Semantic content memory | Priority V1+ audit | Prevent repeated billboard events across paraphrased headlines; allow material new developments |
-| Fresh media acquisition/generation/rotation | Partial | Trace acquisition through actual renderer selection; rights verified before use |
+| Semantic content memory | Implemented on PR #94; CI #864 passed; unmerged | Prevent repeated billboard events across paraphrased headlines; allow material new developments |
+| Fresh media acquisition/generation/rotation | Coverr-first approved; HD download test reported successful; integration/rights pending | Trace acquisition through actual renderer selection; rights verified before use |
 | B-roll relevance and originality | Experimental | Content hashes, near duplicates, reviewed concepts, exposure history; relevant alternatives without misleading footage |
 | Portrait director | Experimental implementation | Full 9:16 without stretch/blank space; fix remaining crop interpolation/smoothing defects; preserve action and camera movement; real playback |
 | Dynamic scriptwriter | Experimental implementation, CI green | Real source-backed generated scripts, adversarial grounding tests, compelling diverse hooks; lexical overlap not factual proof |
-| Intelligent cinematic editor | Pending | Story-specific cuts, timing, transitions, attention continuity and action payoff; adapt to narration |
+| Intelligent cinematic editor | Production baseline + V2 adaptive implementation | Story-specific cuts, timing, transitions, attention continuity and action payoff; adapt to narration |
 | Dual voice intelligence | Proposed | Preserve exceptional V1 profile and V2 candidate; matched-script listening approval before alternating complete Shorts 50:50; V1 fallback; no mid-video switches |
-| Music and sound design | Partial; trend-aware upgrade queued | Rights-cleared viral-style music, story-specific mood/energy/BPM, impactful track sections, persistent rotation and contextual SFX without obscuring narration; evaluate against audience retention, not assumed virality |
+| Music and sound design | Production mix/rotation implemented; targeted creative upgrade queued | Rights-cleared viral-style music, story-specific mood/energy/BPM, impactful track sections, persistent rotation and contextual SFX without obscuring narration; evaluate against audience retention, not assumed virality |
 | Intelligent SEO and discovery | Basic V1 implementation; upgrade queued | Story-specific accurate titles, descriptions, keywords, hashtags and playlist routing; use available trend/search evidence and actual discovery metrics; avoid misleading metadata and keyword stuffing |
 | Thumbnail intelligence | Pending | Investigate warm red/cool blue composition of Short 89_0x8PtvvM as user-described reference; vary subject and composition; verify actual frames |
 | Creative memory | Partial | Reuse existing persistence; track topics, hooks, scripts, footage, edits, music, voice and endings |
 | Consumer learning | Partial | Actual retention, average percentage viewed, subscriber conversion; account for topic/format confounding |
-| Final originality/quality gate | Pending | Check each Short against history, source accuracy, visual relevance, voice clarity and edit quality; reject unsafe or repetitive outputs |
+| Final originality/quality gate | Publication originality implemented on PR #94; integrated creative gate pending | Check each Short against history, source accuracy, visual relevance, voice clarity and edit quality; reject unsafe or repetitive outputs |
 | Flow benchmark | Pending | Three distinct complete experimental Shorts; compare against V1 and Flow with playback, runtime and cost evidence |
 | Incremental production promotion | Approved strategy | Small isolated PRs from latest main, dependency audit, full CI, no-publish render, owner approval, rollback and live monitoring |
 
@@ -41,3 +47,24 @@
 - No new paid calls/subscriptions; reuse existing modules and cache expensive work.
 - Verify script and editing for every Short. Green CI is engineering evidence, not proof of factual truth or cinematic quality.
 - Record actual results and blockers; never claim unperformed tests, renders, listening or merges.
+
+## Program steps — achieved, tested, remaining
+
+| ID | Have / achievement | Evidence and tests | Remaining acceptance / next action |
+| --- | --- | --- | --- |
+| P01 | V1+ originality and publication safety: strict-first candidate policy, event classification, finite attempt budget, durable Git journal, pre-upload reservation, fail-closed uncertain uploads | PR #94 commits b83f12b, e561459, eccc793, bfdfd88, 237ca15; latest CI #864 success. Local 384 passed/1 warning reported before final journal commit; not a new test count. | Audit canonical source key hashes, artifact-to-story mapping, legacy cache reconciliation and same-event alternative recovery against actual functions; verify no-publish replay; owner approval. Third checkpoint not created. |
+| P02 | Historical journal has four uncertain source records with ten video IDs and run/artifact references | Remote data/publication_history.json at 237ca15; ten original upload logs verified in conversation. Six billboard and two Leonida uploads represented in journal. | Independently recompute identity keys and inspect artifact matching before promotion; do not assume all historic uploads recovered or channel ownership verified. |
+| V01 | Coverr primary acquisition, HTTP auth obstacle addressed | Absolute plan records HTTP 200 run 47159230719. Prior chat reports workflow #6 four successful searches and #10 two HD MP4 downloads (1920x1080, car 4s, shipwreck 5s, 5.04 MB total); CDN fix ca248ae reported. | Verify exact workflow/artifact evidence and Demo search/rights/reporting eligibility, then trace approved downloaded clips into renderer. No new provider hunt or paid calls. |
+| V02 | Drive inventory, verified downloads, storage rotation planning, unified SHA-256 media index, reviewed semantic concepts | V2 app/drive_media.py, drive_rotation.py, storage_guardian.py, app/niche/unified_media_index.py inspected. | Integrate with Coverr/local selection where useful; live transfers, full pipeline linkage and production rights not established. Drive storage/fallback, not replacement footage provider. |
+| V03 | Dynamic writer, source-grounding and story-specific visual prompts | a8ce7eb; CI #853 green per prior verified log; 482 tests reported, six synthetic fixtures. | Verify actual source-backed scripts, uncertainty/negation and factual relationships; creative playback. Do not rebuild writer. |
+| V04 | Local visual director, portrait crop planning, adaptive cinematic flags | fa640fe; CI #852 green per prior verified log; 463 tests and two short experimental renders reported. V2 cinematic.py and portrait_director.py inspected. | Fix remaining crop interpolation/subject visibility issues; actual fresh-media handoff and three full real-motion renders. |
+| V05 | V1 Edge Neural emotional narration, Kokoro fallback, breath-gap editing, 1.0 voice / 0.12 music / 0.15 ambience / 0.3548 transition configured gains, swell and volume gate | main app/niche/voice.py, app/rendering.py inspected; V2 impact_voice.py exists. | Preserve V1; matched-script audition before any dual-voice rollout. No independent listening winner. |
+| V06 | V1 track rotation and weighted selection; music slicing | main consumer_learning.py and music_slice.py inspected; random offsets, not impact-aware selection. | Targeted story-fit music/section selection and actual playback; no audio foundation rewrite. |
+| V07 | Existing cinematic transitions, punch zoom, local footage validation and captions; creative memory partly implemented | main cinematic.py uses fresh_broll_plan(len(shots),[],[],veo_clips); V2 adaptive flags and semantic/portrait code inspected. | Connect existing modules and persist per-Short creative choices; verify real relevance, diversity, framing, audio/caption sync. |
+| V08 | Basic SEO, playlist routing, consumer learning | seo.py and consumer_learning.py inspected; no measured growth/retention claim. | Improve metadata, thumbnail selection, published-video feature attribution and analytics feedback. |
+| V09 | Flow benchmark direction agreed | Original V2 absolute plan; prior user Flow reference. | Three distinct complete no-publish Shorts, actual playback comparison, timing/cost and originality evidence. |
+| V10 | Controlled incremental promotion strategy | Existing approved safeguards and recovery tags. | Only after rights, quality, tests, rollback and owner approval. |
+
+## Active next action and resource controls
+
+P01/P02 final audit first, then third checkpoint and explicit merge approval; do not treat mergeable/green as deployment authorization. Continue original absolute plan V01 → V03 → V04/V07 → V09 → V10, reusing V02/V05/V06/V08 rather than rebuilding. Coverr is the primary experimental fresh footage source; existing local footage is fallback; Flow is benchmark; Ergo optional only with justified separate budget. Other providers and storage expansion deferred. No additional paid services, no automatic merge/publish. Historical Copilot credits and total spend not independently measured; documentation update uses GitHub connector, no Copilot or paid footage calls. Update register and append activity evidence after each completed milestone, before proposing next work.
