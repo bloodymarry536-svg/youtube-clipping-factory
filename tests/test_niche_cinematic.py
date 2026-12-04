@@ -13,7 +13,7 @@ def _valid_png_bytes():
 
 
 from app.niche.cards import Card
-from app.niche.planner import plan_day, record, canonical_url, stable_story_id
+from app.niche.planner import plan_day, record, canonical_url, stable_story_id, same_underlying_event
 from app.niche.commentary import commentary
 from app.niche.formats import build_script
 from app.niche.compose import find_background_music
@@ -48,8 +48,39 @@ def test_relaxed_mode_keeps_similarity_for_billboard_repetition():
 def test_material_new_development_is_not_blanket_banned():
     old = card("GTA 6 billboard appears", "https://one.example/old", "A billboard reveals Vice City details.")
     ledger = record({"used": {}}, [old], TODAY)
-    new = card("GTA 6 billboard launch delayed", "https://two.example/new", "Rockstar delays the new billboard campaign release.")
+    new = card("GTA 6 billboard launch delayed", "https://two.example/new", "Rockstar delays the billboard campaign release on 12 August.")
     assert plan_day([new], TODAY, ledger, count=1, relaxed=True) == [new]
+
+def test_paraphrased_billboard_story_without_repeat_marker_is_duplicate():
+    first = card("Vice City neon billboard revealed", "https://one.example/a", "A neon billboard appeared along the waterfront.")
+    second = card("Rockstar footage shows waterfront neon sign", "https://two.example/b", "Fresh footage includes a neon billboard beside the waterfront.")
+    assert same_underlying_event(first, second)
+
+def test_changed_material_keyword_without_source_details_is_not_new():
+    first = card("GTA 6 billboard appears", "https://one.example/a", "A billboard reveals Vice City details.")
+    misleading = card("GTA 6 billboard delay rumor", "https://two.example/b", "A rumored billboard delay is mentioned.")
+    assert not same_underlying_event(first, misleading, allow_material_new=True)
+
+def test_unrelated_stories_sharing_one_subject_are_not_duplicates():
+    city_event = card("Vice City vehicle trailer revealed", "https://one.example/a", "A red sports car appears in a Vice City trailer.")
+    waterfront_event = card("Leonida nightclub waterfront expansion", "https://two.example/b", "A waterfront nightclub district expands in Leonida.")
+    assert not same_underlying_event(city_event, waterfront_event)
+
+def test_genuine_named_new_development_is_distinct():
+    first = card("GTA 6 billboard appears", "https://one.example/a", "A billboard reveals the Vice City waterfront.")
+    new = card("GTA 6 neon billboard opens in Leonida", "https://two.example/b", "A new Leonida waterfront route opens on 12 September.")
+    assert same_underlying_event(first, new, allow_material_new=True) is False
+
+def test_offline_multi_run_replay_keeps_development_and_blocks_repeated_event():
+    old = card("GTA 6 billboard appears in Vice City", "https://one.example/a", "A neon billboard appears at the Vice City waterfront.")
+    ledger = record({"used": {}}, [old], TODAY)
+    paraphrase = card("Rockstar neon sign shown at waterfront", "https://two.example/b", "Footage shows the same neon billboard at the waterfront.")
+    new = card("GTA 6 billboard campaign delayed to 12 August", "https://three.example/c", "Rockstar postpones the Leonida billboard campaign until 12 August.")
+    first = plan_day([paraphrase, new], TODAY, ledger, count=2, relaxed=True)
+    assert len(first) == 1 and first[0].source_url == new.source_url
+    ledger = record(ledger, first, TODAY)
+    second = plan_day([paraphrase, new, old], TODAY, ledger, count=3, relaxed=True)
+    assert second == []
 
 def test_persisted_ledger_blocks_story_and_topic_across_runs():
     first = card("GTA 6 trailer reveals Vice City map", "https://one.example/a", "The trailer reveals Vice City map locations and districts.")

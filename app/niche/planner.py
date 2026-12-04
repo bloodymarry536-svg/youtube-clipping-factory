@@ -36,31 +36,46 @@ def same_topic(a: Card, b: Card, *, title_threshold: float=0.66, story_threshold
     return shared>=3 and _overlap(af,bf)>=story_threshold
 
 _EVENT_SUBJECTS=("billboard","map","district","waterfront","nightclub","vehicle","trailer","red car","neon","vice city")
-_MATERIAL_TERMS=("launch","delayed","delay","postpone","postponed","release","patch","fix","ban","deadline","coastline","new district","new location","new feature")
+_MATERIAL_ACTION_RE=re.compile(r"\b(?:launch(?:es|ed)?|delay(?:s|ed)?|postpon(?:es|ed)?|release(?:s|d)?|patch(?:es|ed)?|fix(?:es|ed)?|ban(?:s|ned)?|confirm(?:s|ed)?|announc(?:es|ed)?|introduc(?:es|ed)?|debut(?:s|ed)?|add(?:s|ed)?|opens?)\b",re.I)
+_NAMED_DETAIL_RE=re.compile(r"\b(?:\d{1,2}(?:st|nd|rd|th)?\s+(?:january|february|march|april|may|june|july|august|september|october|november|december)|(?:leonida|vice\s+city|liberty\s+city|los\s+santos)\s+(?:district|location|coastline|waterfront|route)|(?:district|location|coastline|waterfront|route)\s+(?:leonida|vice\s+city|liberty\s+city|los\s+santos))\b",re.I)
 
 def _event_subject(card: Card) -> frozenset[str]:
     text=re.sub(r"[^a-z0-9]+", " ", f"{card.title} {card.summary}".lower())
     return frozenset(subject.replace(" ", "_") for subject in _EVENT_SUBJECTS if subject in text)
 
+def _source_detail_evidence(a: Card, b: Card) -> bool:
+    """Return whether the sources describe at least two distinct details plus named/date evidence."""
+    na=_norm(f"{a.title} {a.summary}")
+    nb=_norm(f"{b.title} {b.summary}")
+    distinct_details=(na-nb)|(nb-na)
+    ta=f"{a.title} {a.summary}".lower()
+    tb=f"{b.title} {b.summary}".lower()
+    action_change=bool(_MATERIAL_ACTION_RE.search(ta)) != bool(_MATERIAL_ACTION_RE.search(tb))
+    named_change=bool(_NAMED_DETAIL_RE.search(f"{a.title} {a.summary}")) != bool(_NAMED_DETAIL_RE.search(f"{b.title} {b.summary}"))
+    named_detail_tokens={"leonida","liberty","los","santos","vice","coastline","district","location","route","waterfront","september","august","campaign","release","deadline"}
+    named_detail=bool(distinct_details & named_detail_tokens)
+    return len(distinct_details)>=2 and (action_change and len(distinct_details)>=3 or named_change or named_detail)
+
 def same_underlying_event(a: Card, b: Card, *, allow_material_new: bool=False) -> bool:
-    """Block reposted or paraphrased events without blanket-banning a topic."""
+    """Heuristic event matching for repeats/paraphrases; not proven semantic understanding."""
     if canonical_url(a.source_url)==canonical_url(b.source_url):
         return True
     subjects_a=_event_subject(a)
     subjects_b=_event_subject(b)
     if not subjects_a or not subjects_a & subjects_b:
         return same_topic(a,b)
-    text_a=f"{a.title} {a.summary}".lower()
-    text_b=f"{b.title} {b.summary}".lower()
-    repeat_markers=("again","repeated","same report","same story","syndicated","republished")
-    if any(marker in text_a or marker in text_b for marker in repeat_markers):
+    ta=f"{a.title} {a.summary}".lower()
+    tb=f"{b.title} {b.summary}".lower()
+    repeat_markers=("again","repeated","same","same report","same story","syndicated","republished")
+    if any(marker in ta or marker in tb for marker in repeat_markers):
         return True
-    material_a={term for term in _MATERIAL_TERMS if term in text_a}
-    material_b={term for term in _MATERIAL_TERMS if term in text_b}
-    if material_a != material_b:
-        return not allow_material_new
-    overlap=_overlap(_norm(f"{a.title} {a.summary}"), _norm(f"{b.title} {b.summary}"))
-    return overlap>=0.72
+    overlap=_overlap(_norm(f"{a.title} {a.summary}"),_norm(f"{b.title} {b.summary}"))
+    strong_subject_match=len(subjects_a & subjects_b)>=2
+    if overlap>=0.72 or strong_subject_match:
+        if allow_material_new and _source_detail_evidence(a,b):
+            return False
+        return True
+    return False
 
 def viral_topic_score(card: Card, ledger: dict | None = None) -> int:
     """Prioritize curiosity-led GTA angles over low-curiosity corporate headlines."""
@@ -135,8 +150,6 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
         if title_id in used_title_ids or title_id in batch_title_ids: continue
         if not relaxed and topic and topic in used_topic_keys: continue
         if card.id in used or per_kind.get(card.kind,0)>=max_per_kind or domains.get(card.domain,0)>=max_per_domain: continue
-        if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) and same_underlying_event(card,old,allow_material_new=relaxed) for old in chosen): continue
-        if any(same_topic(card,old,title_threshold=title_threshold,story_threshold=story_threshold) and same_underlying_event(card,old,allow_material_new=relaxed) for old in used_cards): continue
         if any(same_underlying_event(card,old,allow_material_new=relaxed) for old in chosen): continue
         if any(same_underlying_event(card,old,allow_material_new=relaxed) for old in used_cards): continue
         chosen.append(card); batch_urls.add(url); batch_title_ids.add(title_id)

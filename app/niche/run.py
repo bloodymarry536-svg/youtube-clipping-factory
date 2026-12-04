@@ -17,7 +17,7 @@ from .production_quality import strip_spoken_ctas, strip_publisher_names
 from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_showdown_music, generate_transition_sfx, generate_contextual_sfx, contextual_sfx_schedule
 from .lanes import NEWS, evaluate
 from .voice import StudioVoice, VoiceError, apply_breath_gap_edit
-from .planner import load_ledger, plan_day, record, canonical_url
+from .planner import load_ledger, plan_day, record, canonical_url, same_underlying_event
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
@@ -135,14 +135,16 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     strict_urls={canonical_url(c.source_url) for c in strict}
     relaxed=[c for c in plan_day(cards,today,ledger,max(count,len(cards)),relaxed=True,
                     max_per_kind=max(count,len(cards)),max_per_domain=max(2,len(cards)))
-             if canonical_url(c.source_url) not in strict_urls]
+             if canonical_url(c.source_url) not in strict_urls
+             and not any(same_underlying_event(c,strict_card,allow_material_new=True)==True
+                         for strict_card in strict)]
     candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
     # Consumer-learning bias nudges topic selection without defeating URL deduplication.
     topic_options=sorted({str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")) for pair in candidates})
     topic_choice=choose_weighted("topic_angle",topic_options,learned_weights)
-    candidates.sort(key=lambda pair: (str(getattr(pair[0],"story_tag","OFFICIAL_NEWS"))==topic_choice,
-        float(learned_weights.get("weights",{}).get("topic_angle",{}).get(str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")),1.0)),
-        pair[1]=="strict"), reverse=True)
+    candidates.sort(key=lambda pair: (pair[1]=="strict",
+        str(getattr(pair[0],"story_tag","OFFICIAL_NEWS"))==topic_choice,
+        float(learned_weights.get("weights",{}).get("topic_angle",{}).get(str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")),1.0))), reverse=True)
     # A bounded retry pool prevents hundreds of RSS candidates being rendered after
     # the daily target is failing; strict candidates always get first priority.
     max_render_attempts = min(2, max(1, int(os.environ.get("MAX_RENDER_ATTEMPTS", "2"))))
@@ -150,8 +152,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     attempted=0
     fallback_used=False
     for card,selection_pass in candidates[:candidate_limit]:
-        attempted += 1
         if len(accepted)==count: break
+        duplicate=canonical_url(card.source_url) in {canonical_url(old.source_url) for old in accepted}
+        if not duplicate:
+            duplicate=any(same_underlying_event(card,old,allow_material_new=True) for old in accepted)
+        if duplicate:
+            rejected.append({"card":card.to_dict(),"lane":"news","selection_pass":selection_pass,
+                             "reason":"duplicate_of_accepted_candidate"})
+            continue
+        attempted += 1
         if selection_pass=="relaxed": fallback_used=True
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
         episode=episode_context(season_state,card)
