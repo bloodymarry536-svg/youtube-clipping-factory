@@ -8,17 +8,53 @@
     "app/niche/voice.py": "c4290a374c8cb7a9142da391eee0cbb5f83043ac",
     "app/niche/cta_timing.py": "0a3960dca76422695aec3300135b9126f4408e3a",
     "app/rendering.py": "fcfaacdee57485fd79187afca7be3428252bca39",
-    "app/niche/pexels_media.py": "38287b6a3c4646e45510563cdee65c6017e2a066",
-    "app/niche/local_visual_director.py": "d798da21c0304748cce0108771b55064ded3960a",
-    "app/niche/run.py": "29f7bbb53f55098ae3bf8c6f764e96110efd0c3a",
-    "app/niche/fresh_media.py": "2a8d7a58296dd96b83f2372143c3022c7379de50"
+    "app/niche/pexels_media.py": "38287b6a3c4646e45510563cdee65c6017e2a066"
   },
-  "policy": "User approved visual-only corrections after review. Voice, CTA, audio, orchestration and other locked files unchanged.",
+  "policy": "Version 2: owner-approved selective experimental changes. Original eight-file hashes retained; five active file locks enforced by existing tests.",
   "exception": "No repeated path or bytes, sampled visual duplicates screened, frame-reviewed existing gaming opener, contextual fresh placement.",
   "authorized_visual_only_changes": {
     "app/niche/fresh_media.py": {
       "original_blob": "127aa8c1c9e26539b2a09b8cfb9502418da723ab",
       "scope": "sampled-frame screening before storage; provider, licence and acquisition budget unchanged; stop immediately on vision-provider unavailability rather than downloading more candidates"
     }
+  },
+  "schema_version": 2,
+  "original_v1_locked_git_blob_sha1": {
+    "app/niche/impact_voice.py": "e1812d478d1577e1b3db5e31a39abc2e5a24a252",
+    "app/niche/voice.py": "c4290a374c8cb7a9142da391eee0cbb5f83043ac",
+    "app/niche/cta_timing.py": "0a3960dca76422695aec3300135b9126f4408e3a",
+    "app/rendering.py": "fcfaacdee57485fd79187afca7be3428252bca39",
+    "app/niche/pexels_media.py": "38287b6a3c4646e45510563cdee65c6017e2a066",
+    "app/niche/local_visual_director.py": "d798da21c0304748cce0108771b55064ded3960a",
+    "app/niche/run.py": "29f7bbb53f55098ae3bf8c6f764e96110efd0c3a",
+    "app/niche/fresh_media.py": "2a8d7a58296dd96b83f2372143c3022c7379de50"
+  },
+  "production_v1_plus_reference": {
+    "commit": "650721bb73465ec97a9325539cecea237541c496",
+    "checkpoint": "3RD-CHECKPOINT-V1-PLUS",
+    "checkpoint_commit": "1d1dbf1654db7d575c4df19bc8474c6f5efb7ca1",
+    "git_blob_sha1": {
+      "app/niche/voice.py": "33fa67f75ab658fba3a689d352a7cceb09cef061",
+      "app/rendering.py": "fcfaacdee57485fd79187afca7be3428252bca39",
+      "app/niche/run.py": "b02581b4a14b245b7e410d3569ff22c9b4640b9c"
+    },
+    "unavailable_at_reference": [
+      "app/niche/impact_voice.py",
+      "app/niche/cta_timing.py",
+      "app/niche/pexels_media.py",
+      "app/niche/local_visual_director.py",
+      "app/niche/fresh_media.py"
+    ],
+    "scope": "Reference snapshot only; active V2 lock remains independent. Unavailable paths require review."
+  },
+  "experimental_change_authorization": {
+    "approved_date": "2026-12-04",
+    "branch": "experiment/unified-system-v2",
+    "files": {
+      "app/niche/run.py": "Coverr and existing component orchestration; preserve non-publishing guards and V1+ publication safety during later reconciliation.",
+      "app/niche/fresh_media.py": "Bounded Coverr acquisition and honest rights/provenance handoff.",
+      "app/niche/local_visual_director.py": "Story-relevant footage selection and intelligent editing."
+    },
+    "constraints": "No automatic publishing, no production merge, no modification of RIGHTS_CONFIRMED.txt. Preserve remaining five exact locks. Production promotion requires explicit approval and integrated regression evidence."
   }
 }
