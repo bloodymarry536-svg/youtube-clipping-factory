@@ -60,3 +60,8 @@ Current active task: audit P01/P02 (canonical identity keys, artifact provenance
 ### P01/P02 — CI #870 acceptance evidence
 
 - Independently checked PR #94 head `599a13109dddb7f5cda806b50299fc8f7dd2d645` and completed [CI #870](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/47332150004). Test job 145038235473 logs show 390 passed, 1 warning in 15.29s; 2 smoke tests passed in 0.61s. Zero test failures. Legacy cache regression milestone passed. PR remains unmerged; no live publication, production clearance or third checkpoint claimed. Remaining: restored SQLite/no-publish acceptance and same-event alternative recovery; owner approval before promotion. Documentation-only update; no paid calls or Copilot used.
+
+### P01/P02 — real historical journal replay
+
+- Commit 321f955456bb5a2c6ef50a537ad5bd9dab11b804: regression test loads the committed journal, calls production identity function, verifies unique historical video IDs, restores two independent empty SQLite databases, checks duplicate classification and existing reservation rejection, and tests a distinct new reservation. No live uploads. CI status at commit inspection: [{"id":47333746704,"run":874,"status":"in_progress","conclusion":null}]. This is committed test coverage, not a passing result until CI confirms it.
+- Rechecked ten original ZIPs locally with Python: source URL matches source/publisher manifest, story ID equals canonical hash prefix, actual publisher MP4 SHA-256 equals manifest. All ten passed. Existing-cache conflict cases and end-to-end same-event alternative recovery remain to review. No checkpoint or production merge.
