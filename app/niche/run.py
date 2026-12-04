@@ -155,8 +155,6 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     for card,selection_pass in candidates:
         if len(accepted)==count:
             break
-        if attempted>=attempt_limit:
-            break
         if canonical_url(card.source_url) in {canonical_url(old.source_url) for old in accepted}:
             rejected.append({"card":card.to_dict(),"lane":"news","selection_pass":selection_pass,
                              "reason":"duplicate_of_accepted_candidate"})
@@ -172,6 +170,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                              "reason":"originality_rejected","originality_outcome":decision.outcome.value,
                              "originality_reason":decision.reason,"originality_evidence":list(decision.evidence)})
             continue
+        if attempted>=attempt_limit:
+            break
         if render:
             attempted += 1
         if selection_pass=="relaxed": fallback_used=True

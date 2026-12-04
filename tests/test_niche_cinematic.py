@@ -13,7 +13,7 @@ def _valid_png_bytes():
 
 
 from app.niche.cards import Card
-from app.niche.planner import plan_day, record, canonical_url, stable_story_id, classify_originality, OriginalityOutcome, same_underlying_event
+from app.niche.planner import plan_day, record, canonical_url, stable_story_id, classify_originality, OriginalityOutcome
 from app.niche.commentary import commentary
 from app.niche.formats import build_script
 from app.niche.compose import find_background_music
@@ -54,7 +54,7 @@ def test_material_new_development_is_not_blanket_banned():
 def test_paraphrased_billboard_story_without_repeat_marker_is_duplicate():
     first = card("Vice City neon billboard revealed", "https://one.example/a", "A neon billboard appeared along the waterfront.")
     second = card("Rockstar footage shows waterfront neon sign", "https://two.example/b", "Fresh footage includes a neon billboard beside the waterfront.")
-    assert same_underlying_event(first, second)
+    assert classify_originality(first, second).outcome == OriginalityOutcome.DUPLICATE
 
 def test_changed_material_keyword_without_source_details_is_uncertain():
     first = card("GTA 6 billboard appears", "https://one.example/a", "A billboard reveals Vice City details.")
@@ -65,7 +65,7 @@ def test_changed_material_keyword_without_source_details_is_uncertain():
 def test_unrelated_stories_sharing_one_subject_are_not_duplicates():
     city_event = card("Vice City vehicle trailer revealed", "https://one.example/a", "A red sports car appears in a Vice City trailer.")
     waterfront_event = card("Leonida nightclub waterfront expansion", "https://two.example/b", "A waterfront nightclub district expands in Leonida.")
-    assert not same_underlying_event(city_event, waterfront_event)
+    assert classify_originality(city_event, waterfront_event).outcome == OriginalityOutcome.DISTINCT_EVENT
 
 def test_genuine_named_new_development_is_distinct():
     first = card("GTA 6 billboard appears", "https://one.example/a", "A billboard reveals the Vice City waterfront.")

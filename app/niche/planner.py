@@ -146,11 +146,17 @@ def classify_originality(historical: Card,candidate: Card) -> OriginalityDecisio
     if _REPEAT_RE.search(ta) or _REPEAT_RE.search(tb):
         return OriginalityDecision(OriginalityOutcome.DUPLICATE,"explicit_or_implicit_repeat",("repeat_marker",)+_supporting_evidence(historical,candidate))
 
+    shared_facts=_distinctive_facts(historical)&_distinctive_facts(candidate)
+    if len(shared_facts)>=2:
+        return OriginalityDecision(OriginalityOutcome.DUPLICATE,"strong_shared_source_facts",("shared_facts="+",".join(sorted(shared_facts)[:8]),)+_supporting_evidence(historical,candidate))
+
     locations_historical={location for location in _LOCATION_TERMS if location in ta}
     locations_candidate={location for location in _LOCATION_TERMS if location in tb}
     if locations_historical and locations_candidate and locations_historical!=locations_candidate:
         return OriginalityDecision(OriginalityOutcome.DISTINCT_EVENT,"different_named_locations",("locations="+",".join(sorted(locations_historical|locations_candidate)),)+_supporting_evidence(historical,candidate))
 
+    if len(shared_subjects)>=3:
+        return OriginalityDecision(OriginalityOutcome.DUPLICATE,"multiple_shared_event_subjects",("shared_subjects="+",".join(sorted(shared_subjects)),)+_supporting_evidence(historical,candidate))
     if overlap>=0.62 or (len(shared_subjects)>=2 and overlap>=0.40):
         return OriginalityDecision(OriginalityOutcome.DUPLICATE,"same_subject_and_high_evidence_overlap",("overlap="+f"{overlap:.2f}",)+_supporting_evidence(historical,candidate))
     return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"excerpts_do_not_distinguish_event",("overlap="+f"{overlap:.2f}",)+_supporting_evidence(historical,candidate))

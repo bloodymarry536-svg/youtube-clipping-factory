@@ -31,7 +31,7 @@ def test_tracking_url_and_repeated_coverage_are_duplicates():
     second=card("A different headline on the same report","https://publisher.example/story#section","The trailer district coverage repeats the same map detail.")
     assert classify_originality(first,second).outcome == OriginalityOutcome.DUPLICATE
 
-def test_unrelated_uncertain_historical_story_does_not_block_fresh_candidate():
+def test_unrelated_historical_story_is_distinct_from_fresh_candidate():
     historical=card("GTA 6 rumor might be delayed","https://old.example/a","The old report speculates a rumor may be delayed.")
     fresh=card("GTA 6 gameplay mission confirmed","https://new.example/b","Rockstar confirms a new gameplay mission in Leonida.")
     assert classify_originality(historical,fresh).outcome == OriginalityOutcome.DISTINCT_EVENT
@@ -45,7 +45,7 @@ def test_misleading_material_keyword_is_uncertain():
 def test_different_events_sharing_broad_subject_are_distinct():
     first=card("GTA 6 vehicle trailer revealed","https://one.example/a","A red sports car appears in a Vice City trailer.")
     second=card("Leonida nightclub waterfront expansion","https://two.example/b","A waterfront nightclub district expands in Leonida.")
-    assert classify_originality(first,second).outcome in {OriginalityOutcome.DISTINCT_EVENT, OriginalityOutcome.UNCERTAIN}
+    assert classify_originality(first,second).outcome == OriginalityOutcome.DISTINCT_EVENT
 
 def test_candidate_only_new_facts_not_symmetric_historical_difference():
     historical=card("GTA 6 mission details","https://old.example/a","The historical report covers Vice City, a mission, and a vehicle feature.")
@@ -89,16 +89,129 @@ def test_insufficient_unique_candidates_returns_no_extra_duplicates():
     selected=plan_day([first,repeated,another],TODAY,{"used":{}},count=3)
     assert [x.source_url for x in selected]==[first.source_url]
 
-def test_strict_first_and_expensive_attempt_limit_contract():
-    candidates=[("strict-a","strict"),("strict-b","strict"),("relaxed-a","relaxed")]
-    ordered=sorted(candidates,key=lambda pair:(pair[1]=="strict",pair[0]),reverse=True)
-    assert [pair[1] for pair in ordered[:2]]==["strict","strict"]
-    count=1; max_render_attempts=2
-    attempt_limit=max(count,count*max_render_attempts)
-    assert attempt_limit==2
-    pre_render_rejections=2
-    remaining_attempts=max(0,attempt_limit-pre_render_rejections)
-    assert remaining_attempts==0
+def test_actual_runner_duplicate_rejection_does_not_consume_attempt(monkeypatch,tmp_path):
+    import app.niche.run as niche_run
+    from app.niche.voice import VoiceError
+
+    accepted=card("GTA 6 billboard appears","https://one.example/a","A red neon billboard stands in Vice City.")
+    duplicate=card("Vice City billboard coverage","https://two.example/b","A red neon billboard stands again in Vice City footage.")
+    alternative=card("GTA 6 Leonida mission update","https://three.example/c","Rockstar confirms a Leonida mission route on 12 September.")
+
+    monkeypatch.setattr(niche_run,"collect",lambda *a,**k:([accepted,duplicate,alternative],[{"ok":True}]))
+    monkeypatch.setattr(niche_run,"load_ledger",lambda path:{"used":{}})
+    monkeypatch.setattr(niche_run,"load_weights",lambda path:{"weights":{}})
+    monkeypatch.setattr(niche_run,"save_weights",lambda *a,**k:None)
+    monkeypatch.setattr(niche_run,"refresh_consumer_learning",lambda *a,**k:{})
+    monkeypatch.setattr(niche_run,"refresh_learning",lambda *a,**k:{"enabled":False})
+    monkeypatch.setattr(niche_run,"choose_hook",lambda *a,**k:("Which route survives?","question"))
+    monkeypatch.setattr(niche_run,"choose_weighted",lambda *a,**k:None)
+    monkeypatch.setattr(niche_run,"load_season_state",lambda path:{})
+    monkeypatch.setattr(niche_run,"advance_season_state",lambda state,episode:state)
+    monkeypatch.setattr(niche_run,"episode_context",lambda state,card,offset=0:{"season_number":1,"episode_number":1,"story_arc":"test"})
+
+    def plan(cards,today,ledger,count=5,relaxed=False,**kwargs):
+        return [accepted,duplicate] if not relaxed else [alternative]
+    monkeypatch.setattr(niche_run,"plan_day",plan)
+    monkeypatch.setattr(niche_run,"fetch_article_text",lambda card:"")
+    monkeypatch.setattr(niche_run,"build_script",lambda *a,**k:{"scenes":[]})
+    monkeypatch.setattr(niche_run,"_assets",lambda path:[tmp_path/"clip.mp4"])
+    monkeypatch.setattr(niche_run,"_probe_broll_asset",lambda path:(True,"ok"))
+    def mock_render_cinematic(*args,**kwargs):
+        path=tmp_path/"visual.mp4"
+        path.write_bytes(b"mock-video")
+        return path
+    monkeypatch.setattr(niche_run,"render_cinematic",mock_render_cinematic)
+
+    monkeypatch.setattr(niche_run,"split_scenes_into_visual_shots",lambda *a,**k:[{}])
+    monkeypatch.setattr(niche_run,"choose_track",lambda *a,**k:None)
+    monkeypatch.setattr(niche_run,"generate_sub_pad",lambda path,seconds:path)
+    monkeypatch.setattr(niche_run,"generate_showdown_music",lambda path,seconds:path)
+    monkeypatch.setattr(niche_run,"transcribe_word_timestamps",lambda *a,**k:[{"word":"test","start":0.0,"end":1.0}])
+    monkeypatch.setattr(niche_run,"post_cut_caption_lock",lambda words,duration:words)
+    monkeypatch.setattr(niche_run,"clip_word_timings",lambda *a,**k:[{"word":"test","start":0.0,"end":1.0}])
+    monkeypatch.setattr(niche_run,"contextual_sfx_schedule",lambda *a,**k:[])
+    monkeypatch.setattr(niche_run,"generate_contextual_sfx",lambda path,*a,**k:path)
+    def mock_render_clips(*args,**kwargs):
+        path=tmp_path/"final.mp4"
+        path.write_bytes(b"mock-final")
+        return [{"path":str(path)}]
+    monkeypatch.setattr(niche_run,"render_clips",mock_render_clips)
+
+    monkeypatch.setattr(niche_run,"probe",lambda path:{"video_s":10,"audio_s":10})
+    monkeypatch.setattr(niche_run,"validate_video_pixels",lambda path:True)
+    monkeypatch.setattr(niche_run,"evaluate",lambda facts,requirements:(True,[]))
+
+    def fit(card,*a,**k):
+        return "A first factual scene. A second factual scene. A third factual scene. A fourth factual scene.",10.0
+    monkeypatch.setattr(niche_run,"_fit_voiceover",fit)
+
+    manifest=niche_run.run(tmp_path/"sources.json",tmp_path/"out",tmp_path/"ledger.json",TODAY,count=2,render=True)
+    duplicate_rejections=[item for item in manifest["rejected"]
+                         if item.get("reason") in {"duplicate_of_accepted_candidate","originality_rejected"}]
+    assert len(duplicate_rejections)==1
+    assert manifest["candidate_attempted"]==2
+    assert [item["card"]["source_url"] for item in manifest["items"] if item["card"]][0] in {accepted.source_url,alternative.source_url}
+
+def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp_path):
+    import app.niche.run as niche_run
+    from app.niche.voice import VoiceError
+
+    preferred=card("GTA 6 trailer reveals Vice City map","https://preferred.example/a","A trailer reveals a map district in Vice City.")
+    alternative=card("GTA 6 Leonida mission update","https://alternative.example/b","Rockstar confirms a Leonida mission route on 12 September.")
+
+    monkeypatch.setattr(niche_run,"collect",lambda *a,**k:([preferred,alternative],[{"ok":True}]))
+    monkeypatch.setattr(niche_run,"load_ledger",lambda path:{"used":{}})
+    monkeypatch.setattr(niche_run,"load_weights",lambda path:{"weights":{}})
+    monkeypatch.setattr(niche_run,"save_weights",lambda *a,**k:None)
+    monkeypatch.setattr(niche_run,"refresh_consumer_learning",lambda *a,**k:{})
+    monkeypatch.setattr(niche_run,"refresh_learning",lambda *a,**k:{"enabled":False})
+    monkeypatch.setattr(niche_run,"choose_hook",lambda *a,**k:("Which route survives?","question"))
+    monkeypatch.setattr(niche_run,"choose_weighted",lambda *a,**k:None)
+    monkeypatch.setattr(niche_run,"load_season_state",lambda path:{})
+    monkeypatch.setattr(niche_run,"advance_season_state",lambda state,episode:state)
+    monkeypatch.setattr(niche_run,"episode_context",lambda state,card,offset=0:{"season_number":1,"episode_number":1,"story_arc":"test"})
+
+    def plan(cards,today,ledger,count=5,relaxed=False,**kwargs):
+        return [preferred] if not relaxed else [alternative]
+    monkeypatch.setattr(niche_run,"plan_day",plan)
+    monkeypatch.setattr(niche_run,"fetch_article_text",lambda card:"")
+
+    def fit(card,*a,**k):
+        if card.source_url==preferred.source_url:
+            raise VoiceError("preferred rendering failed")
+        return "A first factual scene. A second factual scene. A third factual scene. A fourth factual scene.",10.0
+    monkeypatch.setattr(niche_run,"_fit_voiceover",fit)
+    monkeypatch.setattr(niche_run,"build_script",lambda *a,**k:{"scenes":[]})
+    monkeypatch.setattr(niche_run,"_assets",lambda path:[tmp_path/"clip.mp4"])
+    monkeypatch.setattr(niche_run,"_probe_broll_asset",lambda path:(True,"ok"))
+    def mock_render_cinematic(*args,**kwargs):
+        path=tmp_path/"visual.mp4"
+        path.write_bytes(b"mock-video")
+        return path
+    monkeypatch.setattr(niche_run,"render_cinematic",mock_render_cinematic)
+
+    monkeypatch.setattr(niche_run,"split_scenes_into_visual_shots",lambda *a,**k:[{}])
+    monkeypatch.setattr(niche_run,"choose_track",lambda *a,**k:None)
+    monkeypatch.setattr(niche_run,"generate_sub_pad",lambda path,seconds:path)
+    monkeypatch.setattr(niche_run,"generate_showdown_music",lambda path,seconds:path)
+    monkeypatch.setattr(niche_run,"transcribe_word_timestamps",lambda *a,**k:[{"word":"test","start":0.0,"end":1.0}])
+    monkeypatch.setattr(niche_run,"post_cut_caption_lock",lambda words,duration:words)
+    monkeypatch.setattr(niche_run,"clip_word_timings",lambda *a,**k:[{"word":"test","start":0.0,"end":1.0}])
+    monkeypatch.setattr(niche_run,"contextual_sfx_schedule",lambda *a,**k:[])
+    monkeypatch.setattr(niche_run,"generate_contextual_sfx",lambda path,*a,**k:path)
+    def mock_render_clips(*args,**kwargs):
+        path=tmp_path/"final.mp4"
+        path.write_bytes(b"mock-final")
+        return [{"path":str(path)}]
+    monkeypatch.setattr(niche_run,"render_clips",mock_render_clips)
+
+    monkeypatch.setattr(niche_run,"probe",lambda path:{"video_s":10,"audio_s":10})
+    monkeypatch.setattr(niche_run,"validate_video_pixels",lambda path:True)
+    monkeypatch.setattr(niche_run,"evaluate",lambda facts,requirements:(True,[]))
+
+    manifest=niche_run.run(tmp_path/"sources.json",tmp_path/"out",tmp_path/"ledger.json",TODAY,count=1,render=True)
+    assert manifest["candidate_attempted"]==2
+    assert [item["card"]["source_url"] for item in manifest["items"]]==[alternative.source_url]
 
 def test_offline_multi_run_replay():
     old=card("GTA 6 billboard appears","https://one.example/a","A neon billboard appears in Vice City.")
