@@ -205,8 +205,9 @@ def load_ledger(path: str | Path) -> dict:
     return json.loads(p.read_text(encoding="utf-8")) if p.is_file() else {"used":{}}
 
 def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
-             max_age_days: int=14, max_per_kind: int=3, *, relaxed: bool=False, max_per_domain: int=2) -> list[Card]:
-    """Relax topic similarity only; canonical URL/story duplicates remain hard blocked."""
+             max_age_days: int=14, max_per_kind: int=3, *, relaxed: bool=False, max_per_domain: int=2,
+             retain_alternatives: bool=False) -> list[Card]:
+    """Rank history-safe candidates; optionally retain alternate sources until render acceptance."""
     used=ledger.get("used",{})
     used_ids={str(v.get("story_id",key)) for key,v in used.items() if isinstance(v,dict)}
     used_urls={canonical_url(v.get("source_url","")) for v in used.values()
@@ -237,10 +238,10 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
         sid=stable_story_id(card); url=canonical_url(card.source_url); topic=topic_key(card)
         title_id=title_fingerprint(card.title)
         if sid in used_ids or url in used_urls or url in batch_urls: continue
-        if title_id in used_title_ids or title_id in batch_title_ids: continue
+        if title_id in used_title_ids or (not retain_alternatives and title_id in batch_title_ids): continue
         # strict and relaxed share the same originality decision policy
         if card.id in used or per_kind.get(card.kind,0)>=max_per_kind or domains.get(card.domain,0)>=max_per_domain: continue
-        if any(classify_originality(old,card).outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN} for old in chosen): continue
+        if not retain_alternatives and any(classify_originality(old,card).outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN} for old in chosen): continue
         if any(classify_originality(old,card).outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN} for old in used_cards): continue
         chosen.append(card); batch_urls.add(url); batch_title_ids.add(title_id)
         per_kind[card.kind]=per_kind.get(card.kind,0)+1
