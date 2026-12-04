@@ -137,15 +137,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     # Strict pass keeps conservative cross-run topic deduplication.
     strict=plan_day(cards,today,ledger,max(count,len(cards)),
                     max_per_kind=max(count,len(cards)),max_per_domain=2)
-    # Reserve pass relaxes topic history/similarity and source concentration only.
-    # Canonical URL duplicates are still rejected by plan_day, including tracking variants.
+    # Reserve sources remain eligible until a preferred candidate is accepted.
+    # Both passes still enforce historical originality. Same-run event checks
+    # happen against accepted renders below, before spending a render attempt.
     strict_urls={canonical_url(c.source_url) for c in strict}
     relaxed=[c for c in plan_day(cards,today,ledger,max(count,len(cards)),relaxed=True,
-                    max_per_kind=max(count,len(cards)),max_per_domain=max(2,len(cards)))
-             if canonical_url(c.source_url) not in strict_urls
-             and not any(classify_originality(strict_card,c).outcome in
-                         {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN}
-                         for strict_card in strict)]
+                    max_per_kind=max(count,len(cards)),max_per_domain=max(2,len(cards)),
+                    retain_alternatives=True)
+             if canonical_url(c.source_url) not in strict_urls]
     candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
     # Consumer-learning bias nudges topic selection without defeating URL deduplication.
     topic_options=sorted({str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")) for pair in candidates})
