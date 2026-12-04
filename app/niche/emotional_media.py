@@ -67,7 +67,8 @@ def choose_media(assets: list[Asset], *, event_id: str, emotion: str = "",
         return Decision(base, None, "clean_moving_background")
     overlays = [a for a in pool if a.kind in ("gif", "image")
                 and a.emotion == emotion and a.sha256 != base.sha256
-                and not a.authentic_event]
+                and not a.authentic_event
+                and (a.kind == "image" or a.duration >= 0.8)]
     overlays.sort(key=lambda a: (a.kind != "gif", *rank(a)))
     if not overlays:
         return Decision(base, None, "no_eligible_reaction")
@@ -75,4 +76,4 @@ def choose_media(assets: list[Asset], *, event_id: str, emotion: str = "",
     seconds = min(1.5, base.duration, overlay.duration if overlay.kind == "gif" else 1.5)
     if seconds < 0.8:
         return Decision(base, None, "reaction_too_short")
-    return Decision(base, overlay, "illustrative_background_with_reaction", 0.18, seconds)
+    return Decision(base, overlay, "illustrative_background_with_reaction", 0.15, seconds)
