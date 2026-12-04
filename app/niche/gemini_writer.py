@@ -2,6 +2,7 @@
 from __future__ import annotations
 import json, os, re, urllib.request, urllib.parse
 from .cards import Card
+from .creator_hygiene import has_promotion
 from .production_quality import strip_spoken_ctas, normalize_title
 from .story_quality import deterministic_story_script, normalize_story_beats, casino_structure_valid, casino_structure_rejection_reason, sanitize_headline
 
@@ -41,6 +42,7 @@ def _sentences(text: str) -> list[str]:
 
 def _valid_script(text: str, hook: str="", debate: str="", source_text: str="") -> list[str] | None:
     """Accept only structurally clean creator sentences backed by supplied source data."""
+    if has_promotion(text): return None
     cleaned=strip_spoken_ctas(text)
     lines=_sentences(cleaned)
     if not 3 <= len(lines) <= 5: return None
@@ -240,7 +242,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "MIDDLE: develop the supplied facts naturally; questions are optional and must never be forced. "
       "EVIDENCE: deliver the source-backed evidence, reality check, hidden-detail payoff, or timeline step required by the selected format. "
       "CLOSE: land the selected format's consequence with a memorable, natural creator-style payoff. A closing question is optional. "
-      "Keep the 3-5 sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No headings, timestamps, markdown, filler, or zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 55-70 words and must sound punchy and natural. The rendered video ends 0.3 seconds after narration. "
+      "Keep the 3-5 sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No sponsor mentions, advertising, discounts, promotional codes, headings, timestamps, markdown, filler, or zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 55-70 words and must sound punchy and natural. The rendered video ends 0.3 seconds after narration. "
       "If the supplied source does not contain enough reliable information to write a factual script, return exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
       f"PUBLISHER: {card.source_name}\nURL: {card.source_url}")
@@ -263,7 +265,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
     _SCRIPT_STATUS.update(provider="fallback",error_reason="No live provider returned a validated script")
     try:
         result=deterministic_story_script(card,source_text=source,story_format=story_format)
-        if result:
+        if result and not has_promotion(" ".join(result)):
             return result
     except ValueError as exc:
         _SCRIPT_STATUS["error_reason"]=str(exc)
