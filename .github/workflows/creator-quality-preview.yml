@@ -21,6 +21,7 @@ jobs:
       NICHE_IMPACT_VOICE: "0"
       NICHE_ADAPTIVE_EDIT: "1"
       NICHE_ORIGINAL_REACTIONS: "1"
+      NICHE_NEW_STORY_ONLY: "1"
       NICHE_NO_REPEAT_CLIPS: "1"
       MAX_RENDER_ATTEMPTS: "2"
       KOKORO_VOICE: am_fenrir
@@ -29,7 +30,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 43ad4fc14812879006b9772ed6ab50c5e70f1d42
+          ref: fefd4b0d27be6e899089f84f012cbaabd5580515
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
@@ -122,8 +123,8 @@ jobs:
           path: |
             out/daily-private/*.json
             out/daily-private/*.shots.json
-            out/daily-private/**/*.mp4
-            out/daily-private/**/*.gif
+            out/daily-private/*.render/clip-01.mp4
+            out/daily-private/*.reactions/*.gif
             out/daily-private/coverr-review/review.json
           if-no-files-found: warn
           retention-days: 3
