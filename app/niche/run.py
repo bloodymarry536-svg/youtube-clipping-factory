@@ -197,6 +197,17 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     if os.environ.get("YOUTUBE_UPLOAD_ENABLED", "").lower() == "true" or os.environ.get("YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED", "").lower() == "true":
                         raise ValueError("Experimental footage requires publishing disabled")
                     item["experimental_visuals"]="illustrative test footage; not verified gameplay or news evidence"
+                from .coverr_media import integration_enabled, prepare_for_render
+                coverr_mode = integration_enabled()
+                if coverr_mode:
+                    item["coverr_reviewed_media"] = prepare_for_render(spoken,broll_dir)
+                    from .fresh_media import attribution_text
+                    credits = attribution_text(item["coverr_reviewed_media"])
+                    creator_links = "\n".join(r["creator_url"] for r in item["coverr_reviewed_media"] if r.get("creator_url"))
+                    description = item["metadata"]["description"] + "\n\n" + credits + "\n" + creator_links
+                    if len(description)>5000:
+                        raise ValueError("Full source attribution exceeds description limit")
+                    item["metadata"]["description"] = description
                 if os.environ.get("NICHE_REQUIRE_TWO_FRESH") == "1":
                     if broll_dir == Path("assets/broll") or os.environ.get("NICHE_ADAPTIVE_EDIT") != "1":
                         raise ValueError("Fresh media prototype requires isolated adaptive mode")
@@ -266,6 +277,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     report=json.loads(background_path.with_suffix(".shots.json").read_text(encoding="utf-8"))
                     if os.environ.get("NICHE_REQUIRE_TWO_FRESH") == "1" and report.get("fresh_distinct") != 2:
                         raise ValueError("Exactly two new source clips must be rendered")
+                    if coverr_mode:
+                        item["coverr_rendered_sources"] = sorted({s["external_source"]["sha256"] for s in report["shots"] if s.get("external_source") and s["external_source"].get("provider") == "coverr"})
                     item["visual_edit_report"]=report
                     item["visual_mix"]={"external_shots":report["external_shots"],
                         "repository_or_unverified_origin_shots":report["total_shots"]-report["external_shots"],
@@ -310,7 +323,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
                 metadata=item["metadata"]
                 rights={"mode":"original_news",
-                    "visuals":"100% rights-cleared local non-game B-roll from assets/broll",
+                    "visuals":("Non-publishing experimental illustrative footage; Coverr source attribution in metadata" if coverr_mode else "100% rights-cleared local non-game B-roll from assets/broll"),
                     "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
@@ -331,6 +344,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 media=probe(final)
                 item["pixel_quality"] = validate_video_pixels(final)
                 visual_source="rights_cleared_local_broll"
+                if coverr_mode:
+                    item["experimental_visual_source"] = "reviewed_coverr_and_local_illustration"
+                    item["production_eligible"] = False
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "pixel_quality":item["pixel_quality"],
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
