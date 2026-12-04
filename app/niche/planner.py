@@ -3,8 +3,6 @@ from __future__ import annotations
 import hashlib, json, re
 from dataclasses import dataclass
 from enum import Enum
-from dataclasses import dataclass
-from enum import Enum
 from datetime import date, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -255,7 +253,11 @@ def record_confirmed_publication(ledger: dict, clip: dict, today: date) -> dict:
     source_url=canonical_url(str(clip.get("source_url","")))
     if not source_url:
         return ledger
-    card=Card(str(clip.get("title","GTA confirmed publication")),source_url,"YouTube",today.isoformat(),"news",str(clip.get("description","")))
+    card=Card(
+        str(clip.get("source_headline") or clip.get("title","GTA confirmed publication")),
+        source_url,"YouTube",today.isoformat(),"news",
+        str(clip.get("source_summary") or clip.get("description","")),
+    )
     return record(ledger,[card],today)
 
 def record(ledger: dict, cards: list[Card], today: date) -> dict:

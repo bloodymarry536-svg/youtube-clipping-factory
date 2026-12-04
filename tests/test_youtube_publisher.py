@@ -154,6 +154,128 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
         prepare_manifest_clip(manifest, 1, history_path=history_path)
 
 
+@pytest.mark.parametrize("upload_status", [None, "processing", "unknown"])
+def test_missing_or_invalid_upload_status_stays_uncertain(monkeypatch, tmp_path, upload_status):
+    import sqlite3
+    from app.db import init_db, get_youtube_upload
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_upload_enabled", True)
+    monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
+    monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
+    init_db()
+    manifest = write_review_bundle(tmp_path)
+    history_path = empty_publication_history(tmp_path)
+    prepared = prepare_manifest_clip(manifest, 1, history_path=history_path)
+
+    class Request:
+        def next_chunk(self):
+            return None, {"id": "yt-unverified"}
+
+    class Resource:
+        def __init__(self, kind):
+            self.kind = kind
+
+        def list(self, **kwargs):
+            if self.kind == "channels":
+                items = [{"id": "UC-GTA-NEXT"}]
+            else:
+                status = {"privacyStatus": "private"}
+                if upload_status is not None:
+                    status["uploadStatus"] = upload_status
+                items = [{
+                    "snippet": {"channelId": "UC-GTA-NEXT"},
+                    "status": status,
+                    "processingDetails": {"processingStatus": "succeeded"},
+                }]
+            return type("Response", (), {"execute": lambda _self: {"items": items}})()
+
+        def insert(self, **kwargs):
+            return Request()
+
+    class Service:
+        def channels(self):
+            return Resource("channels")
+
+        def videos(self):
+            return Resource("videos")
+
+    with pytest.raises(RuntimeError, match="definitive upload status"):
+        publish_manifest_clip(
+            manifest, 1, service_factory=Service,
+            media_upload_factory=lambda path: path,
+            history_path=history_path, reservation_prepared=True,
+        )
+
+    assert get_youtube_upload(prepared["clip_key"])["status"] == "uncertain"
+    entry = json.loads(history_path.read_text(encoding="utf-8"))["entries"][0]
+    assert entry["status"] == "uncertain"
+    assert entry["error_kind"] == "upload_status_unresolved"
+    with sqlite3.connect(tmp_path / "factory.sqlite3") as db:
+        assert db.execute(
+            "SELECT status FROM youtube_uploads WHERE clip_key=?",
+            (prepared["clip_key"],),
+        ).fetchone()[0] == "uncertain"
+
+
+def test_interrupted_upload_is_durable_and_not_retryable(monkeypatch, tmp_path):
+    import sqlite3
+    from app.db import get_youtube_upload, init_db
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_upload_enabled", True)
+    monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
+    monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
+    init_db()
+    manifest = write_review_bundle(tmp_path)
+    history_path = empty_publication_history(tmp_path)
+    prepared = prepare_manifest_clip(manifest, 1, history_path=history_path)
+
+    class Request:
+        def next_chunk(self):
+            raise OSError("connection dropped during upload")
+
+    class Resource:
+        def __init__(self, kind):
+            self.kind = kind
+
+        def list(self, **kwargs):
+            return type("Response", (), {
+                "execute": lambda _self: {"items": [{"id": "UC-GTA-NEXT"}]}
+            })()
+
+        def insert(self, **kwargs):
+            return Request()
+
+    class Service:
+        def channels(self):
+            return Resource("channels")
+
+        def videos(self):
+            return Resource("videos")
+
+    with pytest.raises(OSError, match="connection dropped"):
+        publish_manifest_clip(
+            manifest, 1, service_factory=Service,
+            media_upload_factory=lambda path: path,
+            history_path=history_path, reservation_prepared=True,
+        )
+
+    row = get_youtube_upload(prepared["clip_key"])
+    assert row["status"] == "uncertain"
+    assert row["video_id"] is None
+    assert row["retryable"] == 0
+    history_entry = json.loads(history_path.read_text(encoding="utf-8"))["entries"][0]
+    assert history_entry["status"] == "uncertain"
+    with sqlite3.connect(tmp_path / "factory.sqlite3") as db:
+        assert db.execute(
+            "SELECT status,video_id FROM youtube_uploads WHERE clip_key=?",
+            (prepared["clip_key"],),
+        ).fetchone() == ("uncertain", None)
+
+
 def test_unlisted_visibility_is_accepted_for_dry_run(monkeypatch, tmp_path):
     monkeypatch.setattr(settings, "youtube_default_visibility", "unlisted")
     monkeypatch.setattr(settings, "youtube_upload_enabled", False)

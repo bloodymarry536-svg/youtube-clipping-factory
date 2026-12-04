@@ -298,9 +298,23 @@ def record_upload_video_id(clip_key: str, video_id: str) -> bool:
         """,(video_id,now,clip_key))
     return cursor.rowcount==1
 
-def record_youtube_upload_outcome(clip_key: str,status: str,*,video_id: str|None=None,error_kind: str|None=None,error: str|None=None) -> bool:
+def record_youtube_upload_outcome(
+    clip_key: str,
+    status: str,
+    *,
+    video_id: str | None = None,
+    upload_status: str | None = None,
+    error_kind: str | None = None,
+    error: str | None = None,
+) -> bool:
     """Persist definitive success/failure or unresolved state; exceptions alone do not imply failure."""
     if status not in {"succeeded","failed","uncertain"}:
+        return False
+    if status == "succeeded" and (
+        upload_status not in {"uploaded", "processed"}
+        or not isinstance(video_id, str)
+        or not video_id
+    ):
         return False
     init_db()
     now=utc_now()
@@ -345,6 +359,10 @@ def recover_upload_cache(results_path: str | Path) -> list[dict[str,str|None]]:
         if status in {"uploaded","succeeded","uncertain"}:
             if not isinstance(video_id,str) or not video_id:
                 raise RuntimeError("Upload history recovery is unsafe: missing clip identity or video ID")
+        if status in {"uploaded", "succeeded"} and result.get("upload_status") not in {"uploaded", "processed"}:
+            raise RuntimeError(
+                "Upload history recovery is unsafe: successful result has no explicit valid upload status"
+            )
         if status=="failed":
             continue
         init_db()
@@ -395,6 +413,7 @@ def recover_publication_history(history: dict) -> int:
         if video_id and not row.get("video_id"):
             record_upload_video_id(clip_key,video_id)
         if (row["status"] == "succeeded"
+                and entry.get("upload_status") in {"uploaded", "processed"}
                 and (entry["status"] != "succeeded"
                      or (not entry.get("video_id") and row.get("video_id")))):
             entry["status"]="succeeded"
@@ -402,6 +421,10 @@ def recover_publication_history(history: dict) -> int:
             entry["error_kind"]=row.get("error_kind") or "recovered_confirmed"
             entry["error"]=row.get("error")
             entry["updated_at"]=row.get("updated_at") or utc_now()
+        elif row["status"] == "succeeded" and entry["status"] != "succeeded":
+            entry["status"]="uncertain"
+            entry["error_kind"]="missing_upload_readback_status"
+            entry["error"]="Cached success has no explicit valid upload readback status; event remains protected."
         elif row["status"] == "failed" and entry["status"] not in {"succeeded","failed"}:
             entry["status"]="failed"
             entry["video_id"]=row.get("video_id") or video_id
@@ -417,6 +440,7 @@ def recover_publication_history(history: dict) -> int:
         if entry["status"] in {"succeeded","failed","uncertain"} and row["status"] in {"pending","uncertain"}:
             record_youtube_upload_outcome(
                 clip_key,entry["status"],video_id=video_id,
+                upload_status=entry.get("upload_status"),
                 error_kind=entry.get("error_kind"),error=entry.get("error"),
             )
     known={entry["clip_key"] for entry in history["entries"]}
@@ -451,14 +475,26 @@ def reconcile_youtube_uploads(callback) -> list[dict[str,str|None]]:
             raise RuntimeError(f"Upload reconciliation returned an invalid result for {row['clip_key']}.")
         if not record_youtube_upload_outcome(
             row["clip_key"],result["status"],video_id=result.get("video_id") or row["video_id"],
+            upload_status=result.get("upload_status"),
             error_kind=result.get("error_kind"),error=result.get("error")
         ):
             raise RuntimeError(f"Upload reconciliation could not persist the outcome for {row['clip_key']}.")
-        reconciled.append({"clip_key":row["clip_key"],"status":result["status"],"video_id":result.get("video_id") or row["video_id"]})
+        reconciled.append({
+            "clip_key": row["clip_key"],
+            "status": result["status"],
+            "video_id": result.get("video_id") or row["video_id"],
+            "upload_status": result.get("upload_status"),
+        })
     return reconciled
 
-def complete_youtube_upload(clip_key: str,video_id: str) -> bool:
-    return record_youtube_upload_outcome(clip_key,"succeeded",video_id=video_id,error_kind="confirmed_publication")
+def complete_youtube_upload(clip_key: str, video_id: str, upload_status: str) -> bool:
+    return record_youtube_upload_outcome(
+        clip_key,
+        "succeeded",
+        video_id=video_id,
+        upload_status=upload_status,
+        error_kind="confirmed_publication",
+    )
 
 def list_jobs(limit: int = 100) -> list[dict[str, Any]]:
     init_db()

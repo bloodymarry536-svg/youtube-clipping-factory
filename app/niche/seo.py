@@ -65,6 +65,7 @@ def build_metadata(card: Card, episode: dict | None = None) -> dict:
         total += cost
     return {
         "title": title,
+        "source_headline": card.title,
         "description": description,
         "tags": tags,
         "categoryId": "20",

@@ -22,6 +22,7 @@ def test_shorts_seo_title_is_keyword_frontloaded_and_under_60_chars():
     assert metadata["title"].startswith("GTA 6")
     assert metadata["title"].endswith("#Shorts")
     assert len(metadata["title"]) <= TITLE_MAX
+    assert metadata["source_headline"] == NEWS.title
 
 
 def test_shorts_description_has_required_keywords_in_first_150_chars_and_two_paragraphs():

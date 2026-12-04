@@ -36,6 +36,14 @@ def load_publication_history(path: str | Path = DEFAULT_HISTORY_PATH) -> dict:
             raise RuntimeError(f"Publication history contains a missing or duplicate clip identity: {history_path}")
         if entry.get("status") not in VALID_STATUSES:
             raise RuntimeError(f"Publication history contains an unknown status for {clip_key}: {history_path}")
+        if (entry["status"] == "succeeded"
+                and entry.get("upload_status") not in {"uploaded", "processed"}):
+            entry["status"] = "uncertain"
+            entry["error_kind"] = "missing_upload_readback_status"
+            entry["error"] = (
+                "Prior publication history has no explicit valid YouTube upload "
+                "readback status; the event remains protected but unconfirmed."
+            )
         for field in ("quota_day", "source_url", "title", "summary", "visibility"):
             if not isinstance(entry.get(field), str) or not entry[field]:
                 raise RuntimeError(f"Publication history entry {clip_key} is missing {field}: {history_path}")
@@ -92,7 +100,7 @@ def import_legacy_niche_ledger(
         if not isinstance(row, dict):
             raise RuntimeError(f"Legacy publication history contains an invalid entry: {path}")
         source_url = row.get("source_url")
-        title = row.get("title")
+        title = row.get("source_headline") or row.get("title")
         if not isinstance(source_url, str) or not source_url.startswith("https://"):
             raise RuntimeError(f"Legacy publication history is missing a source URL: {path}")
         if not isinstance(title, str) or not title.strip():
@@ -105,16 +113,17 @@ def import_legacy_niche_ledger(
         upsert_publication(history, {
             "clip_key": clip_key,
             "quota_day": quota_day,
-            "status": "succeeded",
+            "status": "uncertain",
             "video_id": None,
             "source_url": source_url,
-            "title": title.strip(),
+            "title": str(row.get("title") or title).strip(),
+            "source_headline": title.strip(),
             "summary": str(row.get("summary") or title).strip(),
             "visibility": "unknown",
             "updated_at": quota_day,
             "legacy_imported": True,
-            "error_kind": "legacy_confirmed_without_video_id",
-            "error": "Imported from the prior confirmed-publication ledger; this entry has no video ID.",
+            "error_kind": "legacy_upload_unconfirmed",
+            "error": "Imported legacy story history has no upload readback evidence; publication is unconfirmed.",
         })
         existing.add(clip_key)
         imported += 1
@@ -128,7 +137,7 @@ def publication_event_cards(history: dict) -> list[Card]:
                 or not entry["clip_key"].startswith("news-url:")):
             continue
         cards.append(Card(
-            entry["title"],
+            str(entry.get("source_headline") or entry["title"]),
             entry["source_url"],
             "YouTube Publication History",
             entry["quota_day"],

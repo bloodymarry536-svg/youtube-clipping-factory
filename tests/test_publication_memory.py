@@ -27,6 +27,22 @@ def test_versioned_migration_preserves_legacy_rows_and_is_idempotent(tmp_path, m
     assert {"idx_youtube_uploads_status_day","idx_youtube_uploads_title_key","idx_youtube_uploads_video_id"}.issubset(indexes)
 
 
+def test_first_run_upload_schema_is_created_and_idempotent(tmp_path, monkeypatch):
+    db_path = tmp_path / "first-run.sqlite3"
+    monkeypatch.setattr(settings, "database_path", str(db_path))
+    init_db()
+    init_db()
+    with sqlite3.connect(db_path) as db:
+        columns = {row[1] for row in db.execute("PRAGMA table_info(youtube_uploads)")}
+        version = db.execute(
+            "SELECT value FROM schema_metadata WHERE key='youtube_upload_v2'"
+        ).fetchone()[0]
+    assert {
+        "clip_key", "status", "video_id", "title_key", "attempt_count", "retryable",
+    }.issubset(columns)
+    assert version == "2"
+
+
 def test_reservation_is_atomic_and_preserves_daily_quota(tmp_path, monkeypatch):
     monkeypatch.setattr(settings,"database_path",str(tmp_path/"factory.sqlite3"))
     assert reserve_youtube_upload("news-a","2026-12-04",1,"GTA update")
@@ -48,27 +64,49 @@ def test_reconciliation_only_updates_rows_with_video_ids(tmp_path, monkeypatch):
     monkeypatch.setattr(settings,"database_path",str(tmp_path/"factory.sqlite3"))
     reserve_youtube_upload("news-reconcile","2026-12-04",5,"GTA reconcile")
     record_upload_video_id("news-reconcile","yt-reconcile")
-    reconciled=reconcile_youtube_uploads(lambda row:{"status":"succeeded","video_id":row["video_id"],"error_kind":"readback_confirmed"})
-    assert reconciled==[{"clip_key":"news-reconcile","status":"succeeded","video_id":"yt-reconcile"}]
+    reconciled=reconcile_youtube_uploads(lambda row:{
+        "status":"succeeded","video_id":row["video_id"],"upload_status":"processed",
+        "error_kind":"readback_confirmed",
+    })
+    assert reconciled==[{
+        "clip_key":"news-reconcile","status":"succeeded","video_id":"yt-reconcile",
+        "upload_status":"processed",
+    }]
 
 
 def test_cache_loss_recovery_requires_identity_and_video_id(tmp_path, monkeypatch):
     monkeypatch.setattr(settings,"database_path",str(tmp_path/"factory.sqlite3"))
     results=tmp_path/"youtube-publish-results.json"
-    results.write_text(json.dumps([{"status":"uploaded","clip_key":"news-url:recovered","quota_day":"2026-12-04","video_id":"yt-recovered"}]),encoding="utf-8")
+    results.write_text(json.dumps([{
+        "status":"uploaded","clip_key":"news-url:recovered",
+        "quota_day":"2026-12-04","video_id":"yt-recovered",
+        "upload_status":"processed",
+    }]),encoding="utf-8")
     recovered=recover_upload_cache(results)
     assert recovered==[{"clip_key":"news-url:recovered","status":"uploaded","video_id":"yt-recovered"}]
     invalid=tmp_path/"invalid-results.json"
     invalid.write_text(json.dumps([{"status":"uncertain","video_id":"yt-no-identity"}]),encoding="utf-8")
     with pytest.raises(RuntimeError,match="missing clip identity"):
         recover_upload_cache(invalid)
+    no_status = tmp_path / "unverified-results.json"
+    no_status.write_text(json.dumps([{
+        "status":"uploaded","clip_key":"news-url:unverified",
+        "quota_day":"2026-12-04","video_id":"yt-unverified",
+    }]),encoding="utf-8")
+    with pytest.raises(RuntimeError, match="explicit valid upload status"):
+        recover_upload_cache(no_status)
 
 
 def test_confirmed_history_only_records_confirmed_publication(tmp_path):
     ledger=load_ledger(tmp_path/"niche_ledger.json")
-    ledger=record_confirmed_publication(ledger,{"title":"GTA 6 confirmed update","source_url":"https://news.example/story?utm_source=rss","description":"Rockstar confirms a new district."},date(2026,12,4))
+    ledger=record_confirmed_publication(ledger,{
+        "title":"GTA 6: District opens #Shorts",
+        "source_headline":"Original headline: GTA district opens",
+        "source_summary":"Rockstar confirms a new district.",
+        "source_url":"https://news.example/story?utm_source=rss",
+    },date(2026,12,4))
     row=next(iter(ledger["used"].values()))
-    assert row["title"]=="GTA 6 confirmed update"
+    assert row["title"]=="Original headline: GTA district opens"
     assert row["source_url"]=="https://news.example/story"
     assert row["date"]=="2026-12-04"
 
@@ -112,10 +150,34 @@ def test_legacy_confirmed_ledger_is_imported_and_orphan_db_fails_closed(tmp_path
         },
     }}), encoding="utf-8")
     assert import_legacy_niche_ledger(history, old_ledger) == 2
-    assert {entry["status"] for entry in history["entries"]} == {"succeeded"}
+    assert {entry["status"] for entry in history["entries"]} == {"uncertain"}
+    assert {entry["error_kind"] for entry in history["entries"]} == {"legacy_upload_unconfirmed"}
     history_path = tmp_path / "publication_history.json"
     write_publication_history(history, history_path)
     assert len(load_publication_history(history_path)["entries"]) == 2
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "legacy.sqlite3"))
+    restored = recover_publication_state(
+        history_path, tmp_path / "missing-results.json", old_ledger,
+    )
+    assert {entry["status"] for entry in restored["history"]["entries"]} == {"uncertain"}
+    from app.niche.cards import Card
+    legacy_repeat = Card(
+        "Vice City billboard coverage", "https://different.example/repeat",
+        "Test Desk", "2026-11-28", "news",
+        "A billboard appears again in Vice City.",
+    )
+    distinct = Card(
+        "GTA 6 soundtrack composer interviewed", "https://different.example/music",
+        "Test Desk", "2026-11-28", "news",
+        "A composer discusses original orchestral themes in a new interview.",
+    )
+    selected = plan_day(
+        [legacy_repeat, distinct], date(2026, 11, 28),
+        {"used": {}, "publication_history": restored["history"]["entries"]},
+        count=2,
+    )
+    assert [card.source_url for card in selected] == [distinct.source_url]
 
     monkeypatch.setattr(settings, "database_path", str(tmp_path / "orphan.sqlite3"))
     assert reserve_youtube_upload("orphan-identity", "2026-11-29", 5, "Orphan title")
@@ -184,9 +246,11 @@ def test_offline_lifecycle_replay_recovers_reconciles_and_protects_event(tmp_pat
         "clip_key": "news-url:uncertain-event",
         "status": "succeeded",
         "video_id": "yt-replay",
+        "upload_status": "processed",
     }]
     reconciled = load_publication_history(history_path)
     assert reconciled["entries"][0]["status"] == "succeeded"
+    assert reconciled["entries"][0]["upload_status"] == "processed"
     with sqlite3.connect(db_path) as db:
         assert db.execute(
             "SELECT status FROM youtube_uploads WHERE clip_key='news-url:uncertain-event'"
@@ -231,6 +295,7 @@ def test_reconciliation_scope_limit_keeps_video_uncertain(tmp_path, monkeypatch)
         "title": "GTA 6 mission update confirmed",
         "summary": "A distinct mission update is confirmed.",
         "visibility": "private",
+        "upload_status": "processed",
     }]}, history_path)
     recover_publication_history(load_publication_history(history_path))
 
@@ -252,3 +317,22 @@ def test_reconciliation_scope_limit_keeps_video_uncertain(tmp_path, monkeypatch)
     entry = load_publication_history(history_path)["entries"][0]
     assert entry["status"] == "uncertain"
     assert entry["error_kind"] == "readback_scope_unavailable"
+
+
+def test_prior_success_without_upload_status_is_downgraded_to_protected_uncertain(tmp_path):
+    history_path = tmp_path / "old-history.json"
+    write_publication_history({"version": 1, "entries": [{
+        "clip_key": "news-url:old-success",
+        "quota_day": "2026-11-28",
+        "status": "succeeded",
+        "video_id": "yt-old",
+        "source_url": "https://news.example/old",
+        "title": "GTA 6 old update",
+        "summary": "A prior event was reported.",
+        "visibility": "private",
+    }]}, history_path)
+
+    entry = load_publication_history(history_path)["entries"][0]
+    assert entry["status"] == "uncertain"
+    assert entry["video_id"] == "yt-old"
+    assert entry["error_kind"] == "missing_upload_readback_status"
