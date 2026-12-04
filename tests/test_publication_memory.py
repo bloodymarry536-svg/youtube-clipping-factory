@@ -336,3 +336,68 @@ def test_prior_success_without_upload_status_is_downgraded_to_protected_uncertai
     assert entry["status"] == "uncertain"
     assert entry["video_id"] == "yt-old"
     assert entry["error_kind"] == "missing_upload_readback_status"
+
+
+@pytest.mark.parametrize("cached_video", ["yt-earlier", "yt-latest"])
+def test_audited_legacy_oembed_cache_restores_without_confirming_upload(
+    tmp_path, monkeypatch, cached_video,
+):
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    history_path = tmp_path / "publication_history.json"
+    key = "news-url:audited"
+    entry = {
+        "clip_key": key, "quota_day": "2026-12-02", "status": "uncertain",
+        "video_id": "yt-latest", "source_url": "https://news.example/billboard",
+        "title": "GTA 6 billboard appears", "summary": "A billboard is discussed.",
+        "visibility": "public",
+        "uploads": [
+            {"video_id": "yt-earlier", "date": "2026-12-02",
+             "upload_status": "public_oembed_verified"},
+            {"video_id": "yt-latest", "date": "2026-12-04",
+             "upload_status": "public_oembed_verified"},
+        ],
+    }
+    write_publication_history({"version": 1, "entries": [entry]}, history_path)
+    results = tmp_path / "youtube-publish-results.json"
+    results.write_text(json.dumps([{
+        "status": "uploaded", "video_id": cached_video, "visibility": "public",
+        "channel_id": None, "channel_verification": "unavailable_upload_only_scope",
+        "upload_status": "public_oembed_verified",
+    }]), encoding="utf-8")
+    for _ in range(2):
+        restored = recover_publication_state(
+            history_path, results, tmp_path / "missing-legacy.json",
+        )
+        assert restored["cache_rows"] == [{
+            "clip_key": key, "status": "uncertain", "video_id": cached_video,
+        }]
+        assert restored["history"]["entries"][0]["uploads"] == entry["uploads"]
+        assert restored["history"]["entries"][0]["status"] == "uncertain"
+    with sqlite3.connect(tmp_path / "factory.sqlite3") as db:
+        assert db.execute("SELECT clip_key,status,video_id FROM youtube_uploads").fetchall() == [
+            (key, "uncertain", "yt-latest"),
+        ]
+
+
+@pytest.mark.parametrize("override", [
+    {"video_id": "yt-unknown"},
+    {"clip_key": "news-url:wrong"},
+    {"visibility": "private"},
+    {"quota_day": "2026-12-01"},
+])
+def test_unknown_or_conflicting_legacy_oembed_still_fails_closed(
+    tmp_path, monkeypatch, override,
+):
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    history = {"version": 1, "entries": [{
+        "clip_key": "news-url:audited", "status": "uncertain", "visibility": "public",
+        "uploads": [{"video_id": "yt-known", "date": "2026-12-02",
+                     "upload_status": "public_oembed_verified"}],
+    }]}
+    results = tmp_path / "youtube-publish-results.json"
+    results.write_text(json.dumps([{
+        "status": "uploaded", "video_id": "yt-known", "visibility": "public",
+        "upload_status": "public_oembed_verified", **override,
+    }]), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="no unique matching audited publication"):
+        recover_upload_cache(results, history=history)
