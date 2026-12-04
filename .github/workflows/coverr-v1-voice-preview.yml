@@ -1,0 +1,55 @@
+name: V1 neural narration for Coverr private preview
+on:
+  push:
+    branches: [experiment/unified-system-v2]
+    paths: ['.github/workflows/coverr-v1-voice-preview.yml']
+permissions:
+  contents: read
+jobs:
+  narration:
+    if: github.event.head_commit.message == 'Generate exact V1 neural narration for Coverr preview' && github.run_attempt == 1
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+      NICHE_IMPACT_VOICE: "0"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 650721bb73465ec97a9325539cecea237541c496
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install existing speech prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg espeak-ng
+          pip install --quiet edge-tts kokoro soundfile
+      - name: Generate original V1 narration with actual provider recorded
+        run: |
+          python - <<'PY'
+          import json, hashlib, subprocess
+          from pathlib import Path
+          from app.niche.voice import StudioVoice, apply_breath_gap_edit
+          root = Path("out/coverr-v1-voice")
+          root.mkdir(parents=True, exist_ok=True)
+          script = "What makes a GTA city feel alive after dark? It is not just the skyline; it is the movement, the traffic, and the lights. Imagine cruising through a city where every street has a different atmosphere. Would you chase the action, or drive until sunrise?"
+          voice = StudioVoice()
+          target = root / "narration.wav"
+          voice.synth(script, target)
+          duration = apply_breath_gap_edit(target, script, pause_seconds=0 if voice.dramatic_pause_inserted else 0.15)
+          if duration <= 0 or not (voice.name.startswith("edge-tts:") or voice.name.startswith("kokoro")):
+              raise SystemExit("Expected V1 neural speech provider")
+          record = {"voice": voice.name, "duration": duration, "script": script, "source_commit": "650721bb73465ec97a9325539cecea237541c496", "sha256": hashlib.sha256(target.read_bytes()).hexdigest()}
+          (root / "narration.json").write_text(json.dumps(record, indent=2))
+          print(record)
+          subprocess.run(["ffmpeg","-hide_banner","-i",str(target),"-af","volumedetect","-f","null","-"],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: coverr-v1-neural-narration
+          path: out/coverr-v1-voice/
+          if-no-files-found: error
+          retention-days: 3
