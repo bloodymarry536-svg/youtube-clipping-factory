@@ -28,3 +28,9 @@ Next checkpoint: Copilot's exact patch/approval request or completed report, the
 - Three complete experimental Shorts and Flow comparison.
 
 Production remains unchanged by this journal. Do not merge PR #93 wholesale. Keep recovery tags immutable.
+
+### Follow-up — SEO, music and session recovery
+
+- Owner requested intelligent SEO and viral-style background music. Added both to Master Target Register; queued, not assigned to the active originality repair.
+- Read-only V1 inspection: seo.py uses a headline-derived title, generic first paragraph and fixed base tags/hashtags; consumer_learning.py implements track rotation and 80/20 weighting; music_slice.py uses random offsets and process-local history. Future audit: reconcile track identifiers and actual published-video feature registration; persist usage at publication, select story-fit and impactful music sections, verify licensing and voice clarity. No guaranteed virality, unlicensed tracks or new paid calls.
+- Copilot reported network/session interruption and out-of-scope script-grounding changes preserved in stash e0c33285bb60c7aa464c84467a5ba17acf60d9ce plus local review patch. Promotion worktree reported clean at 52a5502; local V2 prompt contamination requires verified repair. Exact existing Python 3.11 interpreter path still needs direct verification. Correct planner/history assignment resumed by instruction; implementation not confirmed remotely.
