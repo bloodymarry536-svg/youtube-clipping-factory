@@ -70,6 +70,26 @@ def main():
             continue
     if not cards:
         raise RuntimeError("No usable metadata-backed creator stories")
+    if os.environ.get("NICHE_SCRIPT_PROBE")=="1":
+        from app.niche.gemini_writer import gemini_script, get_script_status, _valid_script
+        results=[]
+        for card in cards:
+            try:
+                parts=gemini_script(card,source_text=card.summary)
+                script=" ".join(parts or [])
+                valid=bool(_valid_script(script,source_text=card.summary))
+                results.append({"title":card.title,"source_url":card.source_url,
+                    "script":script,"valid":valid,"provider":get_script_status()})
+            except Exception as exc:
+                results.append({"title":card.title,"valid":False,"error":type(exc).__name__})
+            if sum(x["valid"] for x in results)>=3:
+                break
+        (root/"script-probe.json").write_text(json.dumps(results,indent=2))
+        count=sum(x["valid"] for x in results)
+        print(f"Validated scripts: {count}; attempted: {len(results)}")
+        if count<3:
+            raise RuntimeError("Script probe did not produce three validated scripts")
+        return
     # No raw YouTube video download and no unreviewed stock assets inserted.
     # Existing repository B-roll and actual V1 voice/render stack only.
     with patch.object(runner,"collect",return_value=(cards,[{"name":"YouTube metadata","ok":True,"cards":len(cards)}])), \
