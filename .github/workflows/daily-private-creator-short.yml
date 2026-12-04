@@ -1,0 +1,82 @@
+name: Daily private creator Short trial
+on:
+  schedule:
+    - cron: '30 0 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/daily-private-creator-short.yml']
+permissions:
+  contents: read
+concurrency:
+  group: daily-private-creator-short
+  cancel-in-progress: false
+jobs:
+  render:
+    if: github.event_name != 'push' || github.event.head_commit.message == 'Enable isolated daily creator Short trial'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      PROJECT_PROFILE: gta_story_short
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+      NICHE_IMPACT_VOICE: "0"
+      NICHE_ADAPTIVE_EDIT: "1"
+      NICHE_NO_REPEAT_CLIPS: "1"
+      MAX_RENDER_ATTEMPTS: "1"
+      KOKORO_VOICE: am_fenrir
+      FREE_TIER_APIS_ENABLED: "true"
+      FREE_AUTORUN_ENABLED: "true"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: cc61917cc697fdcb4b5632b3a8334bc4727b13b8
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install existing rendering prerequisites
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
+          sudo npm install --global plinkfx@0.3.0
+          pip install --quiet -r requirements.txt
+          pip install --quiet torch --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet kokoro soundfile edge-tts faster-whisper huggingface_hub
+          pip install --quiet "spacy>=3.8,<4" "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+          python -c 'from huggingface_hub import snapshot_download; snapshot_download("Systran/faster-whisper-tiny.en", local_dir="models/whisper-tiny.en")'
+          echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
+      - name: Discover YouTube stories and render one private candidate
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID || secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET || secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python -m scripts.daily_youtube_private
+      - name: Stage additional Coverr candidates for separate rights review
+        if: always()
+        env:
+          COVERR_API_KEY: ${{ secrets.COVERR_API_KEY }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+          from app.niche.coverr_media import stage
+          key=os.getenv("COVERR_API_KEY")
+          if key:
+              stage(["sports car driving","city street traffic","coastal aerial"],Path("out/daily-private/coverr-review"),key)
+          else:
+              print("Coverr credential unavailable")
+          PY
+      - name: Archive private output and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-private-creator-short-not-for-publishing
+          path: |
+            out/daily-private/*.json
+            out/daily-private/*.shots.json
+            out/daily-private/**/*.mp4
+            out/daily-private/coverr-review/review.json
+          if-no-files-found: warn
+          retention-days: 3
