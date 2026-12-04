@@ -100,3 +100,20 @@ P01/P02 remaining safety acceptance first (legacy cache CI passed), then third c
 ### P01 — CI #880 passed (2026-12-04)
 
 - Independently verified PR #94 head 1d1dbf1654db7d575c4df19bc8474c6f5efb7ca1, CI run 47335115476, test job 145048384878: 400 passed, 1 warning in 17.64s; 2 smoke tests passed in 0.63s. Cached state protection and real-planner alternative-source recovery regression cases passed. PR open, mergeable, not merged. Historical artifact provenance is still unverified; prior unsupported archive-inspection claims were corrected above. Next: provenance clearance, third checkpoint, explicit merge approval, then Coverr-first integration. No live publication or production changes.
+
+## Authoritative verification ledger — reuse evidence, do not repeat (2026-12-04)
+
+This section supersedes earlier status descriptions and unsupported archive-inspection claims. Consult this table before starting any test or audit. PASS is durable for the recorded revision; invalidate only if relevant code, configuration, input evidence or dependencies change, or a specific new defect is demonstrated. Documentation-only commits do not invalidate engineering evidence. Do not repeatedly poll completed CI or rerun historical tests merely for another status report.
+
+| Evidence ID | Verification | Result / immutable evidence | Reopen condition |
+| --- | --- | --- | --- |
+| E01 | Portrait director regression | PASS CI #852, fa640fe; 463 tests reported by agent, not independently counted | Relevant visual code changes; actual playback acceptance is separate |
+| E02 | Dynamic writer regression | PASS CI #853, a8ce7eb; 482 tests reported by agent, not independently counted | Relevant writer changes; real source grounding acceptance separate |
+| E03 | V1+ legacy cache compatibility | PASS CI #870, 599a131, run 47332150004; 390 regression + 2 smoke, 1 warning | Relevant migration/recovery change or new defect |
+| E04 | Committed historical journal and canonical key replay across two empty SQLite databases | PASS CI #874, 321f955, run 47333746704, job 145043715441; 391 regression + 2 smoke, 1 warning | Journal identity or recovery logic changes; latest CI #880 includes regression |
+| E05 | Cache conflict protection and same-event fallback with real planner | PASS CI #880, 1d1dbf1654db7d575c4df19bc8474c6f5efb7ca1, run 47335115476, job 145048384878; 400 regression + 2 smoke, 1 warning, zero failures | Relevant code/input changes or specific new defect |
+| E06 | Ten historical upload IDs | VERIFIED original workflow logs; ownership remains uncertain due to upload-only scope | New historical evidence or contradictory records |
+| E07 | Actual historical ZIP source-to-publisher/video checksum provenance | NOT VERIFIED; no recorded successful extraction/hash output. Earlier claims of ten successful archive checks withdrawn. One archive download reference obtained; not equivalent to inspecting bytes | Perform a single evidence-producing audit; record actual results and close |
+| E08 | Coverr auth | HTTP 200 documented in approved V2 plan, run 47159230719; two HD downloads reported, not independently confirmed here | Check only missing download/rights/handoff evidence, not repeat authentication investigation |
+
+**Active next action:** E07 only for historical provenance, then checkpoint and explicit promotion approval. E03–E05 closed at tested revision; no more repeating these checks before promotion unless concrete changes require regression. Preserve separate commercial rights and real-video acceptance gates for Coverr/V2. After each meaningful execution, update the ledger with exact revision, result, evidence reference, and remaining gate. No merge or publication authorized by this documentation change.
