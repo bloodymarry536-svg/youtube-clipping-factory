@@ -3,6 +3,7 @@ import os, json, html, re, urllib.request, urllib.parse
 from pathlib import Path
 from datetime import date
 from unittest.mock import patch
+from app.niche.creator_hygiene import clean_creator_description, has_promotion
 
 def request(url, params=None, body=None, headers=None):
     if params:
@@ -59,9 +60,7 @@ def main():
         summary=("The YouTube channel "+s.get("channelTitle","")+" published a video titled "+title+
                  ". The title describes the creator's upload, not independently verified gameplay results. "
                  "No world record or first achievement is established by this metadata.")
-        description=html.unescape(str(s.get("description","")))[:1800]
-        description=re.sub(r"https?://\S+"," ",description)
-        description=re.sub(r"\s+"," ",description).strip()
+        description=clean_creator_description(s.get("description",""))
         if description:
             summary += " Creator-supplied description: " + description
         try:
@@ -78,7 +77,7 @@ def main():
             try:
                 parts=gemini_script(card,source_text=card.summary)
                 script=" ".join(parts or [])
-                valid=bool(_valid_script(script,source_text=card.summary))
+                valid=not has_promotion(script) and bool(_valid_script(script,source_text=card.summary))
                 results.append({"title":card.title,"source_url":card.source_url,
                     "script":script,"valid":valid,"provider":get_script_status()})
             except Exception as exc:
@@ -99,7 +98,7 @@ def main():
         approved={}
         for card in cards:
             parts=_valid_script(saved.get(card.source_url,""),source_text=card.summary)
-            if parts:
+            if parts and not has_promotion(" ".join(parts)):
                 approved[card.source_url]=parts
         cards=[card for card in cards if card.source_url in approved]
         if not cards:
