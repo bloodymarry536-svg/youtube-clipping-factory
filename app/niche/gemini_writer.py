@@ -188,8 +188,8 @@ def _openrouter_direct(prompt: str, timeout: float = 12.0) -> str | None:
             with urllib.request.urlopen(request,timeout=min(12.0,max(1.0,float(timeout)))) as response:
                 data=json.loads(response.read(1500000).decode("utf-8"))
             value=data.get("choices",[{}])[0].get("message",{}).get("content","")
-            if isinstance(value,list): value=" ".join(p.get("text","") for p in value if isinstance(p,dict))
-            if value.strip():
+            if isinstance(value,list): value=" ".join(p["text"] for p in value if isinstance(p,dict) and isinstance(p.get("text"),str))
+            if isinstance(value,str) and value.strip():
                 _SCRIPT_STATUS.update(provider="openrouter_live",http_status=200)
                 logging.getLogger(__name__).info("OpenRouter script success: model=%s",model)
                 return value.strip()
@@ -250,7 +250,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
     for provider in (_groq_direct, _gemini_direct, _openrouter_direct, _pollinations_text):
         try:
             generated=provider(prompt,timeout=timeout)
-            if not generated or generated.strip().upper()=="INSUFFICIENT_SOURCE":
+            if not isinstance(generated,str) or not generated.strip() or generated.strip().upper()=="INSUFFICIENT_SOURCE":
                 continue
             result=_valid_script(generated.strip(),card.title,"",source)
             if result is not None:
@@ -258,7 +258,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
                 if normalized:
                     return normalized
             logger.warning("Script provider %s returned rejected content; trying next provider",provider.__name__)
-        except (OSError,ValueError,TypeError,RuntimeError) as exc:
+        except (OSError,ValueError,TypeError,RuntimeError,AttributeError,IndexError,KeyError) as exc:
             logger.warning("Script provider %s failed: %s",provider.__name__,type(exc).__name__)
     _SCRIPT_STATUS.update(provider="fallback",error_reason="No live provider returned a validated script")
     try:
