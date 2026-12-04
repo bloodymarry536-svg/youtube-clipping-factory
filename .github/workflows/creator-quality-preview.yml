@@ -21,6 +21,7 @@ jobs:
       NICHE_IMPACT_VOICE: "0"
       NICHE_ADAPTIVE_EDIT: "1"
       NICHE_ORIGINAL_REACTIONS: "1"
+      NICHE_FULL_CTA: "1"
       NICHE_NEW_STORY_ONLY: "1"
       NICHE_NO_REPEAT_CLIPS: "1"
       MAX_RENDER_ATTEMPTS: "2"
@@ -30,7 +31,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: fefd4b0d27be6e899089f84f012cbaabd5580515
+          ref: 2f5342bb6ca62320bf14fb8a607b5936daa3b6ff
           persist-credentials: false
       - uses: actions/setup-python@v5
         with:
