@@ -68,3 +68,11 @@
 ## Active next action and resource controls
 
 P01/P02 final audit first, then third checkpoint and explicit merge approval; do not treat mergeable/green as deployment authorization. Continue original absolute plan V01 → V03 → V04/V07 → V09 → V10, reusing V02/V05/V06/V08 rather than rebuilding. Coverr is the primary experimental fresh footage source; existing local footage is fallback; Flow is benchmark; Ergo optional only with justified separate budget. Other providers and storage expansion deferred. No additional paid services, no automatic merge/publish. Historical Copilot credits and total spend not independently measured; documentation update uses GitHub connector, no Copilot or paid footage calls. Update register and append activity evidence after each completed milestone, before proposing next work.
+
+## Accelerated execution scope — owner direction 2026-12-04
+
+- Retain Coverr-first absolute plan and existing local fallback; defer alternative provider research, MEGA/TeraBox, large storage expansion, new subscriptions and unnecessary infrastructure. Do not retire existing GTA-NEXT-STORAGE or alter YouTube OAuth without dependency verification and owner approval.
+- Ergo was previously discussed as optional supervisory/self-healing assistance with $4.90 budget, manual execution and no autonomous production changes; not a footage dependency and no paid call authorized here.
+- Reuse existing V1 narration/audio, V2 dynamic writer, media index, portrait director and adaptive editing. Integration/playback acceptance is not a reason to rebuild them. Dual voice rotation, advanced music/SEO and thumbnails remain targeted enhancements, not blockers to V1+ release.
+- Critical path: P01/P02 identity/provenance and safe migration review; owner-approved checkpoint/promotion; Coverr eligibility and end-to-end acquisition-to-render; three distinct no-publish Shorts; controlled promotion. Independent creative enhancements may be consolidated where dependencies permit. Do not reopen completed tasks without a concrete defect or missing acceptance evidence.
+- Status based on actual commits/tests; record evidence and blockers after each milestone. No repetitive status-only work when an actionable task can proceed.
