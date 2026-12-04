@@ -5,8 +5,10 @@ from datetime import date
 import pytest
 
 from app.config import settings
-from app.db import init_db, reconcile_youtube_uploads, record_upload_video_id, record_youtube_upload_outcome, recover_upload_cache, reserve_youtube_upload
-from app.niche.planner import load_ledger, record_confirmed_publication
+from app.db import init_db, reconcile_youtube_uploads, record_upload_video_id, record_youtube_upload_outcome, recover_publication_history, recover_upload_cache, reserve_youtube_upload
+from app.niche.planner import load_ledger, plan_day, record_confirmed_publication
+from app.niche.publication_history import import_legacy_niche_ledger, load_publication_history, write_publication_history
+from app.youtube_publisher import reconcile_publication_state, recover_publication_state
 
 
 def test_versioned_migration_preserves_legacy_rows_and_is_idempotent(tmp_path, monkeypatch):
@@ -69,3 +71,184 @@ def test_confirmed_history_only_records_confirmed_publication(tmp_path):
     assert row["title"]=="GTA 6 confirmed update"
     assert row["source_url"]=="https://news.example/story"
     assert row["date"]=="2026-12-04"
+
+
+def test_missing_or_unknown_durable_history_fails_closed(tmp_path):
+    with pytest.raises(RuntimeError, match="unavailable or invalid"):
+        load_publication_history(tmp_path / "missing.json")
+    invalid = tmp_path / "invalid.json"
+    invalid.write_text(json.dumps({"version": 1, "entries": [{
+        "clip_key": "unknown", "quota_day": "2026-12-04", "status": "maybe",
+        "source_url": "https://news.example/story", "title": "GTA update",
+        "summary": "A confirmed update.", "visibility": "public",
+    }]}), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="unknown status"):
+        load_publication_history(invalid)
+    with pytest.raises(RuntimeError, match="unknown status"):
+        recover_publication_state(invalid, tmp_path / "missing-results.json")
+    bad_results = tmp_path / "bad-results.json"
+    bad_results.write_text(json.dumps([{"status": "unrecognized"}]), encoding="utf-8")
+    with pytest.raises(RuntimeError, match="unknown publish status"):
+        recover_upload_cache(bad_results)
+
+
+def test_legacy_confirmed_ledger_is_imported_and_orphan_db_fails_closed(tmp_path, monkeypatch):
+    history = {"version": 1, "entries": []}
+    old_ledger = tmp_path / "niche_ledger.json"
+    old_ledger.write_text(json.dumps({"used": {
+        "first": {
+            "title": "GTA 6 billboard appears",
+            "summary": "A billboard appears in Vice City.",
+            "source_url": "https://news.example/first?utm_source=feed",
+            "published": "2026-11-28",
+            "date": "2026-11-28",
+        },
+        "second": {
+            "title": "Leonida route confirmed",
+            "summary": "A separate route is confirmed.",
+            "source_url": "https://news.example/second",
+            "published": "2026-11-29",
+            "date": "2026-11-29",
+        },
+    }}), encoding="utf-8")
+    assert import_legacy_niche_ledger(history, old_ledger) == 2
+    assert {entry["status"] for entry in history["entries"]} == {"succeeded"}
+    history_path = tmp_path / "publication_history.json"
+    write_publication_history(history, history_path)
+    assert len(load_publication_history(history_path)["entries"]) == 2
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "orphan.sqlite3"))
+    assert reserve_youtube_upload("orphan-identity", "2026-11-29", 5, "Orphan title")
+    with pytest.raises(RuntimeError, match="missing from durable publication history"):
+        recover_publication_history({"version": 1, "entries": []})
+
+
+def test_offline_lifecycle_replay_recovers_reconciles_and_protects_event(tmp_path, monkeypatch):
+    db_path = tmp_path / "factory.sqlite3"
+    monkeypatch.setattr(settings, "database_path", str(db_path))
+    monkeypatch.setattr(settings, "youtube_expected_channel_id", "UC-GTA-NEXT")
+    history_path = tmp_path / "publication_history.json"
+    history = {
+        "version": 1,
+        "entries": [{
+            "clip_key": "news-url:uncertain-event",
+            "quota_day": "2026-11-28",
+            "status": "uncertain",
+            "video_id": "yt-replay",
+            "source_url": "https://news.example/billboard",
+            "title": "GTA 6 billboard appears in Vice City",
+            "summary": "A red neon billboard stands in Vice City.",
+            "visibility": "private",
+            "updated_at": "2026-11-28T10:00:00+00:00",
+        }, {
+            "clip_key": "news-url:pending-event",
+            "quota_day": "2026-11-28",
+            "status": "pending",
+            "video_id": None,
+            "source_url": "https://news.example/trailer",
+            "title": "GTA 6 trailer reveals Vice City map",
+            "summary": "The trailer shows a map district in Vice City.",
+            "visibility": "public",
+            "updated_at": "2026-11-28T10:01:00+00:00",
+        }],
+    }
+    write_publication_history(history, history_path)
+    recovered = recover_publication_state(
+        history_path, tmp_path / "missing-publish-results.json",
+        tmp_path / "missing-legacy-ledger.json",
+    )
+    assert recovered["history_rows_recovered"] == 2
+    with sqlite3.connect(db_path) as db:
+        assert db.execute(
+            "SELECT status,video_id FROM youtube_uploads WHERE clip_key='news-url:uncertain-event'"
+        ).fetchone() == ("uncertain", "yt-replay")
+        assert db.execute(
+            "SELECT status,video_id FROM youtube_uploads WHERE clip_key='news-url:pending-event'"
+        ).fetchone() == ("pending", None)
+
+    class Videos:
+        def list(self, **kwargs):
+            return type("Response", (), {"execute": lambda _self: {"items": [{
+                "snippet": {"channelId": "UC-GTA-NEXT"},
+                "status": {"privacyStatus": "private", "uploadStatus": "processed"},
+                "processingDetails": {"processingStatus": "succeeded"},
+            }]}})()
+
+    class Service:
+        def videos(self):
+            return Videos()
+
+    assert reconcile_publication_state(
+        history_path=history_path, service_factory=Service
+    ) == [{
+        "clip_key": "news-url:uncertain-event",
+        "status": "succeeded",
+        "video_id": "yt-replay",
+    }]
+    reconciled = load_publication_history(history_path)
+    assert reconciled["entries"][0]["status"] == "succeeded"
+    with sqlite3.connect(db_path) as db:
+        assert db.execute(
+            "SELECT status FROM youtube_uploads WHERE clip_key='news-url:uncertain-event'"
+        ).fetchone()[0] == "succeeded"
+
+    from app.niche.cards import Card
+    pending_event = Card(
+        history["entries"][0]["title"], history["entries"][0]["source_url"],
+        "Test Desk", "2026-11-28", "news", history["entries"][0]["summary"],
+    )
+    repeat = Card(
+        "Vice City billboard coverage", "https://other.example/repeat",
+        "Test Desk", "2026-11-28", "news",
+        "A red neon billboard stands again in Vice City footage.",
+    )
+    pending_repeat = Card(
+        "Vice City trailer map coverage", "https://other.example/trailer-repeat",
+        "Test Desk", "2026-11-28", "news",
+        "The trailer reveals the same Vice City map district.",
+    )
+    alternative = Card(
+        "Leonida mission route confirmed", "https://news.example/route",
+        "Test Desk", "2026-11-28", "news",
+        "Rockstar confirms a distinct mission route on 12 September.",
+    )
+    ledger = {"used": {}, "publication_history": reconciled["entries"]}
+    selected = plan_day(
+        [repeat, pending_repeat, alternative], date(2026, 11, 28), ledger, count=3
+    )
+    assert [card.source_url for card in selected] == [alternative.source_url]
+
+
+def test_reconciliation_scope_limit_keeps_video_uncertain(tmp_path, monkeypatch):
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    history_path = tmp_path / "publication_history.json"
+    write_publication_history({"version": 1, "entries": [{
+        "clip_key": "news-url:scope-limited",
+        "quota_day": "2026-11-28",
+        "status": "uncertain",
+        "video_id": "yt-scope-limited",
+        "source_url": "https://news.example/scope-limited",
+        "title": "GTA 6 mission update confirmed",
+        "summary": "A distinct mission update is confirmed.",
+        "visibility": "private",
+    }]}, history_path)
+    recover_publication_history(load_publication_history(history_path))
+
+    class ScopeError(Exception):
+        pass
+
+    class Videos:
+        def list(self, **kwargs):
+            raise ScopeError("insufficientPermissions: insufficient authentication scopes")
+
+    class Service:
+        def videos(self):
+            return Videos()
+
+    reconciled = reconcile_publication_state(
+        history_path=history_path, service_factory=Service
+    )
+    assert reconciled[0]["status"] == "uncertain"
+    entry = load_publication_history(history_path)["entries"][0]
+    assert entry["status"] == "uncertain"
+    assert entry["error_kind"] == "readback_scope_unavailable"

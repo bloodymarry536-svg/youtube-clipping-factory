@@ -6,8 +6,15 @@ import pytest
 from app.config import settings
 from app.youtube_publisher import (
     _refresh_with_upload_scope_fallback,
+    prepare_manifest_clip,
     publish_manifest_clip,
 )
+
+
+def empty_publication_history(tmp_path):
+    history_path = tmp_path / "publication_history.json"
+    history_path.write_text(json.dumps({"version": 1, "entries": []}), encoding="utf-8")
+    return history_path
 
 
 def write_review_bundle(tmp_path, *, quality_approved=True, public_approved=False):
@@ -86,6 +93,8 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
     monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
     init_db()
     manifest = write_review_bundle(tmp_path)
+    history_path = empty_publication_history(tmp_path)
+    prepare_manifest_clip(manifest, 1, history_path=history_path)
 
     class Request:
         def next_chunk(self):
@@ -112,6 +121,8 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
 
         def insert(self, **kwargs):
             assert kwargs["body"]["status"]["privacyStatus"] == "private"
+            journal = json.loads(history_path.read_text(encoding="utf-8"))
+            assert journal["entries"][0]["status"] == "pending"
             return Request()
 
     class Service:
@@ -122,7 +133,9 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
             return Resource("videos")
 
     result = publish_manifest_clip(
-        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
+        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path,
+        history_path=history_path,
+        reservation_prepared=True,
     )
     assert result == {
         "status": "uploaded",
@@ -138,9 +151,7 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
     }
 
     with pytest.raises(ValueError, match="already reserved/uploaded"):
-        publish_manifest_clip(
-            manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
-        )
+        prepare_manifest_clip(manifest, 1, history_path=history_path)
 
 
 def test_unlisted_visibility_is_accepted_for_dry_run(monkeypatch, tmp_path):
@@ -193,6 +204,7 @@ def test_upload_only_scope_keeps_upload_and_skips_playlist_routing(
     monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
     init_db()
     manifest = write_review_bundle(tmp_path)
+    history_path = empty_publication_history(tmp_path)
     bundle = json.loads(manifest.read_text(encoding="utf-8"))
     bundle["clips"][0]["title"] = "GTA 6 breaking news update"
     manifest.write_text(json.dumps(bundle), encoding="utf-8")
@@ -231,8 +243,11 @@ def test_upload_only_scope_keeps_upload_and_skips_playlist_routing(
         def playlistItems(self):
             raise AssertionError("playlist insertion must be skipped")
 
+    prepare_manifest_clip(manifest, 1, history_path=history_path)
     result = publish_manifest_clip(
-        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path
+        manifest, 1, service_factory=Service, media_upload_factory=lambda path: path,
+        history_path=history_path,
+        reservation_prepared=True,
     )
     assert result["status"] == "uncertain"
     assert result["video_id"] == "yt-upload-only-123"

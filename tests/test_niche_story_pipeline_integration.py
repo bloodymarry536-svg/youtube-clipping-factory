@@ -23,6 +23,9 @@ class FixedDurationVoice:
 def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monkeypatch):
     source_file = tmp_path / "sources.json"
     source_file.write_text(json.dumps({"sources":[{"name":"RSS fixture","url":"https://rss.example/feed.xml","kind":"news"}]}))
+    history_path = tmp_path / "data" / "publication_history.json"
+    history_path.parent.mkdir(parents=True)
+    history_path.write_text(json.dumps({"version": 1, "entries": []}), encoding="utf-8")
     monkeypatch.setattr(pipeline, "refresh_learning", lambda *_a, **_k: {"enabled":False,"reason":"integration"})
     monkeypatch.setattr(pipeline, "choose_hook", lambda *_a, **_k: ("hook","fixture"))
     monkeypatch.setattr(pipeline, "fetch_article_text", lambda *_a, **_k: "")

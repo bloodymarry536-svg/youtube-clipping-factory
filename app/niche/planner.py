@@ -10,6 +10,7 @@ from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
 from .cards import Card
 from .production_quality import title_fingerprint
+from .publication_history import publication_event_cards
 
 _STOP={"the","and","for","with","from","this","that","into","about","after","before","grand","theft","auto","game","games","rockstar","news","update","report","new","reveals","confirmed","says","will","has","its","his","her","their","are","was","were","what","when","where","how","why","more","official","latest","today","video","article","details","following","fans","player","players","could","would"}
 
@@ -224,6 +225,9 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
             used_cards.append(Card(v["title"],v.get("source_url","https://ledger.invalid/"),
                 "ledger",v.get("published",today.isoformat()),"news",v.get("summary","")))
         except (TypeError,ValueError): continue
+    used_cards.extend(publication_event_cards({
+        "entries": ledger.get("publication_history", [])
+    }))
     oldest=(today-timedelta(days=max_age_days)).isoformat()
     pool=sorted((c for c in cards if oldest<=c.published<=today.isoformat()),
                 key=lambda c:(c.published,c.id),reverse=True)

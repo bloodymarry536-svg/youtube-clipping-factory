@@ -13,7 +13,8 @@ def _write_audio_video(path: Path, *, silent: bool = False) -> None:
 import pytest
 from app.config import settings
 from app.niche.publisher_adapter import AdapterError, adapt_news_manifest
-from app.youtube_publisher import publish_manifest_clip
+from app.youtube_publisher import prepare_manifest_clip, publish_manifest_clip
+from app.niche.publication_history import write_publication_history
 
 def make_bundle(tmp_path: Path) -> Path:
     tmp_path.mkdir(parents=True, exist_ok=True)
@@ -103,6 +104,7 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
         return True
 
     monkeypatch.setattr(publisher, "reserve_youtube_upload", reserve)
+    monkeypatch.setattr(publisher, "get_youtube_upload", lambda key: {"status": "pending"})
     monkeypatch.setattr(publisher, "complete_youtube_upload", lambda key, video_id: True)
     monkeypatch.setattr(publisher, "record_upload_video_id", lambda key, video_id: True)
     monkeypatch.setattr(publisher, "record_youtube_upload_outcome", lambda *args, **kwargs: True)
@@ -137,12 +139,17 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
             return Resource("videos")
 
     first_source = make_bundle(tmp_path / "first")
+    history_path = tmp_path / "publication_history.json"
+    write_publication_history({"version": 1, "entries": []}, history_path)
     first_manifest = adapt_news_manifest(
         first_source, tmp_path / "first-publisher", quality_approved=True,
     )
+    prepare_manifest_clip(first_manifest, 1, history_path=history_path)
     result = publish_manifest_clip(
         first_manifest, 1, service_factory=Service,
         media_upload_factory=lambda path: path,
+        history_path=history_path,
+        reservation_prepared=True,
     )
     assert result["status"] == "uploaded"
 
@@ -156,10 +163,7 @@ def test_original_news_upload_dedupes_same_source_url_after_rebuild(monkeypatch,
         second_source, tmp_path / "second-publisher", quality_approved=True,
     )
     with pytest.raises(ValueError, match="already reserved/uploaded"):
-        publish_manifest_clip(
-            second_manifest, 1, service_factory=Service,
-            media_upload_factory=lambda path: path,
-        )
+        prepare_manifest_clip(second_manifest, 1, history_path=history_path)
 
 def test_adapter_rejects_non_cinematic_legacy_text_card(tmp_path):
     source = make_bundle(tmp_path)

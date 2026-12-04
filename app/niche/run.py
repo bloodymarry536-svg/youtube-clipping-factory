@@ -18,6 +18,7 @@ from .compose import ComposeError, probe, find_background_music, generate_sub_pa
 from .lanes import NEWS, evaluate
 from .voice import StudioVoice, VoiceError, apply_breath_gap_edit
 from .planner import load_ledger, plan_day, record, canonical_url, classify_originality, OriginalityOutcome
+from .publication_history import DEFAULT_HISTORY_PATH, import_legacy_niche_ledger, load_publication_history, publication_event_cards, write_publication_history
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
@@ -104,8 +105,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     if profile.name != DEFAULT_PROFILE:
         raise RuntimeError(f"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.")
     out_dir.mkdir(parents=True,exist_ok=True)
+    publication_history=load_publication_history(DEFAULT_HISTORY_PATH)
+    import_legacy_niche_ledger(publication_history,ledger_path)
+    from app.db import recover_publication_history
+    recover_publication_history(publication_history)
+    write_publication_history(publication_history,DEFAULT_HISTORY_PATH)
     cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
+    ledger["publication_history"]=publication_history["entries"]
     weights_path=Path("data/learned_weights.json")
     music_history_path=Path("data/music_history.json")
     learned_weights=load_weights(weights_path)
