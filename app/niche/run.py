@@ -136,7 +136,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     relaxed=[c for c in plan_day(cards,today,ledger,max(count,len(cards)),relaxed=True,
                     max_per_kind=max(count,len(cards)),max_per_domain=max(2,len(cards)))
              if canonical_url(c.source_url) not in strict_urls
-             and not any(classify_originality(c,strict_card).outcome in
+             and not any(classify_originality(strict_card,c).outcome in
                          {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN}
                          for strict_card in strict)]
     candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
@@ -163,7 +163,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             continue
         decision=None
         for old in accepted:
-            candidate_decision=classify_originality(card,old)
+            candidate_decision=classify_originality(old,card)
             if candidate_decision.outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN}:
                 decision=candidate_decision
                 break

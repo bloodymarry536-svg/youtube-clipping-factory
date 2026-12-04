@@ -46,9 +46,9 @@ def test_relaxed_mode_keeps_similarity_for_billboard_repetition():
     assert plan_day([first, second], TODAY, {"used": {}}, count=2, relaxed=True) == [first]
 
 def test_material_new_development_is_not_blanket_banned():
-    old = card("GTA 6 billboard appears", "https://one.example/old", "A billboard reveals Vice City details.")
+    old = card("GTA 6 billboard appears", "https://one.example/old", "A billboard reveals the Vice City waterfront.")
     ledger = record({"used": {}}, [old], TODAY)
-    new = card("GTA 6 billboard launch delayed", "https://two.example/new", "Rockstar delays the billboard campaign release on 12 August.")
+    new = card("GTA 6 Leonida billboard launch delayed", "https://two.example/new", "Rockstar delays the Leonida billboard campaign release on 12 August.")
     assert plan_day([new], TODAY, ledger, count=1, relaxed=True) == [new]
 
 def test_paraphrased_billboard_story_without_repeat_marker_is_duplicate():

@@ -39,18 +39,6 @@ def same_topic(a: Card, b: Card, *, title_threshold: float=0.66, story_threshold
     shared=len(af & bf)
     return shared>=3 and _overlap(af,bf)>=story_threshold
 
-class OriginalityOutcome(str, Enum):
-    DUPLICATE="DUPLICATE"
-    DISTINCT_EVENT="DISTINCT_EVENT"
-    MATERIAL_UPDATE="MATERIAL_UPDATE"
-    UNCERTAIN="UNCERTAIN"
-
-@dataclass(frozen=True)
-class OriginalityDecision:
-    outcome: OriginalityOutcome
-    reason: str
-    evidence: tuple[str, ...]
-
 class OriginalityOutcome(str,Enum):
     DUPLICATE="DUPLICATE"
     DISTINCT_EVENT="DISTINCT_EVENT"
@@ -101,63 +89,71 @@ def _supporting_evidence(a: Card,b: Card) -> tuple[str,...]:
         evidence.append("locations="+",".join(locations))
     return tuple(evidence or ("normalization=insufficient",))
 
-def _material_update(a: Card,b: Card) -> tuple[bool,tuple[str,...]]:
-    ta=f"{a.title} {a.summary}".lower(); tb=f"{b.title} {b.summary}".lower()
-    af=_distinctive_facts(a); bf=_distinctive_facts(b)
-    distinct=sorted((af-bf)|(bf-af))
-    dates=bool(_DATE_RE.search(ta) or _DATE_RE.search(tb))
-    locations=sorted(location for location in _LOCATION_TERMS if location in ta or location in tb)
-    action=bool(_MATERIAL_ACTION_RE.search(ta) or _MATERIAL_ACTION_RE.search(tb))
-    named=bool(_NAMED_DETAIL_RE.search(ta) or _NAMED_DETAIL_RE.search(tb))
-    supported=len(distinct)>=2 and bool(locations) and named and dates and action
-    evidence=("candidate_distinct_facts="+",".join(distinct[:8]),"dates="+str(dates),"locations="+",".join(locations),"named_action="+str(action))
+def _material_update(historical: Card,candidate: Card) -> tuple[bool,tuple[str,...]]:
+    historical_text=f"{historical.title} {historical.summary}".lower()
+    candidate_text=f"{candidate.title} {candidate.summary}".lower()
+    historical_facts=_distinctive_facts(historical)
+    candidate_facts=_distinctive_facts(candidate)
+    candidate_new=sorted(candidate_facts-historical_facts)
+    dates=bool(_DATE_RE.search(candidate_text))
+    locations=sorted(location for location in _LOCATION_TERMS if location in candidate_text)
+    action=bool(_MATERIAL_ACTION_RE.search(candidate_text))
+    named=bool(_NAMED_DETAIL_RE.search(candidate_text))
+    supported=len(candidate_new)>=2 and bool(locations) and named and dates and action
+    evidence=("candidate_only_new_facts="+",".join(candidate_new[:8]),"dates="+str(dates),"locations="+",".join(locations),"named_action="+str(action))
     return supported,evidence
 
-def classify_originality(a: Card,b: Card) -> OriginalityDecision:
+def classify_originality(historical: Card,candidate: Card) -> OriginalityDecision:
     """Deterministic heuristic event decision; not proven semantic understanding."""
-    if canonical_url(a.source_url)==canonical_url(b.source_url):
+    if canonical_url(historical.source_url)==canonical_url(candidate.source_url):
         return OriginalityDecision(OriginalityOutcome.DUPLICATE,"canonical_url",("url_identity",))
-    if title_fingerprint(a.title)==title_fingerprint(b.title):
+    if title_fingerprint(historical.title)==title_fingerprint(candidate.title):
         return OriginalityDecision(OriginalityOutcome.DUPLICATE,"exact_normalized_title",("title_fingerprint",))
 
-    ta=f"{a.title} {a.summary}".strip(); tb=f"{b.title} {b.summary}".strip()
+    ta=f"{historical.title} {historical.summary}".strip()
+    tb=f"{candidate.title} {candidate.summary}".strip()
     if not ta or not tb:
         return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"insufficient_excerpt",("empty_or_missing_text",))
-    if not a.summary.strip() or not b.summary.strip():
-        at=_norm(a.title); bt=_norm(b.title); overlap=_overlap(at,bt)
-        if overlap>=0.66 and len(at&bt)>=2:
+    if not historical.summary.strip() or not candidate.summary.strip():
+        historical_title=_norm(historical.title); candidate_title=_norm(candidate.title)
+        overlap=_overlap(historical_title,candidate_title)
+        if overlap>=0.66 and len(historical_title&candidate_title)>=2:
             return OriginalityDecision(OriginalityOutcome.DUPLICATE,"headline_only_repeat",("title_overlap="+f"{overlap:.2f}",))
         return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"insufficient_summary",("empty_summary",))
 
     ta=ta.lower(); tb=tb.lower()
-    if _UNCERTAINTY_RE.search(ta) or _UNCERTAINTY_RE.search(tb):
-        return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"uncertain_attribution_or_speculation",("uncertainty_marker",)+_supporting_evidence(a,b))
-    if _NEGATION_RE.search(ta) or _NEGATION_RE.search(tb):
-        return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"negated_claim",("negation_marker",)+_supporting_evidence(a,b))
+    subjects_historical=_event_subject(historical)
+    subjects_candidate=_event_subject(candidate)
+    shared_subjects=subjects_historical&subjects_candidate
 
-    subjects_a=_event_subject(a); subjects_b=_event_subject(b); shared_subjects=subjects_a&subjects_b
     if not shared_subjects:
-        evidence=_supporting_evidence(a,b)
-        if len(_distinctive_facts(a)&_distinctive_facts(b))>=2:
+        shared_facts=_distinctive_facts(historical)&_distinctive_facts(candidate)
+        evidence=_supporting_evidence(historical,candidate)
+        if len(shared_facts)>=2:
             return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"shared_facts_without_shared_subject",evidence)
         return OriginalityDecision(OriginalityOutcome.DISTINCT_EVENT,"no_shared_event_subject",evidence)
 
-    supported_update,update_evidence=_material_update(a,b)
+    if _UNCERTAINTY_RE.search(tb):
+        return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"uncertain_candidate_attribution",("uncertainty_marker",)+_supporting_evidence(historical,candidate))
+    if _NEGATION_RE.search(tb):
+        return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"negated_candidate_claim",("negation_marker",)+_supporting_evidence(historical,candidate))
+
+    supported_update,update_evidence=_material_update(historical,candidate)
     if supported_update:
-        return OriginalityDecision(OriginalityOutcome.MATERIAL_UPDATE,"candidate_specific_location_date_status_update",_supporting_evidence(a,b)+update_evidence)
+        return OriginalityDecision(OriginalityOutcome.MATERIAL_UPDATE,"candidate_specific_location_date_status_update",_supporting_evidence(historical,candidate)+update_evidence)
 
-    overlap=_overlap(_norm(f"{a.title} {a.summary}"),_norm(f"{b.title} {b.summary}"))
+    overlap=_overlap(_norm(f"{historical.title} {historical.summary}"),_norm(f"{candidate.title} {candidate.summary}"))
     if _REPEAT_RE.search(ta) or _REPEAT_RE.search(tb):
-        return OriginalityDecision(OriginalityOutcome.DUPLICATE,"explicit_or_implicit_repeat",("repeat_marker",)+_supporting_evidence(a,b))
+        return OriginalityDecision(OriginalityOutcome.DUPLICATE,"explicit_or_implicit_repeat",("repeat_marker",)+_supporting_evidence(historical,candidate))
 
-    locations_a={location for location in _LOCATION_TERMS if location in ta}
-    locations_b={location for location in _LOCATION_TERMS if location in tb}
-    if locations_a and locations_b and locations_a!=locations_b:
-        return OriginalityDecision(OriginalityOutcome.DISTINCT_EVENT,"different_named_locations",("locations="+",".join(sorted(locations_a|locations_b)),)+_supporting_evidence(a,b))
+    locations_historical={location for location in _LOCATION_TERMS if location in ta}
+    locations_candidate={location for location in _LOCATION_TERMS if location in tb}
+    if locations_historical and locations_candidate and locations_historical!=locations_candidate:
+        return OriginalityDecision(OriginalityOutcome.DISTINCT_EVENT,"different_named_locations",("locations="+",".join(sorted(locations_historical|locations_candidate)),)+_supporting_evidence(historical,candidate))
 
     if overlap>=0.62 or (len(shared_subjects)>=2 and overlap>=0.40):
-        return OriginalityDecision(OriginalityOutcome.DUPLICATE,"same_subject_and_high_evidence_overlap",("overlap="+f"{overlap:.2f}",)+_supporting_evidence(a,b))
-    return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"excerpts_do_not_distinguish_event",("overlap="+f"{overlap:.2f}",)+_supporting_evidence(a,b))
+        return OriginalityDecision(OriginalityOutcome.DUPLICATE,"same_subject_and_high_evidence_overlap",("overlap="+f"{overlap:.2f}",)+_supporting_evidence(historical,candidate))
+    return OriginalityDecision(OriginalityOutcome.UNCERTAIN,"excerpts_do_not_distinguish_event",("overlap="+f"{overlap:.2f}",)+_supporting_evidence(historical,candidate))
 
 def same_underlying_event(a: Card,b: Card) -> bool:
     """Compatibility wrapper; callers should use classify_originality."""
@@ -236,8 +232,8 @@ def plan_day(cards: list[Card], today: date, ledger: dict, count: int=5,
         if title_id in used_title_ids or title_id in batch_title_ids: continue
         # strict and relaxed share the same originality decision policy
         if card.id in used or per_kind.get(card.kind,0)>=max_per_kind or domains.get(card.domain,0)>=max_per_domain: continue
-        if any(classify_originality(card,old).outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN} for old in chosen): continue
-        if any(classify_originality(card,old).outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN} for old in used_cards): continue
+        if any(classify_originality(old,card).outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN} for old in chosen): continue
+        if any(classify_originality(old,card).outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN} for old in used_cards): continue
         chosen.append(card); batch_urls.add(url); batch_title_ids.add(title_id)
         per_kind[card.kind]=per_kind.get(card.kind,0)+1
         domains[card.domain]=domains.get(card.domain,0)+1

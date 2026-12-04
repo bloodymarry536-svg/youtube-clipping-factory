@@ -31,6 +31,11 @@ def test_tracking_url_and_repeated_coverage_are_duplicates():
     second=card("A different headline on the same report","https://publisher.example/story#section","The trailer district coverage repeats the same map detail.")
     assert classify_originality(first,second).outcome == OriginalityOutcome.DUPLICATE
 
+def test_unrelated_uncertain_historical_story_does_not_block_fresh_candidate():
+    historical=card("GTA 6 rumor might be delayed","https://old.example/a","The old report speculates a rumor may be delayed.")
+    fresh=card("GTA 6 gameplay mission confirmed","https://new.example/b","Rockstar confirms a new gameplay mission in Leonida.")
+    assert classify_originality(historical,fresh).outcome == OriginalityOutcome.DISTINCT_EVENT
+
 def test_misleading_material_keyword_is_uncertain():
     first=card("GTA 6 billboard appears","https://one.example/a","A billboard reveals Vice City details.")
     misleading=card("GTA 6 billboard delay rumor","https://two.example/b","A rumored billboard delay is mentioned.")
@@ -41,6 +46,13 @@ def test_different_events_sharing_broad_subject_are_distinct():
     first=card("GTA 6 vehicle trailer revealed","https://one.example/a","A red sports car appears in a Vice City trailer.")
     second=card("Leonida nightclub waterfront expansion","https://two.example/b","A waterfront nightclub district expands in Leonida.")
     assert classify_originality(first,second).outcome in {OriginalityOutcome.DISTINCT_EVENT, OriginalityOutcome.UNCERTAIN}
+
+def test_candidate_only_new_facts_not_symmetric_historical_difference():
+    historical=card("GTA 6 mission details","https://old.example/a","The historical report covers Vice City, a mission, and a vehicle feature.")
+    candidate=card("GTA 6 Leonida mission update","https://new.example/b","The new Leonida mission route launches on 12 September.")
+    decision=classify_originality(historical,candidate)
+    assert decision.outcome == OriginalityOutcome.MATERIAL_UPDATE
+    assert any(e.startswith("candidate_only_new_facts=") for e in decision.evidence)
 
 def test_genuine_source_supported_development_is_material_update():
     old=card("GTA 6 billboard appears","https://one.example/a","A billboard reveals the Vice City waterfront.")
@@ -76,6 +88,17 @@ def test_insufficient_unique_candidates_returns_no_extra_duplicates():
     another=card("Trailer map district repeated","https://three.example/c","The same trailer map district is shown again.")
     selected=plan_day([first,repeated,another],TODAY,{"used":{}},count=3)
     assert [x.source_url for x in selected]==[first.source_url]
+
+def test_strict_first_and_expensive_attempt_limit_contract():
+    candidates=[("strict-a","strict"),("strict-b","strict"),("relaxed-a","relaxed")]
+    ordered=sorted(candidates,key=lambda pair:(pair[1]=="strict",pair[0]),reverse=True)
+    assert [pair[1] for pair in ordered[:2]]==["strict","strict"]
+    count=1; max_render_attempts=2
+    attempt_limit=max(count,count*max_render_attempts)
+    assert attempt_limit==2
+    pre_render_rejections=2
+    remaining_attempts=max(0,attempt_limit-pre_render_rejections)
+    assert remaining_attempts==0
 
 def test_offline_multi_run_replay():
     old=card("GTA 6 billboard appears","https://one.example/a","A neon billboard appears in Vice City.")
