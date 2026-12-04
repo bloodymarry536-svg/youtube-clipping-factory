@@ -48,6 +48,7 @@ def main():
     from app.niche.cards import Card, validate_card, CardError
     from app.niche import run as runner
     cards=[]
+    # The creator description is attributed metadata, not independent event evidence.
     for row in rows:
         s=row["snippet"]
         title=html.unescape(s.get("title",""))
@@ -57,6 +58,11 @@ def main():
         summary=("The YouTube channel "+s.get("channelTitle","")+" published a video titled "+title+
                  ". The title describes the creator's upload, not independently verified gameplay results. "
                  "No world record or first achievement is established by this metadata.")
+        description=html.unescape(str(s.get("description","")))[:1800]
+        description=re.sub(r"https?://\\S+"," ",description)
+        description=re.sub(r"\\s+"," ",description).strip()
+        if description:
+            summary += " Creator-supplied description: " + description
         try:
             cards.append(validate_card(Card(title,"https://youtu.be/"+row["id"],s["channelTitle"],
                 s["publishedAt"][:10],"fact",summary,"CREATOR_STORY")))
