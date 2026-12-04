@@ -69,3 +69,9 @@ Current active task: audit P01/P02 (canonical identity keys, artifact provenance
 ### P01/P02 — CI #874 passed
 
 - Independently verified PR #94 head 321f955456bb5a2c6ef50a537ad5bd9dab11b804 and CI run 47333746704. Test job 145043715441: 391 passed, 1 warning (18.83s); 2 smoke tests passed (0.82s). The committed historical journal replay across two independent empty SQLite databases passed. No live upload test or full channel-history completeness claim. Remaining: existing-cache conflict handling and same-event fallback review, then release approval/checkpoint. PR #94 unmerged. No production changes.
+
+### P01 — final two targeted corrections
+
+- 0dba165: durable journal wins over ambiguous cached state; preserve recovered video ID, reject unknown conflicting IDs, retain audited grouped representative. 1d1dbf1 adds seven cache-state/ID regression cases.
+- dfa3ea6 + af97618: retain history-safe reserve sources until render acceptance, maintaining historical originality and actual attempt budget. 8d66c57 exercises real planner with same-event alternate on failure/success and history rejection. Latest head 1d1dbf1654db7d575c4df19bc8474c6f5efb7ca1; CI [{"id":47335115476,"run":880,"status":"in_progress","conclusion":null}]. Code/test commits are not acceptance until latest CI passes. No production merge or upload.
+- Evidence correction: earlier journal statements claiming independent ZIP/MP4 inspection are not supported by a recorded successful archive extraction/hash execution in this chat; ten logged upload IDs and committed-journal replay are verified, actual source-to-artifact provenance remains unverified. Do not use unsupported archive claims for release clearance.
