@@ -152,12 +152,14 @@ def test_actual_runner_duplicate_rejection_does_not_consume_attempt(monkeypatch,
     assert manifest["candidate_attempted"]==2
     assert [item["card"]["source_url"] for item in manifest["items"] if item["card"]][0] in {accepted.source_url,alternative.source_url}
 
-def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp_path):
+@pytest.mark.parametrize("preferred_fails", [True, False])
+def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp_path,preferred_fails):
     import app.niche.run as niche_run
     from app.niche.voice import VoiceError
 
-    preferred=card("GTA 6 trailer reveals Vice City map","https://preferred.example/a","A trailer reveals a map district in Vice City.")
-    alternative=card("GTA 6 Leonida mission update","https://alternative.example/b","Rockstar confirms a Leonida mission route on 12 September.")
+    preferred=card("GTA 6 trailer reveals Vice City map","https://preferred.example/a","A trailer reveals a map district in Vice City.",published="2026-11-28")
+    alternative=card("Vice City trailer map coverage","https://alternative.example/b","Coverage shows the same map district in the trailer.")
+    assert classify_originality(preferred,alternative).outcome == OriginalityOutcome.DUPLICATE
 
     monkeypatch.setattr(niche_run,"collect",lambda *a,**k:([preferred,alternative],[{"ok":True}]))
     monkeypatch.setattr(niche_run,"load_ledger",lambda path:{"used":{}})
@@ -171,13 +173,10 @@ def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp
     monkeypatch.setattr(niche_run,"advance_season_state",lambda state,episode:state)
     monkeypatch.setattr(niche_run,"episode_context",lambda state,card,offset=0:{"season_number":1,"episode_number":1,"story_arc":"test"})
 
-    def plan(cards,today,ledger,count=5,relaxed=False,**kwargs):
-        return [preferred] if not relaxed else [alternative]
-    monkeypatch.setattr(niche_run,"plan_day",plan)
     monkeypatch.setattr(niche_run,"fetch_article_text",lambda card:"")
 
     def fit(card,*a,**k):
-        if card.source_url==preferred.source_url:
+        if preferred_fails and card.source_url==preferred.source_url:
             raise VoiceError("preferred rendering failed")
         return "A first factual scene. A second factual scene. A third factual scene. A fourth factual scene.",10.0
     monkeypatch.setattr(niche_run,"_fit_voiceover",fit)
@@ -209,9 +208,9 @@ def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp
     monkeypatch.setattr(niche_run,"validate_video_pixels",lambda path:True)
     monkeypatch.setattr(niche_run,"evaluate",lambda facts,requirements:(True,[]))
 
-    manifest=niche_run.run(tmp_path/"sources.json",tmp_path/"out",tmp_path/"ledger.json",TODAY,count=1,render=True)
-    assert manifest["candidate_attempted"]==2
-    assert [item["card"]["source_url"] for item in manifest["items"]]==[alternative.source_url]
+    manifest=niche_run.run(tmp_path/"sources.json",tmp_path/"out",tmp_path/"ledger.json",TODAY,count=2,render=True)
+    assert manifest["candidate_attempted"]==(2 if preferred_fails else 1)
+    assert [item["card"]["source_url"] for item in manifest["items"]]==[alternative.source_url if preferred_fails else preferred.source_url]
 
 def test_offline_multi_run_replay():
     old=card("GTA 6 billboard appears","https://one.example/a","A neon billboard appears in Vice City.")
@@ -222,3 +221,10 @@ def test_offline_multi_run_replay():
     assert [x.source_url for x in first]==[new.source_url]
     ledger=record(ledger,first,TODAY)
     assert plan_day([repeat,new,old],TODAY,ledger,count=3,relaxed=True)==[]
+
+
+def test_reserve_pool_keeps_alternate_sources_but_never_historical_events():
+    first=card("GTA 6 trailer reveals Vice City map","https://one.example/a","The trailer shows a map district in Vice City.")
+    other=card("Vice City trailer map coverage","https://two.example/b","Coverage shows the same map district in the trailer.")
+    assert len(plan_day([first,other],TODAY,{"used":{}},count=2,retain_alternatives=True))==2
+    assert plan_day([first,other],TODAY,record({"used":{}},[first],TODAY),count=2,retain_alternatives=True)==[]
