@@ -329,6 +329,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
+                if os.environ.get("NICHE_ORIGINAL_REACTIONS") == "1":
+                    if os.environ.get("NICHE_ADAPTIVE_EDIT") != "1" or not transcribed_words:
+                        raise ValueError("Reaction preview requires adaptive edit and measured word timing")
+                    from .reaction_edit import apply_reactions
+                    background,item["reaction_edit"]=apply_reactions(
+                        background,report["shots"],words,base.with_suffix(".reactions"))
+                    if not item["reaction_edit"]:
+                        raise ValueError("No relevant animated reaction selected")
+                    item["metadata"]["description"] += "\nOriginal animated reaction graphics; illustrative footage, not actual gameplay."
                 trace.advance('final_render', evidence={'caption_alignment': item['caption_alignment']})
                 rendered=render_clips(background,[{
                     "start_seconds":0.0,"end_seconds":duration + outro_seconds,"narration_end_seconds":duration,"cta_outro_seconds":outro_seconds,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
