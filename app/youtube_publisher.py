@@ -369,7 +369,7 @@ def recover_publication_state(
 ) -> dict[str, Any]:
     history = load_publication_history(history_path)
     imported_legacy = import_legacy_niche_ledger(history, legacy_ledger_path)
-    recovered_cache = recover_upload_cache(results_path)
+    recovered_cache = recover_upload_cache(results_path, history=history)
     recovered_history = recover_publication_history(history)
     write_publication_history(history, history_path)
     return {
