@@ -198,3 +198,47 @@ def reviewed_assets(root, review_path, *, narration, broll_dir):
             raise ValueError("Conflicting scratch asset")
         target.write_bytes(source.read_bytes())
     return [record for _, record in records]
+
+def integration_enabled():
+    return os.environ.get("NICHE_COVERR_REVIEWED") == "1"
+
+
+def integration_guard(broll_dir):
+    safe_mode()
+    root = Path(broll_dir).resolve()
+    if not integration_enabled() or not root.is_relative_to(Path("out").resolve()):
+        raise ValueError("Coverr experiment requires isolated output pool")
+    if os.environ.get("NICHE_ADAPTIVE_EDIT") != "1" or os.environ.get("NICHE_CONTEXT_VISUALS") != "1":
+        raise ValueError("Coverr requires adaptive contextual rendering")
+    if os.environ.get("NICHE_REQUIRE_TWO_FRESH") == "1":
+        raise ValueError("Coverr experiment has no mandatory fresh quota")
+
+
+def prepare_for_render(narration, broll_dir):
+    integration_guard(broll_dir)
+    broll_dir = Path(broll_dir)
+    provenance = broll_dir.parent / "provenance.json"
+    # Remove old experimental clips before processing another story.
+    for old in broll_dir.glob("coverr_*.mp4"):
+        old.unlink()
+    provenance.unlink(missing_ok=True)
+    records = reviewed_assets(os.environ["NICHE_COVERR_STAGE_DIR"],
+                             os.environ["NICHE_COVERR_APPROVALS"],
+                             narration=narration, broll_dir=broll_dir)
+    provenance.write_text(json.dumps({"assets": records}, indent=2), encoding="utf-8")
+    return records
+
+
+def verified_local_record(clip, row, broll_dir):
+    if not integration_enabled():
+        return False
+    integration_guard(broll_dir)
+    return (row.get("provider") == "coverr" and row.get("local_review_verified") is True
+            and row.get("illustrative_only") is True
+            and row.get("drive_verified") is False
+            and row.get("uploaded_this_run") is False
+            and row.get("asset_name") == clip.name
+            and clip.name.startswith("coverr_")
+            and hashlib.sha256(clip.read_bytes()).hexdigest() == row.get("derivative_sha256")
+            and (row.get("visual_review") or {}).get("basis") == "explicit_human_review"
+            and (row.get("visual_review") or {}).get("approved") is True)
