@@ -31,6 +31,7 @@ from .fresh_media import QUERIES, candidates, get_bytes, plain
 from .gemini_writer import _sentences, _valid_script, gemini_script, get_script_status
 from .local_visual_director import _concepts
 from .planner import same_topic
+from .quality_gate import validate_video_pixels
 from .reaction_edit import CUES, make_reaction
 from .reviewed_creator import FONT, MUSIC, _ffmpeg, _json, _render
 from .source_grounding import claim_evidence_report
@@ -208,7 +209,7 @@ def acquire_illustrations(script, summary, root, used, count=5):
     for name, row in accepted.items():
         path = root / name
         if (row["source_sha1"] not in used and relevant(row["concepts"])
-                and row.get("rights_basis") == "commons_metadata_screened"
+                and row.get("framing") == "portrait_crop"
                 and path.is_file() and file_digest(path) == row["sha256"]):
             result[path] = row
             scans.append(signatures(samples(path, row["seconds"])))
@@ -241,15 +242,16 @@ def acquire_illustrations(script, summary, root, used, count=5):
             initial.write_bytes(payload)
             start, score = _motion_window(initial, probe(initial)["video_s"])
             _ffmpeg("-ss", start, "-i", initial, "-t", 7.5, "-an", "-vf",
-                    "scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
+                    "scale=540:960:force_original_aspect_ratio=increase,crop=540:960,setsar=1,fps=30",
                     "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", encoded)
             duration = probe(encoded)["video_s"]
+            validate_video_pixels(encoded)
             signature = signatures(samples(encoded, duration))
             if duration < 5.75 or any(near_duplicate(signature, old) for old in scans):
                 raise ValueError("Short or near-duplicate moving window")
             row = {**metadata, "seconds": duration, "source_start": start,
                    "motion": score, "sha256": file_digest(encoded),
-                   "rights_basis": "commons_metadata_screened",
+                   "rights_basis": "commons_metadata_screened", "framing": "portrait_crop",
                    "changes": "automatically chosen extract (up to 7.5 s), muted, portrait-framed"}
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             LOG.info("Media candidate skipped %s: %s", metadata["title"], exc)
@@ -288,16 +290,11 @@ def render_illustration(story, media, words, duration, outro, root, output):
         length = shot["duration"]
         metadata = media[path]
         target = root / f"illustration-{index}.mp4"
-        # Keep the whole frame when feasible and use a blurred matte derived from
-        # the same video. Its source stays labelled as an illustration.
+        # Only the illustrative lane crops source pictures. The archival
+        # renderer keeps its separately reviewed event framing.
         label = (f"drawtext=fontfile={FONT}:text='ILLUSTRATIVE FOOTAGE':fontsize=29:"
                  "fontcolor=white:box=1:boxcolor=0x12192b@0.84:boxborderw=15:x=54:y=125")
-        framing = (
-            "[0:v]split[fill][frame];[fill]scale=270:480:force_original_aspect_ratio=increase,"
-            "crop=270:480,gblur=sigma=14,eq=brightness=-0.23,scale=1080:1920[matte];"
-            "[frame]scale=1080:1200:force_original_aspect_ratio=decrease:force_divisible_by=2[media];"
-            f"[matte][media]overlay=(W-w)/2:(H-h)/2,setsar=1,fps=60,{label}[v]"
-        )
+        framing = f"[0:v]scale=1080:1920,setsar=1,fps=60,{label}[v]"
         _ffmpeg("-i", path, "-filter_complex", framing, "-map", "[v]", "-t", round(length, 4),
                 "-c:v", "libx264", "-preset", "ultrafast", "-crf", 19,
                 "-threads", "2", "-pix_fmt", "yuv420p", target)
