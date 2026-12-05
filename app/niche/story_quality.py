@@ -80,75 +80,30 @@ def sanitize_headline(value):
 
 
 def deterministic_story_script(card, source_text=None):
-    """Build complete source-grounded sentences; never slice headlines into noun chunks."""
-    import html
-    headline = sanitize_headline(getattr(card, "title", ""))
-    if not headline:
-        headline = "The latest Grand Theft Auto six report"
-    summary = html.unescape(str(source_text or getattr(card, "summary", "") or ""))
-    summary = re.sub(r"<[^>]+>", " ", summary)
-    summary = re.sub(r"https?://\S+", " ", summary)
-    summary = re.sub(r"\s+", " ", summary).strip(" .;:-")
-    headline_tokens = set(re.findall(r"[a-z0-9]+", headline.casefold()))
-    headline_words = " ".join(re.findall(r"[a-z0-9]+", headline.casefold()))
-    summary_sentences = re.split(r"(?<=[.!?])\s+", summary)
-    summary_sentences = [
-        sentence for sentence in summary_sentences
-        if headline_words not in " ".join(re.findall(r"[a-z0-9]+", sentence.casefold()))
-        and len(headline_tokens.intersection(re.findall(r"[a-z0-9]+", sentence.casefold()))
-                - {"gta", "six", "grand", "theft", "auto", "vice", "city", "the", "and", "a", "of", "in", "for", "to", "with"}) < 2
-    ]
-    summary = " ".join(summary_sentences).strip(" .;:-")
-    # Keep the complete summary as one grammatical clause; punctuation inside the
-    # source text becomes semicolons so the four-beat contract remains unambiguous.
-    summary = re.sub(r"[.!?]+", ";", summary).strip(" ;")
-    if not summary:
-        summary = "no extra facts are confirmed beyond the headline"
-    summary = summary[:80].rsplit(" ", 1)[0] if len(summary) > 80 else summary
-    headline = headline[:65].rsplit(" ", 1)[0] if len(headline) > 65 else headline
-    hooks = (
-        "Leonida's coastline could turn every getaway into chaos.",
-        "One confirmed map clue could change your next escape.",
-        "This vehicle detail could make familiar routes risky.",
-        "A hidden mission choice may reshape the whole chase.",
-        "Rockstar's latest detail changes what players should watch.",
-        "One small world detail could expose a bigger secret.",
-        "Vice City's layout may punish the obvious escape route.",
-        "This character clue could flip the mission's meaning.",
-        "A new gameplay detail makes the map feel different.",
-        "The next GTA six reveal could change your strategy.",
-        "One overlooked Leonida detail could catch players off guard.",
-        "This confirmed change could make every route matter."
-    )
-    import hashlib
-    numbered = re.search(r"(\d+)\s*$", headline)
-    hook_index = (int(numbered.group(1)) % len(hooks) if numbered else
-                  int(hashlib.sha256((str(getattr(card, "id", "")) + headline).encode()).hexdigest()[:8], 16) % len(hooks))
-    beats = [
-        hooks[hook_index],
-        "Which clue matters most before players trust the headline?",
-        f"But the available source adds: {summary}; the bigger question remains unresolved for players.",
-        f"The reveal circles back to {headline}; which clue matters next?"
-    ]
-    padding = (" so fans can judge the evidence before forming their own view without rushing ahead",)
-    # Keep deterministic fallback concise; pad only enough to reach the 55-word floor.
-    for phrase in padding:
-        count=len(_WORD.findall(" ".join(beats)))
-        if count >= 55:
-            break
-        beats[2] = beats[2].rstrip(".") + phrase + "."
-    # The headline loop can push long source titles over budget; preserve its core
-    # named subject while trimming only the final question clause if needed.
-    while len(_WORD.findall(" ".join(beats))) > 70:
-        tail = beats[3].rsplit(";", 1)
-        if len(tail) == 2 and len(_WORD.findall(tail[-1])) > 4:
-            beats[3] = tail[0] + "; what comes next?"
-        else:
-            break
-    reason = casino_structure_rejection_reason(beats)
-    if reason:
-        raise ValueError(f"Deterministic GTA story failed quality gate: {reason}")
-    return beats
+    """Use complete evidence sentences or skip; never invent a generic hook or pad."""
+    raw = html.unescape(str(source_text or getattr(card, "summary", "") or ""))
+    raw = re.sub(r"<[^>]+>", " ", raw)
+    raw = re.sub(r"https?://\S+", " ", raw)
+    candidates = []
+    seen = set()
+    for sentence in _sentences(raw):
+        key = " ".join(_WORD.findall(sentence.casefold()))
+        if key in seen or not 8 <= len(_WORD.findall(sentence)) <= 35:
+            continue
+        if not sentence[:1].isupper() or sentence[-1:] not in ".!?":
+            continue
+        if re.search(r"\b(?:subscribe|click here|read more|sign up|cookie policy)\b", sentence, re.I):
+            continue
+        seen.add(key)
+        candidates.append(sentence)
+    # Keep source order and context. No synthetic claims, headline fragments or filler.
+    for start in range(len(candidates)):
+        for length in (3, 4, 5):
+            beats = candidates[start:start + length]
+            if len(beats) == length and casino_structure_valid(beats):
+                return beats
+    raise ValueError("Insufficient complete source evidence for natural narration; skip candidate.")
+
 
 def normalize_story_beats(beats,card,source_text=None):
     if isinstance(beats,str): candidate=_sentences(beats)
