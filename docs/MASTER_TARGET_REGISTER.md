@@ -40,6 +40,17 @@ These are progressive enhancements to existing discovery, creative and learning 
 
 These capabilities support the existing P0–P3 roadmap; production safety and readiness remain first.
 
+## Approved engineering strategy — hybrid architecture
+Owner decision: use the hybrid approach. Treat the existing repository as a library of proven capabilities, not an immutable architecture. Do not start a second repository or rebuild everything merely for novelty.
+
+- Reuse proven components and successful checkpoints wherever they meet the master goals.
+- Refactor inefficient or disconnected implementations; replace fundamentally flawed components when evidence justifies a better design. Architectural freedom applies on the isolated experimental branch, within existing rights, file-lock, cost and publication safeguards.
+- Inspect actual dependency and execution paths before removing redundant code, modules or workflows. Prefer a single cohesive production pipeline with fewer dependencies and lower operating cost.
+- Require a concrete benefit for major rewrites: improved reliability, creative quality, originality, maintainability, monetization prospects or cost. Compare against the working baseline through tests and real outputs; retain rollback capability.
+- Follow the current P0–P3 priority order rather than implementing the entire backlog simultaneously. Preserve working production until a verified replacement is explicitly approved. Do not weaken gates, modify protected files without authorization, incur paid charges, merge or publish without explicit owner approval.
+
+Mandatory agent workflow: read AGENTS.md and the latest version of this master register before every new repository task or resumed implementation session. Use current goals and verified evidence rather than stale prompts or historical assignments. After meaningful work, update the existing milestone status, exact commit/evidence, blockers and next action here; do not accumulate conflicting plans. If documentation conflicts with verified code or safety requirements, resolve the discrepancy explicitly before risky changes. Sustainable net profit remains the ultimate objective.
+
 ## Current baseline
 - Active branch: experiment/creator-quality-v2, draft PR #95. V1+ PR #94 previously promoted; main remains separate.
 - PR #95 commit 4685abe0: CI #936 passed (run 47472307896). Codex reported three autonomous GTA Online private renders with fresh Commons footage, source-grounded scripts, measured captions, timed GIFs, full CTA, checkpoints and cross-run script/shot fingerprints. Owner approved overall creative quality but noted footage feels off from a GTA perspective. Independent playback by this assistant not performed. Do not repeat the completed three-video milestone without a specific defect.
