@@ -1,6 +1,6 @@
 """Daily GTA NEXT run: source selection -> Kokoro -> cinematic compositor -> quality gate."""
 from __future__ import annotations
-from collections import deque
+from collections import Counter, deque
 import shutil
 import argparse, hashlib, json, logging, os, re, subprocess, sys
 from datetime import date
@@ -13,7 +13,7 @@ from .collect import collect
 from .captions import word_timings, clip_word_timings, post_cut_caption_lock
 from .commentary import commentary, debate_question
 from .cta_timing import full_cta_seconds
-from .gemini_writer import gemini_script
+from .gemini_writer import gemini_script, get_script_status
 from .tts_pronunciation import tts_text
 from .production_quality import strip_spoken_ctas, strip_publisher_names
 from .compose import ComposeError, probe, find_background_music, generate_sub_pad, generate_showdown_music, generate_transition_sfx, generate_contextual_sfx, contextual_sfx_schedule
@@ -21,9 +21,12 @@ from .lanes import NEWS, evaluate
 from .voice import StudioVoice, VoiceError, apply_breath_gap_edit
 from .planner import load_ledger, plan_day, record, canonical_url, classify_originality, OriginalityOutcome
 from .publication_originality import (
-    RepeatedPublication, assert_render_originality, assert_script_originality, publication_evidence,
+    RepeatedPublication, assert_render_originality, assert_script_originality, publication_evidence, script_key, script_repeated,
 )
 from .publication_history import DEFAULT_HISTORY_PATH, import_legacy_niche_ledger, load_publication_history, publication_event_cards, write_publication_history
+from .evergreen_recovery import eligible_evergreen, input_fingerprint
+from .recovery_evidence import InsufficientStoryEvidence, local_story_angles, require_story_evidence
+from .source_grounding import claim_evidence_report
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
@@ -101,37 +104,90 @@ def retime_wav(wav: Path, target_s: float) -> float:
         shutil.copyfile(out,wav)
     return wav_duration(wav)
 
+class GroundedWriterUnavailable(RuntimeError):
+    """No provider returned a usable draft for otherwise sufficient evidence."""
+
+
+def _production_narration(card, evidence, *, before_synthesis, allow_provider, story_format, writer_status, local_fact_notes=False):
+    first = None
+    if allow_provider:
+        first = gemini_script(card, source_text=" ".join(evidence), story_format=story_format,
+                              production_evidence=True)
+        writer_status.update(get_script_status())
+    if not first or writer_status.get("provider") == "fallback":
+        writer_status["provider"] = "verified_local_evidence"
+    first_hold = None
+    attempts = 0
+    candidates = [first] if first else []
+    if local_fact_notes:
+        candidates.extend(local_story_angles(evidence))
+    if not candidates and not local_fact_notes:
+        raise GroundedWriterUnavailable("No grounded writer result; skipping external article prose")
+    for parts in candidates:
+        raw = " ".join(parts)
+        if first and parts is not first and script_repeated(script_key(raw), script_key(" ".join(first))):
+            continue
+        spoken = strip_publisher_names(strip_spoken_ctas(raw), card.source_name)
+        if not claim_evidence_report(spoken, " ".join(evidence))["supported"]:
+            continue
+        try:
+            validated = validate_story_script(spoken)
+        except ValueError:
+            continue
+        if not 3 <= len(validated) <= 5 or not 55 <= len(re.findall(r"\b[\w'-]+\b", spoken)) <= 70:
+            continue
+        attempts += 1
+        writer_status.update(provider=writer_status["provider"] if parts is first else "verified_local_evidence",
+                             angle_attempts=attempts)
+        try:
+            before_synthesis(spoken)
+        except RepeatedPublication as exc:
+            first_hold = exc
+            if attempts == 2:
+                break
+        else:
+            return spoken
+    if first_hold:
+        raise first_hold
+    raise InsufficientStoryEvidence("No grounded narration meets the existing 55–70-word contract")
+
+
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
-                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None, *, before_synthesis=None) -> tuple[str,float]:
+                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None, *, before_synthesis=None, evidence=None, allow_provider=True, writer_status=None, local_fact_notes=False) -> tuple[str,float]:
     """Synthesize narration once and use its measured duration without retiming."""
-    if archetype == "gta_showdown_rank":
-        from .story_archetypes import build_gta_showdown_rank
-        entries=[x.strip() for x in re.split(r"[;\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
-        if len(entries)>=4:
-            try:
-                parts=build_gta_showdown_rank(entries[:4])
-            except ValueError:
+    if evidence is not None:
+        spoken = _production_narration(card, evidence, before_synthesis=before_synthesis,
+                                      allow_provider=allow_provider, story_format=story_format,
+                                      writer_status=writer_status, local_fact_notes=local_fact_notes)
+    else:
+        if archetype == "gta_showdown_rank":
+            from .story_archetypes import build_gta_showdown_rank
+            entries=[x.strip() for x in re.split(r"[;\n]+|(?<=[.!?])\s+",str(source_text or getattr(card,"summary",""))) if len(x.strip())>4]
+            if len(entries)>=4:
+                try:
+                    parts=build_gta_showdown_rank(entries[:4])
+                except ValueError:
+                    parts=gemini_script(card,hook=hook,source_text=source_text,archetype=None)
+                    parts=normalize_story_beats(parts or [],card,source_text=source_text)
+            else:
                 parts=gemini_script(card,hook=hook,source_text=source_text,archetype=None)
                 parts=normalize_story_beats(parts or [],card,source_text=source_text)
         else:
-            parts=gemini_script(card,hook=hook,source_text=source_text,archetype=None)
+            parts=gemini_script(card,hook=hook,source_text=source_text,archetype=archetype,story_format=story_format)
             parts=normalize_story_beats(parts or [],card,source_text=source_text)
-    else:
-        parts=gemini_script(card,hook=hook,source_text=source_text,archetype=archetype,story_format=story_format)
-        parts=normalize_story_beats(parts or [],card,source_text=source_text)
-    raw_script=" ".join(p.strip() if p.strip().endswith((".", "!", "?")) else p.strip()+"." for p in parts)
-    spoken=strip_publisher_names(strip_spoken_ctas(raw_script),getattr(card,"source_name",None))
-    parts=validate_story_script(spoken)
-    if archetype != "gta_showdown_rank":
-        parts=normalize_story_beats(parts,card,source_text=source_text)
-    if not 3 <= len(parts) <= 5:
-        raise VoiceError("Story format must contain three to five complete spoken sentences.")
-    spoken=" ".join(parts)
-    count=len(re.findall(r"\b[\w'-]+\b",spoken))
-    if not 55 <= count <= 70:
-        raise VoiceError(f"Source-backed narration must contain 55-70 words; got {count}.")
-    if before_synthesis is not None:
-        before_synthesis(spoken)
+        raw_script=" ".join(p.strip() if p.strip().endswith((".", "!", "?")) else p.strip()+"." for p in parts)
+        spoken=strip_publisher_names(strip_spoken_ctas(raw_script),getattr(card,"source_name",None))
+        parts=validate_story_script(spoken)
+        if archetype != "gta_showdown_rank":
+            parts=normalize_story_beats(parts,card,source_text=source_text)
+        if not 3 <= len(parts) <= 5:
+            raise VoiceError("Story format must contain three to five complete spoken sentences.")
+        spoken=" ".join(parts)
+        count=len(re.findall(r"\b[\w'-]+\b",spoken))
+        if not 55 <= count <= 70:
+            raise VoiceError(f"Source-backed narration must contain 55-70 words; got {count}.")
+        if before_synthesis is not None:
+            before_synthesis(spoken)
     duration=voice.synth(tts_text(spoken),wav)
     if isinstance(voice,StudioVoice):
         duration=apply_breath_gap_edit(wav,spoken,pause_seconds=0.0 if getattr(voice,"dramatic_pause_inserted",False) else 0.150)
@@ -200,7 +256,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     attempt_limit=max(count,count*max_render_attempts)
     attempted=0
     render_attempted=0
-    script_attempt_limit=4*count if publication else attempt_limit
+    script_attempt_limit=12 if publication else attempt_limit
+    provider_budget=4*count
+    providers_attempted=0
+    footage_fingerprint=None
+    evergreen_checked=False
+    evergreen_assets=[]
+    evergreen_entry=None
+    recovery_state=publication_history.setdefault("story_recovery", {}) if publication else {}
 
     def check_narration(spoken):
         nonlocal render_attempted
@@ -209,8 +272,29 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
 
     fallback_used=False
     pending = deque(_publication_order(candidates) if publication else candidates)
-    while pending:
-        card, selection_pass = pending.popleft()
+    while pending or (publication and render and not evergreen_checked):
+        if publication and render and (not pending or attempted >= script_attempt_limit):
+            if evergreen_checked:
+                break
+            evergreen_checked = True
+            # Technical failures should remain visible and stop automatic escalation.
+            if (len(accepted) == count or render_attempted >= attempt_limit
+                    or any(item.get("reason") not in {"originality_rejected", "duplicate_of_accepted_candidate",
+                                                      "insufficient_evidence", "unchanged_rejection", "writer_unavailable"}
+                           for item in rejected)):
+                break
+            option = next(eligible_evergreen(publication_history, _assets(Path("assets/broll"))), None)
+            if not option:
+                break
+            card, evergreen_entry, evergreen_assets = option
+            if any(classify_originality(old, card).outcome in {OriginalityOutcome.DUPLICATE, OriginalityOutcome.UNCERTAIN}
+                   for old in publication_event_cards(publication_history)):
+                break
+            selection_pass = "evergreen"
+        else:
+            if not pending:
+                break
+            card, selection_pass = pending.popleft()
         if len(accepted)==count:
             break
         if canonical_url(card.source_url) in {canonical_url(old.source_url) for old in accepted}:
@@ -228,9 +312,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                              "reason":"originality_rejected","originality_outcome":decision.outcome.value,
                              "originality_reason":decision.reason,"originality_evidence":list(decision.evidence)})
             continue
-        if attempted>=script_attempt_limit or render_attempted>=attempt_limit:
+        if (attempted>=script_attempt_limit and selection_pass != "evergreen") or render_attempted>=attempt_limit:
             break
-        if render:
+        if render and selection_pass != "evergreen":
             attempted += 1
         if selection_pass=="relaxed": fallback_used=True
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
@@ -243,14 +327,38 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
               "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
               "season":episode}
+        fingerprint = None
+        writer_status = {}
         try:
             if render:
                 wav=base.with_suffix(".wav")
-                article_text=fetch_article_text(card)
+                article_text=card.summary if selection_pass == "evergreen" else fetch_article_text(card)
+                writer_options = {}
+                if publication:
+                    if selection_pass == "evergreen":
+                        fingerprint = input_fingerprint(article_text, evergreen_assets)
+                    else:
+                        if footage_fingerprint is None:
+                            footage_fingerprint = input_fingerprint("", _assets(Path("assets/broll")))
+                        fingerprint = input_fingerprint(article_text + "\n" + footage_fingerprint)
+                    previous = recovery_state.get(card.id, {})
+                    if previous.get("status") == "rejected" and previous.get("input") == fingerprint:
+                        item.update(reason="unchanged_rejection", rejection_reason=previous["reason"])
+                        rejected.append(item)
+                        continue
+                    recovery_state[card.id] = {"status": "attempted", "input": fingerprint}
+                    evidence = require_story_evidence(card, article_text)
+                    allow_provider = selection_pass != "evergreen" and providers_attempted < provider_budget
+                    providers_attempted += int(allow_provider)
+                    writer_options = {"evidence": evidence, "allow_provider": allow_provider,
+                                      "before_synthesis": check_narration, "writer_status": writer_status,
+                                      "local_fact_notes": selection_pass == "evergreen"}
                 spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format,
-                                              **({"before_synthesis": check_narration} if publication else {}))
-                from .gemini_writer import get_script_status
-                item["script_status"]=get_script_status()
+                                              **writer_options)
+                item["script_status"]=writer_status if publication else get_script_status()
+                if selection_pass == "evergreen":
+                    item["evergreen"] = evergreen_entry
+                    item["metadata"]["description"] += "\nEvergreen retrospective. Illustrative B-roll. Research: " + evergreen_entry["supporting_url"]
                 item["voice"]=voice.name
                 item["commentary"]=spoken
                 outro = full_cta_seconds(CTA_ASSET, duration)
@@ -288,7 +396,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["music_style"]=music_style
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,beat_bpm=beat_bpm,story_key=card.id,
-                    timeout=_cinematic_render_timeout())
+                    timeout=_cinematic_render_timeout(),
+                    **({"broll_paths": evergreen_assets} if selection_pass == "evergreen" else {}))
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
                                      "fresh_percent":0.0,"veo_percent":100.0}
@@ -377,10 +486,22 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["commentary"]=" ".join(commentary(card))
             accepted.append(card); items.append(item)
             season_state=advance_season_state(season_state,episode)
+        except GroundedWriterUnavailable as exc:
+            item.update(reason="writer_unavailable", rejection_reason=str(exc), script_status=writer_status)
+            rejected.append(item)
+            logger.warning("Writer unavailable for %r: %s", card.title, exc)
+        except InsufficientStoryEvidence as exc:
+            item.update(reason="insufficient_evidence", rejection_reason=str(exc),
+                        script_status=writer_status)
+            if fingerprint is not None:
+                recovery_state[card.id].update(status="rejected", reason=str(exc))
+            rejected.append(item)
+            logger.warning("Evidence hold for %r: %s", card.title, exc)
         except RepeatedPublication as exc:
-            from .gemini_writer import get_script_status
             item.update(reason="originality_rejected", rejection_reason=str(exc),
-                        script_status=get_script_status())
+                        script_status=writer_status)
+            if fingerprint is not None:
+                recovery_state[card.id].update(status="rejected", reason=str(exc))
             logger.warning("Originality hold for %r (%s): %s", card.title,
                            item["script_status"].get("provider", "unknown"), exc)
             rejected.append(item)
@@ -409,11 +530,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             item.update(error=reason,rejection_reason=reason)
             logger.warning("Candidate skipped: title=%r reason=%s",card.title,reason)
             rejected.append(item); continue
+    if publication:
+        write_publication_history(publication_history, DEFAULT_HISTORY_PATH)
     manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,"max_render_attempts":max_render_attempts,
-              "script_attempt_limit":script_attempt_limit, "render_attempted":render_attempted if publication else attempted,
+              "script_attempt_limit":script_attempt_limit, "provider_candidates_attempted":providers_attempted, "render_attempted":render_attempted if publication else attempted,
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
               "sources":status,"radar":radar_status,"consumer_learning":analytics_status,"hook_template":hook_key,"items":items,"rejected":rejected}
+    manifest["candidate_rejections"] = dict(Counter(item.get("reason", "execution_error") for item in rejected))
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     # Publication confirmation owns story history; render acceptance is not published history.
     ledger_path.parent.mkdir(parents=True,exist_ok=True)
@@ -432,11 +556,11 @@ def main(argv=None) -> int:
     args=parser.parse_args(argv)
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
                  season_ledger_path=Path(args.season_ledger), publication=args.publication)
-    print(json.dumps({k:manifest[k] for k in ("date","requested","produced","candidate_attempted","render_attempted","selection","sources")},indent=2))
+    print(json.dumps({k:manifest[k] for k in ("date","requested","produced","candidate_attempted","render_attempted","provider_candidates_attempted","candidate_rejections","selection","sources")},indent=2))
     if manifest["produced"]:
         return 0
     if args.publication and any(source["ok"] for source in manifest["sources"]) and all(
-        item.get("reason") in {"originality_rejected", "duplicate_of_accepted_candidate"}
+        item.get("reason") in {"originality_rejected", "duplicate_of_accepted_candidate", "insufficient_evidence", "unchanged_rejection", "writer_unavailable"}
         for item in manifest["rejected"]
     ):
         return 3
