@@ -33,7 +33,7 @@ from .emotional_compositor import composite
 from .fresh_media import QUERIES, candidates, get_bytes, plain
 from .gemini_writer import _sentences, _valid_script, gemini_script, get_script_status
 from .local_visual_director import _concepts
-from .planner import same_topic
+from .planner import same_topic, viral_topic_score
 from .quality_gate import validate_video_pixels
 from .reaction_edit import CUES, make_reaction
 from .reviewed_creator import FONT, MUSIC, _ffmpeg, _json, _render
@@ -97,6 +97,13 @@ def _expired_monthly_event(card, today):
         return False
     label = month_name[published.month]
     return bool(re.search(rf"\b(?:all throughout|throughout|all through) {label}\b", card.title, re.I))
+
+
+def _creator_candidate_priority(card, today):
+    """Within a freshness band, favor an identifiable subject and editorial payoff."""
+    age = (today - date.fromisoformat(card.published)).days
+    subject = _concepts(card.title) - {"city", "street", "gaming"}
+    return (0 <= age <= 28, bool(subject), viral_topic_score(card), card.published)
 
 
 def _write_story(card, feedback):
@@ -441,10 +448,11 @@ def run_autonomous(out, ledger, count):
         weights = load_weights(weights_path)
         manifest["consumer_learning"] = refresh_consumer_learning(weights)
         _json(weights_path, weights)
-        cards = sorted(discover(), key=lambda card: card.published, reverse=True)
+        today = datetime.now(timezone.utc).date()
+        cards = sorted(discover(today=today),
+                       key=lambda card: _creator_candidate_priority(card, today), reverse=True)
         # Resume accepted stories before spending provider time on rejected candidates.
         cards.sort(key=lambda card: history.get(card.id, {}).get("out") != str(out))
-        today = datetime.now(timezone.utc).date()
         for card in cards:
             if len(manifest["items"]) >= count:
                 break

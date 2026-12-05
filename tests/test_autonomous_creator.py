@@ -57,3 +57,17 @@ def test_expired_monthly_promotion_is_filtered_before_writer():
     evergreen = Card("The Kortz Center Heist Now Available in GTA Online",
                     source, "Rockstar Games", "2026-10-01")
     assert not _expired_monthly_event(evergreen, date(2026, 12, 5))
+
+
+def test_creator_priority_preserves_freshness_then_prefers_identifiable_subject():
+    from datetime import date
+    from app.niche.autonomous_creator import _creator_candidate_priority
+    from app.niche.cards import Card
+
+    url = "https://www.rockstargames.com/newswire/article/test"
+    old_action = Card("GTA Online: Police vehicle pursuit", url, "Rockstar Games", "2026-07-24")
+    old_generic = Card("GTA Online: The Business Rivalries Event", url, "Rockstar Games", "2026-09-10")
+    fresh = Card("GTA Online: The latest festival returns", url, "Rockstar Games", "2026-12-03")
+    now = date(2026, 12, 5)
+    assert _creator_candidate_priority(fresh, now) > _creator_candidate_priority(old_action, now)
+    assert _creator_candidate_priority(old_action, now) > _creator_candidate_priority(old_generic, now)
