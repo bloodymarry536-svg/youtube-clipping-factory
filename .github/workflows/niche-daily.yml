@@ -70,6 +70,7 @@ jobs:
           print(f"- Editorial leads awaiting source verification: {len(report.get('unverified_editorial_leads', []))}")
           print(f"- Verified leaderboard leads awaiting gameplay permission: {len(report.get('verified_leaderboard_leads', []))}")
           print(f"- Verified timing comparisons: {sum('comparison' in lead for lead in report.get('verified_leaderboard_leads', []))}")
+          print(f"- Speedrun story drafts awaiting review: {len(report.get('speedrun_story_briefs', []))}")
           print(f"- Protected publication events: {report['protected_publication_events']}")
           print(f"- Recent media probes skipped: {cooldown_skips}")
           print(f"- Coverr metadata leads awaiting review: {len(report.get('coverr_leads', []))}")

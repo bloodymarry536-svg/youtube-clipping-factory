@@ -46,3 +46,13 @@ def test_only_recent_verified_first_place_runs_with_public_evidence_are_shortlis
     assert results[0]["comparison"]["runner_up"]["run_id"] == "runnerup"
     assert "comparison" not in results[1]
     assert [source["ok"] for source in sources] == [True, False]
+    from app.niche.speedrun_discovery import comparison_brief
+
+    brief = comparison_brief(results[0], date(2026, 12, 5))
+    assert brief["status"] == "editorial_review_required"
+    assert len(brief["beats"]) == 4
+    assert "85 seconds" in brief["beats"][0]["narration"]
+    assert "2:03:12" in brief["beats"][1]["narration"]
+    assert brief["beats"][1]["evidence"] == [
+        f"https://{HOST}/gtav/runs/rankone", f"https://{HOST}/gtav/runs/runnerup",
+    ]

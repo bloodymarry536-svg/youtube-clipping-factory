@@ -81,6 +81,53 @@ def _record(board, game_id, game_name, oldest, today):
     return record
 
 
+def _clock(seconds):
+    minutes, remainder = divmod(Decimal(str(seconds)), 60)
+    hours, minutes = divmod(int(minutes), 60)
+    seconds_text = format(remainder.normalize(), "f")
+    whole, separator, fraction = seconds_text.partition(".")
+    return f"{hours}:{minutes:02d}:{int(whole):02d}{separator}{fraction}"
+
+
+def comparison_brief(leader, eligibility_date):
+    """Write a review draft from verified facts, with original graphics as a plan."""
+    comparison = leader["comparison"]
+    second = comparison["runner_up"]
+    gap = format(Decimal(str(comparison["gap_seconds"])).normalize(), "f")
+    first_names = " and ".join(leader["players"])
+    second_names = " and ".join(second["players"])
+    board_url = leader["leaderboard_url"]
+    return {
+        "title": f"{leader['game']} speedrun leaders: {gap} seconds apart",
+        "eligibility_date": eligibility_date.isoformat(),
+        "status": "editorial_review_required",
+        "visual_provenance": "Original timing graphics planned from leaderboard facts",
+        "beats": [
+            {
+                "narration": f"The top two runs on this {leader['game']} leaderboard were {gap} seconds apart.",
+                "visual": "Animate two original finish markers and reveal the gap.",
+                "evidence": [board_url, leader["source_url"], second["source_url"]],
+            },
+            {
+                "narration": f"{first_names} came first at {_clock(leader['time_seconds'])}. "
+                             f"{second_names} came second at {_clock(second['time_seconds'])}.",
+                "visual": "Reveal both exact times on original clock graphics.",
+                "evidence": [leader["source_url"], second["source_url"]],
+            },
+            {
+                "narration": f"Both runs used the same category rules: {leader['category']}.",
+                "visual": "Show the category name beside the two clocks.",
+                "evidence": [board_url],
+            },
+            {
+                "narration": "That gap tells us how close these two listed times were under the same rules.",
+                "visual": "Highlight the distance between the two finish times and show the two run dates.",
+                "evidence": [board_url],
+            },
+        ],
+    }
+
+
 def recent_leaderboard_results(today, *, fetch=get_bytes):
     """Return a bounded shortlist and per-game availability without downloading gameplay."""
     deadline = time.monotonic() + 24
