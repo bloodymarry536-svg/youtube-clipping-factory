@@ -1,6 +1,7 @@
 import hashlib
 import json
 from pathlib import Path
+from PIL import Image
 
 import pytest
 
@@ -34,13 +35,18 @@ def test_1000_record_catalogue_uses_bounded_shortlist(index, tmp_path, monkeypat
             path = tmp_path / f"{i}.mp4"
             path.write_bytes(f"asset-{i}".encode())
             row["locations"][0]["path"] = str(path)
-            row["frame_signatures"] = ["0000000000000000"]
+            row["frame_signatures"] = [["0000000000000000", "00" * 768]]
     index.save()
     loaded = umi.UnifiedMediaIndex(index.path)
     results = loaded.retrieve("A car chase through the city", limit=12)
     assert len(results) == 12
     assert all("car" in row["matches"] for row in results)
-    assert loaded.analysis_counts == {"ffprobe": 0, "frames": 0, "near_duplicate_pairs": 0}
+    assert loaded.analysis_counts == {"ffprobe": 0, "frames": 0, "near_duplicate_pairs": 66}
+    reloaded = umi.UnifiedMediaIndex(index.path)
+    for row in reloaded.data["records"].values():
+        row["usage"] = []
+    assert len(reloaded.retrieve("A car chase through the city", limit=12)) == 12
+    assert reloaded.analysis_counts == {"ffprobe": 0, "frames": 0, "near_duplicate_pairs": 0}
 
 
 def test_unchanged_local_asset_has_zero_additional_analysis(index, tmp_path, monkeypatch):
@@ -128,7 +134,7 @@ def test_sampling_and_duplicate_comparisons_are_bounded_to_shortlist(index, monk
         row["locations"][0]["path"] = str(path)
         index.data["records"][digest] = row
     monkeypatch.setattr(umi, "samples", lambda path, duration: [object(), object(), object()])
-    monkeypatch.setattr(umi, "signatures", lambda images: [(0, None)] * 3)
+    monkeypatch.setattr(umi, "signatures", lambda images: [(0, Image.new("RGB", (16, 16)))] * 3)
     monkeypatch.setattr(umi, "near_duplicate", lambda a, b: False)
     first = index.retrieve("Car", limit=12)
     assert len(first) == 12
@@ -165,7 +171,7 @@ def test_drive_downloads_never_exceed_three(index, monkeypatch, tmp_path):
     monkeypatch.setattr(umi, "probe_clip", lambda _: {"duration_s": 8.0, "width": 1280,
         "height": 720, "has_audio": False, "codec": "h264"})
     monkeypatch.setattr(umi, "samples", lambda path, duration: [object()] * 3)
-    monkeypatch.setattr(umi, "signatures", lambda images: [(0, None)] * 3)
+    monkeypatch.setattr(umi, "signatures", lambda images: [(0, Image.new("RGB", (16, 16)))] * 3)
     monkeypatch.setattr(umi, "near_duplicate", lambda a, b: False)
     result = index.retrieve("Car", limit=12, drive=drive)
     assert len(result) == 3
@@ -187,7 +193,7 @@ def test_replaced_local_asset_not_returned_even_without_refresh(index, tmp_path)
     digest = umi.file_digest(path)
     row = _record(digest)
     row["locations"][0]["path"] = str(path)
-    row["frame_signatures"] = ["0000000000000000"]
+    row["frame_signatures"] = [["0000000000000000", "00" * 768]]
     index.data["records"][digest] = row
     path.write_bytes(b"replacement")
     assert index.retrieve("Car") == []
@@ -229,7 +235,29 @@ def test_source_reviews_do_not_cross_locations(index, tmp_path):
     row = _record(digest)
     row["locations"][0]["path"] = str(path)
     row["locations"][0]["review"]["concepts"] = ["boat"]
-    row["frame_signatures"] = ["0000000000000000"]
+    row["frame_signatures"] = [["0000000000000000", "00" * 768]]
     index.data["records"][digest] = row
     assert index.retrieve("Car") == []
     assert len(index.retrieve("Boat")) == 1
+
+def test_new_footage_is_compared_to_warm_approved_footage(index, monkeypatch, tmp_path):
+    def add(content):
+        path = tmp_path / f"{content}.mp4"
+        path.write_bytes(content.encode())
+        digest = hashlib.sha256(content.encode()).hexdigest()
+        row = _record(digest)
+        row["locations"][0]["path"] = str(path)
+        index.data["records"][digest] = row
+        return digest
+
+    monkeypatch.setattr(umi, "samples", lambda path, duration: [object()] * 3)
+    monkeypatch.setattr(umi, "signatures", lambda images: [(0, Image.new("RGB", (16, 16)))] * 3)
+    first = add("first")
+    index.retrieve("Car")
+    second = add("reencoded")
+    index.retrieve("Car")
+    pair = ":".join(sorted((first, second)))
+    assert index.data["similarity_warnings"][pair] is True
+    assert index.analysis_counts["near_duplicate_pairs"] == 1
+    index.retrieve("Car")
+    assert index.analysis_counts["near_duplicate_pairs"] == 1

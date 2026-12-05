@@ -18,12 +18,15 @@ def _sha256(path: Path) -> str:
 
 def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
                         quality_approved: bool = False,
-                        public_publish_approved: bool = False) -> Path:
+                        public_publish_approved: bool = False,
+                        dry_run_only: bool = False) -> Path:
     """Adapt only clips that passed the automated pipeline checks.
 
     Public approval is an explicit caller policy decision (AUTO_PUBLISH_VISIBILITY=public),
     not inferred from the news source or the media itself.
     """
+    if dry_run_only and public_publish_approved:
+        raise AdapterError("Dry-run manifests cannot be approved for public publishing.")
     if public_publish_approved and not quality_approved:
         raise AdapterError("Public approval requires the automated quality gate to pass.")
     source_manifest = Path(source_manifest).resolve(strict=True)
@@ -38,6 +41,9 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
     items = data["items"]
     if not items or len(items) > 5 or data.get("produced") != len(items):
         raise AdapterError("News manifest must contain 1-5 produced items.")
+    if any(isinstance(item, dict) and item.get("reviewed_creator_preview") for item in items):
+        if data.get("requested") != len(items):
+            raise AdapterError("Reviewed creator batch is incomplete.")
     root = source_manifest.parent.resolve()
     out = Path(output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
@@ -46,10 +52,13 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
     for index, item in enumerate(items, 1):
         if not isinstance(item, dict) or item.get("check_passed") is not True:
             raise AdapterError(f"News item {index} has not passed the voiceover/caption quality checks.")
+        if (item.get("reviewed_creator_preview") or item.get("production_eligible") is False) and not dry_run_only:
+            raise AdapterError(f"News item {index} is restricted to publisher dry runs.")
+        renderer = "app.rendering.center_crop" if item.get("reviewed_creator_preview") else "app.rendering.cinematic_news"
         checks = item.get("checks")
         if (item.get("cinematic_visuals") is not True or not isinstance(checks, dict)
                 or checks.get("cinematic_visuals") is not True
-                or checks.get("renderer") != "app.rendering.cinematic_news"
+                or checks.get("renderer") != renderer
                 or checks.get("highlighted_word_captions") is not True
                 or checks.get("music_used") is not True
                 or not isinstance(checks.get("pixel_quality"), dict)
@@ -98,6 +107,9 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
                 or not isinstance(tags, list) or any(not isinstance(t, str) for t in tags)):
             raise AdapterError(f"News item {index} has invalid YouTube metadata or missing source citation.")
         destination = out / f"clip-{index:02d}.mp4"
+        expected = item.get("video_sha256")
+        if expected is not None and _sha256(video) != expected:
+            raise AdapterError(f"News item {index} changed after quality verification.")
         shutil.copy2(video, destination)
         clip_hash = _sha256(destination)
         digest_parts.append(f"{story_id}:{source_url}:{clip_hash}")
@@ -134,6 +146,8 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             "quality_approved": bool(quality_approved),
             "public_publish_approved": bool(public_publish_approved),
             "source_url": source_url,
+            **({"category_id": "27"} if item.get("reviewed_creator_preview") and not item.get("autonomous_gta") else {}),
+            **({"learning_features": item["learning_features"]} if "learning_features" in item else {}),
         })
     rights = {
         "mode": "original_news",
@@ -146,7 +160,10 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             "source_cited": True, "no_game_footage_or_third_party_music": True,
         },
     }
+    if dry_run_only:
+        rights = {"mode": "cinematic_dry_run", "evidence_reference": "See each clip's credited source"}
     manifest = {
+        "dry_run_only": dry_run_only,
         "status": "ready_for_review", "content_type": "original_text_news",
         "source_sha256": hashlib.sha256("|".join(digest_parts).encode("utf-8")).hexdigest(),
         "rights": rights, "clips": clips,
@@ -165,11 +182,14 @@ def main(argv: list[str] | None = None) -> int:
                         help="Set only after the automated voiceover/caption checks pass.")
     parser.add_argument("--approve-public", action="store_true",
                         help="Set only when the owner has enabled public auto-publishing.")
+    parser.add_argument("--dry-run-only", action="store_true",
+                        help="Prepare a permanently upload-disabled publisher manifest")
     args = parser.parse_args(argv)
     try:
         result = adapt_news_manifest(
             args.manifest, args.out, quality_approved=args.quality_approved,
             public_publish_approved=args.approve_public,
+            dry_run_only=args.dry_run_only,
         )
         print(json.dumps({"status": "ready_for_publish", "manifest": str(result)}, indent=2))
         return 0

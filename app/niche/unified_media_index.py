@@ -16,6 +16,7 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
+from PIL import Image
 
 from app.drive_media import eligible_media
 from app.niche.broll_catalogue import probe_clip
@@ -32,6 +33,15 @@ _SHA256 = re.compile(r"^[0-9a-f]{64}$")
 
 def _new_index():
     return {"schema": SCHEMA, "records": {}}
+
+
+def _cached_signatures(record):
+    """Decode color-aware signatures. Old hash-only records are resampled once."""
+    try:
+        return [(int(value, 16), Image.frombytes("RGB", (16, 16), bytes.fromhex(color)))
+                for value, color in record.get("frame_signatures", [])]
+    except (ValueError, TypeError):
+        return []
 
 
 def _valid_record(digest, record):
@@ -340,12 +350,13 @@ class UnifiedMediaIndex:
                 if not record.get("duration_s"):
                     self.analysis_counts["ffprobe"] += 1
                     record.update({k: props[k] for k in ("duration_s", "width", "height", "has_audio")})
-                if not record.get("frame_signatures"):
+                sig = _cached_signatures(record)
+                if not sig:
                     images = samples(path, props["duration_s"])
                     sig = signatures(images)
                     self.analysis_counts["frames"] += 1
-                    record["frame_signatures"] = [f"{item[0]:016x}" for item in sig]
-                    frame_rows.append({"digest": digest, "kind": location["kind"], "signatures": sig})
+                    record["frame_signatures"] = [[f"{value:016x}", color.tobytes().hex()] for value, color in sig]
+                frame_rows.append((digest, sig))
                 row = {"sha256": digest, "matches": matches, "score": score, "fresh": False, "kind": location["kind"],
                        "action_windows": location["review"].get("action_windows", [])}
                 row.update({"data": data} if location["kind"] == "drive" else {"path": location["path"]})
@@ -358,13 +369,18 @@ class UnifiedMediaIndex:
                     Path(temporary).unlink(missing_ok=True)
 
         # Compare only the sampled, relevant shortlist; never pairwise-scan the library.
-        for left in range(len(frame_rows)):
-            for right in range(left + 1, len(frame_rows)):
+        compared = self.data.setdefault("similarity_comparisons", {})
+        warnings = self.data.setdefault("similarity_warnings", {})
+        for index, (left, left_signature) in enumerate(frame_rows):
+            for right, right_signature in frame_rows[index + 1:]:
+                key = ":".join(sorted((left, right)))
+                if key in compared or key in warnings:
+                    continue
                 self.analysis_counts["near_duplicate_pairs"] += 1
-                if near_duplicate(frame_rows[left]["signatures"], frame_rows[right]["signatures"]):
-                    # Keep both records; deduplication is exact SHA-256 only. Similarity
-                    # is retained as a screening signal, not used to erase/review assets.
-                    self.data.setdefault("similarity_warnings", {})[":".join(sorted([frame_rows[left]["digest"], frame_rows[right]["digest"]]))] = True
+                compared[key] = near_duplicate(left_signature, right_signature)
+                if compared[key]:
+                    warnings[key] = True
 
+        self.data["similarity_comparisons"] = dict(list(compared.items())[-1800:])
         self.save()
         return result

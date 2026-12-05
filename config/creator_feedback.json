@@ -37,6 +37,7 @@
     "language": "simple everyday spoken English",
     "sentence_style": "short direct sentences; one useful insight per beat",
     "viewer_payoff": "help the viewer understand something surprising without invented facts",
+    "engagement": "End with one short, story-specific question or choice that follows from the insight. Give viewers something concrete to answer. Avoid generic comment prompts and repeated closing lines.",
     "avoid": "source-description narration, jargon, advertising, unsupported claims",
     "reaction_target": [
       4,

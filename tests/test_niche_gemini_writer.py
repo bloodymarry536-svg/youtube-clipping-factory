@@ -57,7 +57,7 @@ def test_gemini_prompt_uses_invisible_four_beat_gamer_psychology(monkeypatch):
     prompt=captured["prompt"].casefold()
     assert result is None
     assert all(word not in prompt for word in ("chips","cards","casino","dealer","poker"," bet"))
-    for phrase in ("3-5 complete sentences","selected format","natural creator-style payoff"):
+    for phrase in ("3-5 complete sentences","selected format","natural creator-style payoff","story-specific question"):
         assert phrase in prompt
     assert get_script_status()["provider"]=="rejected"
 

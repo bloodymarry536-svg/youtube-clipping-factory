@@ -1,0 +1,34 @@
+{
+  "sources": [
+    {
+      "name": "GTA records and speedruns",
+      "url": "https://news.google.com/rss/search?q=%28%22GTA%22+OR+%22Grand+Theft+Auto%22+OR+%22NoPixel%22%29+%28speedrun+OR+speedrunner+OR+%22world+record%22%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
+      "kind": "news"
+    },
+    {
+      "name": "GTA streamer and roleplay news",
+      "url": "https://news.google.com/rss/search?q=%28%22GTA%22+OR+%22Grand+Theft+Auto%22+OR+%22NoPixel%22%29+%28streamer+OR+Twitch+OR+%22roleplay+event%22%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
+      "kind": "news"
+    },
+    {
+      "name": "GTA challenges and extraordinary moments",
+      "url": "https://news.google.com/rss/search?q=%28%22GTA%22+OR+%22Grand+Theft+Auto%22+OR+%22NoPixel%22%29+%28challenge+OR+stunt+OR+%22viral+moment%22%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
+      "kind": "news"
+    },
+    {
+      "name": "GTA hidden mechanics and discoveries",
+      "url": "https://news.google.com/rss/search?q=%28%22GTA%22+OR+%22Grand+Theft+Auto%22+OR+%22NoPixel%22%29+%28%22Easter+egg%22+OR+%22hidden+mechanic%22+OR+discovery%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
+      "kind": "news"
+    },
+    {
+      "name": "GTA updates and community debate",
+      "url": "https://news.google.com/rss/search?q=%28%22GTA%22+OR+%22Grand+Theft+Auto%22+OR+%22NoPixel%22%29+%28%22patch+notes%22+OR+update+OR+comparison+OR+debate%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
+      "kind": "news"
+    },
+    {
+      "name": "GTA rumours and theories",
+      "url": "https://news.google.com/rss/search?q=%28%22GTA%22+OR+%22Grand+Theft+Auto%22+OR+%22NoPixel%22%29+%28rumour+OR+rumor+OR+leak+OR+%22fan+theory%22%29+when%3A14d&hl=en-US&gl=US&ceid=US%3Aen",
+      "kind": "rumor"
+    }
+  ]
+}

@@ -50,3 +50,27 @@ def test_duration_checks_require_both_streams():
     assert not duration_matches({"video_s": 13, "audio_s": 12}, 12)
     assert not duration_matches({"video_s": float("nan"), "audio_s": 12}, 12)
     assert not duration_matches({}, 12)
+
+
+def test_adaptive_checkpoint_rebuilds_after_shot_report_changes(tmp_path):
+    from app.niche.checkpoints import CheckpointStore
+    from app.niche.visual_checkpoint import render_or_reuse
+
+    output = tmp_path / "background.mp4"
+    sidecar = tmp_path / "background.shots.json"
+    store = CheckpointStore(tmp_path / "checkpoints")
+
+    def render():
+        output.write_bytes(b"video")
+        sidecar.write_text('{"shots": ["original"]}')
+        return output
+
+    def run():
+        return render_or_reuse(store, output, inputs={"script": "one"},
+                               version="one", render=render,
+                               validate=lambda path: path.is_file(), sidecars=(sidecar,))
+
+    assert run() == (output, False)
+    assert run() == (output, True)
+    sidecar.write_text('{"shots": ["different"]}')
+    assert run() == (output, False)

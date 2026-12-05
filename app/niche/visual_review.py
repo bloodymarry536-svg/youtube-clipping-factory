@@ -28,9 +28,9 @@ class ReviewUnavailable(ValueError):
     """Provider or protocol failure; not evidence of visual mismatch."""
 
 
-def frame(path, seconds):
+def frame(path, seconds, *, size=256):
     data = subprocess.check_output(["ffmpeg","-nostdin","-v","error","-ss",f"{seconds:.3f}",
-        "-i",str(path),"-frames:v","1","-vf","scale=256:256:force_original_aspect_ratio=decrease",
+        "-i",str(path),"-frames:v","1","-vf",f"scale={size}:{size}:force_original_aspect_ratio=decrease",
         "-f","image2pipe","-vcodec","png","-threads","1","pipe:1"],timeout=10)
     with Image.open(io.BytesIO(data)) as img:
         return img.convert("RGB")

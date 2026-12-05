@@ -57,3 +57,11 @@ def test_short_deterministic_fallbacks_reject_insufficient_source_evidence():
         card=Card(f"GTA 6 story angle {index}",f"https://example.test/story-{index}","Test","2026-11-30",summary="Leonida coastal routes and police response reshape the mission approach.")
         with pytest.raises(ValueError, match="insufficient source evidence"):
             deterministic_story_script(card,card.summary)
+
+
+def test_unchanged_audience_snapshot_does_not_train_twice():
+    weights={"video_features":{"vid1":{"music_track":"track-1.mp3"}}}
+    assert refresh_consumer_learning(weights, youtube=_Youtube())["videos_scored"] == 1
+    learned = weights["weights"]["music_track"]["track-1.mp3"]
+    assert refresh_consumer_learning(weights, youtube=_Youtube())["videos_scored"] == 0
+    assert weights["weights"]["music_track"]["track-1.mp3"] == learned
