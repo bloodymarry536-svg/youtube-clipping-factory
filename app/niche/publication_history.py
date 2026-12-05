@@ -16,7 +16,7 @@ VALID_STATUSES = PROTECTED_STATUSES | {"failed"}
 DEFAULT_HISTORY_PATH = Path("data/publication_history.json")
 
 
-def load_publication_history(path: str | Path = DEFAULT_HISTORY_PATH) -> dict:
+def load_publication_history(path: str | Path = DEFAULT_HISTORY_PATH, *, rehearsal: bool = False) -> dict:
     history_path = Path(path)
     try:
         payload = json.loads(history_path.read_text(encoding="utf-8"))
@@ -24,6 +24,8 @@ def load_publication_history(path: str | Path = DEFAULT_HISTORY_PATH) -> dict:
         raise RuntimeError(f"Publication history is unavailable or invalid: {history_path}: {exc}") from exc
     if not isinstance(payload, dict) or payload.get("version") != HISTORY_VERSION:
         raise RuntimeError(f"Publication history has an unsupported format: {history_path}")
+    if (payload.get("rehearsal_only") is True) != rehearsal:
+        raise RuntimeError(f"Publication history belongs to a different execution mode: {history_path}")
     entries = payload.get("entries")
     if not isinstance(entries, list):
         raise RuntimeError(f"Publication history entries are invalid: {history_path}")

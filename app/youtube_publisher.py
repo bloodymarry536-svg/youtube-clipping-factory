@@ -74,13 +74,17 @@ def _sha256(path: Path) -> str:
     return digest.hexdigest()
 
 
-def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, Any], dict[str, Any]]:
+def _clip_for_review(manifest_path: Path, clip_index: int, *, dry_run: bool = False) -> tuple[dict[str, Any], dict[str, Any]]:
     manifest_path = manifest_path.resolve(strict=True)
     manifest = _read_manifest(manifest_path)
     rights = manifest.get("rights")
     if not isinstance(rights, dict):
         raise ValueError("Render manifest has no rights record.")
-    if rights.get("mode") == "original_news":
+    rehearsal = rights.get("mode") == "creator_rehearsal"
+    if rehearsal:
+        if not dry_run:
+            raise ValueError("Creator rehearsals are permanently upload-disabled.")
+    elif rights.get("mode") == "original_news":
         permissions = rights.get("permissions")
         required_news = ("original_commentary", "synthetic_voice", "source_cited",
                          "no_game_footage_or_third_party_music")
@@ -103,7 +107,14 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
     if not isinstance(clips, list) or clip_index < 1 or clip_index > len(clips):
         raise ValueError("Clip index is outside the render manifest.")
     clip = clips[clip_index - 1]
-    if not isinstance(clip, dict) or clip.get("quality_approved") is not True:
+    if not isinstance(clip, dict):
+        raise ValueError("Render manifest clip is invalid.")
+    if rehearsal or clip.get("creator_preview"):
+        if (not rehearsal or clip.get("creator_preview") is not True
+                or clip.get("quality_approved") is not False
+                or clip.get("public_publish_approved") is not False):
+            raise ValueError("Creator rehearsal identity or approvals are invalid.")
+    elif clip.get("quality_approved") is not True:
         raise ValueError("Clip requires explicit quality approval in render_manifest.json.")
     media_path = Path(str(clip.get("path", "")))
     if media_path.is_symlink():
@@ -123,7 +134,7 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
             or not isinstance(tags, list) or len(tags) > 30
             or any(not isinstance(tag, str) or not tag.strip() or len(tag) > 30 for tag in tags)):
         raise ValueError("Clip metadata is invalid for YouTube.")
-    if rights.get("mode") == "original_news":
+    if rehearsal or rights.get("mode") == "original_news":
         source_url = clip.get("source_url")
         story_id = clip.get("story_id")
         if not isinstance(story_id, str) or not story_id.strip():
@@ -226,7 +237,7 @@ def _new_youtube_service():
 
 
 def _publication_clip_key(manifest: dict[str, Any], clip: dict[str, Any]) -> str:
-    if manifest.get("rights", {}).get("mode") == "original_news":
+    if manifest.get("rights", {}).get("mode") in {"original_news", "creator_rehearsal"}:
         canonical_url = clip["source_url"].split("#", 1)[0].split("?", 1)[0].rstrip("/")
         story_key = hashlib.sha256(canonical_url.encode("utf-8")).hexdigest()
         return f"news-url:{story_key}"
@@ -264,6 +275,13 @@ def _assert_publication_originality(
                 f"{decision.outcome.value} ({decision.reason}; "
                 f"{', '.join(decision.evidence)})."
             )
+
+
+def _check_originality(history, clip, *, exclude_clip_key=None):
+    _assert_publication_originality(history, clip, exclude_clip_key=exclude_clip_key)
+    evidence = publication_evidence(clip)
+    assert_render_originality(history, clip["sha256"], evidence, exclude_clip_key=exclude_clip_key)
+    return evidence
 
 
 def _new_publication_entry(
@@ -306,9 +324,7 @@ def prepare_manifest_clip(
     quota_day = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
     clip_key = _publication_clip_key(manifest, clip)
     if manifest.get("rights", {}).get("mode") == "original_news":
-        _assert_publication_originality(history, clip)
-        evidence = publication_evidence(clip)
-        assert_render_originality(history, clip["sha256"], evidence)
+        evidence = _check_originality(history, clip)
     if any(entry["clip_key"] == clip_key for entry in history["entries"]):
         raise ValueError("Story/clip is already reserved/uploaded in durable publication history; reconcile before retrying.")
     if not reserve_youtube_upload(
@@ -618,15 +634,16 @@ def publish_manifest_clip(
     reservation_prepared: bool = False,
 ) -> dict[str, Any]:
     manifest_path = Path(manifest_path)
-    manifest, clip = _clip_for_review(manifest_path, clip_index)
-    if manifest.get("rights", {}).get("mode") == "original_news":
+    manifest, clip = _clip_for_review(manifest_path, clip_index, dry_run=dry_run)
+    rehearsal = manifest["rights"].get("mode") == "creator_rehearsal"
+    if rehearsal or manifest["rights"].get("mode") == "original_news":
         from app.rendering import verify_audio_track
         try:
             audio_report = verify_audio_track(Path(clip["path"]))
         except Exception as exc:
             raise ValueError(f"Upload blocked: final Short failed audible-audio verification: {exc}") from exc
         clip["audio_verification"] = audio_report
-    visibility = _visibility_for(clip)
+    visibility = "private" if rehearsal else _visibility_for(clip)
     payload = {
         "snippet": {
             "title": clip["title"],
@@ -655,8 +672,6 @@ def publish_manifest_clip(
 
     clip_key = _publication_clip_key(manifest, clip)
     history = load_publication_history(history_path)
-    if manifest.get("rights", {}).get("mode") == "original_news":
-        _assert_publication_originality(history, clip, exclude_clip_key=clip_key)
     history_entry = next(
         (entry for entry in history["entries"] if entry["clip_key"] == clip_key),
         None,
@@ -666,11 +681,10 @@ def publish_manifest_clip(
             or upload_row is None or upload_row["status"] != "pending"):
         raise RuntimeError("Pre-upload reservation is missing or no longer pending; refusing to upload.")
     if manifest.get("rights", {}).get("mode") == "original_news":
-        evidence = publication_evidence(clip)
+        evidence = _check_originality(history, clip, exclude_clip_key=clip_key)
         if (history_entry.get("clip_sha256") != clip["sha256"]
                 or history_entry.get("originality_evidence") != evidence):
             raise RuntimeError("The rendered Short or originality evidence differs from the durable reservation.")
-        assert_render_originality(history, clip["sha256"], evidence, exclude_clip_key=clip_key)
     quota_day = history_entry["quota_day"]
 
     service = (service_factory or _new_youtube_service)()

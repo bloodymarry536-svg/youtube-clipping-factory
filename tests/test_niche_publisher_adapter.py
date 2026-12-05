@@ -1,3 +1,4 @@
+import hashlib
 import json
 import subprocess
 from pathlib import Path
@@ -297,4 +298,40 @@ def test_publisher_binds_narration_to_durable_reservation(monkeypatch, tmp_path)
         publish_manifest_clip(
             manifest, 1, history_path=history_path, reservation_prepared=True,
             service_factory=lambda: pytest.fail("changed reservation must not contact YouTube"),
+        )
+
+
+def test_creator_rehearsal_is_durable_and_upload_disabled(monkeypatch, tmp_path):
+    from app.niche.creator_rehearsal import rehearse_creator_batch
+    from app.niche.publication_history import load_publication_history
+
+    source = make_bundle(tmp_path / "creator")
+    batch = json.loads(source.read_text())
+    batch["requested"] = 1
+    item = batch["items"][0]
+    item.update(reviewed_creator_preview=True, production_eligible=False, script=item["commentary"])
+    item["checks"]["renderer"] = "app.rendering.center_crop"
+    item["video_sha256"] = hashlib.sha256(Path(item["video"]).read_bytes()).hexdigest()
+    source.write_text(json.dumps(batch))
+    monkeypatch.setattr("app.niche.publisher_adapter.verify_creator_preview", lambda *args: None)
+    history_path = tmp_path / "history.json"
+    write_publication_history({"version": 1, "entries": []}, history_path)
+    out = tmp_path / "offline"
+    with pytest.raises(AdapterError, match="cannot enter"):
+        adapt_news_manifest(source, out, quality_approved=True)
+    with pytest.raises(AdapterError, match="cannot carry upload approvals"):
+        adapt_news_manifest(source, out, quality_approved=True, creator_rehearsal=True)
+    first, = rehearse_creator_batch(source, out, history_path)
+    assert first["status"] == "rehearsed"
+    assert first["request"]["status"]["privacyStatus"] == "private"
+    repeated, = rehearse_creator_batch(source, out, history_path)
+    assert repeated["status"] == "blocked"
+    assert "canonical_url" in repeated["reason"]
+    assert load_publication_history(history_path)["entries"] == []
+    with pytest.raises(RuntimeError, match="different execution mode"):
+        load_publication_history(out / "rehearsal_history.json")
+    with pytest.raises(ValueError, match="permanently upload-disabled"):
+        publish_manifest_clip(
+            out / "publisher/render_manifest.json", 1,
+            reservation_prepared=True, service_factory=lambda: pytest.fail("YouTube must not be contacted"),
         )
