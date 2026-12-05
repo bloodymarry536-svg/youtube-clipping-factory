@@ -233,6 +233,24 @@ Historical references: [TARGET.md](../TARGET.md), [PROJECT_CONTROL_TOWER.md](../
 - No V2 live upload or actual audience-learning result established. Preview rights/release restrictions remain active.
 - Preserve all existing recovery tags, including 1ST-CHECKPOINT, before-experiment, 2ND-CHECKPOINT-V2, 3RD-CHECKPOINT-V1-PLUS and both pre-unification safety tags from PR #95. Preserve successful experimental revision before risky changes.
 
+## Permanent requirements and milestone ownership
+
+Each range assigns implementation and evidence to the existing milestones. Prior verified results retain their original scope. Use the current acceptance criteria and record new evidence against the affected milestone.
+
+| Permanent requirements | Milestones and evidence |
+| --- | --- |
+| REQ-B01–B14 | S05–S07 own product and release readiness. S08, S13 and S15 own measured audience and profit outcomes. S14 owns resource limits. The historical topic mix in B11 stays outside streamer tooling scope. |
+| REQ-T01–T19 | S11 owns discovery and opportunity selection with S10 checking visual feasibility. S02 and S04 own originality history. S13 and S15 evaluate formats using observed outcomes. |
+| REQ-S01–S17 | S12 owns source-grounded writing. S05 verifies narration against the actual edit. S08 and S13 supply audience evidence for writing improvements. |
+| REQ-F01–F22 | S10 owns asset discovery and provenance, S04 owns continuity of the media ledger, and S12 and S05 verify relevance and use in the edit. |
+| REQ-E01–E23 | S12 and S05 own editing and playback evidence. S06 reviews the release draft. S08 provides retention evidence for editing decisions when available. |
+| REQ-A01–A13 | S12 and S05 own audio selection, voice, mix and playback verification. S08 and S13 provide observed feedback for audio experiments. |
+| REQ-L01–L17 | S08 owns observed analytics and feedback, S09 durable improvement practices, S13 experiments, S14 resource constraints and S15 profitability. S11 and S12 apply supported findings. |
+| REQ-G01–G15 | S00–S04 own repository, recovery and production safeguards. S05–S07 own run and approval boundaries. S14 owns resource oversight. |
+
+For S05, bring forward the relevant S11 discovery, S10 media and S12 storytelling work. Credit, commercial rights, rendered quality and owner approval retain their existing acceptance criteria.
+
+
 ## Authoritative execution sequence — one continuous mission
 
 Use the stable step IDs below. Status means acceptance at the cited revision, not a promise of production readiness. VERIFIED = evidence supports that milestone; PARTIAL = implementation or evidence incomplete; NEXT = first actionable step; PENDING = not accepted; APPROVAL = explicit owner decision required; CONTINUOUS = ongoing operation. A failed or unavailable dependency must be recorded, not silently bypassed. Complete each step's acceptance criteria before promoting dependent work. For S05 content readiness, bring forward the portions of S10, S11 and S12 that supply eligible footage, worthwhile source-backed opportunities and a clear viewer payoff. The dependency order is opportunity and evidence → visual feasibility and provenance → original narration and edit → S05 playback and release checks. A green suite or a high rejection count does not establish creative success. Independent authorized offline work may continue while a release approval or external dependency is pending. Do not stop solely to provide a progress report if another authorized step is actionable.
