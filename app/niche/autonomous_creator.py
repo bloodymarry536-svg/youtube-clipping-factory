@@ -28,7 +28,7 @@ from .creator_history import backfill, previous_frames, remember, script_repeate
 from .compose import probe
 from .consumer_learning import load_weights
 from .analytics_learner import refresh_consumer_learning
-from .editorial_media import contains_baked_caption, editorial_title_ok, screen_version
+from .editorial_media import contains_baked_caption, editorial_title_ok, pursuit_title, screen_version
 from .emotional_media import Asset, choose_media
 from .emotional_compositor import composite
 from .fresh_media import QUERIES, candidates, get_bytes, plain
@@ -253,6 +253,11 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
     specific = wanted - {"city", "street"}
     pursuit = "chase" in wanted and bool({"police", "car"} & wanted)
 
+    def ready():
+        return len(result) >= count and (
+            not pursuit or any(pursuit_title(row["title"]) for row in result.values())
+        )
+
     def relevant(tags):
         tags = set(tags)
         return bool(tags & specific or (tags & wanted and not tags-wanted))
@@ -268,7 +273,7 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
                 continue
             result[path] = row
             scans.append(signature)
-    if len(result) >= count:
+    if ready():
         return result
 
     deadline = time.monotonic()+195
@@ -325,8 +330,10 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
         accepted[encoded.name] = row
         _json(cache, accepted)
         LOG.info("Acquired %s (%s)", metadata["title"], metadata["license"])
-        if len(result) >= count:
+        if ready():
             return result
+    if pursuit and not any(pursuit_title(row["title"]) for row in result.values()):
+        raise ValueError("No eligible illustrative footage identified a pursuit.")
     raise ValueError(f"Only {len(result)} relevant, active sources found; {count} required")
 
 
@@ -340,8 +347,14 @@ def render_illustration(story, media, words, duration, outro, root, output):
     durations = {path: media[path]["seconds"] for path in paths}
     tags = {path: media[path]["concepts"] for path in paths}
     identities = {path: media[path]["source_sha1"] for path in paths}
+    wanted = _concepts(story["script"])
+    opening = None
+    if "chase" in wanted and {"police", "car"} & wanted:
+        opening = [path for path in paths if pursuit_title(media[path]["title"])]
+        if not opening:
+            raise ValueError("No eligible illustrative footage identified a pursuit.")
     shots, plan = plan_adaptive_visuals(scenes, beats, durations, unique_source_ids=identities,
-                                       verified_tags=tags, external_assets=paths)
+                                       verified_tags=tags, external_assets=paths, opening_assets=opening)
     if len(plan) < 3:
         raise ValueError("Insufficient visual diversity")
     used_reactions = set()

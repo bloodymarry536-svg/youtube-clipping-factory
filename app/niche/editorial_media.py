@@ -15,14 +15,17 @@ OFF_TOPIC = re.compile(
 )
 
 
+def pursuit_title(title):
+    return bool(re.search(r"\b(?:chase|chasing|pursuit)\b", title, re.I))
+
+
 def editorial_title_ok(title, *, pursuit=False):
     words = " ".join(re.findall(r"[a-z0-9]+", title.casefold()))
     if OFF_TOPIC.search(words):
         return False
     if pursuit:
         incidental = re.search(r"\b(?:crash|wreck|collision|escort|tow truck|accident)\b", words)
-        action = re.search(r"\b(?:chase|chasing|pursuit)\b", words)
-        if incidental and not action:
+        if incidental and not pursuit_title(words):
             return False
     return True
 

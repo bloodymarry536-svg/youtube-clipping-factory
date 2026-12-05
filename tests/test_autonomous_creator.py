@@ -138,3 +138,15 @@ def test_vehicle_comparison_requires_comparative_source_statement(monkeypatch):
     assert creator._valid_creator_script("The car has aerodynamic styling.", card)
     supported = replace(card, summary="Rockstar confirmed the vehicle can reach higher speeds.")
     assert creator._valid_creator_script("Police can reach higher speeds.", supported)
+
+
+def test_pursuit_draft_cannot_open_with_generic_traffic(tmp_path):
+    import pytest
+    from app.niche.autonomous_creator import render_illustration
+
+    media = {tmp_path / "traffic.mp4": {
+        "seconds": 7.5, "concepts": ["car"], "source_sha1": "traffic", "title": "Road traffic in Ljubljana",
+    }}
+    with pytest.raises(ValueError, match="identified a pursuit"):
+        render_illustration({"script": "In GTA Online, a police car chase starts."},
+                            media, [], 18, 5, tmp_path, tmp_path / "out.mp4")
