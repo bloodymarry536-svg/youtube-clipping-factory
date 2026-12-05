@@ -671,8 +671,11 @@ def publish_manifest_clip(
         raise RuntimeError("Pre-upload reservation is missing or no longer pending; refusing to upload.")
     if manifest.get("rights", {}).get("mode") == "original_news":
         evidence = publication_evidence(clip)
-        if (history_entry.get("clip_sha256") != clip["sha256"]
-                or history_entry.get("originality_evidence") != evidence):
+        reserved_evidence = history_entry.get("originality_evidence") or {}
+        comparable = evidence
+        if "closing_question_key" not in reserved_evidence:
+            comparable = {key: value for key, value in evidence.items() if key != "closing_question_key"}
+        if history_entry.get("clip_sha256") != clip["sha256"] or reserved_evidence != comparable:
             raise RuntimeError("The rendered Short or originality evidence differs from the durable reservation.")
         assert_render_originality(history, clip["sha256"], evidence, exclude_clip_key=clip_key)
     quota_day = history_entry["quota_day"]
