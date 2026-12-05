@@ -17,13 +17,15 @@ from .autonomous_creator import (
     discover,
     reviewed_mechanics,
 )
-from .cards import Card
+from .cards import Card, validate_card
+from .checkpoints import file_digest
 from .collect import collect, fetch
 from .creator_history import closing_question_key, previous_frames, script_key, script_repeated
 from .coverr_media import LICENSE, candidates as coverr_candidates
 from .fresh_media import search_queries
 from .local_visual_director import _concepts
 from .planner import same_topic
+from .story_preflight import plan_stories
 from .speedrun_discovery import comparison_brief, recent_leaderboard_results
 from .speedrun_storyboard import storyboard_html
 from .publication_history import PROTECTED_STATUSES, load_publication_history, publication_event_cards
@@ -173,6 +175,39 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
     return report
 
 
+def replay_report(out, ledger, publications, snapshot, today):
+    """Replay the existing editorial entry point without network or creative workers."""
+    history = json.loads(ledger.read_text()) if ledger.is_file() else {}
+    journal = load_publication_history(publications) if publications else {"entries": []}
+    known = publication_event_cards(journal)
+    known.extend(Card(**row["card"]) for row in history.values())
+    replay = json.loads(snapshot.read_text())
+    candidates = []
+    for row in replay["news"]:
+        card = validate_card(Card(**{key: value for key, value in row["card"].items() if key != "id"}))
+        # Only original publisher material explicitly captured as such is used as evidence.
+        sourced = row.get("original_publisher_evidence") is True and card.domain in {
+            "rockstargames.com", "store.steampowered.com", "steamcommunity.com",
+        }
+        candidates.append((card, sourced, False))
+    candidates.extend((card, True, True) for card in reviewed_mechanics())
+    windows = []
+    for entry in replay.get("reviewed_windows", ()):
+        if entry.get("approved") is not True or not entry.get("credit"):
+            continue
+        path = (snapshot.parent / entry["file"]).resolve()
+        if snapshot.parent.resolve() not in path.parents or not path.is_file():
+            continue
+        if file_digest(path) == entry["sha256"]:
+            windows.append({**entry, "asset_id": entry["sha256"]})
+    report = plan_stories(candidates, windows, known, today,
+                          recent_media=[item for row in history.values() for item in row["media"]])
+    report["date"] = today.isoformat()
+    out.mkdir(parents=True, exist_ok=True)
+    _json(out / "brief-preflight.json", report)
+    return report
+
+
 if __name__ == "__main__":
     import argparse
 
@@ -182,7 +217,14 @@ if __name__ == "__main__":
     parser.add_argument("--publications", type=Path)
     parser.add_argument("--probe-state", type=Path)
     parser.add_argument("--discovery-sources", type=Path)
+    parser.add_argument("--replay", type=Path, help="Saved news and reviewed-window metadata for offline planning")
+    parser.add_argument("--as-of", type=datetime.fromisoformat, help="Date of the offline replay")
     args = parser.parse_args()
+    if args.replay:
+        today = args.as_of.date() if args.as_of else datetime.now(timezone.utc).date()
+        result = replay_report(args.out, args.ledger, args.publications, args.replay, today)
+        print(json.dumps({"winner": result["winner"], "candidates": len(result["candidates"])}))
+        raise SystemExit(0)
     report = prepare_report(args.out, args.ledger, publications=args.publications,
                             probe_state=args.probe_state, discovery_sources=args.discovery_sources)
     print(report["status"])
