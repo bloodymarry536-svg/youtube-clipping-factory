@@ -11,6 +11,35 @@ permissions:
   contents: write
 
 jobs:
+  experimental-brief:
+    if: github.ref == 'refs/heads/experiment/creator-quality-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install inspection dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg tesseract-ocr
+          python -m pip install -q -r requirements.txt
+      - name: Prepare experimental opportunity and media report
+        run: python -m app.niche.daily_brief --out out/daily-brief --ledger data/creator-history.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-daily-brief
+          path: out/daily-brief/brief-intake.json
+          retention-days: 3
   pipeline:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
