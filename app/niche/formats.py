@@ -52,4 +52,5 @@ def build_script(card: Card, index: int = 0, total: float = 34.0, episode: dict 
               for i in range(count)]
     scenes[-1]["duration"] = round(total - sum(s["duration"] for s in scenes[:-1]), 3)
     return {"width": 1080, "height": 1920, "fps": 60, "scenes": scenes,
-            "style": "vice_city_neon", "format": format_name, "broll_dir": "assets/broll"}
+            "style": "vice_city_neon", "format": format_name, "broll_dir": "assets/broll",
+            "story_seed": str(card.id)}
