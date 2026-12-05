@@ -51,6 +51,177 @@ Owner decision: use the hybrid approach. Treat the existing repository as a libr
 
 Mandatory agent workflow: read AGENTS.md and the latest version of this master register before every new repository task or resumed implementation session. Use current goals and verified evidence rather than stale prompts or historical assignments. After meaningful work, update the existing milestone status, exact commit/evidence, blockers and next action here; do not accumulate conflicting plans. If documentation conflicts with verified code or safety requirements, resolve the discrepancy explicitly before risky changes. Sustainable net profit remains the ultimate objective.
 
+
+## Owner-approved permanent requirements — 2026-12-05
+
+140 requirements approved by the owner from the consolidated review, excluding the entire separate streamer clipping and dashboard category. These requirements supplement the existing register; they are not claims of implementation and are not all immediate release blockers. The existing S00–S15 milestone IDs, acceptance criteria, recorded evidence, current execution order, safeguards and approval boundaries remain intact. Requirement IDs below have the `REQ-` prefix to distinguish them from milestone IDs. Use them to retain the full business and creative intent across future revisions. Quality, factual accuracy, originality, rights and approved resource limits take precedence over output targets; do not force a video or infer rights to meet a quota. The historical news/streamer topic mix is retained as requested in the business section, not authorization to build a separate streamer clipper or dashboard. Geography-specific analytics, revenue and publishing optimization must use actual available authorized data, not invented metrics. Finding and creating excellent eligible content is the objective; use the existing roadmap's permission for independent authorized offline work to address dependencies without duplicate implementations or bypassing gates.
+
+Historical references: [TARGET.md](../TARGET.md), [PROJECT_CONTROL_TOWER.md](../PROJECT_CONTROL_TOWER.md), [original V2 absolute plan](https://github.com/bloodymarry536-svg/youtube-clipping-factory/blob/cdf81c17ef57199e2668fd9cc952585b584e7dc2/docs/V2_ABSOLUTE_PLAN.md), [SHORT_V1_BASELINE.md](SHORT_V1_BASELINE.md), [FLOW_QUALITY_BENCHMARK.md](FLOW_QUALITY_BENCHMARK.md), [GAMING_MEDIA_UPGRADE_NOTES.md](GAMING_MEDIA_UPGRADE_NOTES.md). New refinements approved in this review are requirements, not historical facts or verified capabilities.
+
+### Business objectives and audience targeting
+
+- **REQ-B01** — Sustainable net profit as the ultimate objective.
+- **REQ-B02** — YouTube monetization eligibility and compliance.
+- **REQ-B03** — USA / Tier-1 audience as primary target.
+- **REQ-B04** — Target USA, UK, Canada and Australia.
+- **REQ-B05** — Natural English suited to target audiences.
+- **REQ-B06** — Learn audience behaviour by geography.
+- **REQ-B07** — Optimize publishing times for target audiences.
+- **REQ-B08** — Country-wise revenue and RPM analysis where available.
+- **REQ-B09** — Quality over quantity.
+- **REQ-B10** — Target five Shorts daily when quality and resources permit.
+- **REQ-B11** — Original target of two news and three streamer-highlight Shorts (historical output mix; rights and current scope apply; no new clipping/dashboard implementation authorized by this section).
+- **REQ-B12** — Zero additional expenditure without approval.
+- **REQ-B13** — Fully autonomous cloud operation.
+- **REQ-B14** — Operate without keeping our personal computer running.
+
+### Intelligent topic discovery
+
+- **REQ-T01** — GTA 6 breaking news and announcements.
+- **REQ-T02** — Fresh gossip, rumours and leaks with accurate labels.
+- **REQ-T03** — Hidden details and Easter eggs.
+- **REQ-T04** — Gaming world records.
+- **REQ-T05** — Speedruns.
+- **REQ-T06** — Viral streamer moments.
+- **REQ-T07** — Funny and extraordinary gaming incidents.
+- **REQ-T08** — Gaming mysteries and discoveries.
+- **REQ-T09** — Comparisons and community debates.
+- **REQ-T10** — GTA Online developments.
+- **REQ-T11** — Relevant adjacent gaming trends.
+- **REQ-T12** — Discover trends before market saturation.
+- **REQ-T13** — Identify topics popular among Tier-1 audiences.
+- **REQ-T14** — Discover underserved, potentially profitable opportunities.
+- **REQ-T15** — Analyze audience demand versus competition.
+- **REQ-T16** — Reject repeated topics and insignificant updates.
+- **REQ-T17** — Rank topics by factual evidence and eligible footage availability.
+- **REQ-T18** — Discover better alternatives when candidates fail.
+- **REQ-T19** — Continuously expand useful authorized discovery sources.
+
+### Scriptwriting and viewer psychology
+
+- **REQ-S01** — Original four-beat storytelling framework.
+- **REQ-S02** — Strong curiosity-driven opening.
+- **REQ-S03** — Simple, natural spoken English.
+- **REQ-S04** — Make viewers feel excited, curious or informed.
+- **REQ-S05** — Mystery-based storytelling.
+- **REQ-S06** — Suspense-based storytelling.
+- **REQ-S07** — Breaking-news storytelling.
+- **REQ-S08** — Funny and entertaining storytelling.
+- **REQ-S09** — Comparison and debate storytelling.
+- **REQ-S10** — Story-specific hooks and endings.
+- **REQ-S11** — No repetitive templates or unnecessary filler.
+- **REQ-S12** — No fabricated facts or deceptive clickbait.
+- **REQ-S13** — Script variation across every upload.
+- **REQ-S14** — Narration rhythm based on emotion.
+- **REQ-S15** — Story-specific scene descriptions for footage search.
+- **REQ-S16** — Learn which storytelling styles retain viewers.
+- **REQ-S17** — Preserve previously approved word-count and duration settings unless explicitly revised.
+
+### Intelligent footage sourcing
+
+- **REQ-F01** — Unified pool of all eligible media sources.
+- **REQ-F02** — Local B-roll integration.
+- **REQ-F03** — Google Drive integration.
+- **REQ-F04** — Coverr integration.
+- **REQ-F05** — Pexels integration.
+- **REQ-F06** — Wikimedia Commons integration.
+- **REQ-F07** — Permission-cleared authentic gameplay.
+- **REQ-F08** — Gaming-specific visual aesthetics.
+- **REQ-F09** — Match footage to each narration beat.
+- **REQ-F10** — Prioritize action-packed footage where appropriate.
+- **REQ-F11** — Prefer native HD portrait footage.
+- **REQ-F12** — Intelligent content-aware footage ranking.
+- **REQ-F13** — Persistent clip exposure history.
+- **REQ-F14** — Avoid repeated clips and repeated cut positions.
+- **REQ-F15** — Reject unrelated footage.
+- **REQ-F16** — Reject unwanted burned-in captions and watermarks.
+- **REQ-F17** — Reject dark, blurry or obstructed footage.
+- **REQ-F18** — Prefer best eligible footage regardless of provider.
+- **REQ-F19** — Download selectively and reuse suitable cached media.
+- **REQ-F20** — Compare visual quality against Flow.
+- **REQ-F21** — Rights and provenance verification for every asset.
+- **REQ-F22** — Find new eligible footage rather than merely reject bad footage.
+
+### Intelligent editing and visual quality
+
+- **REQ-E01** — 1080 × 1920 resolution.
+- **REQ-E02** — 60 FPS output.
+- **REQ-E03** — Adaptive shot duration.
+- **REQ-E04** — Story-specific editing style.
+- **REQ-E05** — Dynamic transitions.
+- **REQ-E06** — Intelligent portrait cropping and tracking.
+- **REQ-E07** — Attention continuity across cuts.
+- **REQ-E08** — Preserve important action and intentional camera motion.
+- **REQ-E09** — Avoid stretched footage and unintended black bars.
+- **REQ-E10** — Contextual zooms and cinematic effects.
+- **REQ-E11** — Continuous relevant moving backgrounds.
+- **REQ-E12** — Video > GIF > image priority.
+- **REQ-E13** — Ideally 4–6 contextual reaction GIFs where natural.
+- **REQ-E14** — GIF screen coverage approximately 15%, maximum 20%.
+- **REQ-E15** — GIF duration typically 0.8–2 seconds.
+- **REQ-E16** — Measured one- or two-word captions (three when necessary per creative contract).
+- **REQ-E17** — Dynamic caption emphasis.
+- **REQ-E18** — Avoid caption and subject overlap.
+- **REQ-E19** — Complete Like/Share/Follow/bell CTA.
+- **REQ-E20** — Different editing sequences for different Shorts.
+- **REQ-E21** — Creative memory of successful editing styles.
+- **REQ-E22** — Actual playback and per-shot quality verification.
+- **REQ-E23** — Compete with Flow's visual quality.
+
+### Voice, music and sound
+
+- **REQ-A01** — Preserve approved V1 neural voice.
+- **REQ-A02** — Edge-TTS primary and Kokoro fallback.
+- **REQ-A03** — Voice suitable for US / Tier-1 audiences.
+- **REQ-A04** — Natural influencer-style delivery.
+- **REQ-A05** — Emotional narration and natural pauses.
+- **REQ-A06** — Story-specific background music.
+- **REQ-A07** — Persistent music rotation.
+- **REQ-A08** — Preserve useful footage ambience.
+- **REQ-A09** — Contextual sound effects.
+- **REQ-A10** — Clear foreground voiceover.
+- **REQ-A11** — Approximately −14 LUFS final audio.
+- **REQ-A12** — Prevent audio clipping and masked narration.
+- **REQ-A13** — Preserve verified mastering without unnecessary video re-encoding.
+
+### Learning and business intelligence
+
+- **REQ-L01** — Learn from successful and failed videos.
+- **REQ-L02** — Analyze retention and engaged views.
+- **REQ-L03** — Analyze subscriber conversion.
+- **REQ-L04** — Identify successful hooks.
+- **REQ-L05** — Identify successful editing styles.
+- **REQ-L06** — Identify successful music and voice patterns.
+- **REQ-L07** — Competitor intelligence.
+- **REQ-L08** — Tier-1 competitor intelligence.
+- **REQ-L09** — Controlled creative experiments.
+- **REQ-L10** — SEO and title optimization.
+- **REQ-L11** — Geography-specific performance learning.
+- **REQ-L12** — Revenue and expense tracking.
+- **REQ-L13** — Automatically implement verified improvements.
+- **REQ-L14** — Learn from owner feedback.
+- **REQ-L15** — Self-healing and intelligent recovery.
+- **REQ-L16** — Storage, API, compute and quota optimization.
+- **REQ-L17** — Scale profitable content formats.
+
+### Non-negotiable engineering safeguards
+
+- **REQ-G01** — Hybrid architecture: reuse, refactor, replace only when justified.
+- **REQ-G02** — One cohesive production system.
+- **REQ-G03** — No unnecessary parallel implementations.
+- **REQ-G04** — Topic, script and visual originality gates.
+- **REQ-G05** — Durable cross-run publication history.
+- **REQ-G06** — Prevent duplicate upload requests.
+- **REQ-G07** — Preserve checkpoints and rollback tags.
+- **REQ-G08** — Resume rather than restart successful work.
+- **REQ-G09** — No unauthorized paid services.
+- **REQ-G10** — Respect V1 locks and rights files.
+- **REQ-G11** — No fabricated test or deployment results.
+- **REQ-G12** — Green CI alone does not prove quality.
+- **REQ-G13** — Actual rendered video verification.
+- **REQ-G14** — No merge or live upload without required approval.
+- **REQ-G15** — Continue automatically through authorized tasks.
+
 ## Current baseline
 - V1 parallel hotfix (owner-directed, 2026-12-05): [PR #96](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/96), branch `hotfix/v1-clip-and-script-variety`, head `d344cf0`. Story-keyed local clip order and seek, evidence-only fallback and natural narration instructions, regression tests. CI and real upload-disabled render verification pending; not merged. Do not duplicate this narrow patch; evaluate/reuse during reconciliation. S10/S12 still cover broader semantic media matching, durable exposure history and creative intelligence.
 - Active branch: experiment/creator-quality-v2, draft PR #95. V1+ PR #94 previously promoted; main remains separate.
