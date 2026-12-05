@@ -39,7 +39,7 @@ from .quality_gate import validate_video_pixels
 from .reaction_edit import CUES, make_reaction
 from .reviewed_creator import FONT, MUSIC, _ffmpeg, _json, _render
 from .source_grounding import claim_evidence_report
-from .story_quality import casino_structure_rejection_reason
+from .story_quality import casino_structure_rejection_reason, deterministic_story_script
 from .visual_review import near_duplicate, samples, signatures
 
 STEAM_API = "https://api.steampowered.com/ISteamNews/GetNewsForApp/v0002/"
@@ -172,9 +172,11 @@ def _write_story(card, feedback):
     )[:6]
     archive_instruction = (
         " Frame this as a look back at how the mechanic worked at launch. "
-        "Name the mechanic and GTA Online in the first sentence, then explain what it changed for the player. "
+        "Name the mechanic and GTA Online in the first sentence. Then explain the setting, what the player "
+        "did, and why that goal mattered. Use a different source fact in each sentence. "
         "Do not open with a pronoun. Do not infer comparative duration, exclusivity or current availability. "
-        "Avoid generic praise and money details."
+        "Avoid generic praise and money details. Say GTA Online once. Use the main subject noun at most twice. "
+        "Each sentence needs one concrete source fact. Use simple synonyms for repeated nouns and spell names as supplied."
         if card.kind == "fact" else ""
     )
     base = (
@@ -187,7 +189,9 @@ def _write_story(card, feedback):
         "Never tell the audience what to do. Begin sentences with The, This, In, It, or a name from the source. "
         "No headings or quotations. Describe a past event in past tense. Describe scheduled details in future tense. "
         f"The announcement is {(date.today()-date.fromisoformat(card.published)).days} days old. "
-        "Do not describe the age of the announcement. Add two distinct details per sentence. Output only narration."
+        "Do not describe the age of the announcement. "
+        f"{'Use one supported detail per sentence.' if card.kind == 'fact' else 'Add two distinct details per sentence.'} "
+        "Output only narration."
     )
     source_block = "<source>\n" + "\n".join(evidence) + "\n</source>\n"
     imperatives = re.compile(r"(?im)(?:^|(?<=[.!?])\s+)(?:also,|plus,|assemble|visit|join|keep|"
@@ -195,7 +199,8 @@ def _write_story(card, feedback):
     old_event = date.today()-date.fromisoformat(card.published) > timedelta(days=28)
     revision = ""
     grounded_sentences = []
-    for attempt in range(6):
+    attempt_limit = 3 if card.kind == "fact" else 6
+    for attempt in range(attempt_limit):
         raw = write_locally(model, source_block + base + revision, attempt=attempt)
         sentences = _sentences(raw)
         for sentence in sentences:
@@ -229,13 +234,25 @@ def _write_story(card, feedback):
         marketing = re.search(commercial, raw, re.I)
         reason = casino_structure_rejection_reason(sentences)
         claims = claim_evidence_report(raw, card.summary)["unsupported_claims"]
-        issues = ["include more specific source details to reach the length requirement"] if reason and "word count" in reason else []
+        issues = [reason] if reason else []
+        if card.kind == "fact":
+            if re.search(r"^\s*(?:this|it|that)\b", raw, re.I):
+                issues.append("name the mechanic in the opening instead of using a pronoun")
+            if not _valid_creator_script(raw, card):
+                issues.append("anchor the opening in the game mechanic, and omit unsupported comparisons")
         if marketing:
             issues.append("remove all commercial details")
         issues.extend(f"{claim['reason']}: {claim['claim']}" for claim in claims[:4])
         revision = ("\nThe previous draft did not pass. Correct these problems in a new standalone script: "
                     + "; ".join(issues or ["use precise source nouns and follow the format"]))
         LOG.info("Local draft rejected for %s, attempt %d: %s", card.id, attempt+1, issues)
+    if card.kind == "fact":
+        try:
+            draft = " ".join(deterministic_story_script(card))
+        except ValueError:
+            draft = ""
+        if _valid_creator_script(draft, card) and _concepts(draft):
+            return draft, {"provider": "reviewed_evidence_selection", "model_attempts": attempt_limit}
     raise CreatorScriptRejected("Local writer did not produce a grounded 55–70-word script")
 
 
