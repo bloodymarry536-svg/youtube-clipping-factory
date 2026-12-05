@@ -113,6 +113,7 @@ def test_original_news_upload_dedupes_cross_source_event_after_rebuild(monkeypat
 
     monkeypatch.setattr(publisher, "reserve_youtube_upload", reserve)
     monkeypatch.setattr(publisher, "get_youtube_upload", lambda key: {"status": "pending"})
+    monkeypatch.setattr(publisher, "claim_youtube_upload", lambda key: True)
     monkeypatch.setattr(publisher, "complete_youtube_upload", lambda key, video_id, upload_status: True)
     monkeypatch.setattr(publisher, "record_upload_video_id", lambda key, video_id: True)
     monkeypatch.setattr(publisher, "record_youtube_upload_outcome", lambda *args, **kwargs: True)

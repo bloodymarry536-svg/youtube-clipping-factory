@@ -122,7 +122,8 @@ def test_fake_upload_checks_channel_visibility_and_processing(monkeypatch, tmp_p
         def insert(self, **kwargs):
             assert kwargs["body"]["status"]["privacyStatus"] == "private"
             journal = json.loads(history_path.read_text(encoding="utf-8"))
-            assert journal["entries"][0]["status"] == "pending"
+            assert journal["entries"][0]["status"] == "uncertain"
+            assert journal["entries"][0]["error_kind"] == "upload_attempt_started"
             return Request()
 
     class Service:
@@ -220,6 +221,8 @@ def test_missing_or_invalid_upload_status_stays_uncertain(monkeypatch, tmp_path,
 
 
 def test_interrupted_upload_is_durable_and_not_retryable(monkeypatch, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from threading import Barrier
     import sqlite3
     from app.db import get_youtube_upload, init_db
 
@@ -232,6 +235,9 @@ def test_interrupted_upload_is_durable_and_not_retryable(monkeypatch, tmp_path):
     manifest = write_review_bundle(tmp_path)
     history_path = empty_publication_history(tmp_path)
     prepared = prepare_manifest_clip(manifest, 1, history_path=history_path)
+
+    workers = Barrier(2)
+    inserts = []
 
     class Request:
         def next_chunk(self):
@@ -247,21 +253,31 @@ def test_interrupted_upload_is_durable_and_not_retryable(monkeypatch, tmp_path):
             })()
 
         def insert(self, **kwargs):
+            inserts.append(kwargs)
             return Request()
 
     class Service:
         def channels(self):
+            workers.wait(timeout=10)
             return Resource("channels")
 
         def videos(self):
             return Resource("videos")
 
-    with pytest.raises(OSError, match="connection dropped"):
-        publish_manifest_clip(
-            manifest, 1, service_factory=Service,
-            media_upload_factory=lambda path: path,
-            history_path=history_path, reservation_prepared=True,
-        )
+    def publish():
+        try:
+            publish_manifest_clip(
+                manifest, 1, service_factory=Service,
+                media_upload_factory=lambda path: path,
+                history_path=history_path, reservation_prepared=True,
+            )
+        except (RuntimeError, OSError) as exc:
+            return str(exc)
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        errors = set(pool.map(lambda _: publish(), range(2)))
+    assert errors == {"connection dropped during upload", "Pre-upload reservation was already claimed; refusing to upload."}
+    assert len(inserts) == 1
 
     row = get_youtube_upload(prepared["clip_key"])
     assert row["status"] == "uncertain"
@@ -274,6 +290,17 @@ def test_interrupted_upload_is_durable_and_not_retryable(monkeypatch, tmp_path):
             "SELECT status,video_id FROM youtube_uploads WHERE clip_key=?",
             (prepared["clip_key"],),
         ).fetchone() == ("uncertain", None)
+
+    from app.youtube_publisher import recover_publication_state
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "restarted.sqlite3"))
+    recover_publication_state(history_path, tmp_path / "missing-results.json", tmp_path / "missing-legacy.json")
+    assert get_youtube_upload(prepared["clip_key"])["status"] == "uncertain"
+    with pytest.raises(RuntimeError, match="no longer pending"):
+        publish_manifest_clip(
+            manifest, 1, history_path=history_path, reservation_prepared=True,
+            service_factory=lambda: pytest.fail("Uncertain upload must not contact YouTube"),
+        )
 
 
 def test_unlisted_visibility_is_accepted_for_dry_run(monkeypatch, tmp_path):
