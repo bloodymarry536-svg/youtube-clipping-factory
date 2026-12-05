@@ -152,8 +152,8 @@ def test_actual_runner_duplicate_rejection_does_not_consume_attempt(monkeypatch,
     assert manifest["candidate_attempted"]==2
     assert [item["card"]["source_url"] for item in manifest["items"] if item["card"]][0] in {accepted.source_url,alternative.source_url}
 
-@pytest.mark.parametrize("preferred_fails", [True, False])
-def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp_path,preferred_fails):
+@pytest.mark.parametrize("preferred_fails,publication", [(True, False), (False, False), (True, True)])
+def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp_path,preferred_fails,publication):
     import app.niche.run as niche_run
     monkeypatch.setattr(niche_run, "DEFAULT_HISTORY_PATH", tmp_path / "publications.json")
     (tmp_path / "publications.json").write_text('{"version": 1, "entries": []}')
@@ -178,8 +178,18 @@ def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp
 
     monkeypatch.setattr(niche_run,"fetch_article_text",lambda card:"")
 
+    if publication:
+        monkeypatch.setenv("MAX_RENDER_ATTEMPTS", "1")
+        monkeypatch.setattr(niche_run, "publication_evidence", lambda clip: {})
+        def check(history, spoken):
+            if spoken == preferred.title:
+                raise niche_run.RepeatedPublication("Known repeated narration")
+        monkeypatch.setattr(niche_run, "assert_script_originality", check)
+
     def fit(card,*a,**k):
-        if preferred_fails and card.source_url==preferred.source_url:
+        if publication:
+            k["before_synthesis"](card.title)
+        elif preferred_fails and card.source_url==preferred.source_url:
             raise VoiceError("preferred rendering failed")
         return "A first factual scene. A second factual scene. A third factual scene. A fourth factual scene.",10.0
     monkeypatch.setattr(niche_run,"_fit_voiceover",fit)
@@ -211,7 +221,10 @@ def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp
     monkeypatch.setattr(niche_run,"validate_video_pixels",lambda path:True)
     monkeypatch.setattr(niche_run,"evaluate",lambda facts,requirements:(True,[]))
 
-    manifest=niche_run.run(tmp_path/"sources.json",tmp_path/"out",tmp_path/"ledger.json",TODAY,count=2,render=True)
+    manifest=niche_run.run(tmp_path/"sources.json",tmp_path/"out",tmp_path/"ledger.json",TODAY,count=1 if publication else 2,render=True,publication=publication)
+    if publication:
+        assert manifest["render_attempted"] == 1
+        assert manifest["rejected"][0]["reason"] == "originality_rejected"
     assert manifest["candidate_attempted"]==(2 if preferred_fails else 1)
     assert [item["card"]["source_url"] for item in manifest["items"]]==[alternative.source_url if preferred_fails else preferred.source_url]
 

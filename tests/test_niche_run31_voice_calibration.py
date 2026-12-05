@@ -83,3 +83,16 @@ def test_voice_pipeline_preserves_valid_three_to_five_sentence_provider_scripts(
     spoken,duration=pipeline._fit_voiceover(CARD,DeafVoice(),tmp_path/f"script-{expected_sentences}.wav")
     assert len(__import__("re").split(r"(?<=[.!?])\s+",spoken))==expected_sentences
     assert duration==pytest.approx(29.7)
+
+
+def test_originality_check_runs_before_voice_synthesis(tmp_path):
+    def reject(_spoken):
+        raise pipeline.RepeatedPublication("Repeated narration")
+
+    class UnexpectedVoice(DeafVoice):
+        def synth(self, text, wav):
+            pytest.fail("Repeated narration reached voice synthesis")
+
+    with pytest.raises(pipeline.RepeatedPublication, match="Repeated narration"):
+        pipeline._fit_voiceover(CARD, UnexpectedVoice(), tmp_path / "voice.wav",
+                                before_synthesis=reject)

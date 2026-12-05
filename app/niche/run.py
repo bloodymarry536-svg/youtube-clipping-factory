@@ -66,7 +66,7 @@ def retime_wav(wav: Path, target_s: float) -> float:
     return wav_duration(wav)
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
-                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None) -> tuple[str,float]:
+                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None, *, before_synthesis=None) -> tuple[str,float]:
     """Synthesize narration once and use its measured duration without retiming."""
     if archetype == "gta_showdown_rank":
         from .story_archetypes import build_gta_showdown_rank
@@ -94,6 +94,8 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     count=len(re.findall(r"\b[\w'-]+\b",spoken))
     if not 55 <= count <= 70:
         raise VoiceError(f"Source-backed narration must contain 55-70 words; got {count}.")
+    if before_synthesis is not None:
+        before_synthesis(spoken)
     duration=voice.synth(tts_text(spoken),wav)
     if isinstance(voice,StudioVoice):
         duration=apply_breath_gap_edit(wav,spoken,pause_seconds=0.0 if getattr(voice,"dramatic_pause_inserted",False) else 0.150)
@@ -161,6 +163,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     candidate_limit=len(candidates)
     attempt_limit=max(count,count*max_render_attempts)
     attempted=0
+    render_attempted=0
+    script_attempt_limit=4*count if publication else attempt_limit
+
+    def check_narration(spoken):
+        nonlocal render_attempted
+        assert_script_originality(batch_evidence, spoken)
+        render_attempted += 1
+
     fallback_used=False
     for card,selection_pass in candidates:
         if len(accepted)==count:
@@ -180,7 +190,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                              "reason":"originality_rejected","originality_outcome":decision.outcome.value,
                              "originality_reason":decision.reason,"originality_evidence":list(decision.evidence)})
             continue
-        if attempted>=attempt_limit:
+        if attempted>=script_attempt_limit or render_attempted>=attempt_limit:
             break
         if render:
             attempted += 1
@@ -199,13 +209,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             if render:
                 wav=base.with_suffix(".wav")
                 article_text=fetch_article_text(card)
-                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format)
+                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format,
+                                              **({"before_synthesis": check_narration} if publication else {}))
                 from .gemini_writer import get_script_status
                 item["script_status"]=get_script_status()
                 item["voice"]=voice.name
                 item["commentary"]=spoken
-                if publication:
-                    assert_script_originality(batch_evidence, spoken)
                 story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
                 if 3 <= len(story_beats) <= 5:
                     item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
@@ -330,7 +339,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             season_state=advance_season_state(season_state,episode)
         except RepeatedPublication as exc:
             item.update(reason="originality_rejected", rejection_reason=str(exc))
-            logger.info("Candidate skipped: title=%r reason=%s", card.title, exc)
+            logger.warning("Originality hold: %s", exc)
             rejected.append(item)
         except (VoiceError,ComposeError,CinematicRenderError,OSError,ValueError,RuntimeError,
                 subprocess.SubprocessError) as exc:
@@ -339,6 +348,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             logger.warning("Candidate skipped: title=%r reason=%s",card.title,reason)
             rejected.append(item); continue
     manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,"max_render_attempts":max_render_attempts,
+              "script_attempt_limit":script_attempt_limit, "render_attempted":render_attempted if publication else attempted,
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
               "sources":status,"radar":radar_status,"consumer_learning":analytics_status,"hook_template":hook_key,"items":items,"rejected":rejected}
@@ -360,7 +370,7 @@ def main(argv=None) -> int:
     args=parser.parse_args(argv)
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
                  season_ledger_path=Path(args.season_ledger), publication=args.publication)
-    print(json.dumps({k:manifest[k] for k in ("date","requested","produced","selection","sources")},indent=2))
+    print(json.dumps({k:manifest[k] for k in ("date","requested","produced","candidate_attempted","render_attempted","selection","sources")},indent=2))
     if manifest["produced"]:
         return 0
     if args.publication and any(source["ok"] for source in manifest["sources"]) and all(
