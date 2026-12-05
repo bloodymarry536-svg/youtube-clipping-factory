@@ -5,6 +5,7 @@ from datetime import date, datetime, timedelta, timezone
 import fcntl
 import hashlib
 import inspect
+from itertools import combinations
 import json
 import logging
 import math
@@ -112,16 +113,23 @@ def _write_story(card, feedback):
         f"Use {policy['language']}. {policy['viewer_payoff']}. "
         "Lead with an in-game change or mechanic, then explain how it works using the same nouns in the source. "
         "Say GTA Online once. Do not mention offers, percentages, dates, prices or discounts. "
-        "Never tell the viewer what to do. No headings or quotations. For a past event say what happened, "
-        "and for an announced future event say what will happen. Today is "
-        f"{date.today()} and the announcement is dated {card.published}. "
-        "Use two concrete details in each sentence where possible. Output only the narration."
+        "Never tell the audience what to do. Begin sentences with The, This, In, It, or a name from the source. "
+        "No headings or quotations. Describe a past event in past tense. Describe scheduled details in future tense. "
+        f"The announcement is {(date.today()-date.fromisoformat(card.published)).days} days old. "
+        "Do not describe the age of the announcement. Add two distinct details per sentence. Output only narration."
     )
     source_block = "\nThese are the only source facts:\n" + "\n".join(evidence)
     revision = ""
+    grounded_sentences = []
     for attempt in range(6):
         raw = write_locally(model, base + revision + source_block, attempt=attempt)
         sentences = _sentences(raw)
+        for sentence in sentences:
+            if (12 <= len(sentence.split()) <= 27 and sentence[-1:] in ".!?"
+                    and not re.search(commercial, sentence, re.I)
+                    and sentence not in grounded_sentences
+                    and claim_evidence_report(sentence, card.summary)["supported"]):
+                grounded_sentences.append(sentence)
         drafts = [raw, *(" ".join(sentences[start:start+size])
                          for size in (4, 3, 5) for start in range(len(sentences)-size+1))]
         for draft in drafts:
@@ -130,6 +138,16 @@ def _write_story(card, feedback):
             beats = _valid_script(draft, source_text=card.summary)
             if beats and _concepts(" ".join(beats)):
                 return " ".join(beats), {"provider": "local_model", "model": model, "attempt": attempt+1}
+        # Brief standalone drafts can be combined only when each retained
+        # sentence is independently supported and the full script passes.
+        for group in combinations(grounded_sentences[-10:], 4):
+            vocab = [set(re.findall(r"\b[a-z]{4,}\b", line.casefold())) for line in group]
+            if any(len(a & b) >= 0.65*min(len(a),len(b)) for a,b in combinations(vocab, 2)):
+                continue
+            draft = " ".join(group)
+            if _concepts(draft) and _valid_script(draft, source_text=card.summary):
+                return draft, {"provider": "local_model", "model": model, "attempt": attempt+1,
+                               "assembly": "validated_sentences"}
         marketing = re.search(commercial, raw, re.I)
         reason = casino_structure_rejection_reason(sentences)
         claims = claim_evidence_report(raw, card.summary)["unsupported_claims"]
@@ -169,11 +187,14 @@ def acquire_illustrations(script, summary, root, used, count=5):
     scans = []
     wanted = _concepts(script)
     specific = wanted - {"city", "street"}
-    if specific:
-        wanted = specific
+
+    def relevant(tags):
+        tags = set(tags)
+        return bool(tags & specific or (tags & wanted and not tags-wanted))
+
     for name, row in accepted.items():
         path = root / name
-        if (row["source_sha1"] not in used and wanted.intersection(row["concepts"])
+        if (row["source_sha1"] not in used and relevant(row["concepts"])
                 and path.is_file() and file_digest(path) == row["sha256"]):
             result[path] = row
             scans.append(signatures(samples(path, row["seconds"])))
@@ -182,15 +203,14 @@ def acquire_illustrations(script, summary, root, used, count=5):
 
     deadline = time.monotonic()+195
     ranked = sorted(wanted, key=lambda concept: (concept in {"street", "car", "city"}, concept))
-    searches = [QUERIES[concept][index] for index in range(3) for concept in ranked
-                if concept in QUERIES and index < len(QUERIES[concept])]
-    deck = candidates(script + " " + summary, deadline, queries=searches[:9])
+    searches = [query for concept in ranked for query in QUERIES.get(concept, ())]
+    deck = candidates(script + " " + summary, deadline, queries=searches[:12])
     attempted = 0
     for metadata in deck:
         identity = metadata["source_sha1"]
         if identity in used or any(row["source_sha1"] == identity for row in result.values()):
             continue
-        if not wanted.intersection(metadata["concepts"]):
+        if not relevant(metadata["concepts"]):
             continue
         if re.search(r"\b(?:news|riot|protest|council|interview|self-driving|assistant|press conference|attack|memorial|copyright free|simulation)\b",
                      metadata["title"], re.I):
@@ -215,6 +235,7 @@ def acquire_illustrations(script, summary, root, used, count=5):
                 raise ValueError("Short or near-duplicate moving window")
             row = {**metadata, "seconds": duration, "source_start": start,
                    "motion": score, "sha256": file_digest(encoded),
+                   "rights_basis": "commons_metadata_screened",
                    "changes": "automatically chosen six-second extract, muted, portrait-framed"}
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             LOG.info("Media candidate skipped %s: %s", metadata["title"], exc)
