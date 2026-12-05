@@ -1,5 +1,6 @@
 """Daily GTA NEXT run: source selection -> Kokoro -> cinematic compositor -> quality gate."""
 from __future__ import annotations
+from collections import deque
 import shutil
 import argparse, hashlib, json, logging, os, re, subprocess, sys
 from datetime import date
@@ -37,6 +38,37 @@ from .quality_gate import validate_story_script,validate_video_pixels
 logger = logging.getLogger(__name__)
 
 CTA_ASSET = Path("assets/cta_greenscreen.mp4")
+
+
+_TOPIC_ORDER = (
+    ("streamer_roleplay", re.compile(r"\b(?:streamers?|twitch|nopixel|role[ -]?play|gta rp)\b", re.I)),
+    ("rumors_theories", re.compile(r"\b(?:rumou?rs?|leaks?|leaked|fan theor(?:y|ies)|allegedly|reportedly|unconfirmed|speculation)\b", re.I)),
+    ("history_comparisons", re.compile(r"\b(?:history|anniversary|retrospective|comparisons?|versus|vs)\b", re.I)),
+    ("hidden_mechanics", re.compile(r"\b(?:easter eggs?|hidden|secrets?|mechanics?|physics)\b", re.I)),
+    ("gta_6_rockstar_news", re.compile(r"\b(?:GTA[ -]?(?:6|VI)|Grand Theft Auto[ -]?(?:6|VI)|Rockstar(?: Games)?)\b", re.I)),
+    ("speedruns_records", re.compile(r"\b(?:speed[ -]?run\w*|world records?|leaderboards?)\b", re.I)),
+)
+
+
+def _topic_priority(card):
+    # Specific and unconfirmed angles take precedence over broad franchise labels.
+    if card.kind == "rumor" or _TOPIC_ORDER[1][1].search(card.title):
+        return 1
+    if _TOPIC_ORDER[5][1].search(card.title):
+        return 5
+    for index, (category, pattern) in enumerate(_TOPIC_ORDER[:5]):
+        text = f"{card.title} {card.source_name}" if category == "gta_6_rockstar_news" else card.title
+        if pattern.search(text):
+            return index
+    return len(_TOPIC_ORDER)
+
+
+def _publication_order(candidates):
+    ranked = sorted(candidates, key=lambda pair: _topic_priority(pair[0]))
+    opening = next((index for index, pair in enumerate(ranked) if _topic_priority(pair[0]) == 4), None)
+    if opening is not None:
+        ranked.insert(0, ranked.pop(opening))
+    return ranked
 
 
 def _cinematic_render_timeout() -> int:
@@ -176,7 +208,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         render_attempted += 1
 
     fallback_used=False
-    for card,selection_pass in candidates:
+    pending = deque(_publication_order(candidates) if publication else candidates)
+    while pending:
+        card, selection_pass = pending.popleft()
         if len(accepted)==count:
             break
         if canonical_url(card.source_url) in {canonical_url(old.source_url) for old in accepted}:
@@ -344,9 +378,31 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             accepted.append(card); items.append(item)
             season_state=advance_season_state(season_state,episode)
         except RepeatedPublication as exc:
-            item.update(reason="originality_rejected", rejection_reason=str(exc))
-            logger.warning("Originality hold: %s", exc)
+            from .gemini_writer import get_script_status
+            item.update(reason="originality_rejected", rejection_reason=str(exc),
+                        script_status=get_script_status())
+            logger.warning("Originality hold for %r (%s): %s", card.title,
+                           item["script_status"].get("provider", "unknown"), exc)
             rejected.append(item)
+            # A different article covering the same event is not a fresh fallback.
+            alternatives = []
+            skipped = 0
+            for other, lane in pending:
+                outcome = classify_originality(card, other).outcome
+                if outcome in {OriginalityOutcome.DUPLICATE, OriginalityOutcome.UNCERTAIN}:
+                    skipped += 1
+                    continue
+                alternatives.append((other, lane))
+            # Keep the established ranking within each group.
+            alternatives.sort(key=lambda pair: (
+                _topic_priority(pair[0]),
+                choose_archetype(pair[0], rotation=len(items)) == archetype,
+            ))
+            pending = deque(alternatives)
+            item["recovery"] = {"related_candidates_skipped": skipped,
+                                "alternatives_remaining": len(pending)}
+            logger.info("Story recovery: skipped %d related candidates; %d alternatives remain",
+                        skipped, len(pending))
         except (VoiceError,ComposeError,CinematicRenderError,OSError,ValueError,RuntimeError,
                 subprocess.SubprocessError) as exc:
             reason=f"{type(exc).__name__}: {exc}"[:400]
