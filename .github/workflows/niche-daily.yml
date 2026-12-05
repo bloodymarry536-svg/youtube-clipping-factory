@@ -78,7 +78,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: experimental-daily-brief
-          path: out/daily-brief/brief-intake.json
+          path: |
+            out/daily-brief/brief-intake.json
+            out/daily-brief/speedrun-storyboard.html
           retention-days: 3
   pipeline:
     if: github.ref == 'refs/heads/main'

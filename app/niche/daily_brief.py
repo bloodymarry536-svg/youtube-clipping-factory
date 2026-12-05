@@ -25,6 +25,7 @@ from .fresh_media import search_queries
 from .local_visual_director import _concepts
 from .planner import same_topic
 from .speedrun_discovery import comparison_brief, recent_leaderboard_results
+from .speedrun_storyboard import storyboard_html
 from .publication_history import load_publication_history, publication_event_cards
 
 
@@ -149,6 +150,12 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
             break
         report["rejected"].append({"source": card.source_url, "reason": reason})
     out.mkdir(parents=True, exist_ok=True)
+    storyboard = out / "speedrun-storyboard.html"
+    if briefs := report.get("speedrun_story_briefs"):
+        storyboard.write_text(storyboard_html(briefs), encoding="utf-8")
+        report["speedrun_storyboard"] = storyboard.name
+    else:
+        storyboard.unlink(missing_ok=True)
     _json(out / "brief-intake.json", report)
     return report
 
