@@ -203,15 +203,17 @@
     {
       "clip_key": "news-url:fa53ef01593a13c4786c7ffd846be61fc2fceffa8eb44a6ac84d889616b4bb34",
       "clip_sha256": "83f90e08b183ae576a83b3575ef6f3433addb1508ce65748f13845efe3e5ab1b",
+      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
+      "error_kind": "public_oembed_without_channel_verification",
       "quota_day": "2026-12-04",
       "source_headline": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal - NDTV Sports",
       "source_sha256": "48d30a6b546a73b33d0b434dc9de2661c5b64a04d0427d683ba1a26662351e76",
       "source_url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxOQjNpWnhtZkxrSHV3Z0o1cFE2REpMX3czZGVVdjJEbi1DWFFOYW5QdTJUeUFwTFRtaGJRakJtWDNBYmoyT0x6TGRnSXRUQ1o3RlgtRDF4ZHZVTWlpcmxwMEFqQ3RfcGpZanNEZlBrQkp6enZ4UVZNLVVvRzNHdkhMbXgwRzVPUFZMb2lySWNZVmEwYlduOWl5V2FRb2lENmpON3ZxSF9TLWtQSkRQNUpEbklKcy1uNl8wMXBBT2xrZUN4aWpCS0I0REJxMElSSGJRWm4tSzJjVU5GZkxuUU1lMDM3SQ?oc=5",
-      "status": "pending",
+      "status": "uncertain",
       "summary": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal NDTV Sports",
       "title": "GTA 6: \"Back In Old School GTA\"- Nick Eh 30\u2019s GTA\u2026 #Shorts",
-      "updated_at": "2026-12-05T04:05:12.529403+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-05T04:05:16.673397+00:00",
+      "video_id": "2Xu3Ts22MMM",
       "visibility": "public"
     }
   ],
