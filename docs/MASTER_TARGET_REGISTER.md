@@ -22,6 +22,15 @@ Do not restrict discovery to official GTA news or one RSS/provider. Monitor the 
 
 Use authorized public sources including official announcements, gaming news, community discussions, video metadata and reputable record sources. Rank opportunities by freshness, demonstrated audience interest or trend momentum, novelty against publication history, narrative payoff, available eligible visuals, factual confidence, monetization suitability and production cost. Treat predicted profitability as a hypothesis until real revenue and audience data exist. Verify records and milestones against credible evidence, label rumours and fan theories, avoid unsubstantiated allegations or misleading clickbait, and never treat discoverable footage as automatically licensed. Learn which opportunity categories deliver actual retention, subscribers and net profit; remember failures and explore promising alternatives. This extends the discovery design and growth backlog without changing the immediate P0 release-safety priority.
 
+## Opportunity, viewer psychology and profit intelligence
+- Opportunity intelligence: identify promising niche stories early, before saturation where possible. Rank freshness, trend acceleration, demonstrated demand, competition, novelty, factual confidence, storytelling potential and eligible media availability. Treat predicted performance as a hypothesis, not guaranteed profit.
+- Viewer psychology: select a clear audience payoff for each story — curiosity, surprise, excitement, humour or learning something useful. Align the hook, script, footage, reaction GIFs, music and pacing with that payoff; deliver it honestly without deceptive clickbait or invented facts.
+- Profit intelligence: after monetization, measure actual attributable revenue per video, revenue per thousand views (with the relevant platform metric and denominator recorded), production cost, subscriber conversion and net contribution. Before monetization, track eligibility progress and audience metrics rather than hypothetical earnings. Compare content categories over meaningful samples, account for uncertainty, remember failures as well as successes, and scale proven profitable formats.
+
+Decision loop: Discover opportunities → Understand viewer psychology → Create the best eligible content → Verify and publish → Measure audience response, revenue and costs → Learn → Implement → Improve → Scale.
+
+These are progressive enhancements to existing discovery, creative and learning capabilities, not new production release blockers. Immediate P0 originality and production integration remain first.
+
 ## Future intelligence capabilities (deferred, not new release blockers)
 - Creative intelligence: learn which hooks, stories, emotions, media and edits work.
 - Competitive intelligence: study successful public gaming content and adapt patterns without copying or unauthorized reuse.
