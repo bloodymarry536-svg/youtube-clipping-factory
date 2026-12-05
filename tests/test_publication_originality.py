@@ -1,0 +1,39 @@
+import pytest
+
+from app.niche.publication_originality import (
+    RepeatedPublication,
+    assert_render_originality,
+    assert_script_originality,
+    script_key,
+    timeline_repeated,
+)
+
+
+def test_historical_upload_sha_blocks_with_no_fabricated_fingerprints():
+    history = {"entries": [{
+        "clip_key": "news-url:historic", "status": "uncertain",
+        "uploads": [{"clip_sha256": "a" * 64}],
+    }]}
+    evidence = {"script_key": ["new"], "timeline_key": []}
+    with pytest.raises(RepeatedPublication, match="identical rendered file"):
+        assert_render_originality(history, "a" * 64, evidence)
+    assert_render_originality(history, "b" * 64, evidence)
+
+
+def test_minor_rewrite_blocks_across_recovered_publication_history():
+    script = ("A hidden building sits behind an old sign. Players only noticed it "
+              "after someone compared the map with the original trailer.")
+    history = {"entries": [{
+        "clip_key": "news-url:reserved", "status": "pending",
+        "originality_evidence": {"script_key": script_key(script)},
+    }]}
+    with pytest.raises(RepeatedPublication, match="repeated narration"):
+        assert_script_originality(history, script.replace("hidden", "secret").replace("old", "broken"))
+    assert_script_originality(history, "Snow covers roofs in Los Santos for a limited holiday event.")
+
+
+def test_timeline_tolerates_an_offset_without_accepting_a_shared_intro_or_outro():
+    frames = [[0, f"{index * 16:02x}" * 48] for index in range(12)]
+    replaced = [[2**64 - 1, "ff" * 48]] * 8
+    assert timeline_repeated(frames, replaced[:2] + frames[:10])
+    assert not timeline_repeated(frames, frames[:2] + replaced + frames[-2:])
