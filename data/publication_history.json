@@ -219,15 +219,17 @@
     {
       "clip_key": "news-url:5c03e386a7e6fe2e0e7b0335a70113860feb886c1294ad579cd3aa3c0043e936",
       "clip_sha256": "0e49a756d7942e49ab14db53df1bdab26549275494e754be4f7f28f91310b977",
+      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
+      "error_kind": "public_oembed_without_channel_verification",
       "quota_day": "2026-12-04",
       "source_headline": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch - IGN",
       "source_sha256": "0089d18001705ee4e2553d3affe847be9e1b5d2d56fd6db334e5453943e8b63d",
       "source_url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9OYnllNVU0Rlg5WmM1eFJKeWVoaHMyVDUwbnpCcWVTY19wZjU2bUNaVWpQU0FPeHdhYzk4d0IxNDQxSTZIWGRaTFlyTHkwZ3AtZ204RGR2RnZfZGJnbW93?oc=5",
-      "status": "pending",
+      "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-05T05:05:52.303895+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-05T05:05:56.967124+00:00",
+      "video_id": "beJV2tgXZLs",
       "visibility": "public"
     }
   ],
