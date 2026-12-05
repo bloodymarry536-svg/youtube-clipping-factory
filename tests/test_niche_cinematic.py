@@ -528,8 +528,8 @@ def test_real_ffmpeg_xfade_and_broll_audio_crossfade_with_silent_clip(tmp_path):
         pytest.skip("FFmpeg and ffprobe are required for the real media integration test")
     output=tmp_path/"mixed-broll.mp4"
     graph=(
-        "[0:v]settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v0];"
-        "[2:v]settb=AVTB,setpts=PTS-STARTPTS,format=yuv420p[v1];"
+        "[0:v]setpts=PTS-STARTPTS,format=yuv420p,fps=24[v0];"
+        "[2:v]setpts=PTS-STARTPTS,format=yuv420p,fps=24[v1];"
         "[v0][v1]xfade=transition=fade:duration=0.350:offset=0.450[vout];"
         "[1:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,"
         "atrim=duration=0.800,asetpts=PTS-STARTPTS,volume=0.18[a0];"
@@ -576,3 +576,14 @@ def test_scene_script_supports_full_narration_duration_window(narration_seconds)
     assert len(durations)==4
     assert all(2.0 <= value <= 15.0 for value in durations)
     assert abs(sum(durations)-narration_seconds)<0.01
+
+
+def test_production_broll_order_varies_by_story_and_resumes_consistently(tmp_path):
+    from app.niche.cinematic import fresh_broll_plan
+
+    clips = [tmp_path / f"approved-{i}.mp4" for i in range(8)]
+    first = fresh_broll_plan(8, [], [], clips, story_key="first-story")
+    second = fresh_broll_plan(8, [], [], clips, story_key="second-story")
+    assert first != second
+    assert {clip for _, clip in first} == set(clips)
+    assert fresh_broll_plan(8, [], [], clips[::-1], story_key="first-story") == first

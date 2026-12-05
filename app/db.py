@@ -286,6 +286,17 @@ def get_youtube_upload(clip_key: str) -> dict[str, Any] | None:
         row=db.execute("SELECT * FROM youtube_uploads WHERE clip_key=?",(clip_key,)).fetchone()
     return dict(row) if row else None
 
+def claim_youtube_upload(clip_key: str) -> bool:
+    """Transfer a pending reservation to exactly one upload worker."""
+    with connect() as db:
+        cursor = db.execute("""
+            UPDATE youtube_uploads
+            SET status='uncertain', updated_at=?, error_kind='upload_attempt_started'
+            WHERE clip_key=? AND status='pending'
+        """, (utc_now(), clip_key))
+    return cursor.rowcount == 1
+
+
 def record_upload_video_id(clip_key: str, video_id: str) -> bool:
     """Persist a returned video ID immediately before channel/readback ambiguity."""
     init_db()

@@ -18,6 +18,9 @@ from .compose import ComposeError, probe, find_background_music, generate_sub_pa
 from .lanes import NEWS, evaluate
 from .voice import StudioVoice, VoiceError, apply_breath_gap_edit
 from .planner import load_ledger, plan_day, record, canonical_url, classify_originality, OriginalityOutcome
+from .publication_originality import (
+    RepeatedPublication, assert_render_originality, assert_script_originality, publication_evidence,
+)
 from .publication_history import DEFAULT_HISTORY_PATH, import_legacy_niche_ledger, load_publication_history, publication_event_cards, write_publication_history
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
@@ -100,7 +103,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
-        season_ledger_path: Path=DEFAULT_SEASON_LEDGER) -> dict:
+        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False) -> dict:
     profile, route_scorecard = route_stages()
     if profile.name != DEFAULT_PROFILE:
         raise RuntimeError(f"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.")
@@ -134,6 +137,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         voice.hook_rate=pacing_options[pacing_key]
         voice.story_rate="+0%"
     items,accepted,rejected=[],[],[]
+    batch_evidence = {"entries": list(publication_history["entries"])}
     # Strict pass keeps conservative cross-run topic deduplication.
     strict=plan_day(cards,today,ledger,max(count,len(cards)),
                     max_per_kind=max(count,len(cards)),max_per_domain=2)
@@ -200,6 +204,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["script_status"]=get_script_status()
                 item["voice"]=voice.name
                 item["commentary"]=spoken
+                if publication:
+                    assert_script_originality(batch_evidence, spoken)
                 story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
                 if 3 <= len(story_beats) <= 5:
                     item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
@@ -232,7 +238,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     beat_bpm=MUSIC_STYLES[music_style]["bpm"]
                     item["music_style"]=music_style
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
-                    broll_dir=broll_dir,beat_bpm=beat_bpm,
+                    broll_dir=broll_dir,beat_bpm=beat_bpm,story_key=card.id,
                     timeout=_cinematic_render_timeout())
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
@@ -308,10 +314,24 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["rejection_reason"]=reason
                     logger.warning("Candidate rejected: title=%r reason=%s",card.title,reason)
                     rejected.append(item); continue
+                if publication:
+                    evidence = publication_evidence({
+                        "path": final, "commentary": spoken, "story_seconds": duration,
+                    })
+                    digest = _sha256(final)
+                    assert_render_originality(batch_evidence, digest, evidence)
+                    batch_evidence["entries"].append({
+                        "clip_key": card.id, "status": "pending",
+                        "clip_sha256": digest, "originality_evidence": evidence,
+                    })
             else:
                 item["commentary"]=" ".join(commentary(card))
             accepted.append(card); items.append(item)
             season_state=advance_season_state(season_state,episode)
+        except RepeatedPublication as exc:
+            item.update(reason="originality_rejected", rejection_reason=str(exc))
+            logger.info("Candidate skipped: title=%r reason=%s", card.title, exc)
+            rejected.append(item)
         except (VoiceError,ComposeError,CinematicRenderError,OSError,ValueError,RuntimeError,
                 subprocess.SubprocessError) as exc:
             reason=f"{type(exc).__name__}: {exc}"[:400]
@@ -336,11 +356,19 @@ def main(argv=None) -> int:
     parser.add_argument("--ledger",default="data/niche_ledger.json")
     parser.add_argument("--count",type=int,default=NEWS["daily_count"])
     parser.add_argument("--season-ledger",default=str(DEFAULT_SEASON_LEDGER))
+    parser.add_argument("--publication", action="store_true")
     args=parser.parse_args(argv)
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
-                 season_ledger_path=Path(args.season_ledger))
+                 season_ledger_path=Path(args.season_ledger), publication=args.publication)
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","selection","sources")},indent=2))
-    return 0 if manifest["produced"]>=1 else 2
+    if manifest["produced"]:
+        return 0
+    if args.publication and any(source["ok"] for source in manifest["sources"]) and all(
+        item.get("reason") in {"originality_rejected", "duplicate_of_accepted_candidate"}
+        for item in manifest["rejected"]
+    ):
+        return 3
+    return 2
 
 if __name__=="__main__":
     sys.exit(main())
