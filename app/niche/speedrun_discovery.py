@@ -135,8 +135,10 @@ def comparison_brief(leader, eligibility_date):
             "evidence": [board_url],
         },
         {
-            "narration": "So when you compare two speedrun times, check the category first. "
-                         "The clock only tells you half the story.",
+            "narration": "Check the category first when comparing times. "
+                         + ("Would you rather watch San Andreas with big skips, or a run that bans them?"
+                            if leader["game"] == "Grand Theft Auto: San Andreas" and leader["category"] == "Any% (No AJS)"
+                            else f"Would you try {category_spoken} in {leader['game']}, or pick a different category?"),
             "visual": "Highlight the finish gap and show the two run dates.",
             "evidence": [board_url],
         },

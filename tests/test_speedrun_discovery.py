@@ -54,7 +54,8 @@ def test_only_recent_verified_first_place_runs_with_public_evidence_are_shortlis
     assert "85 seconds" in brief["beats"][0]["narration"]
     assert "2 hours, 3 minutes and 12 seconds" in brief["beats"][1]["narration"]
     assert "Any percent" in brief["beats"][2]["narration"]
-    assert "check the category first" in brief["beats"][3]["narration"]
+    assert "Check the category first" in brief["beats"][3]["narration"]
+    assert brief["beats"][3]["narration"].endswith("?")
     assert brief["narration_estimate"]["word_count"] > 0
     assert brief["timing_graphics"]["markers"][0]["clock"] == "2:03:12"
     assert brief["beats"][1]["evidence"] == [

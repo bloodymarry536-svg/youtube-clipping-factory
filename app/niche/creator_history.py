@@ -13,13 +13,26 @@ def script_key(text):
     return re.findall(r"\w+", text.casefold())
 
 
+def closing_question_key(text):
+    if not text.rstrip().endswith("?"):
+        return []
+    closing = re.split(r"(?<=[.!?])\s+", text.strip())[-1]
+    return script_key(closing)
+
+
 def script_repeated(text, history):
     words = script_key(text)
     if not words:
         return False
+    closing = closing_question_key(text)
     phrases = set(zip(words, words[1:], words[2:]))
     for record in history:
         prior = record.get("script_key", [])
+        previous_closing = record.get("closing_question_key", [])
+        if closing and previous_closing and SequenceMatcher(
+            None, closing, previous_closing, autojunk=False
+        ).ratio() >= 0.9:
+            return True
         old = set(zip(prior, prior[1:], prior[2:]))
         if (words == prior or SequenceMatcher(None, words, prior, autojunk=False).ratio() >= 0.82
                 or (min(len(old), len(phrases)) >= 12
@@ -42,6 +55,7 @@ def previous_frames(history):
 
 def remember(item, root):
     return {"script_key": script_key(item["script"]),
+            "closing_question_key": closing_question_key(item["script"]),
             "frame_keys": [media_key(root / "media" / f"{row['source_sha1']}.mp4", row)
                            for shot in item["shots"] if (row := shot.get("provenance"))]}
 

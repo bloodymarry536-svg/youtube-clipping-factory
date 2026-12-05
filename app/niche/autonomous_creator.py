@@ -185,7 +185,7 @@ def _write_story(card, feedback):
         "did, and why that goal mattered. Use a different source fact in each sentence. "
         "Do not open with a pronoun. Do not infer comparative duration, exclusivity or current availability. "
         "Avoid generic praise and money details. Say GTA Online once. Use the main subject noun at most twice. "
-        "Each sentence needs one concrete source fact. Use simple synonyms for repeated nouns and spell names as supplied."
+        "Each factual sentence needs one concrete source fact. Use simple synonyms for repeated nouns and spell names as supplied."
         if card.kind == "fact" else ""
     )
     base = (
@@ -195,11 +195,13 @@ def _write_story(card, feedback):
         "Build on the same idea in every sentence. Lead with the change and explain why it matters. "
         "Write for people who have never played GTA Online. Use no acronyms or more than three proper names. "
         "Say GTA Online once. Omit exact dates, prices, and discounts. "
-        "Never tell the audience what to do. Begin sentences with The, This, In, It, or a name from the source. "
+        f"{policy.get('engagement', 'End with a short question tied to the story.')} "
+        "Keep the question hypothetical or opinion-based so it introduces no new factual claim. "
+        "Never tell the audience what to do. "
         "No headings or quotations. Describe a past event in past tense. Describe scheduled details in future tense. "
         f"The announcement is {(date.today()-date.fromisoformat(card.published)).days} days old. "
         "Do not describe the age of the announcement. "
-        f"{'Use one supported detail per sentence.' if card.kind == 'fact' else 'Add two distinct details per sentence.'} "
+        f"{'Use one supported detail per factual sentence.' if card.kind == 'fact' else 'Add distinct facts before the question.'} "
         "Output only narration."
     )
     source_block = "<source>\n" + "\n".join(evidence) + "\n</source>\n"

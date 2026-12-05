@@ -19,14 +19,14 @@ from .autonomous_creator import (
 )
 from .cards import Card
 from .collect import collect, fetch
-from .creator_history import previous_frames
+from .creator_history import closing_question_key, previous_frames, script_key, script_repeated
 from .coverr_media import LICENSE, candidates as coverr_candidates
 from .fresh_media import search_queries
 from .local_visual_director import _concepts
 from .planner import same_topic
 from .speedrun_discovery import comparison_brief, recent_leaderboard_results
 from .speedrun_storyboard import storyboard_html
-from .publication_history import load_publication_history, publication_event_cards
+from .publication_history import PROTECTED_STATUSES, load_publication_history, publication_event_cards
 
 
 def coverr_leads(title, key):
@@ -67,7 +67,8 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
     today = today or datetime.now(timezone.utc).date()
     history = json.loads(ledger.read_text()) if ledger.is_file() else {}
     records = list(history.values())
-    published = publication_event_cards(load_publication_history(publications)) if publications else []
+    journal = load_publication_history(publications) if publications else {"entries": []}
+    published = publication_event_cards(journal)
     recently_probed = json.loads(probe_state.read_text()) if probe_state and probe_state.is_file() else {}
     cutoff = (today - timedelta(days=7)).isoformat()
     recently_probed = {key: day for key, day in recently_probed.items() if day > cutoff}
@@ -109,10 +110,22 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
         report["verified_leaderboard_leads"] = [
             result for result in results if result["source_url"].rstrip("/") not in known_urls
         ]
-        report["speedrun_story_briefs"] = [
-            comparison_brief(lead, today) for lead in report["verified_leaderboard_leads"]
-            if "comparison" in lead
+        briefs = []
+        script_history = records + [
+            entry.get("originality_evidence", {}) for entry in journal["entries"]
+            if entry["status"] in PROTECTED_STATUSES
         ]
+        for lead in report["verified_leaderboard_leads"]:
+            if "comparison" not in lead:
+                continue
+            brief = comparison_brief(lead, today)
+            narration = " ".join(beat["narration"] for beat in brief["beats"])
+            if script_repeated(narration, script_history):
+                continue
+            briefs.append(brief)
+            script_history.append({"script_key": script_key(narration),
+                                   "closing_question_key": closing_question_key(narration)})
+        report["speedrun_story_briefs"] = briefs
     cards.sort(key=lambda card: _creator_candidate_priority(card, today), reverse=True)
     for card in cards:
         if _expired_monthly_event(card, today):

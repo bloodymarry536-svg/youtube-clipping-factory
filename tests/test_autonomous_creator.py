@@ -239,3 +239,15 @@ def test_skydiving_media_requires_action_in_title():
     )
     assert _illustration_title_ok("Banzai Skydiving", wanted, pursuit=False)
     assert _illustration_title_ok("Parachute landing", wanted, pursuit=False)
+
+
+def test_drastically_different_scripts_cannot_reuse_closing_question():
+    from app.niche.creator_history import closing_question_key, script_key, script_repeated
+
+    first = "A freight train carried the crew to the factory. Would you drive the train or take the road?"
+    second = "Gold medals on all ten dives unlocked a bonus. Would you drive the train or take the road?"
+    distinct = "Gold medals on all ten dives unlocked a bonus. Which dive would you try for gold first?"
+    history = [{"script_key": script_key(first), "closing_question_key": closing_question_key(first)}]
+    assert script_repeated(second, history)
+    assert not script_repeated(distinct, history)
+    assert script_repeated(first, [{"script_key": script_key(first)}])
