@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from calendar import month_name
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 import fcntl
 import hashlib
@@ -391,7 +392,24 @@ def _scheduled_snow(script, card):
     return script
 
 
+def _lead_subject_evidence(card):
+    """Separate a concrete headline's lead from later announcement sections."""
+    if not (_concepts(card.title) - {"city", "street", "gaming"}):
+        return card
+    heading = re.search(
+        r"(?<![A-Za-z])(?:[A-Z][A-Z’'-]{1,},? ){3,}[A-Z][A-Z’'-]{1,}:",
+        card.summary,
+    )
+    if heading is None:
+        return card
+    lead = card.summary[:heading.start()].rstrip()
+    if len(lead.split()) < 45:
+        return card
+    return replace(card, summary=lead)
+
+
 def _prepare(card, feedback, directory):
+    card = _lead_subject_evidence(card)
     directory.mkdir(parents=True, exist_ok=True)
     saved = directory / "script.json"
     inputs = fingerprint({"card":card.to_dict(), "feedback":feedback, "writer":inspect.getsource(_write_story),
@@ -456,7 +474,8 @@ def run_autonomous(out, ledger, count):
         rejected_path = ledger.with_suffix(".writer-rejections.json")
         rejected = json.loads(rejected_path.read_text()) if rejected_path.is_file() else {}
         writer_version = fingerprint([
-            inspect.getsource(_write_story), file_digest(Path(__file__).with_name("gemini_writer.py")),
+            inspect.getsource(_write_story), inspect.getsource(_lead_subject_evidence),
+            file_digest(Path(__file__).with_name("gemini_writer.py")),
             file_digest(Path(__file__).with_name("source_grounding.py")),
             os.environ.get("NICHE_LOCAL_CREATOR_MODEL"), manifest["feedback_sha256"],
         ])
@@ -489,7 +508,7 @@ def run_autonomous(out, ledger, count):
                 story = _prepare(card, feedback, root)
                 if script_repeated(story["script"], others):
                     raise ValueError("Narration repeats a previously accepted script")
-                pool = acquire_illustrations(story["script"], card.summary, root / "media", used,
+                pool = acquire_illustrations(story["script"], _lead_subject_evidence(card).summary, root / "media", used,
                                              prior_frames=previous_frames(others))
                 item = _render(story, None, None, root, weights, ledger.parent / "music_history.json",
                                illustration=pool)
@@ -497,7 +516,7 @@ def run_autonomous(out, ledger, count):
                 known = {key:value for key,value in card.to_dict().items() if key != "id"}
                 history[card.id] = {"out": str(out), "card": known, "media": media, **remember(item, root)}
                 _json(ledger, history)
-                item["card"].update(title=card.title, summary=card.summary)
+                item["card"].update(title=card.title, summary=_lead_subject_evidence(card).summary)
                 item["writer"] = story["writer"]
                 item["discovery"] = {"publisher": card.source_name, "date": card.published,
                                      "flow": "official_steam_publisher_feed"}

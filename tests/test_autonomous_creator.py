@@ -105,3 +105,22 @@ def test_local_writer_rejection_survives_runs_but_retries_changed_source(tmp_pat
     current[0] = replace(card, summary="Additional independent evidence.")
     assert creator.run_autonomous(tmp_path / "third", ledger, 1) == 2
     assert len(attempted) == 2
+
+
+def test_concrete_announcement_uses_lead_without_unrelated_sections():
+    from app.niche.autonomous_creator import _lead_subject_evidence
+    from app.niche.cards import Card
+
+    lead = (
+        "Rockstar Games. GTA Online. The new pursuit vehicle joins the fleet in Los Santos. "
+        "Players can drive the Pegassi Ignus Pursuit. The designers combined an aerodynamic "
+        "body with the styling of the local police department. The vehicle was available "
+        "through the in-game dealership when the announcement was issued."
+    )
+    summary = lead + " WINTER, NOWHERE IN PARTICULAR: THIS WEEK’S PRIMARY TARGET A painting appears in the museum."
+    card = Card("GTA Online: New law enforcement vehicle", "https://example.test/ignus",
+                "Rockstar Games", "2026-07-24", summary=summary)
+    assert _lead_subject_evidence(card).summary == lead
+    general = Card("GTA Online holiday schedule", card.source_url, card.source_name,
+                   card.published, summary=summary)
+    assert _lead_subject_evidence(general).summary == summary
