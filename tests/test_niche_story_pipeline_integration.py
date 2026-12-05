@@ -1,4 +1,5 @@
 """Unmocked story-gate integration using an RSS-shaped candidate and the real pipeline."""
+import pathlib
 import json
 import re
 from datetime import date
@@ -21,6 +22,7 @@ class FixedDurationVoice:
         return 34.0
 
 def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monkeypatch):
+    monkeypatch.setattr(pipeline, "CTA_ASSET", pathlib.Path(__file__).resolve().parents[1] / "assets/cta_greenscreen.mp4")
     source_file = tmp_path / "sources.json"
     source_file.write_text(json.dumps({"sources":[{"name":"RSS fixture","url":"https://rss.example/feed.xml","kind":"news"}]}))
     history_path = tmp_path / "data" / "publication_history.json"
@@ -66,7 +68,7 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
         final=output_dir/"short.mp4"; final.write_bytes(b"final")
         return [{"path":str(final)}]
     monkeypatch.setattr(pipeline, "render_clips", fake_render)
-    monkeypatch.setattr(pipeline, "probe", lambda _p: {"video_s":34.3,"audio_s":34.3})
+    monkeypatch.setattr(pipeline, "probe", lambda _p: {"video_s":(34 + 311 / 60),"audio_s":(34 + 311 / 60)})
     monkeypatch.setattr(pipeline, "validate_video_pixels", lambda _p: {
         "sampled_frames": 8, "unique_frames": 8, "minimum_pixel_variance": 400.0
     })
@@ -104,8 +106,8 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert segments[3][1:3]==("+0%","-1Hz")
     assert segments[2][3]==450
     assert render_specs[0]["narration_end_seconds"]==34.0
-    assert render_specs[0]["end_seconds"]==34.3
-    assert render_specs[0]["cta_outro_seconds"]==0.3
+    assert render_specs[0]["end_seconds"]==(34 + 311 / 60)
+    assert render_specs[0]["cta_outro_seconds"] == 311 / 60
     assert render_specs[0]["music_outro_swell_seconds"]==0.3
-    assert manifest["items"][0]["checks"]["video_s"]==34.3
+    assert manifest["items"][0]["checks"]["video_s"]==(34 + 311 / 60)
     assert manifest["items"][0]["check_passed"] is True

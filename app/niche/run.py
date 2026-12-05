@@ -11,6 +11,7 @@ from .youtube_learning import refresh_learning, choose_hook
 from .collect import collect
 from .captions import word_timings, clip_word_timings, post_cut_caption_lock
 from .commentary import commentary, debate_question
+from .cta_timing import full_cta_seconds
 from .gemini_writer import gemini_script
 from .tts_pronunciation import tts_text
 from .production_quality import strip_spoken_ctas, strip_publisher_names
@@ -34,6 +35,9 @@ from .analytics_learner import refresh_consumer_learning
 from .quality_gate import validate_story_script,validate_video_pixels
 
 logger = logging.getLogger(__name__)
+
+CTA_ASSET = Path("assets/cta_greenscreen.mp4")
+
 
 def _cinematic_render_timeout() -> int:
     """Keep the 1080x1920 multi-shot FFmpeg render alive long enough for local B-roll."""
@@ -100,7 +104,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
     if isinstance(voice,StudioVoice):
         duration=apply_breath_gap_edit(wav,spoken,pause_seconds=0.0 if getattr(voice,"dramatic_pause_inserted",False) else 0.150)
     if not 11.7 <= float(duration) <= 57.7:
-        raise VoiceError(f"Measured narration must be 11.7-57.7 seconds before the 0.3-second outro; got {float(duration):.2f}s.")
+        raise VoiceError(f"Measured narration must be 11.7-57.7 seconds before the CTA; got {float(duration):.2f}s.")
     return spoken,float(duration)
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
@@ -215,6 +219,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["script_status"]=get_script_status()
                 item["voice"]=voice.name
                 item["commentary"]=spoken
+                outro = full_cta_seconds(CTA_ASSET, duration)
+                total_duration = duration + outro
                 story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
                 if 3 <= len(story_beats) <= 5:
                     item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
@@ -259,9 +265,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 _music_offset=None
                 if custom_music:
                     try:
-                        custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=duration + 0.3)
+                        custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=total_duration)
                         item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
-                                       "slice_end_seconds":round(float(_music_offset)+duration+0.3,3),"slice_duration_seconds":round(duration+0.3,3)}
+                                       "slice_end_seconds":round(float(_music_offset)+total_duration,3),"slice_duration_seconds":round(total_duration,3)}
                     except Exception as exc:
                         logger.warning("Music slice failed (%s); using the generated bed", exc)
                         custom_music=None
@@ -269,14 +275,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if archetype == "gta_showdown_rank":
                     # Rank reveals require the four-section era-switch arrangement even
                     # when a generic licensed background track is available.
-                    music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),duration + 0.3)
+                    music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),total_duration)
                 else:
-                    music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),duration + 0.3)
+                    music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),total_duration)
                 if "music" not in item:
                     item["music"]={"track":str(music_track) if music_track else "generated FluidSynth synthwave bed",
                                    "slice_start_seconds":round(float(_music_offset or 0.0),3),
-                                   "slice_end_seconds":round(float(_music_offset or 0.0)+duration+0.3,3),
-                                   "slice_duration_seconds":round(duration+0.3,3)}
+                                   "slice_end_seconds":round(float(_music_offset or 0.0)+total_duration,3),
+                                   "slice_duration_seconds":round(total_duration,3)}
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
@@ -291,7 +297,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
-                    "start_seconds":0.0,"end_seconds":duration + 0.3,"narration_end_seconds":duration,"cta_outro_seconds":0.3,"cta_asset_path":"assets/cta_greenscreen.mp4","layout":"cinematic_news",
+                    "start_seconds":0.0,"end_seconds":total_duration,"narration_end_seconds":duration,"cta_outro_seconds":outro,"cta_asset_path":str(CTA_ASSET),"layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
@@ -308,7 +314,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "pixel_quality":item["pixel_quality"],
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
-                    "voiceover_s":duration,"music_used":True,
+                    "voiceover_s":duration,"cta_outro_s":outro,"music_used":True,
                     "music_source":"owner_supplied" if custom_music else "fluidsynth_general_midi",
                     "visual_source":visual_source,"cinematic_visuals":True,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
