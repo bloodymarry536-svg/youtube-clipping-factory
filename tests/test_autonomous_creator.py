@@ -150,3 +150,24 @@ def test_pursuit_draft_cannot_open_with_generic_traffic(tmp_path):
     with pytest.raises(ValueError, match="identified a pursuit"):
         render_illustration({"script": "In GTA Online, a police car chase starts."},
                             media, [], 18, 5, tmp_path, tmp_path / "out.mp4")
+
+
+def test_pursuit_acquisition_waits_for_a_screened_opener(monkeypatch, tmp_path):
+    import pytest
+    from app.niche import autonomous_creator as creator
+
+    monkeypatch.setattr(creator, "screen_version", lambda: "test")
+    monkeypatch.setattr(creator, "candidates", lambda *args, **kwargs: iter([
+        {"title": "Road traffic in Ljubljana", "source_sha1": "traffic", "concepts": ["car"]},
+    ]))
+    monkeypatch.setattr(creator, "get_bytes", lambda *args: pytest.fail("Do not download generic traffic"))
+    with pytest.raises(ValueError, match="identified a pursuit"):
+        creator.acquire_illustrations("GTA Online police car chase", "", tmp_path, set())
+
+    traffic = {"title": "Road traffic in Ljubljana"}
+    pursuit = {"title": "Police car pursuit"}
+    accepted = {}
+    ordered = creator._pursuit_first(iter([traffic, pursuit]), accepted)
+    assert next(ordered) == pursuit
+    accepted["screened"] = pursuit
+    assert list(ordered) == [traffic]

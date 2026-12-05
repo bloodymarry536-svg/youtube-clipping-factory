@@ -231,6 +231,21 @@ def _motion_window(path, seconds):
     return min(index / 2, max(0.0, seconds-7.5)), round(scores[index], 3)
 
 
+def _pursuit_first(deck, accepted):
+    """Defer contextual downloads until an action opener passes media screening."""
+    deferred = []
+    for row in deck:
+        if not pursuit_title(row["title"]) and not any(
+            pursuit_title(clip["title"]) for clip in accepted.values()
+        ):
+            deferred.append(row)
+            continue
+        yield row
+        if deferred and any(pursuit_title(clip["title"]) for clip in accepted.values()):
+            yield from deferred
+            deferred.clear()
+
+
 def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=()):
     """Use existing Commons licence and checksum gates with local persistence."""
     root.mkdir(parents=True, exist_ok=True)
@@ -284,6 +299,8 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
     if pursuit:
         searches = ["police car chase", "police pursuit", *searches]
     deck = candidates(script + " " + summary, deadline, queries=searches[:12])
+    if pursuit:
+        deck = _pursuit_first(deck, result)
     attempted = 0
     for metadata in deck:
         identity = metadata["source_sha1"]
