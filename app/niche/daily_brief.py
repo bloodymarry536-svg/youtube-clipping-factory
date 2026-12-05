@@ -95,10 +95,13 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
                 continue
             known.append(card)
             category_counts[category] += 1
-            leads.append({"card": card.to_dict(), "category": category, "status": "source_verification_required"})
-            if len(leads) == 8:
-                break
-        report["unverified_editorial_leads"] = leads
+            leads.append((category_counts[category], {
+                "card": card.to_dict(), "category": category, "status": "source_verification_required",
+            }))
+        # Give each available category a slot before filling second slots.
+        report["unverified_editorial_leads"] = [
+            lead for _, lead in sorted(leads, key=lambda entry: entry[0])[:8]
+        ]
     cards.sort(key=lambda card: _creator_candidate_priority(card, today), reverse=True)
     for card in cards:
         if _expired_monthly_event(card, today):
