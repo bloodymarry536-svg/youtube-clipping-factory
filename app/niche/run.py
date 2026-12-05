@@ -1,5 +1,6 @@
 """Daily GTA NEXT run: source selection -> Kokoro -> cinematic compositor -> quality gate."""
 from __future__ import annotations
+from collections import deque
 import shutil
 import argparse, hashlib, json, logging, os, re, subprocess, sys
 from datetime import date
@@ -176,7 +177,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         render_attempted += 1
 
     fallback_used=False
-    for card,selection_pass in candidates:
+    pending = deque(candidates)
+    while pending:
+        card, selection_pass = pending.popleft()
         if len(accepted)==count:
             break
         if canonical_url(card.source_url) in {canonical_url(old.source_url) for old in accepted}:
@@ -344,9 +347,28 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             accepted.append(card); items.append(item)
             season_state=advance_season_state(season_state,episode)
         except RepeatedPublication as exc:
-            item.update(reason="originality_rejected", rejection_reason=str(exc))
-            logger.warning("Originality hold: %s", exc)
+            from .gemini_writer import get_script_status
+            item.update(reason="originality_rejected", rejection_reason=str(exc),
+                        script_status=get_script_status())
+            logger.warning("Originality hold for %r (%s): %s", card.title,
+                           item["script_status"].get("provider", "unknown"), exc)
             rejected.append(item)
+            # A different article covering the same event is not a fresh fallback.
+            alternatives = []
+            skipped = 0
+            for other, lane in pending:
+                outcome = classify_originality(card, other).outcome
+                if outcome in {OriginalityOutcome.DUPLICATE, OriginalityOutcome.UNCERTAIN}:
+                    skipped += 1
+                    continue
+                alternatives.append((other, lane))
+            # Keep the established ranking within each group.
+            alternatives.sort(key=lambda pair: choose_archetype(pair[0], rotation=len(items)) == archetype)
+            pending = deque(alternatives)
+            item["recovery"] = {"related_candidates_skipped": skipped,
+                                "alternatives_remaining": len(pending)}
+            logger.info("Story recovery: skipped %d related candidates; %d alternatives remain",
+                        skipped, len(pending))
         except (VoiceError,ComposeError,CinematicRenderError,OSError,ValueError,RuntimeError,
                 subprocess.SubprocessError) as exc:
             reason=f"{type(exc).__name__}: {exc}"[:400]

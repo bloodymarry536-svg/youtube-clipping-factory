@@ -163,8 +163,17 @@ def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp
     preferred=card("GTA 6 trailer reveals Vice City map","https://preferred.example/a","A trailer reveals a map district in Vice City.",published="2026-11-28")
     alternative=card("Vice City trailer map coverage","https://alternative.example/b","Coverage shows the same map district in the trailer.")
     assert classify_originality(preferred,alternative).outcome == OriginalityOutcome.DUPLICATE
-
-    monkeypatch.setattr(niche_run,"collect",lambda *a,**k:([preferred,alternative],[{"ok":True}]))
+    related = alternative
+    if publication:
+        alternative = card("GTA Online adds new yacht missions", "https://other.example/yacht",
+                           "The yacht captain offers ocean rescue missions.")
+        assert classify_originality(preferred, alternative).outcome == OriginalityOutcome.DISTINCT_EVENT
+    candidates = [preferred, related, alternative] if publication else [preferred, alternative]
+    monkeypatch.setattr(niche_run,"collect",lambda *a,**k:(candidates,[{"ok":True}]))
+    if publication:
+        # Force ranked order to include the near-duplicate ahead of the viable alternative.
+        monkeypatch.setattr(niche_run, "plan_day",
+                            lambda *args, **kwargs: candidates if not kwargs.get("relaxed") else [])
     monkeypatch.setattr(niche_run,"load_ledger",lambda path:{"used":{}})
     monkeypatch.setattr(niche_run,"load_weights",lambda path:{"weights":{}})
     monkeypatch.setattr(niche_run,"save_weights",lambda *a,**k:None)
@@ -225,6 +234,7 @@ def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp
     if publication:
         assert manifest["render_attempted"] == 1
         assert manifest["rejected"][0]["reason"] == "originality_rejected"
+        assert manifest["rejected"][0]["recovery"]["related_candidates_skipped"] == 1
     assert manifest["candidate_attempted"]==(2 if preferred_fails else 1)
     assert [item["card"]["source_url"] for item in manifest["items"]]==[alternative.source_url if preferred_fails else preferred.source_url]
 
