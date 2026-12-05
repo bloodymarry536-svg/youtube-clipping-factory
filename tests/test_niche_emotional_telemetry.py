@@ -151,3 +151,21 @@ def test_renderer_accepts_exact_300ms_music_outro():
         False,Path("voice.wav"),Path("music.wav"),1,2,narration_end=11.7)
     assert "max(t-11.700" in graph
     assert label=="[aout]"
+
+
+def test_production_summary_distinguishes_skip_and_uncertain(tmp_path):
+    from app.niche.telemetry import build_production_telemetry
+
+    manifest = tmp_path / "manifest.json"
+    results = tmp_path / "results.json"
+    manifest.write_text(json.dumps({"produced": 0, "requested": 1, "rejected": [
+        {"reason": "originality_rejected"}, {"reason": "originality_rejected"},
+    ]}))
+    summary = build_production_telemetry([manifest], results)
+    assert "Publishing skipped" in summary
+    assert "originality rejected: 2" in summary
+    manifest.write_text(json.dumps({"produced": 1, "requested": 1, "items": [{}]}))
+    results.write_text(json.dumps([{"status": "uncertain", "video_id": "example-id"}]))
+    summary = build_production_telemetry([manifest], results)
+    assert "processing or channel verification is pending" in summary
+    assert "example-id" in summary
