@@ -226,3 +226,16 @@ def test_archive_writer_uses_verified_evidence_without_a_rewrite(monkeypatch):
     assert writer["provider"] == "reviewed_evidence_selection"
     assert creator._valid_creator_script(narration, card)
     assert "freight train" in narration
+
+
+def test_skydiving_media_requires_action_in_title():
+    from app.niche.autonomous_creator import _illustration_title_ok
+
+    wanted = {"skydiving"}
+    assert not _illustration_title_ok("How to Pack a Parachute", wanted, pursuit=False)
+    assert not _illustration_title_ok(
+        "331st Guards Parachute Landing Regiment's BMD-2 firing at the Pesochnoye TG",
+        wanted, pursuit=False,
+    )
+    assert _illustration_title_ok("Banzai Skydiving", wanted, pursuit=False)
+    assert _illustration_title_ok("Parachute landing", wanted, pursuit=False)

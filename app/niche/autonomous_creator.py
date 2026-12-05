@@ -290,6 +290,19 @@ def _pursuit_first(deck, accepted):
             deferred.clear()
 
 
+def _illustration_title_ok(title, wanted, *, pursuit):
+    if not editorial_title_ok(title, pursuit=pursuit):
+        return False
+    if "skydiving" in wanted:
+        # A title match for parachute alone includes packing demos and military units.
+        return bool(re.search(
+            r"\b(?:skydiv(?:e|es|er|ers|ing)|parachut(?:ing|ist|ists)|"
+            r"free[- ]?fall|parachute[- ]+(?:jump|landing)(?![- ]+regiment)|under[- ]+canopy)\b",
+            title, re.I,
+        ))
+    return True
+
+
 def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=()):
     """Use existing Commons licence and checksum gates with local persistence."""
     root.mkdir(parents=True, exist_ok=True)
@@ -324,7 +337,7 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
     for name, row in accepted.items():
         path = root / name
         if (row["source_sha1"] not in used and relevant(row["concepts"])
-                and editorial_title_ok(row["title"], pursuit=pursuit) and row.get("framing") == "portrait_crop"
+                and _illustration_title_ok(row["title"], wanted, pursuit=pursuit) and row.get("framing") == "portrait_crop"
                 and path.is_file() and file_digest(path) == row["sha256"]
                 and approved(path, row["seconds"], row["sha256"], row["source_sha1"])):
             signature = signatures(samples(path, row["seconds"]))
@@ -356,7 +369,7 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
             continue
         if not relevant(metadata["concepts"]):
             continue
-        if not editorial_title_ok(metadata["title"], pursuit=pursuit):
+        if not _illustration_title_ok(metadata["title"], wanted, pursuit=pursuit):
             continue
         attempted += 1
         if attempted > 30:
