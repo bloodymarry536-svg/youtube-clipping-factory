@@ -24,6 +24,19 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - name: Read current production publication journal
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-state
+          sparse-checkout: data/publication_history.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: out/daily-brief-state/probes.json
+          key: brief-probes-${{ hashFiles('app/niche/daily_brief.py', 'app/niche/autonomous_creator.py', 'app/niche/fresh_media.py', 'config/creator_mechanics.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: brief-probes-${{ hashFiles('app/niche/daily_brief.py', 'app/niche/autonomous_creator.py', 'app/niche/fresh_media.py', 'config/creator_mechanics.json') }}-
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
@@ -34,7 +47,10 @@ jobs:
           sudo apt-get install -y -qq --no-install-recommends ffmpeg tesseract-ocr
           python -m pip install -q -r requirements.txt
       - name: Prepare experimental opportunity and media report
-        run: python -m app.niche.daily_brief --out out/daily-brief --ledger data/creator-history.json
+        run: >-
+          python -m app.niche.daily_brief --out out/daily-brief --ledger data/creator-history.json
+          --publications production-state/data/publication_history.json
+          --probe-state out/daily-brief-state/probes.json
       - uses: actions/upload-artifact@v4
         with:
           name: experimental-daily-brief

@@ -26,3 +26,36 @@ def test_daily_intake_reuses_history_and_holds_failed_media(monkeypatch, tmp_pat
     assert report["media_error"] == "No eligible footage"
     assert json.loads(ledger.read_text()) == state
     assert json.loads((tmp_path / "out" / "brief-intake.json").read_text()) == report
+
+
+def test_daily_intake_skips_production_events_and_recent_probes(monkeypatch, tmp_path):
+    today = date(2026, 12, 5)
+    covered, unseen = list(daily_brief.reviewed_mechanics())
+    journal = tmp_path / "publications.json"
+    journal.write_text(json.dumps({"version": 1, "entries": [{
+        "clip_key": "news-url:covered", "status": "uncertain",
+        "quota_day": today.isoformat(), "source_url": covered.source_url,
+        "title": covered.title, "summary": covered.summary, "visibility": "public",
+    }]}))
+    probes = tmp_path / "probes.json"
+    monkeypatch.setattr(daily_brief, "discover", lambda **kwargs: [])
+    attempts = []
+
+    def probe(title, *args, **kwargs):
+        attempts.append(title)
+        raise ValueError("No eligible footage")
+
+    monkeypatch.setattr(daily_brief, "acquire_illustrations", probe)
+    before = journal.read_bytes()
+    for day in (today, date(2026, 12, 6)):
+        report = daily_brief.prepare_report(
+            tmp_path / str(day), tmp_path / "missing-creator-ledger.json",
+            publications=journal, probe_state=probes, today=day,
+        )
+    assert attempts == [unseen.title]
+    assert report["status"] == "no_candidate"
+    assert report["protected_publication_events"] == 1
+    assert {entry["reason"] for entry in report["rejected"]} == {
+        "Protected publication event", "Media probed in the last seven days",
+    }
+    assert journal.read_bytes() == before
