@@ -435,6 +435,7 @@ def run_autonomous(out, ledger, count):
                 known = {key:value for key,value in card.to_dict().items() if key != "id"}
                 history[card.id] = {"out": str(out), "card": known, "media": media, **remember(item, root)}
                 _json(ledger, history)
+                item["card"].update(title=card.title, summary=card.summary)
                 item["writer"] = story["writer"]
                 item["discovery"] = {"publisher": card.source_name, "date": card.published,
                                      "flow": "official_steam_publisher_feed"}
