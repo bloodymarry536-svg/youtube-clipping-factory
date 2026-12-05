@@ -111,6 +111,21 @@ def _creator_candidate_priority(card, today):
     return (0 <= age <= 28, bool(subject), viral_topic_score(card), card.published)
 
 
+_VEHICLE_COMPARISON = re.compile(
+    r"\b(?:higher (?:top )?speeds?|faster (?:than|acceleration|cornering)|"
+    r"fastest (?:cars?|vehicles?))\b", re.I
+)
+
+
+def _valid_creator_script(text, card):
+    if "car" in _concepts(card.title):
+        source_claims = {match.casefold() for match in _VEHICLE_COMPARISON.findall(card.summary)}
+        claims = {match.casefold() for match in _VEHICLE_COMPARISON.findall(text)}
+        if not claims <= source_claims:
+            return None
+    return _valid_script(text, source_text=card.summary)
+
+
 def _write_story(card, feedback):
     model = os.environ.get("NICHE_LOCAL_CREATOR_MODEL")
     if not model:
@@ -170,7 +185,7 @@ def _write_story(card, feedback):
             if (re.search(commercial, draft, re.I) or imperatives.search(draft)
                     or (old_event and re.search(r"\b(?:this week|this month|currently|now available)\b", draft, re.I))):
                 continue
-            beats = _valid_script(draft, source_text=card.summary)
+            beats = _valid_creator_script(draft, card)
             if beats and _concepts(" ".join(beats)):
                 return " ".join(beats), {"provider": "local_model", "model": model, "attempt": attempt+1}
         # Brief standalone drafts can be combined only when each retained
@@ -183,7 +198,7 @@ def _write_story(card, feedback):
             if (not imperatives.search(draft)
                     and not (old_event and re.search(r"\b(?:this week|this month|currently|now available)\b", draft, re.I))
                     and (not focus or sum(focus in _concepts(line) for line in group) >= 2)
-                    and _concepts(draft) and _valid_script(draft, source_text=card.summary)):
+                    and _concepts(draft) and _valid_creator_script(draft, card)):
                 return draft, {"provider": "local_model", "model": model, "attempt": attempt+1,
                                "assembly": "validated_sentences"}
         marketing = re.search(commercial, raw, re.I)
@@ -420,15 +435,15 @@ def _prepare(card, feedback, directory):
                           "local_adapter":file_digest(Path(__file__).with_name("local_creator_writer.py")),
                           "model":os.environ.get("NICHE_LOCAL_CREATOR_MODEL")})
     entry = json.loads(saved.read_text()) if saved.is_file() else {}
-    if entry.get("inputs") == inputs and _valid_script(entry.get("script", ""), source_text=card.summary):
+    if entry.get("inputs") == inputs and _valid_creator_script(entry.get("script", ""), card):
         script, writer = entry["script"], entry["writer"]
     else:
         script, writer = _write_story(card, feedback)
-        if not _valid_script(script, source_text=card.summary):
+        if not _valid_creator_script(script, card):
             raise ValueError("Writer did not return a validated narration")
         _json(saved, {"inputs": inputs, "script": script, "writer": writer})
     script = _scheduled_snow(script, card)
-    if not _valid_script(script, source_text=card.summary):
+    if not _valid_creator_script(script, card):
         raise ValueError("Schedule correction failed the narration checks")
     concepts = _concepts(script)
     if not concepts:
@@ -478,6 +493,7 @@ def run_autonomous(out, ledger, count):
         rejected = json.loads(rejected_path.read_text()) if rejected_path.is_file() else {}
         writer_version = fingerprint([
             inspect.getsource(_write_story), inspect.getsource(_lead_subject_evidence),
+            inspect.getsource(_valid_creator_script), _VEHICLE_COMPARISON.pattern,
             file_digest(Path(__file__).with_name("gemini_writer.py")),
             file_digest(Path(__file__).with_name("source_grounding.py")),
             os.environ.get("NICHE_LOCAL_CREATOR_MODEL"), manifest["feedback_sha256"],

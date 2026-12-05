@@ -124,3 +124,17 @@ def test_concrete_announcement_uses_lead_without_unrelated_sections():
     general = Card("GTA Online holiday schedule", card.source_url, card.source_name,
                    card.published, summary=summary)
     assert _lead_subject_evidence(general).summary == summary
+
+
+def test_vehicle_comparison_requires_comparative_source_statement(monkeypatch):
+    from dataclasses import replace
+    from app.niche import autonomous_creator as creator
+    from app.niche.cards import Card
+
+    card = Card("GTA Online: New police pursuit vehicle", "https://example.test/ignus",
+                "Rockstar Games", "2026-07-24", summary="The car combines aerodynamic styling with a high-speed look.")
+    monkeypatch.setattr(creator, "_valid_script", lambda text, **_: [text])
+    assert not creator._valid_creator_script("Police can reach higher speeds.", card)
+    assert creator._valid_creator_script("The car has aerodynamic styling.", card)
+    supported = replace(card, summary="Rockstar confirmed the vehicle can reach higher speeds.")
+    assert creator._valid_creator_script("Police can reach higher speeds.", supported)
