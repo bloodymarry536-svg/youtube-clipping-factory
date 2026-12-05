@@ -130,6 +130,12 @@ _VEHICLE_COMPARISON = re.compile(
 
 
 def _valid_creator_script(text, card):
+    if card.kind == "fact":
+        comparison = re.compile(r"\b(?:longer|shorter|first ever|only time|most advanced)\b", re.I)
+        if comparison.search(text) and not comparison.search(card.summary):
+            return None
+        if re.search(r"^\s*(?:this|it|that)\b", text, re.I):
+            return None
     if "car" in _concepts(card.title):
         source_claims = {match.casefold() for match in _VEHICLE_COMPARISON.findall(card.summary)}
         claims = {match.casefold() for match in _VEHICLE_COMPARISON.findall(text)}
@@ -166,7 +172,9 @@ def _write_story(card, feedback):
     )[:6]
     archive_instruction = (
         " Frame this as a look back at how the mechanic worked at launch. "
-        "Keep the challenge and payoff clear. Omit current availability, cash amounts, and calls to action."
+        "Name the mechanic and GTA Online in the first sentence, then explain what it changed for the player. "
+        "Do not open with a pronoun. Do not infer comparative duration, exclusivity or current availability. "
+        "Avoid generic praise and money details."
         if card.kind == "fact" else ""
     )
     base = (
@@ -505,10 +513,16 @@ def _prepare(card, feedback, directory):
     opening = _sentences(script)[0].rstrip(".")
     if len(opening) > 100:
         opening = opening[:100].rsplit(" ", 1)[0]
+    description = (f"GTA Online mechanic retrospective based on {card.source_name} reporting dated {card.published}."
+                   if card.kind == "fact" else
+                   f"GTA Online commentary on a Rockstar announcement dated {card.published}.")
+    if card.kind == "fact":
+        archive = json.loads(Path("config/creator_mechanics.json").read_text(encoding="utf-8"))
+        related = next((row.get("supporting_url") for row in archive if row["source_url"] == card.source_url), None)
+        if related:
+            description += f"\nAdditional source: {related}"
     return {"title": opening, "family": "gta-"+card.id, "script": script,
-            "description": (f"GTA Online mechanic retrospective based on {card.source_name} reporting dated {card.published}."
-                            if card.kind == "fact" else
-                            f"GTA Online commentary on a Rockstar announcement dated {card.published}."),
+            "description": description,
             "source_url": card.source_url, "music_candidates": music,
             "credit": "Licensed real-world illustrations, with their source credits below.",
             "writer": writer}
