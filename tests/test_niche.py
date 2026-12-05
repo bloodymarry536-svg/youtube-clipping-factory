@@ -87,6 +87,9 @@ def test_collect_reports_failed_sources(tmp_path):
 
 def test_daily_run_does_not_reject_empty_or_headline_only_summaries_before_context(tmp_path, monkeypatch):
     import app.niche.run as niche_run
+    monkeypatch.setattr(niche_run, "DEFAULT_HISTORY_PATH", tmp_path / "publications.json")
+    (tmp_path / "publications.json").write_text('{"version": 1, "entries": []}')
+    monkeypatch.setattr(niche_run.settings, "database_path", str(tmp_path / "factory.sqlite3"))
     monkeypatch.setattr(niche_run,"render_cinematic",lambda *a,**k: Path("fake.mp4"))
     # render=False exercises selection and script commentary without a voice model.
     feed = """<rss><channel><item>

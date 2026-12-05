@@ -155,6 +155,9 @@ def test_actual_runner_duplicate_rejection_does_not_consume_attempt(monkeypatch,
 @pytest.mark.parametrize("preferred_fails", [True, False])
 def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp_path,preferred_fails):
     import app.niche.run as niche_run
+    monkeypatch.setattr(niche_run, "DEFAULT_HISTORY_PATH", tmp_path / "publications.json")
+    (tmp_path / "publications.json").write_text('{"version": 1, "entries": []}')
+    monkeypatch.setattr(niche_run.settings, "database_path", str(tmp_path / "factory.sqlite3"))
     from app.niche.voice import VoiceError
 
     preferred=card("GTA 6 trailer reveals Vice City map","https://preferred.example/a","A trailer reveals a map district in Vice City.",published="2026-11-28")
