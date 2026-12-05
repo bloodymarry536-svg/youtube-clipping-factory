@@ -187,15 +187,17 @@
     {
       "clip_key": "news-url:677ccd29e8f0bf065f47aa5e8868c352422b67868d65acac5a4ae5294d740b2a",
       "clip_sha256": "2e919fd7c3944dc1a6deb61ebdbb41eeaf4a965e262e5fd8bfb7a09890183a32",
+      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
+      "error_kind": "public_oembed_without_channel_verification",
       "quota_day": "2026-12-04",
       "source_headline": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? - The Times of India",
       "source_sha256": "6c8a3b7cb740f07e31c3196d1f7bb91310095bdc2fb51d8e4dead5fb51ef13f5",
       "source_url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxPWFpSQ2RMdWROaFNPWkhMeDVWdFg4LUZoaHFOYXdMMmNLUHE0clRmVUNINWlPbDBPS1JWLUlsWDBZaThtVy11YjFDbnY1VDVfN0NyU0xDTHhMeFNXSGVqS1Atcld3QUdybzZNTEtQMWxwMDVJcFRWRGpoSUtGckdHdmkyQ1d3aVhaOE83Zy1PZDFXR29LYUh6WkNsXzBVd2t5NGpWRmJaQnFpVXFvcGpYTzB6cTJZcjBDanRYQV9XSFpka1RQUVZVcUNEZmg4aXVnY1NfZXVtLV9jSE5majRnZ3lucXZoNF9kaEFPbWQzclE0VXdt0gH6AUFVX3lxTE9FOUY0UGFnUGlCRncyU3d6UVY5eTFEQkVBaUxWLXNTRVMyWnFFRF9vdVBIUFU2WUtDaWNqcFVXYUxwT0pjd3hsSExud2REaVZDaEprSlRjWUl6QktFUTJhUmVaVElMdHZZYS04d25ubnVYVFIwdWQ4NkdZOUY0ZnVGOURrbDJldDBGbTdoM2pTSWMzdDl0LWp5NXBQN2VuZTRzaFdTeU4yZnVhRFp2Qlh1VlBLRURuMEkwN09XVFROOVpIZV9FSkZZQk9Mdk51TFhWNDFQcTh2NFd3cnB4VEZRRjFCaFlXdEdrQ3VTZlF4aHV0aW1oRXRyd3c?oc=5",
-      "status": "pending",
+      "status": "uncertain",
       "summary": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? The Times of India",
       "title": "GTA 6 Mandy sink mystery explained: Did Jason find\u2026 #Shorts",
-      "updated_at": "2026-12-05T01:05:13.222334+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-05T01:05:18.793237+00:00",
+      "video_id": "y65gSppmd1w",
       "visibility": "public"
     }
   ],
