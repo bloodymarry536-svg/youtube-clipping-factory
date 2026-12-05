@@ -19,6 +19,7 @@ from .analytics_learner import refresh_consumer_learning
 from .captions import post_cut_caption_lock
 from .checkpoints import CheckpointStore, file_digest, fingerprint
 from .compose import probe
+from .creator_loudness import master_preview_audio
 from .consumer_learning import choose_track, load_weights
 from .creator_hygiene import has_promotion
 from .cta_timing import full_cta_seconds
@@ -95,6 +96,7 @@ def _stage(store, name, inputs, files, action):
         "captions": ("captions.py", "../rendering.py"),
         "visuals": ("reaction_edit.py", "emotional_compositor.py", "emotional_media.py", "autonomous_creator.py", "adaptive_edit.py"),
         "music": ("music_slice.py", "consumer_learning.py"),
+        "audio_master": ("creator_loudness.py", "../rendering.py"),
         "final": ("quality_gate.py", "cta_timing.py", "lanes.py", "../rendering.py"),
     }
     functions = {"captions": (_caption_words,), "visuals": (_visuals, _plate, _ffmpeg)}
@@ -380,10 +382,22 @@ def _render(story, source, asset, root, weights, music_history, *, illustration=
     stages["final"] = _stage(store, "final", [story["title"], description, file_digest(CTA),
                                 *[file_digest(p) for p in (visual, wav, music, word_file)]],
                              [final, verdict], finish)
+    report = json.loads(verdict.read_text())
+    if illustration is not None:
+        mastered = final.with_name("clip-01-mastered.mp4")
+        measurement = root / "loudness.json"
+
+        def master():
+            _json(measurement, master_preview_audio(final, mastered))
+
+        stages["audio_master"] = _stage(store, "audio_master", [file_digest(final)],
+                                        [mastered, measurement], master)
+        final = mastered
+        report["audio"] = json.loads(measurement.read_text())
     return {"card": {"id": story["family"], "source_url": story["source_url"], "kind": "fact"},
             "production_eligible": False, "reviewed_creator_preview": True,
             "cinematic_visuals": True, "check_passed": True, "video": str(final.resolve()),
-            "video_sha256": file_digest(final), **json.loads(verdict.read_text()),
+            "video_sha256": file_digest(final), **report,
             "metadata": {"title": story["title"], "description": description, "tags": ["GTA Online", "shorts"] if illustration is not None else ["science", "shorts"]},
             "voice": voice, "music": track,
             "learning_features": {"hook_style": "question", "topic_angle": story["family"],

@@ -24,3 +24,33 @@ def test_caption_alignment_preserves_script_hyphenation_with_measured_bounds():
                 for n, word in enumerate(words)]
     captions = _caption_words(script, measured, 5)
     assert captions[1] == {"word": "snow-themed", "start": 0.25, "end": 0.75}
+
+
+def test_creator_audio_master_preserves_video_stream(tmp_path):
+    import shutil
+    import subprocess
+
+    import pytest
+    from app.niche.creator_loudness import master_preview_audio
+
+    if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+        pytest.skip("FFmpeg and ffprobe required")
+    source = tmp_path / "source.mp4"
+    mastered = tmp_path / "mastered.mp4"
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=s=120x214:r=30:d=4",
+        "-f", "lavfi", "-i", "sine=duration=4:sample_rate=48000",
+        "-c:v", "libx264", "-c:a", "aac", str(source),
+    ], check=True, timeout=30)
+
+    def video_digest(path):
+        return subprocess.check_output([
+            "ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0",
+            "-c:v", "copy", "-f", "hash", "-hash", "SHA256", "-",
+        ], timeout=20)
+
+    original = video_digest(source)
+    report = master_preview_audio(source, mastered)
+    assert video_digest(source) == video_digest(mastered) == original
+    assert abs(report["integrated_lufs"] + 14) <= 1.5
+    assert report["true_peak_dbtp"] <= -1
