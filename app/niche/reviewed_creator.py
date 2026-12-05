@@ -14,7 +14,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 from app.config import settings
-from app.rendering import render_clips, transcribe_word_timestamps, verify_audio_track
+from app.rendering import build_cta_overlay_filtergraph, render_clips, transcribe_word_timestamps, verify_audio_track
 from .analytics_learner import refresh_consumer_learning
 from .captions import post_cut_caption_lock
 from .checkpoints import CheckpointStore, file_digest, fingerprint
@@ -53,6 +53,24 @@ def _ffmpeg(*args):
         raise ValueError(result.stderr[-1500:])
 
 
+def _compose_cta_tail(visual, output, start, outro):
+    # Reset both inputs to zero before keying. The shared compositor's delayed
+    # overlay can rotate the stock sequence when the background has edit cuts.
+    cta = build_cta_overlay_filtergraph(1, 0, WIDTH, HEIGHT, "[tail]")
+    graph = (
+        f"[0:v]fps=60,setsar=1,split[bodyin][tailin];"
+        f"[bodyin]trim=end={start:.6f},setpts=PTS-STARTPTS[body];"
+        f"[tailin]trim=start={start:.6f},setpts=PTS-STARTPTS,"
+        f"tpad=stop_mode=clone:stop_duration={outro:.6f}[tail];"
+        f"{cta};[vout]trim=duration={outro:.6f},setpts=PTS-STARTPTS[outro];"
+        "[body][outro]concat=n=2:v=1:a=0[v];"
+        f"[1:a]asetpts=PTS-STARTPTS,adelay={round(start*1000)}:all=1,apad[a]"
+    )
+    _ffmpeg("-i", visual, "-i", CTA, "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
+            "-t", f"{start+outro:.6f}", "-c:v", "libx264", "-preset", "ultrafast",
+            "-threads", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", output)
+
+
 def _stage(store, name, inputs, files, action):
     dependencies = {
         "voice": ("voice.py", "impact_voice.py", "tts_pronunciation.py"),
@@ -62,11 +80,25 @@ def _stage(store, name, inputs, files, action):
         "final": ("quality_gate.py", "cta_timing.py", "lanes.py", "../rendering.py"),
     }
     functions = {"captions": (_caption_words,), "visuals": (_visuals, _plate, _ffmpeg)}
-    version = fingerprint([
-        inspect.getsource(action), *map(inspect.getsource, functions.get(name, ())),
-        *(file_digest(Path(__file__).parent / module) for module in dependencies[name]),
-    ])
+    version_parts = [inspect.getsource(action), *map(inspect.getsource, functions.get(name, ()))]
+    digests = [file_digest(Path(__file__).parent / module) for module in dependencies[name]]
+    if name == "final":
+        version_parts.append(inspect.getsource(_compose_cta_tail))
+    version = fingerprint([*version_parts, *digests])
     record = store.load(name, inputs=inputs, version=version)
+    if record is None and name == "visuals":
+        from .autonomous_creator import render_illustration
+
+        # Only migrate backgrounds from the pre-ledger editor when the actual
+        # visual planner and compositor function is byte-identical.
+        legacy_editor = "75b53f0dabd97dcafd3ded4db6157f7b6469849d0e2a1637e0c8c31cac4e2a90"
+        from hashlib import sha256
+        if sha256(inspect.getsource(render_illustration).encode()).hexdigest() == legacy_editor:
+            legacy = list(digests)
+            legacy[3] = "53371a3584268a33c0fe144f70058cc86b0a407c23ce76839fa06df065cbf0fe"
+            record = store.load(name, inputs=inputs, version=fingerprint([*version_parts, *legacy]))
+            if record and record["outputs"].keys() == {str(path.resolve()) for path in files}:
+                store.save(name, inputs=inputs, version=version, outputs=files)
     if record and record["outputs"].keys() == {str(path.resolve()) for path in files}:
         return "reused"
     action()
@@ -295,12 +327,17 @@ def _render(story, source, asset, root, weights, music_history, *, illustration=
     total = cta_start+outro
 
     def finish():
-        render_clips(visual, [{"start_seconds": 0, "end_seconds": total,
-                              "narration_end_seconds": cta_start, "cta_asset_path": str(CTA),
+        render_source, cta_input = visual, CTA
+        if illustration is not None:
+            render_source = root / "visual-with-cta.mp4"
+            _compose_cta_tail(visual, render_source, cta_start, outro)
+            cta_input = root / "embedded-cta"
+        render_clips(render_source, [{"start_seconds": 0, "end_seconds": total,
+                              "narration_end_seconds": cta_start, "cta_asset_path": str(cta_input),
                               "layout": "center_crop", "title": story["title"],
                               "description": description, "words": words,
                               "voiceover_path": str(wav), "music_path": str(music)}],
-                     final.parent, source_sha256=file_digest(visual),
+                     final.parent, source_sha256=file_digest(render_source),
                      rights_record={"mode": "reviewed_creator_preview", "evidence_reference": story["credit"]})
         streams = probe(final)
         facts = {"video_s": streams["video_s"], "caption_s": words[-1]["end"] - words[0]["start"], "voiceover_s": duration,

@@ -20,3 +20,25 @@ def test_discovery_accepts_only_recent_official_publisher_announcements(monkeypa
     assert cards[0].source_url == "https://www.rockstargames.com/newswire/article/test/story"
     assert "snowy streets" in cards[0].summary
     assert "image data" not in cards[0].summary
+
+
+def test_historical_scripts_reject_exact_and_near_duplicates():
+    from app.niche.creator_history import script_key, script_repeated
+
+    original = "Snow covers the roads of Los Santos, and the new seasonal event changes how the whole city feels."
+    history = [{"script_key": script_key(original)}]
+    assert script_repeated(original.upper(), history)
+    assert script_repeated(original.replace("whole city", "entire town"), history)
+    assert not script_repeated("The museum has paintings and other artwork.", history)
+
+
+def test_future_snowfall_narration_uses_future_tense():
+    from app.niche.cards import Card
+
+    card = Card("Los Santos holiday snow", "https://www.rockstargames.com/", "Rockstar Games",
+                "2099-12-04", "news",
+                "December 17–January 6: Los Santos goes snowblind for the holidays.")
+    assert autonomous_creator._scheduled_snow(
+        "Los Santos goes snowblind for the holidays. This change means players can now enjoy seasonal events.",
+        card,
+    ) == "Los Santos will see snow for the holidays. This change means players will get seasonal events."

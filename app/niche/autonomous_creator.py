@@ -22,6 +22,7 @@ from app.config import settings
 from .adaptive_edit import plan_adaptive_visuals
 from .cards import Card, validate_card
 from .checkpoints import file_digest, fingerprint
+from .creator_history import backfill, previous_frames, remember, script_repeated
 from .compose import probe
 from .consumer_learning import load_weights
 from .analytics_learner import refresh_consumer_learning
@@ -192,13 +193,13 @@ def _motion_window(path, seconds):
     return min(index / 2, max(0.0, seconds-7.5)), round(scores[index], 3)
 
 
-def acquire_illustrations(script, summary, root, used, count=5):
+def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=()):
     """Use existing Commons licence and checksum gates with local persistence."""
     root.mkdir(parents=True, exist_ok=True)
     cache = root / "media.json"
     accepted = json.loads(cache.read_text()) if cache.is_file() else {}
     result = {}
-    scans = []
+    scans = list(prior_frames)
     wanted = _concepts(script)
     specific = wanted - {"city", "street"}
 
@@ -211,8 +212,11 @@ def acquire_illustrations(script, summary, root, used, count=5):
         if (row["source_sha1"] not in used and relevant(row["concepts"])
                 and row.get("framing") == "portrait_crop"
                 and path.is_file() and file_digest(path) == row["sha256"]):
+            signature = signatures(samples(path, row["seconds"]))
+            if any(near_duplicate(signature, old) for old in scans):
+                continue
             result[path] = row
-            scans.append(signatures(samples(path, row["seconds"])))
+            scans.append(signature)
     if len(result) >= count:
         return result
 
@@ -335,6 +339,19 @@ def render_illustration(story, media, words, duration, outro, root, output):
     return shots
 
 
+def _scheduled_snow(script, card):
+    """Keep the scheduled winter announcement in future tense before its start."""
+    if not re.search(r"December 17[–-]January 6: Los Santos goes snowblind", card.summary):
+        return script
+    start = date(date.fromisoformat(card.published).year, 12, 17)
+    if datetime.now(timezone.utc).date() >= start:
+        return script
+    script = script.replace("Los Santos goes snowblind for the holidays", "Los Santos will see snow for the holidays")
+    script = script.replace("players can now enjoy", "players will get")
+    script = script.replace("It also brings", "It will also bring")
+    return script
+
+
 def _prepare(card, feedback, directory):
     directory.mkdir(parents=True, exist_ok=True)
     saved = directory / "script.json"
@@ -350,6 +367,9 @@ def _prepare(card, feedback, directory):
         if not _valid_script(script, source_text=card.summary):
             raise ValueError("Writer did not return a validated narration")
         _json(saved, {"inputs": inputs, "script": script, "writer": writer})
+    script = _scheduled_snow(script, card)
+    if not _valid_script(script, source_text=card.summary):
+        raise ValueError("Schedule correction failed the narration checks")
     concepts = _concepts(script)
     if not concepts:
         raise ValueError("No subject suitable for visual matching")
@@ -383,11 +403,16 @@ def run_autonomous(out, ledger, count):
     with ledger.with_suffix(".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         history = json.loads(ledger.read_text()) if ledger.is_file() else {}
+        backfill(history)
+        if history:
+            _json(ledger, history)
         weights_path = ledger.parent / "learned_weights.json"
         weights = load_weights(weights_path)
         manifest["consumer_learning"] = refresh_consumer_learning(weights)
         _json(weights_path, weights)
         cards = sorted(discover(), key=lambda card: card.published, reverse=True)
+        # Resume accepted stories before spending provider time on rejected candidates.
+        cards.sort(key=lambda card: history.get(card.id, {}).get("out") != str(out))
         for card in cards:
             if len(manifest["items"]) >= count:
                 break
@@ -400,12 +425,15 @@ def run_autonomous(out, ledger, count):
             used = {identity for record in others for identity in record["media"]}
             try:
                 story = _prepare(card, feedback, root)
-                pool = acquire_illustrations(story["script"], card.summary, root / "media", used)
+                if script_repeated(story["script"], others):
+                    raise ValueError("Narration repeats a previously accepted script")
+                pool = acquire_illustrations(story["script"], card.summary, root / "media", used,
+                                             prior_frames=previous_frames(others))
                 item = _render(story, None, None, root, weights, ledger.parent / "music_history.json",
                                illustration=pool)
                 media = [shot["provenance"]["source_sha1"] for shot in item["shots"]]
                 known = {key:value for key,value in card.to_dict().items() if key != "id"}
-                history[card.id] = {"out": str(out), "card": known, "media": media}
+                history[card.id] = {"out": str(out), "card": known, "media": media, **remember(item, root)}
                 _json(ledger, history)
                 item["writer"] = story["writer"]
                 item["discovery"] = {"publisher": card.source_name, "date": card.published,
