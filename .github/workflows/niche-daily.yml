@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: niche-daily-studio
+  group: ${{ github.ref == 'refs/heads/experiment/creator-quality-v2' && 'niche-daily-experimental-brief' || 'niche-daily-studio' }}
   cancel-in-progress: false
 
 permissions:
@@ -51,6 +51,21 @@ jobs:
           python -m app.niche.daily_brief --out out/daily-brief --ledger data/creator-history.json
           --publications production-state/data/publication_history.json
           --probe-state out/daily-brief-state/probes.json
+      - name: Summarize intake
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("out/daily-brief/brief-intake.json").read_text())
+          cooldown_skips = sum(item["reason"] == "Media probed in the last seven days"
+                               for item in report["rejected"])
+          print("## Experimental daily intake")
+          print(f"- Outcome: {report['status']}")
+          print(f"- Official cards: {report['official_cards']}")
+          print(f"- Protected publication events: {report['protected_publication_events']}")
+          print(f"- Recent media probes skipped: {cooldown_skips}")
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: experimental-daily-brief
