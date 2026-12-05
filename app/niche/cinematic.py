@@ -521,13 +521,16 @@ def split_scenes_into_visual_shots(scenes: list[dict], target_seconds: float = 2
 
 
 def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
-                     flux_frames: list[Path], veo_clips: list[Path]) -> list[tuple[str, Path]]:
+                     flux_frames: list[Path], veo_clips: list[Path], *, story_seed: str = "") -> list[tuple[str, Path]]:
     """Assign every visual shot to a rotating local B-roll clip."""
     if scene_count <= 0:
         return []
     clips=sorted({Path(path) for path in veo_clips})
     if not clips:
         raise CinematicRenderError("Cannot build cinematic visual plan: no local B-roll clips are available.")
+    if story_seed:
+        import hashlib
+        clips.sort(key=lambda path: hashlib.sha256(f"{story_seed}:{path.name}".encode("utf-8")).digest())
     return [("veo",clips[index % len(clips)]) for index in range(scene_count)]
 
 
@@ -613,7 +616,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"No valid rights-cleared video clips found in {Path(broll_dir)}."
         )
     shots=split_scenes_into_visual_shots(scenes,2.0)
-    plan=fresh_broll_plan(len(shots),[],[],veo_clips)
+    plan=fresh_broll_plan(len(shots),[],[],veo_clips,story_seed=str(data.get("story_seed") or ""))
     plan_counts={"veo":len(plan)}
     transition=0.35
     punch=beat_punch_zoom_expression(fps,beat_bpm)
@@ -636,6 +639,11 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             clip_duration=clip_durations[asset]
             max_offset=max(0.0,clip_duration-duration)
             seek_offset=(occurrence*duration) % max_offset if max_offset>0.001 else 0.0
+            if data.get("story_seed") and max_offset>0.001:
+                import hashlib
+                token=f"{data['story_seed']}:{asset.name}".encode("utf-8")
+                fraction=int.from_bytes(hashlib.sha256(token).digest()[:8],"big") / (1 << 64)
+                seek_offset=(fraction*max_offset+occurrence*duration) % max_offset
             cmd += ["-ss",f"{seek_offset:.3f}","-stream_loop","-1",
                     "-t",f"{input_duration:.3f}","-i",str(asset)]
             base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
