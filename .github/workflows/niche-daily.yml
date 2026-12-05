@@ -54,6 +54,7 @@ jobs:
           python -m app.niche.daily_brief --out out/daily-brief --ledger data/creator-history.json
           --publications production-state/data/publication_history.json
           --probe-state out/daily-brief-state/probes.json
+          --discovery-sources config/creator_discovery_sources.json
       - name: Summarize intake
         run: |
           python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
@@ -66,6 +67,7 @@ jobs:
           print("## Experimental daily intake")
           print(f"- Outcome: {report['status']}")
           print(f"- Official cards: {report['official_cards']}")
+          print(f"- Editorial leads awaiting source verification: {len(report.get('unverified_editorial_leads', []))}")
           print(f"- Protected publication events: {report['protected_publication_events']}")
           print(f"- Recent media probes skipped: {cooldown_skips}")
           print(f"- Coverr metadata leads awaiting review: {len(report.get('coverr_leads', []))}")

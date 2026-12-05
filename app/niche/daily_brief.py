@@ -1,8 +1,11 @@
 """Prepare one daily GTA opportunity for editorial review using public sources."""
+from collections import Counter
 from datetime import datetime, timedelta, timezone
+from functools import partial
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 
 from .autonomous_creator import (
@@ -15,6 +18,7 @@ from .autonomous_creator import (
     reviewed_mechanics,
 )
 from .cards import Card
+from .collect import collect, fetch
 from .creator_history import previous_frames
 from .coverr_media import LICENSE, candidates as coverr_candidates
 from .fresh_media import search_queries
@@ -43,7 +47,21 @@ def coverr_leads(title, key):
     return leads
 
 
-def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=None, today=None):
+def _editorial_category(card):
+    if card.kind == "rumor":
+        return "rumor_or_theory"
+    for category, pattern in (
+        ("records_and_speedruns", r"\b(?:speedrun\w*|world record)\b"),
+        ("streamer_and_roleplay", r"\b(?:streamers?|twitch|nopixel|roleplay)\b"),
+        ("hidden_mechanics", r"\b(?:easter eggs?|hidden|secret|mechanics?)\b"),
+        ("challenges_and_moments", r"\b(?:challenges?|stunts?|viral)\b"),
+    ):
+        if re.search(pattern, card.title, re.I):
+            return category
+    return "updates_and_debate"
+
+
+def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=None, discovery_sources=None, today=None):
     today = today or datetime.now(timezone.utc).date()
     history = json.loads(ledger.read_text()) if ledger.is_file() else {}
     records = list(history.values())
@@ -61,6 +79,26 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
         report["discovery_error"] = str(exc)
     report["official_cards"] = len(cards)
     cards.extend(reviewed_mechanics())
+    if discovery_sources:
+        feed_cards, report["discovery_feeds"] = collect(
+            discovery_sources, fetcher=partial(fetch, timeout=5, tries=1),
+        )
+        known = [Card(**row["card"]) for row in records] + published + cards
+        leads = []
+        category_counts = Counter()
+        oldest = (today - timedelta(days=14)).isoformat()
+        for card in sorted(feed_cards, key=lambda card: _creator_candidate_priority(card, today), reverse=True):
+            if not oldest <= card.published <= today.isoformat() or _expired_monthly_event(card, today):
+                continue
+            category = _editorial_category(card)
+            if category_counts[category] >= 2 or any(same_topic(card, prior) for prior in known):
+                continue
+            known.append(card)
+            category_counts[category] += 1
+            leads.append({"card": card.to_dict(), "category": category, "status": "source_verification_required"})
+            if len(leads) == 8:
+                break
+        report["unverified_editorial_leads"] = leads
     cards.sort(key=lambda card: _creator_candidate_priority(card, today), reverse=True)
     for card in cards:
         if _expired_monthly_event(card, today):
@@ -110,6 +148,8 @@ if __name__ == "__main__":
     parser.add_argument("--ledger", required=True, type=Path)
     parser.add_argument("--publications", type=Path)
     parser.add_argument("--probe-state", type=Path)
+    parser.add_argument("--discovery-sources", type=Path)
     args = parser.parse_args()
-    report = prepare_report(args.out, args.ledger, publications=args.publications, probe_state=args.probe_state)
+    report = prepare_report(args.out, args.ledger, publications=args.publications,
+                            probe_state=args.probe_state, discovery_sources=args.discovery_sources)
     print(report["status"])

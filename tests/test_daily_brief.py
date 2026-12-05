@@ -74,3 +74,23 @@ def test_coverr_leads_filter_titles_and_never_export_download_links(monkeypatch)
     assert [item["source_id"] for item in leads] == ["b"]
     assert leads[0]["status"] == "pending_visual_and_asset_rights_review"
     assert "signed-private-url" not in json.dumps(leads)
+
+
+def test_editorial_leads_are_not_promoted_to_media_or_script_input(monkeypatch, tmp_path):
+    today = date(2026, 12, 5)
+    lead = daily_brief.Card("GTA speedrunner reportedly set a new record", "https://example.com/record",
+                            "Example", today.isoformat(), "rumor")
+    monkeypatch.setattr(daily_brief, "discover", lambda **kwargs: [])
+    monkeypatch.setattr(daily_brief, "reviewed_mechanics", lambda: [])
+    monkeypatch.setattr(daily_brief, "collect", lambda *args, **kwargs: ([lead], []))
+
+    def unexpected_probe(*args, **kwargs):
+        raise AssertionError("Unverified editorial lead entered media path")
+
+    monkeypatch.setattr(daily_brief, "acquire_illustrations", unexpected_probe)
+    report = daily_brief.prepare_report(tmp_path / "out", tmp_path / "history",
+                                        discovery_sources=tmp_path / "feeds", today=today)
+    assert report["status"] == "no_candidate"
+    assert report["unverified_editorial_leads"] == [
+        {"card": lead.to_dict(), "category": "rumor_or_theory", "status": "source_verification_required"},
+    ]
