@@ -7,6 +7,7 @@ import time
 from urllib.parse import urlsplit
 
 from .fresh_media import get_bytes
+from .story_quality import estimate_narration_duration
 
 HOST = "www.speedrun.com"
 GAMES = (
@@ -89,6 +90,16 @@ def _clock(seconds):
     return f"{hours}:{minutes:02d}:{int(whole):02d}{separator}{fraction}"
 
 
+def _spoken_duration(seconds):
+    hours, minutes, remainder = map(Decimal, _clock(seconds).split(":"))
+    parts = [
+        f"{format(value.normalize(), 'f')} {unit}{'' if value == 1 else 's'}"
+        for value, unit in ((hours, "hour"), (minutes, "minute"), (remainder, "second"))
+        if value
+    ]
+    return " and ".join(parts) if len(parts) < 3 else f"{parts[0]}, {parts[1]} and {parts[2]}"
+
+
 def comparison_brief(leader, eligibility_date):
     """Write a review draft from verified facts, with original graphics as a plan."""
     comparison = leader["comparison"]
@@ -105,6 +116,31 @@ def comparison_brief(leader, eligibility_date):
     # Keep a zero-based overview and explicitly label the magnified view.
     zoom_start = max(Decimal(0), first_time - expected_gap)
     zoom_end = second_time + expected_gap
+    category_spoken = leader["category"].replace("%", " percent").replace("AJS", "A J S")
+    beats = [
+        {
+            "narration": f"Just {gap} seconds separated the top two runs on this {leader['game']} leaderboard.",
+            "visual": "Animate two original finish markers and reveal the gap.",
+            "evidence": [board_url, leader["source_url"], second["source_url"]],
+        },
+        {
+            "narration": f"{first_names} finished first in {_spoken_duration(first_time)}. "
+                         f"{second_names} took second in {_spoken_duration(second_time)}.",
+            "visual": "Reveal both exact times on original clock graphics.",
+            "evidence": [leader["source_url"], second["source_url"]],
+        },
+        {
+            "narration": f"Here’s what makes that comparison fair. Both runs were listed under {category_spoken}.",
+            "visual": "Show the exact category name beside the two clocks.",
+            "evidence": [board_url],
+        },
+        {
+            "narration": "So when you compare two speedrun times, check the category first. "
+                         "The clock only tells you half the story.",
+            "visual": "Highlight the finish gap and show the two run dates.",
+            "evidence": [board_url],
+        },
+    ]
     return {
         "title": f"{leader['game']} speedrun leaders: {gap} seconds apart",
         "eligibility_date": eligibility_date.isoformat(),
@@ -123,29 +159,8 @@ def comparison_brief(leader, eligibility_date):
                  "clock": _clock(second_time), "date": second["run_date"]},
             ],
         },
-        "beats": [
-            {
-                "narration": f"The top two runs on this {leader['game']} leaderboard were {gap} seconds apart.",
-                "visual": "Animate two original finish markers and reveal the gap.",
-                "evidence": [board_url, leader["source_url"], second["source_url"]],
-            },
-            {
-                "narration": f"{first_names} came first at {_clock(leader['time_seconds'])}. "
-                             f"{second_names} came second at {_clock(second['time_seconds'])}.",
-                "visual": "Reveal both exact times on original clock graphics.",
-                "evidence": [leader["source_url"], second["source_url"]],
-            },
-            {
-                "narration": f"Both runs used the same category rules: {leader['category']}.",
-                "visual": "Show the category name beside the two clocks.",
-                "evidence": [board_url],
-            },
-            {
-                "narration": "That gap tells us how close these two listed times were under the same rules.",
-                "visual": "Highlight the distance between the two finish times and show the two run dates.",
-                "evidence": [board_url],
-            },
-        ],
+        "beats": beats,
+        "narration_estimate": estimate_narration_duration(" ".join(beat["narration"] for beat in beats)),
     }
 
 
