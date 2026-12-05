@@ -42,3 +42,18 @@ def test_future_snowfall_narration_uses_future_tense():
         "Los Santos goes snowblind for the holidays. This change means players can now enjoy seasonal events.",
         card,
     ) == "Los Santos will see snow for the holidays. This change means players will get seasonal events."
+
+
+def test_expired_monthly_promotion_is_filtered_before_writer():
+    from datetime import date
+    from app.niche.autonomous_creator import _expired_monthly_event
+    from app.niche.cards import Card
+
+    source = "https://www.rockstargames.com/newswire/article/test"
+    seasonal = Card("Experience Halloween Thrills All Throughout October in GTA Online",
+                    source, "Rockstar Games", "2026-10-01")
+    assert _expired_monthly_event(seasonal, date(2026, 12, 5))
+    assert not _expired_monthly_event(seasonal, date(2026, 10, 25))
+    evergreen = Card("The Kortz Center Heist Now Available in GTA Online",
+                    source, "Rockstar Games", "2026-10-01")
+    assert not _expired_monthly_event(evergreen, date(2026, 12, 5))

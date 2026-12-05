@@ -1,6 +1,7 @@
 """Autonomous GTA preview using the reviewed renderer and public, licensed source intake."""
 from __future__ import annotations
 
+from calendar import month_name
 from datetime import date, datetime, timedelta, timezone
 import fcntl
 import hashlib
@@ -87,6 +88,15 @@ def discover(*, today=None):
         url = urlunsplit((canonical.scheme, canonical.netloc, canonical.path, "", ""))
         yield validate_card(Card(f"GTA Online: {title}" if "GTA Online" not in title else title,
                                  url, "Rockstar Games", published.isoformat(), "news", evidence))
+
+
+def _expired_monthly_event(card, today):
+    """Skip explicit month-long promotions once their publication month is past."""
+    published = date.fromisoformat(card.published)
+    if (published.year, published.month) >= (today.year, today.month):
+        return False
+    label = month_name[published.month]
+    return bool(re.search(rf"\b(?:all throughout|throughout|all through) {label}\b", card.title, re.I))
 
 
 def _write_story(card, feedback):
@@ -416,7 +426,10 @@ def run_autonomous(out, ledger, count):
     os.environ["NICHE_IMPACT_VOICE"] = "1"
     feedback_path = Path(os.environ.get("NICHE_CREATOR_FEEDBACK", "config/creator_feedback.json"))
     feedback = json.loads(feedback_path.read_text())
+    attempt_limit = max(3, count * 3)
+    attempted = 0
     manifest = {"lane": "news", "requested": count, "items": [], "rejected": [],
+                "candidate_attempt_limit": attempt_limit,
                 "feedback_sha256": file_digest(feedback_path)}
     with ledger.with_suffix(".lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -431,6 +444,7 @@ def run_autonomous(out, ledger, count):
         cards = sorted(discover(), key=lambda card: card.published, reverse=True)
         # Resume accepted stories before spending provider time on rejected candidates.
         cards.sort(key=lambda card: history.get(card.id, {}).get("out") != str(out))
+        today = datetime.now(timezone.utc).date()
         for card in cards:
             if len(manifest["items"]) >= count:
                 break
@@ -440,6 +454,13 @@ def run_autonomous(out, ledger, count):
             if (prior and prior["out"] != str(out)) or any(same_topic(card, Card(**record["card"])) for record in others):
                 manifest["rejected"].append({"source": card.source_url, "reason": "Story was already covered"})
                 continue
+            if not prior and _expired_monthly_event(card, today):
+                manifest["rejected"].append({"source": card.source_url, "reason": "Explicit monthly event expired"})
+                continue
+            if not prior:
+                if attempted >= attempt_limit:
+                    break
+                attempted += 1
             used = {identity for record in others for identity in record["media"]}
             try:
                 story = _prepare(card, feedback, root)
@@ -463,6 +484,7 @@ def run_autonomous(out, ledger, count):
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
                 LOG.warning("Skipped %s: %s", card.title, exc)
                 manifest["rejected"].append({"source": card.source_url, "reason": str(exc)})
+        manifest["candidate_attempted"] = attempted
         manifest["produced"] = len(manifest["items"])
         _json(out / "manifest_reviewed.json", manifest)
     print(json.dumps({"produced": manifest["produced"], "requested": count,
