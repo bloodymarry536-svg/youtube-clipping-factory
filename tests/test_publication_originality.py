@@ -56,3 +56,19 @@ def test_repeated_closing_question_is_blocked_across_different_stories():
         "timeline_key": [],
     }) == "repeated closing question"
     assert_script_originality(history, "Gold medals unlock a reward. Which dive would you try first?")
+
+
+def test_reordered_footage_is_held_but_a_single_shared_shot_can_be_reused():
+    frames = [[0, f"{index * 16:02x}" * 48] for index in range(12)]
+    thirds = [frames[:4], frames[4:8], frames[8:]]
+    reordered = thirds[2] + thirds[1] + thirds[0]
+    different = [[2**64 - 1, "ff" * 48]] * 8 + thirds[0]
+    history = {"entries": [{
+        "clip_key": "news-url:previous", "status": "succeeded",
+        "originality_evidence": {"timeline_key": frames},
+    }]}
+    assert not timeline_repeated(reordered, frames)
+    with pytest.raises(RepeatedPublication, match="reordered footage"):
+        assert_render_originality(history, "new", {"script_key": [], "timeline_key": reordered})
+    assert_render_originality(history, "new", {"script_key": [], "timeline_key": different})
+    assert_render_originality(history, "new", {"script_key": [], "timeline_key": frames[:1] * 12})
