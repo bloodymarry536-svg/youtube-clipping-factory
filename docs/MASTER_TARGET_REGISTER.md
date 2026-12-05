@@ -17,6 +17,11 @@ Prioritize upgrades that improve monetization prospects, expected revenue, opera
 ## Business operating loop
 Discover promising content opportunities → All eligible media sources → Best clips → Best editing → Verify → Publish → Measure revenue, audience response and costs → Learn → Implement → Improve → Scale.
 
+## Niche-wide profitable opportunity discovery
+Do not restrict discovery to official GTA news or one RSS/provider. Monitor the GTA 6, GTA Online and closely related gaming ecosystem for fresh credible gossip and rumours, milestones, verified new records and speedruns, breaking announcements, viral streamer moments, funny incidents, hidden mechanics and discoveries, community debates and challenges, comparisons and extraordinary gameplay feats. Expand to adjacent gaming topics only when relevant to the channel audience; do not dilute niche identity.
+
+Use authorized public sources including official announcements, gaming news, community discussions, video metadata and reputable record sources. Rank opportunities by freshness, demonstrated audience interest or trend momentum, novelty against publication history, narrative payoff, available eligible visuals, factual confidence, monetization suitability and production cost. Treat predicted profitability as a hypothesis until real revenue and audience data exist. Verify records and milestones against credible evidence, label rumours and fan theories, avoid unsubstantiated allegations or misleading clickbait, and never treat discoverable footage as automatically licensed. Learn which opportunity categories deliver actual retention, subscribers and net profit; remember failures and explore promising alternatives. This extends the discovery design and growth backlog without changing the immediate P0 release-safety priority.
+
 ## Future intelligence capabilities (deferred, not new release blockers)
 - Creative intelligence: learn which hooks, stories, emotions, media and edits work.
 - Competitive intelligence: study successful public gaming content and adapt patterns without copying or unauthorized reuse.
