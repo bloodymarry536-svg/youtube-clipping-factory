@@ -59,6 +59,10 @@ REACTIONS = {**CUES,
 }
 
 
+class CreatorScriptRejected(ValueError):
+    """The local writer exhausted its bounded grounding attempts."""
+
+
 def discover(*, today=None):
     """Only accept publisher announcements for the official Enhanced app."""
     today = today or datetime.now(timezone.utc).date()
@@ -191,7 +195,7 @@ def _write_story(card, feedback):
         revision = ("\nThe previous draft did not pass. Correct these problems in a new standalone script: "
                     + "; ".join(issues or ["use precise source nouns and follow the format"]))
         LOG.info("Local draft rejected for %s, attempt %d: %s", card.id, attempt+1, issues)
-    raise ValueError("Local writer did not produce a grounded 55–70-word script")
+    raise CreatorScriptRejected("Local writer did not produce a grounded 55–70-word script")
 
 
 def _motion_window(path, seconds):
@@ -449,6 +453,13 @@ def run_autonomous(out, ledger, count):
         manifest["consumer_learning"] = refresh_consumer_learning(weights)
         _json(weights_path, weights)
         today = datetime.now(timezone.utc).date()
+        rejected_path = ledger.with_suffix(".writer-rejections.json")
+        rejected = json.loads(rejected_path.read_text()) if rejected_path.is_file() else {}
+        writer_version = fingerprint([
+            inspect.getsource(_write_story), file_digest(Path(__file__).with_name("gemini_writer.py")),
+            file_digest(Path(__file__).with_name("source_grounding.py")),
+            os.environ.get("NICHE_LOCAL_CREATOR_MODEL"), manifest["feedback_sha256"],
+        ])
         cards = sorted(discover(today=today),
                        key=lambda card: _creator_candidate_priority(card, today), reverse=True)
         # Resume accepted stories before spending provider time on rejected candidates.
@@ -464,6 +475,10 @@ def run_autonomous(out, ledger, count):
                 continue
             if not prior and _expired_monthly_event(card, today):
                 manifest["rejected"].append({"source": card.source_url, "reason": "Explicit monthly event expired"})
+                continue
+            rejection_key = fingerprint([today.isoformat(), writer_version, card.to_dict()])
+            if not prior and rejected.get(card.id) == rejection_key:
+                manifest["rejected"].append({"source": card.source_url, "reason": "Known local writer rejection for these inputs"})
                 continue
             if not prior:
                 if attempted >= attempt_limit:
@@ -489,6 +504,11 @@ def run_autonomous(out, ledger, count):
                 item["learning_features"]["topic_angle"] = sorted(_concepts(item["script"]))[0]
                 item["learning_features"]["hook_style"] = "question" if "?" in re.split(r"(?<=[.!?])\s+", item["script"])[0] else "statement"
                 manifest["items"].append(item)
+            except CreatorScriptRejected as exc:
+                rejected[card.id] = rejection_key
+                _json(rejected_path, dict(list(rejected.items())[-200:]))
+                LOG.warning("Skipped %s: %s", card.title, exc)
+                manifest["rejected"].append({"source": card.source_url, "reason": str(exc)})
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
                 LOG.warning("Skipped %s: %s", card.title, exc)
                 manifest["rejected"].append({"source": card.source_url, "reason": str(exc)})

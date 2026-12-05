@@ -71,3 +71,36 @@ def test_creator_priority_preserves_freshness_then_prefers_identifiable_subject(
     now = date(2026, 12, 5)
     assert _creator_candidate_priority(fresh, now) > _creator_candidate_priority(old_action, now)
     assert _creator_candidate_priority(old_action, now) > _creator_candidate_priority(old_generic, now)
+
+
+def test_local_writer_rejection_survives_runs_but_retries_changed_source(tmp_path, monkeypatch):
+    import json
+    from dataclasses import replace
+    from datetime import datetime, timezone
+
+    from app.niche import autonomous_creator as creator
+    from app.niche.cards import Card
+
+    card = Card("GTA Online: Police vehicle pursuit", "https://example.test/story", "Test",
+                datetime.now(timezone.utc).date().isoformat(), summary="A source-backed story.")
+    current = [card]
+    attempted = []
+
+    def reject(candidate, feedback, directory):
+        attempted.append(candidate.summary)
+        raise creator.CreatorScriptRejected("grounding attempts exhausted")
+
+    monkeypatch.setattr(creator, "discover", lambda **kwargs: current)
+    monkeypatch.setattr(creator, "_prepare", reject)
+    monkeypatch.setattr(creator, "refresh_consumer_learning", lambda weights: {})
+    monkeypatch.setattr(creator.settings, "youtube_upload_enabled", False)
+    monkeypatch.setattr(creator.settings, "youtube_public_autopublish_enabled", False)
+    ledger = tmp_path / "history.json"
+    assert creator.run_autonomous(tmp_path / "first", ledger, 1) == 2
+    assert creator.run_autonomous(tmp_path / "second", ledger, 1) == 2
+    assert len(attempted) == 1
+    repeat = json.loads((tmp_path / "second/manifest_reviewed.json").read_text())
+    assert repeat["candidate_attempted"] == 0
+    current[0] = replace(card, summary="Additional independent evidence.")
+    assert creator.run_autonomous(tmp_path / "third", ledger, 1) == 2
+    assert len(attempted) == 2
