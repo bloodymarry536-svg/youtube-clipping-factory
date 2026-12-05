@@ -1,0 +1,80 @@
+name: GTA brief review
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: gta-brief-review
+  cancel-in-progress: false
+
+jobs:
+  brief:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9bd34a46119275917009c188a1a72b17693cea7a
+          persist-credentials: false
+      - name: Read current production publication journal
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-state
+          sparse-checkout: data/publication_history.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: out/daily-brief-state/probes.json
+          key: brief-probes-commons-${{ hashFiles('app/niche/daily_brief.py', 'app/niche/autonomous_creator.py', 'app/niche/fresh_media.py', 'config/creator_mechanics.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: brief-probes-commons-${{ hashFiles('app/niche/daily_brief.py', 'app/niche/autonomous_creator.py', 'app/niche/fresh_media.py', 'config/creator_mechanics.json') }}-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install inspection dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg tesseract-ocr
+          python -m pip install -q -r requirements.txt
+      - name: Prepare experimental opportunity and media report
+        run: >-
+          python -m app.niche.daily_brief --out out/daily-brief --ledger data/creator-history.json
+          --publications production-state/data/publication_history.json
+          --probe-state out/daily-brief-state/probes.json
+          --discovery-sources config/creator_discovery_sources.json
+      - name: Summarize intake
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("out/daily-brief/brief-intake.json").read_text())
+          cooldown_skips = sum(item["reason"] == "Media probed in the last seven days"
+                               for item in report["rejected"])
+          print("## GTA discovery review")
+          print(f"- Outcome: {report['status']}")
+          print(f"- Official cards: {report['official_cards']}")
+          print(f"- Editorial leads awaiting source verification: {len(report.get('unverified_editorial_leads', []))}")
+          print(f"- Verified leaderboard leads awaiting gameplay permission: {len(report.get('verified_leaderboard_leads', []))}")
+          print(f"- Verified timing comparisons: {sum('comparison' in lead for lead in report.get('verified_leaderboard_leads', []))}")
+          print(f"- Speedrun story drafts awaiting review: {len(report.get('speedrun_story_briefs', []))}")
+          print(f"- Protected publication events: {report['protected_publication_events']}")
+          print(f"- Recent media probes skipped: {cooldown_skips}")
+          print(f"- Coverr metadata leads awaiting review: {len(report.get('coverr_leads', []))}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gta-brief-review
+          path: |
+            out/daily-brief/brief-intake.json
+            out/daily-brief/speedrun-storyboard.html
+          retention-days: 3

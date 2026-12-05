@@ -37,3 +37,22 @@ def test_timeline_tolerates_an_offset_without_accepting_a_shared_intro_or_outro(
     replaced = [[2**64 - 1, "ff" * 48]] * 8
     assert timeline_repeated(frames, replaced[:2] + frames[:10])
     assert not timeline_repeated(frames, frames[:2] + replaced + frames[-2:])
+
+
+def test_repeated_closing_question_is_blocked_across_different_stories():
+    from app.niche.publication_originality import closing_question_key, repeated_evidence
+
+    past = "A freight train crossed the bridge. Would you choose the train route or the road option?"
+    history = {"entries": [{
+        "clip_key": "old", "status": "succeeded", "originality_evidence": {
+            "script_key": script_key(past), "closing_question_key": closing_question_key(past),
+        },
+    }]}
+    duplicate = "Parachutes appear on the rooftops. Would you choose the train route or the road option?"
+    with pytest.raises(RepeatedPublication, match="repeated closing question"):
+        assert_script_originality(history, duplicate)
+    assert repeated_evidence(history["entries"][0], "new", {
+        "script_key": script_key(duplicate), "closing_question_key": closing_question_key(duplicate),
+        "timeline_key": [],
+    }) == "repeated closing question"
+    assert_script_originality(history, "Gold medals unlock a reward. Which dive would you try first?")

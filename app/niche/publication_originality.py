@@ -17,6 +17,18 @@ def script_key(text):
     return re.findall(r"\w+", text.casefold())
 
 
+def closing_question_key(text):
+    if not text.rstrip().endswith("?"):
+        return []
+    return script_key(re.split(r"(?<=[.!?])\s+", text.strip())[-1])
+
+
+def closing_repeated(current, previous):
+    return bool(current and previous and SequenceMatcher(
+        None, current, previous, autojunk=False
+    ).ratio() >= 0.9)
+
+
 def sentence_key(text):
     return [words for sentence in re.split(r"(?<=[.!?])\s+", text)
             if len(words := script_key(sentence)) >= 8]
@@ -87,7 +99,8 @@ def publication_evidence(clip):
             or type(seconds) not in (int, float) or not 7 <= seconds <= 58):
         raise ValueError("Original-news publication requires measured narration and its script.")
     return {"script_key": script_key(text), "sentence_key": sentence_key(text),
-            "timeline_key": timeline_key(Path(clip["path"]), seconds)}
+            "timeline_key": timeline_key(Path(clip["path"]), seconds),
+            "closing_question_key": closing_question_key(text)}
 
 
 def _protected_entries(history, exclude_clip_key=None):
@@ -97,8 +110,13 @@ def _protected_entries(history, exclude_clip_key=None):
 
 def assert_script_originality(history, text):
     words, sentences = script_key(text), sentence_key(text)
+    closing = closing_question_key(text)
     for entry in _protected_entries(history):
         prior = entry.get("originality_evidence", {})
+        if closing_repeated(closing, prior.get("closing_question_key", [])):
+            raise RepeatedPublication(
+                f"Publication blocked by originality check: repeated closing question ({entry['clip_key']})."
+            )
         if (script_repeated(words, prior.get("script_key", []))
                 or sentences_repeated(sentences, prior.get("sentence_key", []))):
             raise RepeatedPublication(
@@ -114,6 +132,8 @@ def repeated_evidence(entry, digest, evidence):
     if (script_repeated(evidence["script_key"], previous.get("script_key", []))
             or sentences_repeated(evidence.get("sentence_key", []), previous.get("sentence_key", []))):
         return "repeated narration"
+    if closing_repeated(evidence.get("closing_question_key", []), previous.get("closing_question_key", [])):
+        return "repeated closing question"
     if timeline_repeated(evidence["timeline_key"], previous.get("timeline_key", [])):
         return "repeated visual timeline"
     return None
