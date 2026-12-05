@@ -3,7 +3,28 @@
 Updated 2026-12-05. Sole authoritative project goals and execution order. Supersedes older plans and task assignments, not technical safeguards or file locks.
 
 ## Mission
-One reliable, autonomous, original gaming Shorts system that improves audience retention, engagement and sustainable monetization. Preserve successful components; no unnecessary rewrites or additional paid services.
+**Ultimate objective: generate sustainable net profit.** We are building a business, not a software project. One reliable, autonomous, original gaming Shorts system is the means to achieve that objective. Preserve successful components; no unnecessary rewrites or additional paid services.
+
+## Business priorities and decision rule
+1. Qualify for and maintain YouTube monetization eligibility through original, policy-compliant content and verified rights.
+2. Grow engaged viewership, retention, returning viewers and subscribers through genuinely valuable gaming content.
+3. Produce consistently and reliably at low operating cost; quality and originality take precedence over upload volume.
+4. Measure actual revenue, attributable expenses and net profit (revenue minus expenses), alongside audience and reliability metrics. Before monetization, track progress toward eligibility and audience growth; do not report hypothetical revenue as earned.
+5. Learn from successful and unsuccessful content, then scale formats with demonstrated sustainable results. Do not assume views guarantee revenue.
+
+Prioritize upgrades that improve monetization prospects, expected revenue, operating efficiency or essential risk control. Require evidence before claiming improvement. No paid expenditure without explicit owner approval; no shortcuts that compromise originality, rights, factual accuracy, platform compliance or channel safety.
+
+## Business operating loop
+Discover promising content opportunities → All eligible media sources → Best clips → Best editing → Verify → Publish → Measure revenue, audience response and costs → Learn → Implement → Improve → Scale.
+
+## Future intelligence capabilities (deferred, not new release blockers)
+- Creative intelligence: learn which hooks, stories, emotions, media and edits work.
+- Competitive intelligence: study successful public gaming content and adapt patterns without copying or unauthorized reuse.
+- Self-healing intelligence: diagnose failures, resume verified checkpoints, retry safely and fail closed when required.
+- Resource intelligence: manage quotas, storage, compute, time and costs; avoid unnecessary downloads and duplicate work.
+- Experiment intelligence: test controlled creative variations, remember both successes and failures, maintain exploration, and retain improvements supported by actual data. Avoid causal claims from simple correlations.
+
+These capabilities support the existing P0–P3 roadmap; production safety and readiness remain first.
 
 ## Current baseline
 - Active branch: experiment/creator-quality-v2, draft PR #95. V1+ PR #94 previously promoted; main remains separate.
