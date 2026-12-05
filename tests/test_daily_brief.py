@@ -82,6 +82,7 @@ def test_editorial_leads_are_not_promoted_to_media_or_script_input(monkeypatch, 
                             "Example", today.isoformat(), "rumor")
     monkeypatch.setattr(daily_brief, "discover", lambda **kwargs: [])
     monkeypatch.setattr(daily_brief, "reviewed_mechanics", lambda: [])
+    monkeypatch.setattr(daily_brief, "recent_leaderboard_results", lambda today: ([], []))
     monkeypatch.setattr(daily_brief, "collect", lambda *args, **kwargs: ([lead], []))
 
     def unexpected_probe(*args, **kwargs):

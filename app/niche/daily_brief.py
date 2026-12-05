@@ -24,6 +24,7 @@ from .coverr_media import LICENSE, candidates as coverr_candidates
 from .fresh_media import search_queries
 from .local_visual_director import _concepts
 from .planner import same_topic
+from .speedrun_discovery import recent_leaderboard_results
 from .publication_history import load_publication_history, publication_event_cards
 
 
@@ -101,6 +102,11 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
         # Give each available category a slot before filling second slots.
         report["unverified_editorial_leads"] = [
             lead for _, lead in sorted(leads, key=lambda entry: entry[0])[:8]
+        ]
+        results, report["leaderboard_sources"] = recent_leaderboard_results(today)
+        known_urls = {prior.source_url.rstrip("/") for prior in known}
+        report["verified_leaderboard_leads"] = [
+            result for result in results if result["source_url"].rstrip("/") not in known_urls
         ]
     cards.sort(key=lambda card: _creator_candidate_priority(card, today), reverse=True)
     for card in cards:

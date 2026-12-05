@@ -68,6 +68,7 @@ jobs:
           print(f"- Outcome: {report['status']}")
           print(f"- Official cards: {report['official_cards']}")
           print(f"- Editorial leads awaiting source verification: {len(report.get('unverified_editorial_leads', []))}")
+          print(f"- Verified leaderboard leads awaiting gameplay permission: {len(report.get('verified_leaderboard_leads', []))}")
           print(f"- Protected publication events: {report['protected_publication_events']}")
           print(f"- Recent media probes skipped: {cooldown_skips}")
           print(f"- Coverr metadata leads awaiting review: {len(report.get('coverr_leads', []))}")
