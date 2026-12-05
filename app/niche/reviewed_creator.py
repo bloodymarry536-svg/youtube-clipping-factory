@@ -85,16 +85,30 @@ def _caption_words(script, measured, duration):
 
     align = SequenceMatcher(None, tokens(expected), tokens([word["word"] for word in measured]),
                             autojunk=False)
-    if align.ratio() < 0.88:
-        raise ValueError(f"Measured narration differs from script (match {align.ratio():.1%})")
+    matches = sum(block.size for block in align.get_matching_blocks())
+    token_count = len(expected) + len(measured)
     words = []
     for tag, left, right, first, end in align.get_opcodes():
         if tag == "insert":
             continue
-        if tag == "delete" or right-left != end-first:
+        if tag == "delete":
             raise ValueError("Could not align every script word to measured speech")
+        if right-left != end-first:
+            script_group = expected[left:right]
+            spoken_group = measured[first:end]
+            if (len(script_group) > 2
+                    or "".join(tokens(script_group)) != "".join(tokens([w["word"] for w in spoken_group]))):
+                raise ValueError("Could not align every script word to measured speech")
+            matches += len(script_group)
+            token_count += len(script_group)-len(spoken_group)
+            words.append({"word": " ".join(script_group), "start": spoken_group[0]["start"],
+                          "end": spoken_group[-1]["end"]})
+            continue
         for index, word in enumerate(measured[first:end]):
             words.append({**word, "word": expected[left+index]})
+    agreement = 2*matches/max(1, token_count)
+    if agreement < 0.88:
+        raise ValueError(f"Measured narration differs from script (match {agreement:.1%})")
     # A timestamp-only ASR token can share its nearest measured display event.
     # Group it with the following word instead of inventing a start time.
     captions = []
@@ -106,7 +120,7 @@ def _caption_words(script, measured, duration):
             pending = word
             continue
         if pending is not None:
-            if abs(word["start"] - pending["start"]) > 0.10:
+            if len(word["word"].split()) > 1 or abs(word["start"] - pending["start"]) > 0.10:
                 raise ValueError("Untimed word has no adjacent caption event")
             word = {**word, "word": pending["word"] + " " + word["word"]}
             pending = None
