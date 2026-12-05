@@ -13,7 +13,7 @@
       "story_id": "09a20f3802292a7e6251",
       "summary": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery GAMINGbible",
       "title": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
-      "updated_at": "2026-12-05T04:02:02.105474+00:00",
+      "updated_at": "2026-12-05T05:02:08.091080+00:00",
       "uploads": [
         {
           "artifact_id": 15569830676,
@@ -44,7 +44,7 @@
       "story_id": "63074f7b349006fc0bf5",
       "summary": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community Indiatimes",
       "title": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
-      "updated_at": "2026-12-05T04:02:02.106304+00:00",
+      "updated_at": "2026-12-05T05:02:08.092246+00:00",
       "uploads": [
         {
           "artifact_id": 15558717913,
@@ -125,7 +125,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-05T04:02:02.107174+00:00",
+      "updated_at": "2026-12-05T05:02:08.093349+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -156,7 +156,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-05T04:02:02.108180+00:00",
+      "updated_at": "2026-12-05T05:02:08.094430+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -196,15 +196,15 @@
       "status": "uncertain",
       "summary": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? The Times of India",
       "title": "GTA 6 Mandy sink mystery explained: Did Jason find\u2026 #Shorts",
-      "updated_at": "2026-12-05T04:02:02.109359+00:00",
+      "updated_at": "2026-12-05T05:02:08.095864+00:00",
       "video_id": "y65gSppmd1w",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:fa53ef01593a13c4786c7ffd846be61fc2fceffa8eb44a6ac84d889616b4bb34",
       "clip_sha256": "83f90e08b183ae576a83b3575ef6f3433addb1508ce65748f13845efe3e5ab1b",
-      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
-      "error_kind": "public_oembed_without_channel_verification",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
       "quota_day": "2026-12-04",
       "source_headline": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal - NDTV Sports",
       "source_sha256": "48d30a6b546a73b33d0b434dc9de2661c5b64a04d0427d683ba1a26662351e76",
@@ -212,8 +212,22 @@
       "status": "uncertain",
       "summary": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal NDTV Sports",
       "title": "GTA 6: \"Back In Old School GTA\"- Nick Eh 30\u2019s GTA\u2026 #Shorts",
-      "updated_at": "2026-12-05T04:05:16.673397+00:00",
+      "updated_at": "2026-12-05T05:02:08.096760+00:00",
       "video_id": "2Xu3Ts22MMM",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:5c03e386a7e6fe2e0e7b0335a70113860feb886c1294ad579cd3aa3c0043e936",
+      "clip_sha256": "0e49a756d7942e49ab14db53df1bdab26549275494e754be4f7f28f91310b977",
+      "quota_day": "2026-12-04",
+      "source_headline": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch - IGN",
+      "source_sha256": "0089d18001705ee4e2553d3affe847be9e1b5d2d56fd6db334e5453943e8b63d",
+      "source_url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9OYnllNVU0Rlg5WmM1eFJKeWVoaHMyVDUwbnpCcWVTY19wZjU2bUNaVWpQU0FPeHdhYzk4d0IxNDQxSTZIWGRaTFlyTHkwZ3AtZ204RGR2RnZfZGJnbW93?oc=5",
+      "status": "pending",
+      "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
+      "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
+      "updated_at": "2026-12-05T05:05:52.303895+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
