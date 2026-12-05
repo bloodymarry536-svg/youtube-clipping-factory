@@ -91,6 +91,7 @@ def test_local_writer_rejection_survives_runs_but_retries_changed_source(tmp_pat
         raise creator.CreatorScriptRejected("grounding attempts exhausted")
 
     monkeypatch.setattr(creator, "discover", lambda **kwargs: current)
+    monkeypatch.setattr(creator, "reviewed_mechanics", lambda: ())
     monkeypatch.setattr(creator, "_prepare", reject)
     monkeypatch.setattr(creator, "refresh_consumer_learning", lambda weights: {})
     monkeypatch.setenv("NICHE_IMPACT_VOICE", "0")
@@ -171,3 +172,44 @@ def test_pursuit_acquisition_waits_for_a_screened_opener(monkeypatch, tmp_path):
     assert next(ordered) == pursuit
     accepted["screened"] = pursuit
     assert list(ordered) == [traffic]
+
+
+def test_archive_mechanic_uses_canonical_reviewed_source(tmp_path):
+    import json
+    import pytest
+    from app.niche.autonomous_creator import reviewed_mechanics
+    from app.niche.local_visual_director import _concepts
+
+    entries = list(reviewed_mechanics())
+    assert all(card.kind == "fact" for card in entries)
+    assert any("train" in _concepts(card.title) for card in entries)
+    assert "skydiving" in _concepts("Parachutes and a skydive")
+    registry = tmp_path / "archive.json"
+    registry.write_text(json.dumps([{
+        "title": entries[0].title, "published": entries[0].published,
+        "source_url": "https://www.gamespot.com.example.org/articles/story", "facts": [entries[0].summary],
+    }]))
+    with pytest.raises(ValueError, match="canonical reviewed editorial source"):
+        list(reviewed_mechanics(registry))
+
+
+def test_archive_opportunity_prepares_media_before_writer(monkeypatch, tmp_path):
+    from app.niche import autonomous_creator as creator
+
+    card = next(creator.reviewed_mechanics())
+    monkeypatch.setattr(creator, "reviewed_mechanics", lambda: [card])
+    monkeypatch.setenv("NICHE_CREATOR_ARCHIVE_ONLY", "1")
+    monkeypatch.setenv("NICHE_IMPACT_VOICE", "0")
+    monkeypatch.setattr(creator.settings, "youtube_upload_enabled", False)
+    monkeypatch.setattr(creator.settings, "youtube_public_autopublish_enabled", False)
+    monkeypatch.setattr(creator, "refresh_consumer_learning", lambda weights: {})
+    calls = []
+
+    def no_media(*args, **kwargs):
+        calls.append("media")
+        raise ValueError("No eligible footage")
+
+    monkeypatch.setattr(creator, "acquire_illustrations", no_media)
+    monkeypatch.setattr(creator, "_prepare", lambda *args: calls.append("writer"))
+    assert creator.run_autonomous(tmp_path / "out", tmp_path / "history.json", 1) == 2
+    assert calls == ["media"]

@@ -46,6 +46,7 @@ STEAM_API = "https://api.steampowered.com/ISteamNews/GetNewsForApp/v0002/"
 STEAM_APP_ID = 3240220
 LOG = logging.getLogger(__name__)
 MOODS = {
+    "skydiving": ("deltax", "ronaldoreyz", "onedaneira"),
     "weather": ("dmassaiii", "ronaldoreyz"),
     "snow": ("dmassaiii", "ronaldoreyz"),
     "museum": ("onedaneira", "beatsbymickvie", "yevhenastafiev"),
@@ -93,6 +94,17 @@ def discover(*, today=None):
         url = urlunsplit((canonical.scheme, canonical.netloc, canonical.path, "", ""))
         yield validate_card(Card(f"GTA Online: {title}" if "GTA Online" not in title else title,
                                  url, "Rockstar Games", published.isoformat(), "news", evidence))
+
+
+def reviewed_mechanics(path=Path("config/creator_mechanics.json")):
+    """Load fact notes for archive explainers, without turning them into current news."""
+    for row in json.loads(path.read_text(encoding="utf-8")):
+        url = urlsplit(row["source_url"])
+        hosts = {"www.rockstargames.com": "/newswire/article/", "www.gamespot.com": "/articles/"}
+        if url.netloc not in hosts or not url.path.startswith(hosts[url.netloc]) or url.query or url.fragment:
+            raise ValueError("Archive mechanic requires a canonical reviewed editorial source")
+        yield validate_card(Card(row["title"], row["source_url"], row.get("source_name", "Rockstar Games archive"),
+                                 row["published"], "fact", " ".join(row["facts"])))
 
 
 def _expired_monthly_event(card, today):
@@ -152,9 +164,14 @@ def _write_story(card, feedback):
     evidence = sorted(evidence, key=lambda line: (
         focus not in _concepts(line), not bool(_concepts(line)), evidence.index(line))
     )[:6]
+    archive_instruction = (
+        " Frame this as a look back at how the mechanic worked at launch. "
+        "Keep the challenge and payoff clear. Omit current availability, cash amounts, and calls to action."
+        if card.kind == "fact" else ""
+    )
     base = (
         "Write a factual GTA Online voiceover in exactly four complete sentences, 60 to 65 words. "
-        f"Use {policy['language']}. {policy['viewer_payoff']}. "
+        f"Use {policy['language']}. {policy['viewer_payoff']}. {archive_instruction} "
         f"Stick to one surprising change or mechanic{f' about {focus}' if focus else ''}. "
         "Build on the same idea in every sentence. Lead with the change and explain why it matters. "
         "Write for people who have never played GTA Online. Use no acronyms or more than three proper names. "
@@ -296,6 +313,10 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
     searches = [query for concept in ranked for query in QUERIES.get(concept, ())]
     if "car" in wanted and re.search(r"\boff[- ]road\b", script, re.I):
         searches = ["off road vehicle", "four wheel drive car", *searches]
+    if "train" in wanted:
+        searches = ["freight train passing", "freight train", *searches]
+    if "skydiving" in wanted:
+        searches = ["parachuting", "parachute jump", "skydiver freefall", "parachute landing", *searches]
     if pursuit:
         searches = ["police car chase", "police pursuit", *searches]
     deck = candidates(script + " " + summary, deadline, queries=searches[:12])
@@ -485,7 +506,9 @@ def _prepare(card, feedback, directory):
     if len(opening) > 100:
         opening = opening[:100].rsplit(" ", 1)[0]
     return {"title": opening, "family": "gta-"+card.id, "script": script,
-            "description": f"GTA Online commentary on a Rockstar announcement dated {card.published}.",
+            "description": (f"GTA Online mechanic retrospective based on {card.source_name} reporting dated {card.published}."
+                            if card.kind == "fact" else
+                            f"GTA Online commentary on a Rockstar announcement dated {card.published}."),
             "source_url": card.source_url, "music_candidates": music,
             "credit": "Licensed real-world illustrations, with their source credits below.",
             "writer": writer}
@@ -528,10 +551,12 @@ def run_autonomous(out, ledger, count):
             file_digest(Path(__file__).with_name("source_grounding.py")),
             os.environ.get("NICHE_LOCAL_CREATOR_MODEL"), manifest["feedback_sha256"],
         ])
-        cards = sorted(discover(today=today),
+        archive = list(reviewed_mechanics())
+        news = [] if os.environ.get("NICHE_CREATOR_ARCHIVE_ONLY") == "1" else list(discover(today=today))
+        cards = sorted([*archive, *news],
                        key=lambda card: _creator_candidate_priority(card, today), reverse=True)
         # Resume accepted stories before spending provider time on rejected candidates.
-        cards.sort(key=lambda card: history.get(card.id, {}).get("out") != str(out))
+        cards.sort(key=lambda card: (history.get(card.id, {}).get("out") != str(out), card.kind != "fact"))
         for card in cards:
             if len(manifest["items"]) >= count:
                 break
@@ -554,11 +579,18 @@ def run_autonomous(out, ledger, count):
                 attempted += 1
             used = {identity for record in others for identity in record["media"]}
             try:
+                pool = None
+                if card.kind == "fact":
+                    pool = acquire_illustrations(card.title, card.summary, root / "media", used,
+                                                 prior_frames=previous_frames(others))
                 story = _prepare(card, feedback, root)
                 if script_repeated(story["script"], others):
                     raise ValueError("Narration repeats a previously accepted script")
-                pool = acquire_illustrations(story["script"], _lead_subject_evidence(card).summary, root / "media", used,
-                                             prior_frames=previous_frames(others))
+                if pool is None:
+                    pool = acquire_illustrations(story["script"], _lead_subject_evidence(card).summary, root / "media", used,
+                                                 prior_frames=previous_frames(others))
+                elif not (_concepts(story["script"]) & _concepts(card.title)):
+                    raise ValueError("Archive narration must match its sourced visual subject")
                 item = _render(story, None, None, root, weights, ledger.parent / "music_history.json",
                                illustration=pool)
                 media = [shot["provenance"]["source_sha1"] for shot in item["shots"]]
@@ -568,7 +600,7 @@ def run_autonomous(out, ledger, count):
                 item["card"].update(title=card.title, summary=_lead_subject_evidence(card).summary)
                 item["writer"] = story["writer"]
                 item["discovery"] = {"publisher": card.source_name, "date": card.published,
-                                     "flow": "official_steam_publisher_feed"}
+                                     "flow": "reviewed_mechanic_archive" if card.kind == "fact" else "official_steam_publisher_feed"}
                 item["learning_features"]["topic_angle"] = sorted(_concepts(item["script"]))[0]
                 item["learning_features"]["hook_style"] = "question" if "?" in re.split(r"(?<=[.!?])\s+", item["script"])[0] else "statement"
                 manifest["items"].append(item)
