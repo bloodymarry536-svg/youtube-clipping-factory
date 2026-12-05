@@ -57,18 +57,21 @@ def _compose_cta_tail(visual, output, start, outro):
     # Reset both inputs to zero before keying. The shared compositor's delayed
     # overlay can rotate the stock sequence when the background has edit cuts.
     cta = build_cta_overlay_filtergraph(1, 0, WIDTH, HEIGHT, "[tail]")
-    graph = (
-        f"[0:v]fps=60,setsar=1,split[bodyin][tailin];"
-        f"[bodyin]trim=end={start:.6f},setpts=PTS-STARTPTS[body];"
-        f"[tailin]trim=start={start:.6f},setpts=PTS-STARTPTS,"
-        f"tpad=stop_mode=clone:stop_duration={outro:.6f}[tail];"
-        f"{cta};[vout]trim=duration={outro:.6f},setpts=PTS-STARTPTS[outro];"
-        "[body][outro]concat=n=2:v=1:a=0[v];"
-        f"[1:a]asetpts=PTS-STARTPTS,adelay={round(start*1000)}:all=1,apad[a]"
-    )
-    _ffmpeg("-i", visual, "-i", CTA, "-filter_complex", graph, "-map", "[v]", "-map", "[a]",
-            "-t", f"{start+outro:.6f}", "-c:v", "libx264", "-preset", "ultrafast",
-            "-threads", "2", "-pix_fmt", "yuv420p", "-c:a", "aac", output)
+    body, tail = output.parent / "cta-body.mp4", output.parent / "cta-tail.mp4"
+    encoding = ("-c:v", "libx264", "-preset", "ultrafast", "-threads", "2",
+                "-pix_fmt", "yuv420p", "-r", "60")
+    _ffmpeg("-i", visual, "-map", "0:v", "-an", "-t", f"{start:.6f}", *encoding, body)
+    _ffmpeg("-ss", f"{start:.6f}", "-i", visual, "-i", CTA, "-filter_complex",
+            f"[0:v]setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop_duration={outro:.6f}[tail];{cta}",
+            "-map", "[vout]", "-an", "-t", f"{outro:.6f}", *encoding, tail)
+    for segment, expected in ((body, start), (tail, outro)):
+        if abs(probe(segment)["video_s"]-expected) > 0.034:
+            raise ValueError(f"Unexpected duration for {segment.name}")
+    sequence = output.parent / "cta.ffconcat"
+    sequence.write_text(f"ffconcat version 1.0\nfile {body.name}\nfile {tail.name}\n")
+    _ffmpeg("-f", "concat", "-safe", "1", "-i", sequence, "-i", CTA, "-map", "0:v", "-map", "1:a",
+            "-af", f"asetpts=PTS-STARTPTS,adelay={round(start*1000)}:all=1,apad",
+            "-t", f"{start+outro:.6f}", "-c:v", "copy", "-c:a", "aac", output)
 
 
 def _stage(store, name, inputs, files, action):
