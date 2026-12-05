@@ -36,12 +36,12 @@ Use a persistent state directory across batches. Each successful Short writes it
 
 The same entry point can discover recent Rockstar-authored GTA Online announcements from the official Steam app feed. It selects grounded narration through the existing writer contract. It checks Wikimedia Commons licences and source checksums, measures motion in the downloaded videos, chooses continuous source windows without operator timestamps, and plans a no-loop edit using the existing adaptive shot planner. The real-world videos remain labelled as illustrations. The pipeline does not acquire unapproved GTA gameplay.
 
-For a no-key run, start a local llama.cpp server on loopback with a free model such as Qwen2.5 1.5B Instruct GGUF. Set its alias as `NICHE_LOCAL_CREATOR_MODEL`. The default port is 3099. The server and model are optional external runtime components and are outside the CI installation. The runner sends prompts directly to loopback when configured.
+For a no-key run, start a local llama.cpp server on loopback with a free model such as Qwen2.5 3B Instruct GGUF. Set its alias as `NICHE_LOCAL_CREATOR_MODEL`. The default port is 3099. The server and model are optional external runtime components and are outside the CI installation. The runner sends prompts directly to loopback when configured.
 
 ```sh
-llama-server -m /path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf \
-  --alias qwen2.5-1.5b-instruct-q4_k_m --host 127.0.0.1 --port 3099
-export NICHE_LOCAL_CREATOR_MODEL=qwen2.5-1.5b-instruct-q4_k_m
+llama-server -m /path/to/qwen2.5-3b-instruct-q4_k_m.gguf \
+  --alias qwen2.5-3b-instruct-q4_k_m --host 127.0.0.1 --port 3099
+export NICHE_LOCAL_CREATOR_MODEL=qwen2.5-3b-instruct-q4_k_m
 export WHISPER_MODEL_PATH=/path/to/faster-whisper-model
 export YOUTUBE_UPLOAD_ENABLED=false YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED=false
 python -m app.niche.run --autonomous-gta --count 3 \
