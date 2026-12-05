@@ -59,3 +59,18 @@ def test_daily_intake_skips_production_events_and_recent_probes(monkeypatch, tmp
         "Protected publication event", "Media probed in the last seven days",
     }
     assert journal.read_bytes() == before
+
+
+def test_coverr_leads_filter_titles_and_never_export_download_links(monkeypatch):
+    def candidates(queries, key):
+        assert queries == ["skydiving", "parachute jump"]
+        return iter([
+            ({"id": "a", "title": "Packing a parachute"}, "signed-private-url", queries[0]),
+            ({"id": "b", "title": "Skydiving above the coast"}, "signed-private-url", queries[0]),
+        ])
+
+    monkeypatch.setattr(daily_brief, "coverr_candidates", candidates)
+    leads = daily_brief.coverr_leads("GTA Online skydiving challenge", "test")
+    assert [item["source_id"] for item in leads] == ["b"]
+    assert leads[0]["status"] == "pending_visual_and_asset_rights_review"
+    assert "signed-private-url" not in json.dumps(leads)

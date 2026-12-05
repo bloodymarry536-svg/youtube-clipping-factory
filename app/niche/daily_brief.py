@@ -1,12 +1,14 @@
 """Prepare one daily GTA opportunity for editorial review using public sources."""
 from datetime import datetime, timedelta, timezone
 import json
+import os
 from pathlib import Path
 import subprocess
 
 from .autonomous_creator import (
     _creator_candidate_priority,
     _expired_monthly_event,
+    _illustration_title_ok,
     _json,
     acquire_illustrations,
     discover,
@@ -14,8 +16,31 @@ from .autonomous_creator import (
 )
 from .cards import Card
 from .creator_history import previous_frames
+from .coverr_media import LICENSE, candidates as coverr_candidates
+from .fresh_media import search_queries
+from .local_visual_director import _concepts
 from .planner import same_topic
 from .publication_history import load_publication_history, publication_event_cards
+
+
+def coverr_leads(title, key):
+    """Return bounded metadata for review, never download or approve a clip."""
+    wanted = _concepts(title) - {"city", "street", "gaming"}
+    if not wanted:
+        return []
+    queries = ["skydiving", "parachute jump"] if "skydiving" in wanted else search_queries(title)
+    leads = []
+    for row, _, query in coverr_candidates(queries[:2], key):
+        name = row.get("title")
+        if (not isinstance(name, str) or not wanted & _concepts(name)
+                or not _illustration_title_ok(name, wanted, pursuit="chase" in wanted)):
+            continue
+        leads.append({"provider": "coverr", "source_id": row["id"], "title": name,
+                      "query": query, "license_url": LICENSE,
+                      "status": "pending_visual_and_asset_rights_review"})
+        if len(leads) == 3:
+            break
+    return leads
 
 
 def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=None, today=None):
@@ -57,6 +82,12 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
                 )
             except (OSError, ValueError, subprocess.SubprocessError) as exc:
                 report["media_error"] = str(exc)
+                key = os.environ.get("COVERR_API_KEY", "").strip()
+                if key and os.environ.get("NICHE_BRIEF_COVERR_FREE_CONFIRMED") == "true":
+                    try:
+                        report["coverr_leads"] = coverr_leads(card.title, key)
+                    except (OSError, ValueError) as fallback_error:
+                        report["coverr_error"] = type(fallback_error).__name__
             else:
                 report["assets"] = list(pool.values())
                 report["status"] = "commercial_rights_and_shot_review_required"
