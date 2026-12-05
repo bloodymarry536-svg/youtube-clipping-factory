@@ -75,21 +75,53 @@ def timeline_key(path: Path, seconds: float):
     return keys
 
 
+def _frame_matches(current, previous):
+    current_hash, current_color = current
+    old_hash, old_color = previous
+    structure_delta = (current_hash ^ old_hash).bit_count()
+    color_delta = sum(abs(a - b) for a, b in zip(
+        bytes.fromhex(current_color), bytes.fromhex(old_color)
+    )) / 48
+    return ((structure_delta <= 8 and color_delta <= 12)
+            or (structure_delta <= 27 and color_delta <= 9))
+
+
 def timeline_repeated(current, previous):
     # An ordered, one-to-one alignment tolerates modest trims and time shifts.
     aligned = [0] * (len(previous) + 1)
-    for current_hash, current_color in current:
+    for frame in current:
         row = [0]
-        for index, (old_hash, old_color) in enumerate(previous):
-            structure_delta = (current_hash ^ old_hash).bit_count()
-            color_delta = sum(abs(a - b) for a, b in zip(
-                bytes.fromhex(current_color), bytes.fromhex(old_color)
-            )) / 48
-            close = ((structure_delta <= 8 and color_delta <= 12)
-                     or (structure_delta <= 27 and color_delta <= 9))
+        for index, old in enumerate(previous):
+            close = _frame_matches(frame, old)
             row.append(max(row[-1], aligned[index + 1], aligned[index] + int(close)))
         aligned = row
     return aligned[-1] >= 8
+
+
+def footage_reordered(current, previous):
+    # Require a stronger match when the sequence itself is different.
+    required = 10
+    if min(len(current), len(previous)) < required:
+        return False
+    matches = [[index for index, old in enumerate(previous) if _frame_matches(frame, old)]
+               for frame in current]
+    owners = {}
+
+    def assign(index, seen):
+        for old in matches[index]:
+            if old in seen:
+                continue
+            seen.add(old)
+            if old not in owners or assign(owners[old], seen):
+                owners[old] = index
+                return True
+        return False
+
+    for index in range(len(matches)):
+        assign(index, set())
+        if len(owners) >= required:
+            return True
+    return False
 
 
 def publication_evidence(clip):
@@ -136,6 +168,8 @@ def repeated_evidence(entry, digest, evidence):
         return "repeated closing question"
     if timeline_repeated(evidence["timeline_key"], previous.get("timeline_key", [])):
         return "repeated visual timeline"
+    if footage_reordered(evidence["timeline_key"], previous.get("timeline_key", [])):
+        return "reordered footage from a protected Short"
     return None
 
 def assert_render_originality(history, digest, evidence, *, exclude_clip_key=None):
