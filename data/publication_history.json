@@ -443,6 +443,8 @@
     {
       "clip_key": "news-url:a77b4aa1d552d8f2dac9285a9130762d78aa24ac0a99daeafa649242e546d573",
       "clip_sha256": "7b3df4239479df30413f5d0fad2ef9f1eedfa45fa52902e8f90828333bc896be",
+      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
+      "error_kind": "public_oembed_without_channel_verification",
       "originality_evidence": {
         "closing_question_key": [
           "will",
@@ -666,11 +668,11 @@
       "source_headline": "Forget the Heists: GTA 6 Is Secretly the Best Birdwatching Game Ever Made - PCMag",
       "source_sha256": "64aeaa8bb183dbc02f970974ad2eb8365cfea136d047c8bae9ec4e49d0692d08",
       "source_url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPQ0NDZVZxS0V0Z2otMFR0RWlXS2toNUxNcUpReFRqUENCbUlpRHVQU1QyRE1fRDJxSE5hQlFMUDZaLTUzYlhpWmNFWXAzOG1UOWFNWjdHWDE2MW1nUEd5OG4xYmRBekVoejNsM3ZmQ1JkdGdwWWk5WmxhaFBzSGJybTBSM2FSTFFZcXV5N2lLZlhWelhKTjd5TXlSNWNlTTZURVQ1d1hxc2w?oc=5",
-      "status": "pending",
+      "status": "uncertain",
       "summary": "Forget the Heists: GTA 6 Is Secretly the Best Birdwatching Game Ever Made PCMag",
       "title": "GTA 6: Forget the Heists: GTA 6 Is Secretly the\u2026 #Shorts",
-      "updated_at": "2026-12-05T17:09:11.304816+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-05T17:09:20.045379+00:00",
+      "video_id": "2Uc6a-xw3HI",
       "visibility": "public"
     }
   ],
