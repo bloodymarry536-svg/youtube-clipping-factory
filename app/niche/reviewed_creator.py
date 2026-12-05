@@ -74,6 +74,21 @@ def _compose_cta_tail(visual, output, start, outro):
             "-t", f"{start+outro:.6f}", "-c:v", "copy", "-c:a", "aac", output)
 
 
+def _compose_cta_tail_with_recovery(visual, output, start, outro):
+    try:
+        _compose_cta_tail(visual, output, start, outro)
+    except ValueError as exc:
+        if str(exc) != "Unexpected duration for cta-tail.mp4":
+            raise
+        # The stream-copy visual planner can preserve an irregular seek index
+        # across cut boundaries. Only remux the affected background path.
+        seekable = output.parent / "cta-seekable.mp4"
+        _ffmpeg("-i", visual, "-map", "0:v", "-an", "-r", "60", "-c:v", "libx264",
+                "-preset", "ultrafast", "-threads", "2", "-pix_fmt", "yuv420p", seekable)
+        _compose_cta_tail(seekable, output, start, outro)
+
+
+
 def _stage(store, name, inputs, files, action):
     dependencies = {
         "voice": ("voice.py", "impact_voice.py", "tts_pronunciation.py"),
@@ -85,10 +100,20 @@ def _stage(store, name, inputs, files, action):
     functions = {"captions": (_caption_words,), "visuals": (_visuals, _plate, _ffmpeg)}
     version_parts = [inspect.getsource(action), *map(inspect.getsource, functions.get(name, ()))]
     digests = [file_digest(Path(__file__).parent / module) for module in dependencies[name]]
+    previous_final = None
     if name == "final":
         version_parts.append(inspect.getsource(_compose_cta_tail))
+        previous_final = fingerprint([version_parts[0].replace("_compose_cta_tail_with_recovery",
+                                                                "_compose_cta_tail"),
+                                      *version_parts[1:], *digests])
+        version_parts.append(inspect.getsource(_compose_cta_tail_with_recovery))
     version = fingerprint([*version_parts, *digests])
     record = store.load(name, inputs=inputs, version=version)
+    if record is None and previous_final is not None:
+        # Retry changes only the failure path. A sealed successful final is equivalent.
+        record = store.load(name, inputs=inputs, version=previous_final)
+        if record and record["outputs"].keys() == {str(path.resolve()) for path in files}:
+            store.save(name, inputs=inputs, version=version, outputs=files)
     if record is None and name == "visuals":
         from .autonomous_creator import render_illustration
 
@@ -333,7 +358,7 @@ def _render(story, source, asset, root, weights, music_history, *, illustration=
         render_source, cta_input = visual, CTA
         if illustration is not None:
             render_source = root / "visual-with-cta.mp4"
-            _compose_cta_tail(visual, render_source, cta_start, outro)
+            _compose_cta_tail_with_recovery(visual, render_source, cta_start, outro)
             cta_input = root / "embedded-cta"
         render_clips(render_source, [{"start_seconds": 0, "end_seconds": total,
                               "narration_end_seconds": cta_start, "cta_asset_path": str(cta_input),
