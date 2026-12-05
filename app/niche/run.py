@@ -40,6 +40,37 @@ logger = logging.getLogger(__name__)
 CTA_ASSET = Path("assets/cta_greenscreen.mp4")
 
 
+_TOPIC_ORDER = (
+    ("streamer_roleplay", re.compile(r"\b(?:streamers?|twitch|nopixel|role[ -]?play|gta rp)\b", re.I)),
+    ("rumors_theories", re.compile(r"\b(?:rumou?rs?|leaks?|leaked|fan theor(?:y|ies)|allegedly|reportedly|unconfirmed|speculation)\b", re.I)),
+    ("history_comparisons", re.compile(r"\b(?:history|anniversary|retrospective|comparisons?|versus|vs)\b", re.I)),
+    ("hidden_mechanics", re.compile(r"\b(?:easter eggs?|hidden|secrets?|mechanics?|physics)\b", re.I)),
+    ("gta_6_rockstar_news", re.compile(r"\b(?:GTA[ -]?(?:6|VI)|Grand Theft Auto[ -]?(?:6|VI)|Rockstar(?: Games)?)\b", re.I)),
+    ("speedruns_records", re.compile(r"\b(?:speed[ -]?run\w*|world records?|leaderboards?)\b", re.I)),
+)
+
+
+def _topic_priority(card):
+    # Specific and unconfirmed angles take precedence over broad franchise labels.
+    if card.kind == "rumor" or _TOPIC_ORDER[1][1].search(card.title):
+        return 1
+    if _TOPIC_ORDER[5][1].search(card.title):
+        return 5
+    for index, (category, pattern) in enumerate(_TOPIC_ORDER[:5]):
+        text = f"{card.title} {card.source_name}" if category == "gta_6_rockstar_news" else card.title
+        if pattern.search(text):
+            return index
+    return len(_TOPIC_ORDER)
+
+
+def _publication_order(candidates):
+    ranked = sorted(candidates, key=lambda pair: _topic_priority(pair[0]))
+    opening = next((index for index, pair in enumerate(ranked) if _topic_priority(pair[0]) == 4), None)
+    if opening is not None:
+        ranked.insert(0, ranked.pop(opening))
+    return ranked
+
+
 def _cinematic_render_timeout() -> int:
     """Keep the 1080x1920 multi-shot FFmpeg render alive long enough for local B-roll."""
     try:
@@ -177,7 +208,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         render_attempted += 1
 
     fallback_used=False
-    pending = deque(candidates)
+    pending = deque(_publication_order(candidates) if publication else candidates)
     while pending:
         card, selection_pass = pending.popleft()
         if len(accepted)==count:
@@ -363,7 +394,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     continue
                 alternatives.append((other, lane))
             # Keep the established ranking within each group.
-            alternatives.sort(key=lambda pair: choose_archetype(pair[0], rotation=len(items)) == archetype)
+            alternatives.sort(key=lambda pair: (
+                _topic_priority(pair[0]),
+                choose_archetype(pair[0], rotation=len(items)) == archetype,
+            ))
             pending = deque(alternatives)
             item["recovery"] = {"related_candidates_skipped": skipped,
                                 "alternatives_remaining": len(pending)}
