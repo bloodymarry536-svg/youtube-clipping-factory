@@ -5,17 +5,18 @@ from pathlib import Path
 from .checkpoints import CheckpointStore, file_digest
 
 
-def render_or_reuse(store, output, *, inputs, version, render, validate):
+def render_or_reuse(store, output, *, inputs, version, render, validate, sidecars=()):
     output = Path(output).resolve()
+    outputs = [output, *(Path(path).resolve() for path in sidecars)]
     record = store.load("background", inputs=inputs, version=version)
-    if record is not None and set(record["outputs"]) == {str(output)}:
+    if record is not None and set(record["outputs"]) == {str(path) for path in outputs}:
         if validate(output):
             return output, True
     store.invalidate("background")
     result = Path(render())
     if result.resolve() != output or not validate(result):
         raise ValueError("Background output did not pass checkpoint validation")
-    store.save("background", inputs=inputs, version=version, outputs=[result])
+    store.save("background", inputs=inputs, version=version, outputs=outputs)
     return result, False
 
 

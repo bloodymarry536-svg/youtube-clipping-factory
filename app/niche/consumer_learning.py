@@ -20,17 +20,19 @@ def choose_weighted(category, candidates, weights, *, rng=None):
     table=weights.get("weights",{}).get(category,{})
     if rng.random()<0.20:
         return rng.choice(candidates)
-    return max(candidates,key=lambda key:float(table.get(str(key),1.0)))
+    return max(candidates,key=lambda key:float(table.get(str(key),table.get(Path(str(key)).name,1.0))))
 
 def choose_track(tracks, history_path="data/music_history.json", weights=None, *, rng=None):
     """Choose one unused filename per ten-track cycle; learned weights only bias unused tracks."""
     tracks=sorted({Path(p) for p in tracks if Path(p).is_file()},key=lambda p:p.name)
     if not tracks: return None
     path=Path(history_path); history=_read(path,{"cycle":[],"recent":[]})
-    cycle=[str(x) for x in history.get("cycle",[]) if str(x) in {str(p) for p in tracks}]
+    cycle=[str(x) for x in history.get("cycle",[])]
     available=[p for p in tracks if str(p) not in cycle]
     if not available:
-        cycle=[]; available=tracks
+        candidates={str(p) for p in tracks}
+        cycle=[name for name in cycle if name not in candidates]
+        available=tracks
     chosen=choose_weighted("music_track",[str(p) for p in available],weights or {},rng=rng)
     selected=next(p for p in available if str(p)==chosen)
     cycle.append(str(selected))

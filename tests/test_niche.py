@@ -99,3 +99,34 @@ def test_daily_run_does_not_reject_empty_or_headline_only_summaries_before_conte
     manifest=run(src,tmp_path/"out",tmp_path/"ledger.json",TODAY,count=1,render=False,fetcher=lambda _:feed,voice=ToneVoice())
     assert manifest["produced"]==1
     assert manifest["items"][0]["commentary"] == ""  # headline-only RSS must not be embellished with invented facts
+
+
+def test_general_feed_labels_explicitly_unconfirmed_gta_claims():
+    from app.niche.collect import parse_feed
+
+    feed = """<rss><channel><item>
+      <title>GTA 6 reportedly adds a new car mechanic</title>
+      <link>https://example.com/claim</link>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item></channel></rss>"""
+    card, = parse_feed(feed, "General gaming news")
+    assert card.kind == "rumor"
+
+
+def test_duplicate_rumor_feed_cannot_be_labeled_as_confirmed(tmp_path):
+    import json
+    from app.niche.collect import collect
+
+    feed = """<rss><channel><item>
+      <title>GTA 6 details surface about a new car mechanic</title>
+      <link>https://example.com/claim</link>
+      <pubDate>Sat, 05 Dec 2026 00:00:00 GMT</pubDate>
+    </item></channel></rss>"""
+    config = tmp_path / "sources.json"
+    config.write_text(json.dumps({"sources": [
+        {"name": "General", "url": "https://example.com/general", "kind": "news"},
+        {"name": "Rumors", "url": "https://example.com/rumor", "kind": "rumor"},
+    ]}))
+    cards, _ = collect(config, fetcher=lambda _: feed)
+    card, = cards
+    assert card.kind == "rumor"

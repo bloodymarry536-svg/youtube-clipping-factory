@@ -9,6 +9,9 @@ from .cards import Card, CardError, clean_feed_text, validate_card
 from .production_quality import is_gta_relevant, classify_story_tag
 
 UA = "Mozilla/5.0 (compatible; GTA-NEXT-niche-bot)"
+_UNCONFIRMED_TITLE = re.compile(
+    r"\b(?:rumou?rs?|leaks?|leaked|allegedly|reportedly|unconfirmed|fan theor(?:y|ies)|speculation)\b", re.I
+)
 
 def _local(tag: str) -> str: return tag.rsplit("}", 1)[-1]
 
@@ -46,7 +49,8 @@ def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card
         story_tag = classify_story_tag(title, summary)
         try:
             out.append(validate_card(Card(title, f["link"].strip(),
-                f.get("publisher") or source_name, date, kind, summary, story_tag)))
+                f.get("publisher") or source_name, date,
+                "rumor" if _UNCONFIRMED_TITLE.search(title) else kind, summary, story_tag)))
         except CardError: continue
     return out
 
@@ -70,7 +74,9 @@ def collect(sources_path: str | Path, fetcher=fetch) -> tuple[list[Card], list[d
     for s in sources:
         try:
             got = parse_feed(fetcher(s["url"]), s["name"], s.get("kind", "news"))
-            for c in got: cards.setdefault(c.id, c)
+            for card in got:
+                if card.id not in cards or card.kind == "rumor" and cards[card.id].kind != "rumor":
+                    cards[card.id] = card
             status.append({"name": s["name"], "url": s["url"], "ok": True, "cards": len(got)})
         except Exception as exc:  # report and continue with other sources
             status.append({"name": s["name"], "url": s["url"], "ok": False, "error": f"{type(exc).__name__}: {exc}"[:200]})

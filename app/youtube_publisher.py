@@ -53,7 +53,11 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
     rights = manifest.get("rights")
     if not isinstance(rights, dict):
         raise ValueError("Render manifest has no rights record.")
-    if rights.get("mode") == "original_news":
+    constrained = rights.get("mode") == "cinematic_dry_run"
+    if constrained:
+        if manifest.get("dry_run_only") is not True:
+            raise ValueError("Cinematic dry-run manifest is missing its upload restriction.")
+    elif rights.get("mode") == "original_news":
         permissions = rights.get("permissions")
         required_news = ("original_commentary", "synthetic_voice", "source_cited",
                          "no_game_footage_or_third_party_music")
@@ -96,7 +100,7 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
             or not isinstance(tags, list) or len(tags) > 30
             or any(not isinstance(tag, str) or not tag.strip() or len(tag) > 30 for tag in tags)):
         raise ValueError("Clip metadata is invalid for YouTube.")
-    if rights.get("mode") == "original_news":
+    if rights.get("mode") == "original_news" or constrained:
         source_url = clip.get("source_url")
         story_id = clip.get("story_id")
         if not isinstance(story_id, str) or not story_id.strip():
@@ -325,7 +329,9 @@ def publish_manifest_clip(
 ) -> dict[str, Any]:
     manifest_path = Path(manifest_path)
     manifest, clip = _clip_for_review(manifest_path, clip_index)
-    if manifest.get("rights", {}).get("mode") == "original_news":
+    if manifest.get("dry_run_only") and not dry_run:
+        raise ValueError("This manifest is permanently restricted to publisher dry runs.")
+    if manifest.get("rights", {}).get("mode") in ("original_news", "cinematic_dry_run"):
         from app.rendering import verify_audio_track
         try:
             audio_report = verify_audio_track(Path(clip["path"]))
@@ -333,12 +339,15 @@ def publish_manifest_clip(
             raise ValueError(f"Upload blocked: final Short failed audible-audio verification: {exc}") from exc
         clip["audio_verification"] = audio_report
     visibility = _visibility_for(clip)
+    category = clip.get("category_id", "20")
+    if category not in ("20", "27"):
+        raise ValueError("Unsupported YouTube category.")
     payload = {
         "snippet": {
             "title": clip["title"],
             "description": clip["description"],
             "tags": clip["tags"],
-            "categoryId": "20",
+            "categoryId": category,
         },
         "status": {"privacyStatus": visibility},
         "source_sha256": manifest.get("source_sha256"),

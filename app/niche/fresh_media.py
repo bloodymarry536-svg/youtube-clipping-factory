@@ -34,6 +34,9 @@ QUERIES = {
     "boat": ("boat sailing", "boat"),
     "water": ("beach ocean", "coast"),
     "party": ("nightlife", "dancing"),
+    "snow": ("snowfall street", "snow road", "snow falling", "snow city", "snow walking", "snow driving"),
+    "museum": ("art museum", "art gallery", "museum interior", "museum exterior"),
+    "cemetery": ("cemetery", "cemetery walking", "graveyard", "cemetery tour", "cemetery aerial", "cemetery path"),
     "wreck": ("shipwreck", "wreck"),
     "city": ("Miami city", "city skyline", "urban street"),
     "gaming": ("gaming setup", "computer gaming"),
@@ -134,12 +137,12 @@ def search_queries(text):
     return queries[:7]
 
 
-def candidates(text, deadline):
+def candidates(text, deadline, *, queries=None):
     wanted = _concepts(text)
     seen = set()
     counts = Counter()
     try:
-        for query in search_queries(text):
+        for query in (queries if queries is not None else search_queries(text)):
             if time.monotonic() >= deadline:
                 break
             params = {"action":"query","format":"json","generator":"search",

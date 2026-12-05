@@ -817,7 +817,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 f"{badge},"
                 f"drawbox=x=0:y=ih*0.16:w=iw*0.16:h=5:color=0x{accent}@0.75:t=fill,"
                 "noise=alls=6:allf=t+u,vignette=PI/5,"
-                "setpts=PTS-STARTPTS,format=yuv420p,settb=AVTB"
+                f"setpts=PTS-STARTPTS,fps={fps},format=yuv420p"
                 f"[v{index}]"
             )
             labels.append(f"[v{index}]")

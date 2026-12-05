@@ -9,7 +9,7 @@ _CONCEPTS = {
     "police": {"police", "cop", "cops", "officer", "officers", "wanted", "law enforcement"},
     "helicopter": {"helicopter", "helicopters", "chopper", "choppers"},
     "chase": {"chase", "chases", "chasing", "pursuit", "escape"},
-    "car": {"car", "cars", "supercar", "supercars", "vehicle", "vehicles", "driving", "drift", "drifting"},
+    "car": {"car", "cars", "supercar", "supercars", "vehicle", "vehicles", "driving", "drift", "drifting", "stunt race", "stunt races", "stock car", "stock cars"},
     "boat": {"boat", "boats", "yacht", "yachts", "sailing", "ship", "ships"},
     "water": {"water", "ocean", "sea", "harbor", "harbour", "waterfront", "beach"},
     "party": {"party", "parties", "partying", "nightlife", "club"},
@@ -18,9 +18,13 @@ _CONCEPTS = {
     "city": {"city", "cities", "urban", "downtown", "skyline", "miami", "skyscraper", "skyscrapers", "cityscape"},
     "gaming": {"gaming", "gamer", "gamers", "streamer", "streamers", "twitch", "gameplay"},
     "motorcycle": {"motorcycle", "motorcycles", "motorbike", "motorbikes", "biker", "bikers"},
-    "aircraft": {"aircraft", "airplane", "aeroplane", "plane", "airport"},
+    "skydiving": {"skydive", "skydives", "skydiving", "parachute", "parachutes", "parachuting", "freefall", "free fall"},
+    "aircraft": {"aircraft", "airplane", "aeroplane", "plane", "airport", "air freight", "flight school"},
     "train": {"train", "trains", "railway", "railroad", "metro"},
     "weather": {"storm", "storms", "rain", "lightning", "hurricane"},
+    "snow": {"snow", "snowfall", "snowy", "snowball", "snowballs"},
+    "museum": {"museum", "museums", "gallery", "galleries", "artwork", "paintings", "fine art", "art collector", "art studio"},
+    "cemetery": {"cemetery", "cemeteries", "graveyard", "graveyards"},
     "wreck": {"wreck", "wreckage", "sunken", "submerged"},
 }
 

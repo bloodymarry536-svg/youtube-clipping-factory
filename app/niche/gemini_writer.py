@@ -245,7 +245,8 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       "OPENING: start with a compelling, source-backed hook; do not use a headline fragment. Keep the narration natural and speakable. "
       "MIDDLE: develop the supplied facts naturally; questions are optional and must never be forced. "
       "EVIDENCE: deliver the source-backed evidence, reality check, hidden-detail payoff, or timeline step required by the selected format. "
-      "CLOSE: land the selected format's consequence with a memorable, natural creator-style payoff. A closing question is optional. "
+      "CLOSE: land the selected format's consequence with a natural creator-style payoff and a useful takeaway. "
+      + str(policy.get("engagement", "End with a short question tied to the story.")) + " " +
       "Keep the 3-5 sentences punchy, natural, and speakable like a sharp human GTA creator—not a headline reader. Rewrite facts as complete gamer sentences; never truncate a headline mid-phrase, use fragments, or say robotic phrases such as the source detail about. No sponsor mentions, advertising, discounts, promotional codes, headings, timestamps, markdown, filler, or zero spoken CTAs (no like, subscribe, share, or follow requests). The narration target is 55-70 words and must sound punchy and natural. The rendered video ends 0.3 seconds after narration. "
       "If the supplied source does not contain enough reliable information to write a factual script, return exactly INSUFFICIENT_SOURCE.\n"
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\nRSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"

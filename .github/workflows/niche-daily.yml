@@ -4,13 +4,84 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: niche-daily-studio
+  group: ${{ github.ref == 'refs/heads/experiment/creator-quality-v2' && 'niche-daily-experimental-brief' || 'niche-daily-studio' }}
   cancel-in-progress: false
 
 permissions:
   contents: write
 
 jobs:
+  experimental-brief:
+    if: github.ref == 'refs/heads/experiment/creator-quality-v2'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Read current production publication journal
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: production-state
+          sparse-checkout: data/publication_history.json
+          sparse-checkout-cone-mode: false
+          persist-credentials: false
+      - uses: actions/cache@v4
+        with:
+          path: out/daily-brief-state/probes.json
+          key: brief-probes-${{ vars.NICHE_BRIEF_COVERR_FREE_CONFIRMED == 'true' && 'coverr' || 'commons' }}-${{ hashFiles('app/niche/daily_brief.py', 'app/niche/autonomous_creator.py', 'app/niche/fresh_media.py', 'config/creator_mechanics.json') }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: brief-probes-${{ vars.NICHE_BRIEF_COVERR_FREE_CONFIRMED == 'true' && 'coverr' || 'commons' }}-${{ hashFiles('app/niche/daily_brief.py', 'app/niche/autonomous_creator.py', 'app/niche/fresh_media.py', 'config/creator_mechanics.json') }}-
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install inspection dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq --no-install-recommends ffmpeg tesseract-ocr
+          python -m pip install -q -r requirements.txt
+      - name: Prepare experimental opportunity and media report
+        env:
+          NICHE_BRIEF_COVERR_FREE_CONFIRMED: ${{ vars.NICHE_BRIEF_COVERR_FREE_CONFIRMED }}
+          COVERR_API_KEY: ${{ vars.NICHE_BRIEF_COVERR_FREE_CONFIRMED == 'true' && secrets.COVERR_API_KEY || '' }}
+        run: >-
+          python -m app.niche.daily_brief --out out/daily-brief --ledger data/creator-history.json
+          --publications production-state/data/publication_history.json
+          --probe-state out/daily-brief-state/probes.json
+          --discovery-sources config/creator_discovery_sources.json
+      - name: Summarize intake
+        run: |
+          python - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import json
+          from pathlib import Path
+
+          report = json.loads(Path("out/daily-brief/brief-intake.json").read_text())
+          cooldown_skips = sum(item["reason"] == "Media probed in the last seven days"
+                               for item in report["rejected"])
+          print("## Experimental daily intake")
+          print(f"- Outcome: {report['status']}")
+          print(f"- Official cards: {report['official_cards']}")
+          print(f"- Editorial leads awaiting source verification: {len(report.get('unverified_editorial_leads', []))}")
+          print(f"- Verified leaderboard leads awaiting gameplay permission: {len(report.get('verified_leaderboard_leads', []))}")
+          print(f"- Verified timing comparisons: {sum('comparison' in lead for lead in report.get('verified_leaderboard_leads', []))}")
+          print(f"- Speedrun story drafts awaiting review: {len(report.get('speedrun_story_briefs', []))}")
+          print(f"- Protected publication events: {report['protected_publication_events']}")
+          print(f"- Recent media probes skipped: {cooldown_skips}")
+          print(f"- Coverr metadata leads awaiting review: {len(report.get('coverr_leads', []))}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: experimental-daily-brief
+          path: |
+            out/daily-brief/brief-intake.json
+            out/daily-brief/speedrun-storyboard.html
+          retention-days: 3
   pipeline:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
@@ -191,8 +262,7 @@ jobs:
           from app.niche.consumer_learning import load_weights, register_video_features, save_weights
           from app.niche.telemetry import _video_id
           weights = load_weights()
-          daily = json.loads(manifest.read_text(encoding="utf-8")).get("items", [])
-          for item, result in zip(daily, results):
+          for item, result in zip(clips, results):
               video_id = _video_id(result)
               register_video_features(weights, video_id, item.get("learning_features", {}))
           save_weights(weights)

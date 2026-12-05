@@ -1,0 +1,79 @@
+{
+  "stories": [
+    {
+      "file": "discovery.mp4",
+      "family": "discovery-booster-separation",
+      "title": "Why Discovery let go of its boosters",
+      "heading": "SHUTTLE STAGING",
+      "description": "Why Discovery let go of its boosters",
+      "script": "What looks like a failure here is the plan? When the boosters separate, the shuttle keeps climbing on its main engines. The boosters did the heavy lifting at liftoff, but once their fuel was gone, keeping them would only add weight. The empty boosters fell back toward the ocean, where ships could pick them up.",
+      "source_url": "https://images.nasa.gov/details/ksc_070406_sts121_srbsep",
+      "download_url": "https://images-assets.nasa.gov/video/ksc_070406_sts121_srbsep/ksc_070406_sts121_srbsep~small.mp4",
+      "credit": "NASA Kennedy Space Center, Discovery STS-121 booster separation",
+      "source_start": 8,
+      "event_seconds": 9,
+      "event_word": "separate",
+      "reactions": [
+        "curiosity",
+        "focus"
+      ],
+      "accent": "#51dfff",
+      "music_candidates": [
+        "onedaneira-tension-rising-325767.mp3",
+        "beatsbymickvie-hiphop-the-heist-295751.mp3"
+      ],
+      "source_has_audio": true,
+      "sha256": "5f1a538ba64cf68b0fd73c54189ba26fcb70fb9a308362096f51e35c2f01ef9e"
+    },
+    {
+      "file": "eclipse.mp4",
+      "family": "mazatlan-total-eclipse",
+      "title": "Why the Sun grows a halo during an eclipse",
+      "heading": "THE HIDDEN HALO",
+      "description": "Why the Sun grows a halo during an eclipse",
+      "script": "Have you ever wondered where that silver halo comes from? Watch the bright edge disappear as the Moon covers the face of the Sun. The glow left behind is the Sun\u2019s outer atmosphere, which is usually lost in the glare. The Moon does not create the halo at all. It just hides the light that was drowning it out.",
+      "source_url": "https://images.nasa.gov/details/TIME%20WARP%20TOTAL%20SOLAR%20ECLIPSE%20TIMELAPSE_HD",
+      "download_url": "https://images-assets.nasa.gov/video/TIME%20WARP%20TOTAL%20SOLAR%20ECLIPSE%20TIMELAPSE_HD/TIME%20WARP%20TOTAL%20SOLAR%20ECLIPSE%20TIMELAPSE_HD~medium.mp4",
+      "credit": "NASA official 2024 solar eclipse broadcast, Mazatl\u00e1n time-lapse",
+      "source_start": 27,
+      "event_seconds": 9,
+      "event_word": "bright",
+      "reactions": [
+        "curiosity",
+        "shock"
+      ],
+      "accent": "#ffbf70",
+      "music_candidates": [
+        "ronaldoreyz-miami-synth-rush-retro-80s-background-music-464903.mp3",
+        "dmassaiii-miami-tempo-357007.mp3"
+      ],
+      "source_has_audio": true,
+      "sha256": "eac53a8a64b5f9ce8065d2ee91358d4d93b160a16cb42c95a5176e0d8f7f35ed"
+    },
+    {
+      "file": "perseverance.mp4",
+      "family": "perseverance-sky-crane",
+      "title": "Why a crane landed the Mars rover",
+      "heading": "MARS SKY CRANE",
+      "description": "Why a crane landed the Mars rover",
+      "script": "How do you land a rover without putting a rocket underneath it? On Mars, a rocket stage hovered above the ground and lowered the rover on cables. Once the wheels touched down, the cables were cut and the rocket stage flew away. The rover could land on the very same wheels it would use to explore Mars.",
+      "source_url": "https://images.nasa.gov/details/JPL-20210222-M2020f-0001-Perseverance%20Rover%E2%80%99s%20Descent%20and%20Touchdown%20on%20Mars",
+      "download_url": "https://images-assets.nasa.gov/video/JPL-20210222-M2020f-0001-Perseverance%20Rover%E2%80%99s%20Descent%20and%20Touchdown%20on%20Mars/JPL-20210222-M2020f-0001-Perseverance%20Rover%E2%80%99s%20Descent%20and%20Touchdown%20on%20Mars~medium.mp4",
+      "credit": "NASA/JPL-Caltech, onboard camera views of the Perseverance landing",
+      "source_start": 170,
+      "event_seconds": 10,
+      "event_word": "Mars",
+      "reactions": [
+        "curiosity",
+        "celebration"
+      ],
+      "accent": "#ff936b",
+      "music_candidates": [
+        "dmassaiii-miami-tempo-357007.mp3",
+        "vaitsez-cyberpunk-neon-beat-619576.mp3"
+      ],
+      "source_has_audio": true,
+      "sha256": "3db42b2bca35ac01cbd842c3ebce5f5e5399c5b82558a32421bdff4dd00b47b1"
+    }
+  ]
+}
