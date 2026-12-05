@@ -1,0 +1,680 @@
+{
+  "entries": [
+    {
+      "channel_id": null,
+      "channel_verification": "unavailable_upload_only_scope",
+      "clip_key": "news-url:09a20f3802292a7e62514fd30517f89da284a13d125ca49018e787b3dac0110e",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
+      "quota_day": "2026-12-02",
+      "source_headline": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
+      "source_url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQRHRUcl9QQV91ejFWSktFUUJRd1Q5akhFdjZHbnhKVkhPUHNXZ2dVdFplQWVZNjVVWC1PcWF1bzFzU1k3SXd1eHlCbDNPenljaHA3N0FuQXJ3VUI2ckFidDNwVDdidDhSaDRaUXhKaGE3OHc0WHFDdTFicjBsa1dVNFd3WWFxT0ZLaHByTjdtNFdqb0hudnBYcg?oc=5",
+      "status": "uncertain",
+      "story_id": "09a20f3802292a7e6251",
+      "summary": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery GAMINGbible",
+      "title": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
+      "updated_at": "2026-12-05T18:13:01.797070+00:00",
+      "uploads": [
+        {
+          "artifact_id": 15569830676,
+          "channel_verification": "unavailable_upload_only_scope",
+          "clip_sha256": "743d938bca52dd0ce6b8bc916a314c8bd1ed54c6c80751adc2600f28ed3499bd",
+          "date": "2026-12-02",
+          "run_id": 46806697481,
+          "upload_status": "public_oembed_verified",
+          "video_id": "2vpDVEMXgM8"
+        }
+      ],
+      "video_id": "2vpDVEMXgM8",
+      "visibility": "public",
+      "youtube_video_ids": [
+        "2vpDVEMXgM8"
+      ]
+    },
+    {
+      "channel_id": null,
+      "channel_verification": "unavailable_upload_only_scope",
+      "clip_key": "news-url:63074f7b349006fc0bf5bc4f05f5c5b906c6149bce10c245c73925a028b7a251",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
+      "quota_day": "2026-12-02",
+      "source_headline": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
+      "source_url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxNSVUzaU52WWNXcDNlMWZvUkxzRzhZeU4wUEhObWNpS0I5RUFjQUNiZHljOF9hU0QzNDVzQnZuX0VaN1k5TGozNks0a3JpT2dBc3RSLVVRUEpsMXhLN25tZjVHTlRZN3U0S0IzV2R2OWxvZGNfcm9rQm1IUGJVWjFwSG9ERVpqM25BRF9ra3lrQ1B4WjUxcDJlX09kejVlZEdWTFJTbV8xdjk4MUk1cnlFamN5LWtXNHlFS2R3MkdVbWFOMXdYcmQtMHctMnFsQ1cybF9pa2pNR1ItWFh5dV9tVkk3ak5aYl9zWE5sbkFIVDlxdkXSAfgBQVVfeXFMTVU4ZlFENTg1T2V1OC04YUl1RjhHenFIRG1IbmJ0eldXN1p6X3JTNFNWcFF4aVVDcGE5YUdJZjIxdWp3alU3QlBNRTI0bTZZTWRwTWtLRXBhemhXdWtRM1FmWExJUnBrSTJaZ0lPQXoxVXBsclBiM3NQOGJjRTBxOTd5M1ZiYTlSTjdXblpZU0FQaUllSW5tT2lxbDV6TlFXcWRWS21xNHgzVTVFTGtsXzI5a29SUGZhMUJBQ0E3WFRyRnVaOFhLNWhodDlDbHhhWjhaOTk0OXE3akZhcl9TN0g1MmpVd0JpVlpmYmRZSVVsMjJ0SnQ5YWc?oc=5",
+      "status": "uncertain",
+      "story_id": "63074f7b349006fc0bf5",
+      "summary": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community Indiatimes",
+      "title": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
+      "updated_at": "2026-12-05T18:13:01.798177+00:00",
+      "uploads": [
+        {
+          "artifact_id": 15558717913,
+          "channel_verification": "unavailable_upload_only_scope",
+          "clip_sha256": "dfca635d10f7652547904aeecc9f079bc6035bcb9d1760f8479a41c2be50da15",
+          "date": "2026-12-02",
+          "run_id": 46783661096,
+          "upload_status": "public_oembed_verified",
+          "video_id": "ouFCfTs7eZA"
+        },
+        {
+          "artifact_id": 15573455194,
+          "channel_verification": "unavailable_upload_only_scope",
+          "clip_sha256": "d081acee2021a8ffdd83354a1b5b4b78cbe6aa6b7bbcc10eea09543f29d122a4",
+          "date": "2026-12-02",
+          "run_id": 46813927232,
+          "upload_status": "public_oembed_verified",
+          "video_id": "usJnf2PLVv0"
+        },
+        {
+          "artifact_id": 15577802514,
+          "channel_verification": "unavailable_upload_only_scope",
+          "clip_sha256": "d638f8d7680b968cd888cd9a9387263c6f62c6fd8e464fa4e3e6922c9a066511",
+          "date": "2026-12-02",
+          "run_id": 46825258332,
+          "upload_status": "public_oembed_verified",
+          "video_id": "AUrccDxLvVk"
+        },
+        {
+          "artifact_id": 15685080550,
+          "channel_verification": "unavailable_upload_only_scope",
+          "clip_sha256": "3ce00adea9af9f7fbddd9d39738905bca4643cbcde4c96d6c56af93d920fbeb6",
+          "date": "2026-12-03",
+          "run_id": 47031958826,
+          "upload_status": "public_oembed_verified",
+          "video_id": "3Yw23HNVF-A"
+        },
+        {
+          "artifact_id": 15791232878,
+          "channel_verification": "unavailable_upload_only_scope",
+          "clip_sha256": "b395d7b3cb2a1775e6f41d4cade725a81d0b068e6e57f3de36b09a8ceafe6dcd",
+          "date": "2026-12-04",
+          "run_id": 47239993921,
+          "upload_status": "public_oembed_verified",
+          "video_id": "knYZNWoPZxk"
+        },
+        {
+          "artifact_id": 15811735996,
+          "channel_verification": "unavailable_upload_only_scope",
+          "clip_sha256": "15ba15760fdcb91425bc40065a6870d1edc5be0b1f17b854b4577151352d7f5c",
+          "date": "2026-12-04",
+          "run_id": 47270646069,
+          "upload_status": "public_oembed_verified",
+          "video_id": "CA_G-ZESrlY"
+        }
+      ],
+      "video_id": "CA_G-ZESrlY",
+      "visibility": "public",
+      "youtube_video_ids": [
+        "ouFCfTs7eZA",
+        "usJnf2PLVv0",
+        "AUrccDxLvVk",
+        "3Yw23HNVF-A",
+        "knYZNWoPZxk",
+        "CA_G-ZESrlY"
+      ]
+    },
+    {
+      "channel_id": null,
+      "channel_verification": "unavailable_upload_only_scope",
+      "clip_key": "news-url:792b67e00f82d81e2012258ed46e9da50c371ef53662912d135ebfadff820a58",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
+      "quota_day": "2026-12-03",
+      "source_headline": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
+      "source_url": "https://news.google.com/rss/articles/CBMiQkFVX3lxTE1CV1BVRlMwNF9vMzBpV3JpMkZfdGpyWkNlakF4MlYxSWg4SWM1dnRScEJCa2lRSzBlUWxEVEZLOTJTUQ?oc=5",
+      "status": "uncertain",
+      "story_id": "792b67e00f82d81e2012",
+      "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
+      "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
+      "updated_at": "2026-12-05T18:13:01.799143+00:00",
+      "uploads": [
+        {
+          "artifact_id": 15686798043,
+          "channel_verification": "unavailable_upload_only_scope",
+          "clip_sha256": "acf24da4ac1758e5199906f1538b75629a6d02b9e96eb7664b0467adb784161b",
+          "date": "2026-12-03",
+          "run_id": 47039395074,
+          "upload_status": "public_oembed_verified",
+          "video_id": "78RN1TXX_a4"
+        }
+      ],
+      "video_id": "78RN1TXX_a4",
+      "visibility": "public",
+      "youtube_video_ids": [
+        "78RN1TXX_a4"
+      ]
+    },
+    {
+      "channel_id": null,
+      "channel_verification": "unavailable_upload_only_scope",
+      "clip_key": "news-url:d46346af246c620bb09155d5e9e6d42e3a0cb243f9e6bdbf3e33f347562a04b9",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
+      "quota_day": "2026-12-03",
+      "source_headline": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
+      "source_url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxQcE9DSUg2M3V2VWJsUE5DY0RVYmlocFpZeGkxaU5XZHpKWFZvd1VYaWVLS1BHX2pyMzI4MVBjZ3dCLTExdUJ2cnh6ZnZNMnZwelZ5UGE5WlhidU84Tm5VcDNMOV80TExPa01DNWoyUWFrQktSQUdCZnMxUEk0RGI5U0JHYmNwSEhWNWJtazJsQQ?oc=5",
+      "status": "uncertain",
+      "story_id": "d46346af246c620bb091",
+      "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
+      "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
+      "updated_at": "2026-12-05T18:13:01.800088+00:00",
+      "uploads": [
+        {
+          "artifact_id": 15672553014,
+          "channel_verification": "unavailable_upload_only_scope",
+          "clip_sha256": "9e241a2186f8839b781793ff98bacb131d6db011072bcb0d0a01f3ff970c241d",
+          "date": "2026-12-03",
+          "run_id": 47007904534,
+          "upload_status": "public_oembed_verified",
+          "video_id": "BLYYCq8xxNg"
+        },
+        {
+          "artifact_id": 15692826945,
+          "channel_verification": "unavailable_upload_only_scope",
+          "clip_sha256": "648d97e0221218d6cebca32712e306ea013b0049ba096e25af988063774d0462",
+          "date": "2026-12-03",
+          "run_id": 47050637497,
+          "upload_status": "public_oembed_verified",
+          "video_id": "lcWbeg-MEDc"
+        }
+      ],
+      "video_id": "lcWbeg-MEDc",
+      "visibility": "public",
+      "youtube_video_ids": [
+        "BLYYCq8xxNg",
+        "lcWbeg-MEDc"
+      ]
+    },
+    {
+      "clip_key": "news-url:677ccd29e8f0bf065f47aa5e8868c352422b67868d65acac5a4ae5294d740b2a",
+      "clip_sha256": "2e919fd7c3944dc1a6deb61ebdbb41eeaf4a965e262e5fd8bfb7a09890183a32",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
+      "quota_day": "2026-12-04",
+      "source_headline": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? - The Times of India",
+      "source_sha256": "6c8a3b7cb740f07e31c3196d1f7bb91310095bdc2fb51d8e4dead5fb51ef13f5",
+      "source_url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxPWFpSQ2RMdWROaFNPWkhMeDVWdFg4LUZoaHFOYXdMMmNLUHE0clRmVUNINWlPbDBPS1JWLUlsWDBZaThtVy11YjFDbnY1VDVfN0NyU0xDTHhMeFNXSGVqS1Atcld3QUdybzZNTEtQMWxwMDVJcFRWRGpoSUtGckdHdmkyQ1d3aVhaOE83Zy1PZDFXR29LYUh6WkNsXzBVd2t5NGpWRmJaQnFpVXFvcGpYTzB6cTJZcjBDanRYQV9XSFpka1RQUVZVcUNEZmg4aXVnY1NfZXVtLV9jSE5majRnZ3lucXZoNF9kaEFPbWQzclE0VXdt0gH6AUFVX3lxTE9FOUY0UGFnUGlCRncyU3d6UVY5eTFEQkVBaUxWLXNTRVMyWnFFRF9vdVBIUFU2WUtDaWNqcFVXYUxwT0pjd3hsSExud2REaVZDaEprSlRjWUl6QktFUTJhUmVaVElMdHZZYS04d25ubnVYVFIwdWQ4NkdZOUY0ZnVGOURrbDJldDBGbTdoM2pTSWMzdDl0LWp5NXBQN2VuZTRzaFdTeU4yZnVhRFp2Qlh1VlBLRURuMEkwN09XVFROOVpIZV9FSkZZQk9Mdk51TFhWNDFQcTh2NFd3cnB4VEZRRjFCaFlXdEdrQ3VTZlF4aHV0aW1oRXRyd3c?oc=5",
+      "status": "uncertain",
+      "summary": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? The Times of India",
+      "title": "GTA 6 Mandy sink mystery explained: Did Jason find\u2026 #Shorts",
+      "updated_at": "2026-12-05T18:13:01.801076+00:00",
+      "video_id": "y65gSppmd1w",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:fa53ef01593a13c4786c7ffd846be61fc2fceffa8eb44a6ac84d889616b4bb34",
+      "clip_sha256": "83f90e08b183ae576a83b3575ef6f3433addb1508ce65748f13845efe3e5ab1b",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
+      "quota_day": "2026-12-04",
+      "source_headline": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal - NDTV Sports",
+      "source_sha256": "48d30a6b546a73b33d0b434dc9de2661c5b64a04d0427d683ba1a26662351e76",
+      "source_url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxOQjNpWnhtZkxrSHV3Z0o1cFE2REpMX3czZGVVdjJEbi1DWFFOYW5QdTJUeUFwTFRtaGJRakJtWDNBYmoyT0x6TGRnSXRUQ1o3RlgtRDF4ZHZVTWlpcmxwMEFqQ3RfcGpZanNEZlBrQkp6enZ4UVZNLVVvRzNHdkhMbXgwRzVPUFZMb2lySWNZVmEwYlduOWl5V2FRb2lENmpON3ZxSF9TLWtQSkRQNUpEbklKcy1uNl8wMXBBT2xrZUN4aWpCS0I0REJxMElSSGJRWm4tSzJjVU5GZkxuUU1lMDM3SQ?oc=5",
+      "status": "uncertain",
+      "summary": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal NDTV Sports",
+      "title": "GTA 6: \"Back In Old School GTA\"- Nick Eh 30\u2019s GTA\u2026 #Shorts",
+      "updated_at": "2026-12-05T18:13:01.802193+00:00",
+      "video_id": "2Xu3Ts22MMM",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:5c03e386a7e6fe2e0e7b0335a70113860feb886c1294ad579cd3aa3c0043e936",
+      "clip_sha256": "0e49a756d7942e49ab14db53df1bdab26549275494e754be4f7f28f91310b977",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
+      "quota_day": "2026-12-04",
+      "source_headline": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch - IGN",
+      "source_sha256": "0089d18001705ee4e2553d3affe847be9e1b5d2d56fd6db334e5453943e8b63d",
+      "source_url": "https://news.google.com/rss/articles/CBMiX0FVX3lxTE9OYnllNVU0Rlg5WmM1eFJKeWVoaHMyVDUwbnpCcWVTY19wZjU2bUNaVWpQU0FPeHdhYzk4d0IxNDQxSTZIWGRaTFlyTHkwZ3AtZ204RGR2RnZfZGJnbW93?oc=5",
+      "status": "uncertain",
+      "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
+      "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
+      "updated_at": "2026-12-05T18:13:01.803320+00:00",
+      "video_id": "beJV2tgXZLs",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:b82d3710d8cffdbad6e8b0bc79cfb9daca9f39cedb471c52875b10297816adc3",
+      "clip_sha256": "b81bf87634f8465869e2fdd0c01e30c9bc5b51f08f2bc8a0a8c856d4f6023ef4",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
+      "quota_day": "2026-12-04",
+      "source_headline": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life - IMDb",
+      "source_sha256": "13d032b6c3cac06c0f1217222987a2a298e82d05686de0b848a3d609763afc81",
+      "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBkZEp3UmVjTDJ2RzZveEpRbEtVZE4wQlRMeTJKV3VrZ0Fwa25YdEZQaEl0RUdXSjBoUTBzT0M0NGxMTlpOajJocFV6OFZLWVYwUnVMYm1NbkVkYy1kU1paZnM1ZlQ0eGc?oc=5",
+      "status": "uncertain",
+      "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
+      "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
+      "updated_at": "2026-12-05T18:13:01.804446+00:00",
+      "video_id": "F_BK_SEcMBk",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:845ebd2e05f86d3c54ddd36d227887613ad41b2e23a6ab6ea56726cc52b2572c",
+      "clip_sha256": "6393f719d14a0ca905b39a1566d3aa44cc9e900577c5097216ed89c84da7333e",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
+      "originality_evidence": {
+        "script_key": [
+          "one",
+          "overlooked",
+          "leonida",
+          "detail",
+          "could",
+          "catch",
+          "players",
+          "off",
+          "guard",
+          "which",
+          "clue",
+          "matters",
+          "most",
+          "before",
+          "players",
+          "trust",
+          "the",
+          "headline",
+          "but",
+          "the",
+          "available",
+          "source",
+          "adds",
+          "no",
+          "extra",
+          "facts",
+          "are",
+          "confirmed",
+          "beyond",
+          "the",
+          "headline",
+          "the",
+          "bigger",
+          "question",
+          "remains",
+          "unresolved",
+          "for",
+          "players",
+          "the",
+          "reveal",
+          "circles",
+          "back",
+          "to",
+          "can",
+          "you",
+          "sell",
+          "watches",
+          "in",
+          "gta",
+          "6",
+          "games",
+          "gg",
+          "which",
+          "clue",
+          "matters",
+          "next"
+        ],
+        "sentence_key": [
+          [
+            "one",
+            "overlooked",
+            "leonida",
+            "detail",
+            "could",
+            "catch",
+            "players",
+            "off",
+            "guard"
+          ],
+          [
+            "which",
+            "clue",
+            "matters",
+            "most",
+            "before",
+            "players",
+            "trust",
+            "the",
+            "headline"
+          ],
+          [
+            "but",
+            "the",
+            "available",
+            "source",
+            "adds",
+            "no",
+            "extra",
+            "facts",
+            "are",
+            "confirmed",
+            "beyond",
+            "the",
+            "headline",
+            "the",
+            "bigger",
+            "question",
+            "remains",
+            "unresolved",
+            "for",
+            "players"
+          ],
+          [
+            "the",
+            "reveal",
+            "circles",
+            "back",
+            "to",
+            "can",
+            "you",
+            "sell",
+            "watches",
+            "in",
+            "gta",
+            "6",
+            "games",
+            "gg",
+            "which",
+            "clue",
+            "matters",
+            "next"
+          ]
+        ],
+        "timeline_key": [
+          [
+            14405160380290878662,
+            "4f455d5648635d49635440583d3a58472b587252727d586d290f3b2a03323113413e1d4a2f02352c0a2d300a33220036"
+          ],
+          [
+            17334569263037018872,
+            "1800231505301207330f032e3321382b3648182c43142041514954494f4842574d263d4d372835805a3b716e56314b59"
+          ],
+          [
+            7161621368692297952,
+            "11001e1a00263201383305362e193d5b3b70947aa450729c36234664568c6a6b9937538026254c25144842446526214c"
+          ],
+          [
+            16493488898320858744,
+            "1d0c2419133114072d0f002128092a1b05381a074016043b411825432b2f37436040335430112431363d1d4e652d2e4c"
+          ],
+          [
+            4538371169766655172,
+            "1e364a28364c343a4d2c283d6c646d8c80876a5d60745259655c5b9a897d86705cae8f7d53545058333b591d295e0d1c"
+          ],
+          [
+            16048223914106526672,
+            "4c323a593a40442c3d3b2b3a9a6452764246361036290d3879505043233a20013227012e4e39433a193723053120012b"
+          ],
+          [
+            109424259554184332,
+            "535258413340412b36705d556a493fa58061bd9b73c7a976765343b18c62b99a69b396674e21345823225a3f3b775146"
+          ],
+          [
+            4357801073939247280,
+            "12001f140028160024110023282141291f412313361e022e59596f594e5536383536333b3f273b453b3a393135323237"
+          ],
+          [
+            17201132585868210336,
+            "12001e14002814002c120027220f32200a3619103d1d11363b3b3f3d42482a3147201037383a4e30173a2a063120002d"
+          ],
+          [
+            6483775465272699364,
+            "411c295c37425439463e32408249309c5f53a16d6d7e575bce9672aa6a488d54486e48496d3157652837561937600b28"
+          ],
+          [
+            18410574529488215292,
+            "7658366d4c3a5c423a50342cb08b45c18d4ea071497b593bb99768a6866751494c2f2e42ac8e677d735f38434816183b"
+          ],
+          [
+            16561108986198279360,
+            "5e3d33724b3f7952416a4637774935b7854ad1ae65bc8d4a5f423fa37550daae6cb58a5a5648426b48357e59405e382d"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-05",
+      "source_headline": "Can You Sell Watches in GTA 6? - games.gg",
+      "source_sha256": "87c8b264e65c8c9ae061dda560e2afb9a5ab122fa95abea5d5866e8053825f77",
+      "source_url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE5JTlFEMlhkR1VHOTVMQWZvQUtuekpmV3pIb0Yzd1RDQmE3TlpKeEVicmsxVmRTNm0waTFxX01YYWtPY2ZlY251MVkza19ZUVNyd2phZE1vSE1lZDBMZHdsa1JKQ3hveFlyTUtiTFAwRmljZmt2V0VDbUMyMTdHWnM?oc=5",
+      "status": "uncertain",
+      "summary": "Can You Sell Watches in GTA 6? games.gg",
+      "title": "GTA 6: Can You Sell Watches in GTA 6? #Shorts",
+      "updated_at": "2026-12-05T18:13:01.805566+00:00",
+      "video_id": "_rh5SrZJH0o",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:a77b4aa1d552d8f2dac9285a9130762d78aa24ac0a99daeafa649242e546d573",
+      "clip_sha256": "7b3df4239479df30413f5d0fad2ef9f1eedfa45fa52902e8f90828333bc896be",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
+      "originality_evidence": {
+        "closing_question_key": [
+          "will",
+          "you",
+          "spend",
+          "your",
+          "time",
+          "chasing",
+          "payouts",
+          "or",
+          "mapping",
+          "out",
+          "the",
+          "local",
+          "wildlife"
+        ],
+        "script_key": [
+          "gta",
+          "6",
+          "is",
+          "set",
+          "to",
+          "offer",
+          "an",
+          "unprecedented",
+          "level",
+          "of",
+          "environmental",
+          "depth",
+          "that",
+          "goes",
+          "far",
+          "beyond",
+          "traditional",
+          "criminal",
+          "activity",
+          "rockstar",
+          "s",
+          "latest",
+          "footage",
+          "confirms",
+          "a",
+          "vast",
+          "living",
+          "ecosystem",
+          "where",
+          "wildlife",
+          "behavior",
+          "creates",
+          "a",
+          "surprisingly",
+          "immersive",
+          "observation",
+          "experience",
+          "you",
+          "can",
+          "use",
+          "this",
+          "density",
+          "to",
+          "master",
+          "leonida",
+          "s",
+          "geography",
+          "and",
+          "track",
+          "regional",
+          "patterns",
+          "before",
+          "launching",
+          "your",
+          "next",
+          "empire",
+          "expansion",
+          "will",
+          "you",
+          "spend",
+          "your",
+          "time",
+          "chasing",
+          "payouts",
+          "or",
+          "mapping",
+          "out",
+          "the",
+          "local",
+          "wildlife"
+        ],
+        "sentence_key": [
+          [
+            "gta",
+            "6",
+            "is",
+            "set",
+            "to",
+            "offer",
+            "an",
+            "unprecedented",
+            "level",
+            "of",
+            "environmental",
+            "depth",
+            "that",
+            "goes",
+            "far",
+            "beyond",
+            "traditional",
+            "criminal",
+            "activity"
+          ],
+          [
+            "rockstar",
+            "s",
+            "latest",
+            "footage",
+            "confirms",
+            "a",
+            "vast",
+            "living",
+            "ecosystem",
+            "where",
+            "wildlife",
+            "behavior",
+            "creates",
+            "a",
+            "surprisingly",
+            "immersive",
+            "observation",
+            "experience"
+          ],
+          [
+            "you",
+            "can",
+            "use",
+            "this",
+            "density",
+            "to",
+            "master",
+            "leonida",
+            "s",
+            "geography",
+            "and",
+            "track",
+            "regional",
+            "patterns",
+            "before",
+            "launching",
+            "your",
+            "next",
+            "empire",
+            "expansion"
+          ],
+          [
+            "will",
+            "you",
+            "spend",
+            "your",
+            "time",
+            "chasing",
+            "payouts",
+            "or",
+            "mapping",
+            "out",
+            "the",
+            "local",
+            "wildlife"
+          ]
+        ],
+        "timeline_key": [
+          [
+            14976600764645702854,
+            "554c63584964513c593f2944464864462e586c4b6b7e596e270c3a2500342e0f47401c4e300137240132260037220037"
+          ],
+          [
+            4538247816558988492,
+            "1f36492a394e373d4f313142675e699081886e6465765a5c5f57539e8c7e846f5aa4877356584e5b37395e1f24601019"
+          ],
+          [
+            7449851744846106848,
+            "12001e1b00273403393407382f1b3e5c3d73967ea74f759d3623466656896d6e9936507d26254c27144440435f251e49"
+          ],
+          [
+            16493488890005536376,
+            "1a0c2418113012052c0d002126072b1a06371a074014043b4219244029313443653d34553112242c30411a4d6a2e2f4d"
+          ],
+          [
+            17352592457622663416,
+            "1700231506311208330f032e31213a2b3949182c43152141504a5549504842594f24384c3a2c368761406f715d2a4053"
+          ],
+          [
+            109424259558378892,
+            "5152563b2b3a49333d705c5469493da78160c3a076c9ab78765345ac8862b69769ad8f634e2135562225553b3d6f4842"
+          ],
+          [
+            16031898365490641144,
+            "503a3f644648452c3d2d1830a46c597b474a2f0a352c103a7950514122382204312b032c4f39423d1c34280a2e25012a"
+          ],
+          [
+            4347667972630032568,
+            "12001f140028160023110024272040291e402312361d012d57586f554b5832363735333b3c263b3d363e322e39323337"
+          ],
+          [
+            7345926192120344800,
+            "13001e14002a14002d1201272211321f0f3819143e1e143639353e3c404a272643210c352306302908322a0835230334"
+          ],
+          [
+            9854686189252482601,
+            "18123a140733140a33161438485b755466846177934c627e3f53746e8ca187abbb4d6e8b362655263d5625596b1c496c"
+          ],
+          [
+            5905062054162135284,
+            "3e19285e3a43533a463d3340854c339d6154a16d6c7b5659c98e62a263438b54496b47486125346123375118395c0c2b"
+          ],
+          [
+            12742554929943011552,
+            "0709370d08380c0b390c0b38082a4f112e5011496524435c4269783959664269734a6773384f6b4b656d47646d344969"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-05",
+      "source_headline": "Forget the Heists: GTA 6 Is Secretly the Best Birdwatching Game Ever Made - PCMag",
+      "source_sha256": "64aeaa8bb183dbc02f970974ad2eb8365cfea136d047c8bae9ec4e49d0692d08",
+      "source_url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPQ0NDZVZxS0V0Z2otMFR0RWlXS2toNUxNcUpReFRqUENCbUlpRHVQU1QyRE1fRDJxSE5hQlFMUDZaLTUzYlhpWmNFWXAzOG1UOWFNWjdHWDE2MW1nUEd5OG4xYmRBekVoejNsM3ZmQ1JkdGdwWWk5WmxhaFBzSGJybTBSM2FSTFFZcXV5N2lLZlhWelhKTjd5TXlSNWNlTTZURVQ1d1hxc2w?oc=5",
+      "status": "uncertain",
+      "summary": "Forget the Heists: GTA 6 Is Secretly the Best Birdwatching Game Ever Made PCMag",
+      "title": "GTA 6: Forget the Heists: GTA 6 Is Secretly the\u2026 #Shorts",
+      "updated_at": "2026-12-05T18:13:01.806678+00:00",
+      "video_id": "2Uc6a-xw3HI",
+      "visibility": "public"
+    }
+  ],
+  "version": 1
+}

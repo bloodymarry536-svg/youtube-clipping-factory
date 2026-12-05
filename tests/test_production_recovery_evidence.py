@@ -13,6 +13,8 @@ from app.niche.recovery_evidence import InsufficientStoryEvidence, require_story
 
 TODAY = date(2026, 12, 5)
 ROOT = Path(__file__).resolve().parents[1]
+# Real journal at ff5a571 before the first evergreen production attempt.
+REPLAY_JOURNAL = Path(__file__).with_name("fixtures") / "publication_history_before_evergreen.json"
 HEADLINES = [
     "FIFA, IPL, GTA 6 and MrBeast Dominate YouTube India’s 2026 Trends",
     "Family-Friendly Fortnite Streamer Makes Viral Heel Turn in GTA 6",
@@ -55,7 +57,7 @@ def test_provider_exhaustion_uses_distinct_grounded_local_scripts(monkeypatch):
 
     for name in ("_groq_direct", "_gemini_direct", "_pollinations_text"):
         monkeypatch.setattr(gemini_writer, name, lambda *args, **kwargs: None)
-    journal = load_publication_history(ROOT / "data/publication_history.json")
+    journal = load_publication_history(REPLAY_JOURNAL)
     scripts = []
     for card in RICH_STORIES:
         state = {}
@@ -90,7 +92,7 @@ def test_explicit_insufficient_source_is_not_rewritten(monkeypatch):
 
 def test_exhausted_news_selects_evergreen_on_real_journal_without_rendering(tmp_path, monkeypatch):
     journal_path = tmp_path / "publication_history.json"
-    journal_path.write_bytes((ROOT / "data/publication_history.json").read_bytes())
+    journal_path.write_bytes(REPLAY_JOURNAL.read_bytes())
     monkeypatch.setattr(runner, "DEFAULT_HISTORY_PATH", journal_path)
     monkeypatch.setattr(runner.settings, "database_path", str(tmp_path / "factory.sqlite3"))
     cards = [Card(title, f"https://example.com/{index}", "Fixture", TODAY.isoformat(), summary=title + ".")
@@ -131,5 +133,8 @@ def test_exhausted_news_selects_evergreen_on_real_journal_without_rendering(tmp_
     assert candidate_state(journal, evergreen) == "attempted"
     journal["entries"].append({"source_url": evergreen.source_url, "status": "pending"})
     assert candidate_state(journal, evergreen) == "reserved"
+    journal["entries"][-1]["status"] = "uncertain"
+    assert candidate_state(journal, evergreen) == "reserved"
+    assert not list(eligible_evergreen(journal, runner._assets(ROOT / "assets/broll")))
     journal["entries"][-1].update(status="succeeded", upload_status="processed")
     assert candidate_state(journal, evergreen) == "published"
