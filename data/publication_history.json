@@ -13,7 +13,7 @@
       "story_id": "09a20f3802292a7e6251",
       "summary": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery GAMINGbible",
       "title": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
-      "updated_at": "2026-12-05T05:02:08.091080+00:00",
+      "updated_at": "2026-12-05T06:32:45.084781+00:00",
       "uploads": [
         {
           "artifact_id": 15569830676,
@@ -44,7 +44,7 @@
       "story_id": "63074f7b349006fc0bf5",
       "summary": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community Indiatimes",
       "title": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
-      "updated_at": "2026-12-05T05:02:08.092246+00:00",
+      "updated_at": "2026-12-05T06:32:45.085726+00:00",
       "uploads": [
         {
           "artifact_id": 15558717913,
@@ -125,7 +125,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-05T05:02:08.093349+00:00",
+      "updated_at": "2026-12-05T06:32:45.086660+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -156,7 +156,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-05T05:02:08.094430+00:00",
+      "updated_at": "2026-12-05T06:32:45.088098+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -196,7 +196,7 @@
       "status": "uncertain",
       "summary": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? The Times of India",
       "title": "GTA 6 Mandy sink mystery explained: Did Jason find\u2026 #Shorts",
-      "updated_at": "2026-12-05T05:02:08.095864+00:00",
+      "updated_at": "2026-12-05T06:32:45.089093+00:00",
       "video_id": "y65gSppmd1w",
       "visibility": "public"
     },
@@ -212,15 +212,15 @@
       "status": "uncertain",
       "summary": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal NDTV Sports",
       "title": "GTA 6: \"Back In Old School GTA\"- Nick Eh 30\u2019s GTA\u2026 #Shorts",
-      "updated_at": "2026-12-05T05:02:08.096760+00:00",
+      "updated_at": "2026-12-05T06:32:45.089984+00:00",
       "video_id": "2Xu3Ts22MMM",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:5c03e386a7e6fe2e0e7b0335a70113860feb886c1294ad579cd3aa3c0043e936",
       "clip_sha256": "0e49a756d7942e49ab14db53df1bdab26549275494e754be4f7f28f91310b977",
-      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
-      "error_kind": "public_oembed_without_channel_verification",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
       "quota_day": "2026-12-04",
       "source_headline": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch - IGN",
       "source_sha256": "0089d18001705ee4e2553d3affe847be9e1b5d2d56fd6db334e5453943e8b63d",
@@ -228,8 +228,22 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-05T05:05:56.967124+00:00",
+      "updated_at": "2026-12-05T06:32:45.090824+00:00",
       "video_id": "beJV2tgXZLs",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:b82d3710d8cffdbad6e8b0bc79cfb9daca9f39cedb471c52875b10297816adc3",
+      "clip_sha256": "b81bf87634f8465869e2fdd0c01e30c9bc5b51f08f2bc8a0a8c856d4f6023ef4",
+      "quota_day": "2026-12-04",
+      "source_headline": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life - IMDb",
+      "source_sha256": "13d032b6c3cac06c0f1217222987a2a298e82d05686de0b848a3d609763afc81",
+      "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBkZEp3UmVjTDJ2RzZveEpRbEtVZE4wQlRMeTJKV3VrZ0Fwa25YdEZQaEl0RUdXSjBoUTBzT0M0NGxMTlpOajJocFV6OFZLWVYwUnVMYm1NbkVkYy1kU1paZnM1ZlQ0eGc?oc=5",
+      "status": "pending",
+      "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
+      "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
+      "updated_at": "2026-12-05T06:36:26.041086+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
