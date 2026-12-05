@@ -1,6 +1,8 @@
 """Durable publication history used by upload recovery and event planning."""
 from __future__ import annotations
 
+from contextlib import contextmanager
+import fcntl
 import json
 import hashlib
 import os
@@ -53,6 +55,15 @@ def load_publication_history(path: str | Path = DEFAULT_HISTORY_PATH) -> dict:
             raise RuntimeError(f"Publication history entry {clip_key} is missing its video ID: {history_path}")
         seen.add(clip_key)
     return payload
+
+
+@contextmanager
+def publication_history_lock(path: str | Path):
+    """Serialize journal read-modify-write operations on the same runner."""
+    path = Path(path).resolve()
+    with path.with_name(f".{path.name}.lock").open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        yield
 
 
 def write_publication_history(history: dict, path: str | Path = DEFAULT_HISTORY_PATH) -> None:
