@@ -235,15 +235,17 @@
     {
       "clip_key": "news-url:b82d3710d8cffdbad6e8b0bc79cfb9daca9f39cedb471c52875b10297816adc3",
       "clip_sha256": "b81bf87634f8465869e2fdd0c01e30c9bc5b51f08f2bc8a0a8c856d4f6023ef4",
+      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
+      "error_kind": "public_oembed_without_channel_verification",
       "quota_day": "2026-12-04",
       "source_headline": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life - IMDb",
       "source_sha256": "13d032b6c3cac06c0f1217222987a2a298e82d05686de0b848a3d609763afc81",
       "source_url": "https://news.google.com/rss/articles/CBMiZ0FVX3lxTFBkZEp3UmVjTDJ2RzZveEpRbEtVZE4wQlRMeTJKV3VrZ0Fwa25YdEZQaEl0RUdXSjBoUTBzT0M0NGxMTlpOajJocFV6OFZLWVYwUnVMYm1NbkVkYy1kU1paZnM1ZlQ0eGc?oc=5",
-      "status": "pending",
+      "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-05T06:36:26.041086+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-05T06:36:30.891243+00:00",
+      "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     }
   ],
