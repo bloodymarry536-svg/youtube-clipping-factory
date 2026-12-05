@@ -26,6 +26,7 @@ from .creator_history import backfill, previous_frames, remember, script_repeate
 from .compose import probe
 from .consumer_learning import load_weights
 from .analytics_learner import refresh_consumer_learning
+from .editorial_media import contains_baked_caption, editorial_title_ok, screen_version
 from .emotional_media import Asset, choose_media
 from .emotional_compositor import composite
 from .fresh_media import QUERIES, candidates, get_bytes, plain
@@ -198,6 +199,17 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
     root.mkdir(parents=True, exist_ok=True)
     cache = root / "media.json"
     accepted = json.loads(cache.read_text()) if cache.is_file() else {}
+    decisions_file = root / "editorial-screen.json"
+    decisions = json.loads(decisions_file.read_text()) if decisions_file.is_file() else {}
+    version = screen_version()
+
+    def approved(path, seconds, digest, identity):
+        key = f"{version}:{identity}:{digest}"
+        if key not in decisions:
+            decisions[key] = not contains_baked_caption(path, seconds)
+            _json(decisions_file, decisions)
+        return decisions[key]
+
     result = {}
     scans = list(prior_frames)
     wanted = _concepts(script)
@@ -210,8 +222,9 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
     for name, row in accepted.items():
         path = root / name
         if (row["source_sha1"] not in used and relevant(row["concepts"])
-                and row.get("framing") == "portrait_crop"
-                and path.is_file() and file_digest(path) == row["sha256"]):
+                and editorial_title_ok(row["title"]) and row.get("framing") == "portrait_crop"
+                and path.is_file() and file_digest(path) == row["sha256"]
+                and approved(path, row["seconds"], row["sha256"], row["source_sha1"])):
             signature = signatures(samples(path, row["seconds"]))
             if any(near_duplicate(signature, old) for old in scans):
                 continue
@@ -223,6 +236,8 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
     deadline = time.monotonic()+195
     ranked = sorted(wanted, key=lambda concept: (concept in {"street", "car", "city"}, concept))
     searches = [query for concept in ranked for query in QUERIES.get(concept, ())]
+    if "car" in wanted and re.search(r"\boff[- ]road\b", script, re.I):
+        searches = ["off road vehicle", "four wheel drive car", *searches]
     deck = candidates(script + " " + summary, deadline, queries=searches[:12])
     attempted = 0
     for metadata in deck:
@@ -231,8 +246,7 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
             continue
         if not relevant(metadata["concepts"]):
             continue
-        if re.search(r"\b(?:news|riot|protest|council|interview|self-driving|assistant|press conference|attack|memorial|copyright free|simulation)\b",
-                     metadata["title"], re.I):
+        if not editorial_title_ok(metadata["title"]):
             continue
         attempted += 1
         if attempted > 30:
@@ -250,11 +264,14 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
                     "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", encoded)
             duration = probe(encoded)["video_s"]
             validate_video_pixels(encoded)
+            digest = file_digest(encoded)
+            if not approved(encoded, duration, digest, identity):
+                raise ValueError("Sampled portrait contains embedded captions")
             signature = signatures(samples(encoded, duration))
             if duration < 5.75 or any(near_duplicate(signature, old) for old in scans):
                 raise ValueError("Short or near-duplicate moving window")
             row = {**metadata, "seconds": duration, "source_start": start,
-                   "motion": score, "sha256": file_digest(encoded),
+                   "motion": score, "sha256": digest,
                    "rights_basis": "commons_metadata_screened", "framing": "portrait_crop",
                    "changes": "automatically chosen extract (up to 7.5 s), muted, portrait-framed"}
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
@@ -265,7 +282,8 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
             initial.unlink(missing_ok=True)
         result[encoded] = row
         scans.append(signature)
-        _json(cache, {path.name: row for path, row in result.items()})
+        accepted[encoded.name] = row
+        _json(cache, accepted)
         LOG.info("Acquired %s (%s)", metadata["title"], metadata["license"])
         if len(result) >= count:
             return result
