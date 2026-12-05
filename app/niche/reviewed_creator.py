@@ -57,7 +57,7 @@ def _stage(store, name, inputs, files, action):
     dependencies = {
         "voice": ("voice.py", "impact_voice.py", "tts_pronunciation.py"),
         "captions": ("captions.py", "../rendering.py"),
-        "visuals": ("reaction_edit.py", "emotional_compositor.py", "emotional_media.py"),
+        "visuals": ("reaction_edit.py", "emotional_compositor.py", "emotional_media.py", "autonomous_creator.py", "adaptive_edit.py"),
         "music": ("music_slice.py", "consumer_learning.py"),
         "final": ("quality_gate.py", "cta_timing.py", "lanes.py", "../rendering.py"),
     }
@@ -211,7 +211,7 @@ def _visuals(story, asset, source, words, duration, outro, root, output):
     return shots
 
 
-def _render(story, source, asset, root, weights, music_history):
+def _render(story, source, asset, root, weights, music_history, *, illustration=None):
     root.mkdir(parents=True, exist_ok=True)
     store = CheckpointStore(root / "checkpoints")
     text = story["script"]
@@ -241,9 +241,19 @@ def _render(story, source, asset, root, weights, music_history):
                                     text, transcribe_word_timestamps(wav, str(model)), duration)))
     words = json.loads(word_file.read_text())
     visual, shot_file = root / "visual.mp4", root / "shots.json"
-    stages["visuals"] = _stage(store, "visuals", [story, asset.sha256, file_digest(word_file), outro],
-                               [visual, shot_file], lambda: _json(shot_file, _visuals(
-                                   story, asset, source, words, duration, outro, root, visual)))
+    if illustration is None:
+        visual_inputs = asset.sha256
+        build_background = _visuals
+    else:
+        from .autonomous_creator import render_illustration
+        visual_inputs = {str(path): media for path, media in illustration.items()}
+
+        def build_background(story, source, asset, words, duration, outro, root, visual):
+            return render_illustration(story, illustration, words, duration, outro, root, visual)
+
+    stages["visuals"] = _stage(store, "visuals", [story, visual_inputs, file_digest(word_file), outro],
+                               [visual, shot_file], lambda: _json(shot_file, build_background(
+                                   story, source, asset, words, duration, outro, root, visual)))
     music, music_report = root / "music.wav", root / "music.json"
     music_files = [MUSIC / Path(name).name for name in story["music_candidates"]]
     marker = MUSIC / "RIGHTS_CONFIRMED.txt"
@@ -262,6 +272,11 @@ def _render(story, source, asset, root, weights, music_history):
     track = json.loads(music_report.read_text())
     final, verdict = root / "final/clip-01.mp4", root / "quality.json"
     description = f'{story["description"]}\n\nSource: {story["source_url"]}\nFootage: {story["credit"]}'
+    shots = json.loads(shot_file.read_text())
+    if illustration is not None:
+        from .fresh_media import attribution_text
+        descriptions = [shot["provenance"] for shot in shots if shot.get("provenance")]
+        description += "\n\n" + attribution_text(descriptions)
     cta_start = math.ceil(duration*60)/60
     total = cta_start+outro
 
@@ -290,14 +305,14 @@ def _render(story, source, asset, root, weights, music_history):
             "production_eligible": False, "reviewed_creator_preview": True,
             "cinematic_visuals": True, "check_passed": True, "video": str(final.resolve()),
             "video_sha256": file_digest(final), **json.loads(verdict.read_text()),
-            "metadata": {"title": story["title"], "description": description, "tags": ["science", "shorts"]},
+            "metadata": {"title": story["title"], "description": description, "tags": ["GTA Online", "shorts"] if illustration is not None else ["science", "shorts"]},
             "voice": voice, "music": track,
             "learning_features": {"hook_style": "question", "topic_angle": story["family"],
                                   "music_track": track["track"], "pacing": "v1_impact"},
             "caption_words": words, "script": text,
             "cta": {"start": cta_start, "seconds": outro, "sha256": file_digest(CTA)},
-            "shots": json.loads(shot_file.read_text()), "source_sha256": asset.sha256,
-            "stages": stages}
+            "shots": shots, "source_sha256": asset.sha256 if asset else None,
+            "autonomous_gta": illustration is not None, "stages": stages}
 
 
 def run_reviewed(registry, out, ledger):

@@ -430,7 +430,14 @@ def main(argv=None) -> int:
     parser.add_argument("--season-ledger",default=str(DEFAULT_SEASON_LEDGER))
     parser.add_argument("--reviewed-stories", type=Path,
                         help="Run a batch from an exact-hash reviewed source registry")
+    parser.add_argument("--autonomous-gta", action="store_true",
+                        help="Discover and render GTA stories with autonomous licensed visual sourcing")
     args=parser.parse_args(argv)
+    if args.autonomous_gta:
+        if args.reviewed_stories:
+            parser.error("Choose either autonomous GTA or reviewed story input")
+        from .autonomous_creator import run_autonomous
+        return run_autonomous(Path(args.out), Path(args.ledger), args.count)
     if args.reviewed_stories:
         from .reviewed_creator import run_reviewed
         return run_reviewed(args.reviewed_stories, Path(args.out), Path(args.ledger))

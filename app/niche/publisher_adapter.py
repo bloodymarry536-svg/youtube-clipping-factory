@@ -146,7 +146,7 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             "quality_approved": bool(quality_approved),
             "public_publish_approved": bool(public_publish_approved),
             "source_url": source_url,
-            **({"category_id": "27"} if item.get("reviewed_creator_preview") else {}),
+            **({"category_id": "27"} if item.get("reviewed_creator_preview") and not item.get("autonomous_gta") else {}),
             **({"learning_features": item["learning_features"]} if "learning_features" in item else {}),
         })
     rights = {

@@ -31,3 +31,23 @@ Use a persistent state directory across batches. Each successful Short writes it
 - The existing automated production workflow remains the publishing route for eligible GTA manifests. The existing publisher verifies the payload, media digest and audible audio for these three experimental clips in dry-run mode. Both the adapter and publisher enforce the preview restriction. The registered sources and their derivatives still require owner approval for release, including any underlying archival soundtrack.
 - The experimental creator discovery wrapper now supplies inputs through the runner interface. Adaptive visual checkpoints bind both the MP4 and shot report, plus reviewed source evidence and visual flags. The branch retains earlier provider probes, stand-alone B-roll reviews, baseline workflows and checkpoint tags as historical or diagnostic paths.
 - The production writer already loads versioned owner feedback from `config/creator_feedback.json`. The reviewed registry is editorial input. The analytics learner consumes actual YouTube metrics when valid OAuth and uploaded IDs are available and skips unchanged observations. Both publisher workflows carry learning features from the matching clip. No live audience measurements are implied by a local dry run.
+
+## Autonomous GTA Online previews
+
+The same entry point can discover recent Rockstar-authored GTA Online announcements from the official Steam app feed. It selects grounded narration through the existing writer contract. It checks Wikimedia Commons licences and source checksums, measures motion in the downloaded videos, chooses continuous source windows without operator timestamps, and plans a no-loop edit using the existing adaptive shot planner. The real-world videos remain labelled as illustrations. The pipeline does not acquire unapproved GTA gameplay.
+
+For a no-key run, start a local llama.cpp server on loopback with a free model such as Qwen2.5 1.5B Instruct GGUF. Set its alias as `NICHE_LOCAL_CREATOR_MODEL`. The default port is 3099. The server and model are optional external runtime components and are outside the CI installation. The runner sends prompts directly to loopback when configured.
+
+```sh
+llama-server -m /path/to/qwen2.5-1.5b-instruct-q4_k_m.gguf \
+  --alias qwen2.5-1.5b-instruct-q4_k_m --host 127.0.0.1 --port 3099
+export NICHE_LOCAL_CREATOR_MODEL=qwen2.5-1.5b-instruct-q4_k_m
+export WHISPER_MODEL_PATH=/path/to/faster-whisper-model
+export YOUTUBE_UPLOAD_ENABLED=false YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED=false
+python -m app.niche.run --autonomous-gta --count 3 \
+  --out work/gta/batch --ledger work/gta/state/history.json
+```
+
+Use a new output directory and the same GTA ledger for each independent batch. Keep the versioned owner feedback in the repository or point `NICHE_CREATOR_FEEDBACK` to a durable copy. The ledger records the story and the original footage checksums actually used. It rejects previously used source bytes and stories that match prior topics. The state directory also holds music rotation and YouTube learning observations. Use the same batch directory to resume verified intermediates. A different ledger from the reviewed-science examples keeps their schemas independent.
+
+The manifest records the writer, dated publisher evidence, per-shot licences and source windows, and the caption and render checkpoints. Eligibility checks cover licence metadata, matching concepts, moving frames and sampled near-duplicates. They do not independently prove a clip's rights chain or semantic fit. Use the same publisher dry-run commands above. Autonomous previews remain upload-disabled, including when all render and publisher payload checks pass.

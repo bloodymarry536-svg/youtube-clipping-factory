@@ -21,6 +21,9 @@ _CONCEPTS = {
     "aircraft": {"aircraft", "airplane", "aeroplane", "plane", "airport"},
     "train": {"train", "trains", "railway", "railroad", "metro"},
     "weather": {"storm", "storms", "rain", "lightning", "hurricane"},
+    "snow": {"snow", "snowfall", "snowy", "snowball", "snowballs"},
+    "museum": {"museum", "museums", "gallery", "galleries", "artwork", "paintings"},
+    "cemetery": {"cemetery", "cemeteries", "graveyard", "graveyards"},
     "wreck": {"wreck", "wreckage", "sunken", "submerged"},
 }
 
