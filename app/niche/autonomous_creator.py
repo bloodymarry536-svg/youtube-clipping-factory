@@ -512,6 +512,10 @@ def run_autonomous(out, ledger, count):
             except (OSError, RuntimeError, ValueError, subprocess.SubprocessError) as exc:
                 LOG.warning("Skipped %s: %s", card.title, exc)
                 manifest["rejected"].append({"source": card.source_url, "reason": str(exc)})
+            finally:
+                manifest["candidate_attempted"] = attempted
+                manifest["produced"] = len(manifest["items"])
+                _json(out / "manifest_reviewed.json", manifest)
         manifest["candidate_attempted"] = attempted
         manifest["produced"] = len(manifest["items"])
         _json(out / "manifest_reviewed.json", manifest)
