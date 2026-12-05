@@ -236,6 +236,7 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
     scans = list(prior_frames)
     wanted = _concepts(script)
     specific = wanted - {"city", "street"}
+    pursuit = "chase" in wanted and bool({"police", "car"} & wanted)
 
     def relevant(tags):
         tags = set(tags)
@@ -244,7 +245,7 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
     for name, row in accepted.items():
         path = root / name
         if (row["source_sha1"] not in used and relevant(row["concepts"])
-                and editorial_title_ok(row["title"]) and row.get("framing") == "portrait_crop"
+                and editorial_title_ok(row["title"], pursuit=pursuit) and row.get("framing") == "portrait_crop"
                 and path.is_file() and file_digest(path) == row["sha256"]
                 and approved(path, row["seconds"], row["sha256"], row["source_sha1"])):
             signature = signatures(samples(path, row["seconds"]))
@@ -260,6 +261,8 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
     searches = [query for concept in ranked for query in QUERIES.get(concept, ())]
     if "car" in wanted and re.search(r"\boff[- ]road\b", script, re.I):
         searches = ["off road vehicle", "four wheel drive car", *searches]
+    if pursuit:
+        searches = ["police car chase", "police pursuit", *searches]
     deck = candidates(script + " " + summary, deadline, queries=searches[:12])
     attempted = 0
     for metadata in deck:
@@ -268,7 +271,7 @@ def acquire_illustrations(script, summary, root, used, count=5, *, prior_frames=
             continue
         if not relevant(metadata["concepts"]):
             continue
-        if not editorial_title_ok(metadata["title"]):
+        if not editorial_title_ok(metadata["title"], pursuit=pursuit):
             continue
         attempted += 1
         if attempted > 30:

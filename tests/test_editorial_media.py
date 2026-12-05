@@ -18,3 +18,11 @@ def test_caption_screen_requires_several_confident_words_on_one_line():
     assert not has_caption_line("\n".join((header, first, second)))
     assert not has_caption_line("\n".join((header, first, second, third.replace("89", "20"))))
     assert has_caption_line("\n".join((header, first, second)), minimum_words=2, confidence=85)
+
+
+def test_pursuit_screen_rejects_unrelated_escorts_and_crashes():
+    assert not editorial_title_ok("Police escort down 3rd Street", pursuit=True)
+    assert not editorial_title_ok("Motor vehicle crash response", pursuit=True)
+    assert not editorial_title_ok("Applying a damaged car to a tow truck", pursuit=True)
+    assert editorial_title_ok("A vehicle exiting a police pursuit", pursuit=True)
+    assert editorial_title_ok("Motor vehicle crash response")
