@@ -576,3 +576,14 @@ def test_scene_script_supports_full_narration_duration_window(narration_seconds)
     assert len(durations)==4
     assert all(2.0 <= value <= 15.0 for value in durations)
     assert abs(sum(durations)-narration_seconds)<0.01
+
+
+def test_production_broll_order_varies_by_story_and_resumes_consistently(tmp_path):
+    from app.niche.cinematic import fresh_broll_plan
+
+    clips = [tmp_path / f"approved-{i}.mp4" for i in range(8)]
+    first = fresh_broll_plan(8, [], [], clips, story_key="first-story")
+    second = fresh_broll_plan(8, [], [], clips, story_key="second-story")
+    assert first != second
+    assert {clip for _, clip in first} == set(clips)
+    assert fresh_broll_plan(8, [], [], clips[::-1], story_key="first-story") == first

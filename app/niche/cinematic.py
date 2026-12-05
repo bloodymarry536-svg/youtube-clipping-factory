@@ -1,6 +1,6 @@
 """Generate moving Vice City-inspired plates with an optional original AI story image fallback."""
 from __future__ import annotations
-import base64, json, logging, os, re, shutil, subprocess, urllib.request
+import base64, hashlib, json, logging, os, re, shutil, subprocess, urllib.request
 from pathlib import Path
 from urllib.parse import quote, urljoin, urlparse
 
@@ -521,13 +521,15 @@ def split_scenes_into_visual_shots(scenes: list[dict], target_seconds: float = 2
 
 
 def fresh_broll_plan(scene_count: int, generated_clips: list[Path],
-                     flux_frames: list[Path], veo_clips: list[Path]) -> list[tuple[str, Path]]:
+                     flux_frames: list[Path], veo_clips: list[Path], *, story_key: str = "") -> list[tuple[str, Path]]:
     """Assign every visual shot to a rotating local B-roll clip."""
     if scene_count <= 0:
         return []
     clips=sorted({Path(path) for path in veo_clips})
     if not clips:
         raise CinematicRenderError("Cannot build cinematic visual plan: no local B-roll clips are available.")
+    if story_key:
+        clips.sort(key=lambda clip: hashlib.sha256(f"{story_key}\0{clip.name}".encode()).digest())
     return [("veo",clips[index % len(clips)]) for index in range(scene_count)]
 
 
@@ -571,7 +573,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                      generated_broll_dir: Path = Path("data/generated_broll"),
                      ai_image_path: Path | list[Path] | None = None,
                      article_image_path: Path | None = None, beat_bpm: int = 136,
-                     ffmpeg: str = "ffmpeg", timeout: int = 360) -> Path:
+                     ffmpeg: str = "ffmpeg", timeout: int = 360, story_key: str = "") -> Path:
     """Render four moving 1080x1920/60fps beats with beat punches and seamless xfade transitions."""
     if shutil.which(ffmpeg) is None:
         raise CinematicRenderError("FFmpeg is required for the cinematic renderer.")
@@ -613,7 +615,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"No valid rights-cleared video clips found in {Path(broll_dir)}."
         )
     shots=split_scenes_into_visual_shots(scenes,2.0)
-    plan=fresh_broll_plan(len(shots),[],[],veo_clips)
+    plan=fresh_broll_plan(len(shots),[],[],veo_clips,story_key=story_key)
     plan_counts={"veo":len(plan)}
     transition=0.35
     punch=beat_punch_zoom_expression(fps,beat_bpm)

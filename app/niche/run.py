@@ -238,7 +238,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     beat_bpm=MUSIC_STYLES[music_style]["bpm"]
                     item["music_style"]=music_style
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
-                    broll_dir=broll_dir,beat_bpm=beat_bpm,
+                    broll_dir=broll_dir,beat_bpm=beat_bpm,story_key=card.id,
                     timeout=_cinematic_render_timeout())
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
