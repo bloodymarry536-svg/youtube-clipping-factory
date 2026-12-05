@@ -1,0 +1,23 @@
+[
+  {
+    "title": "GTA Online retrospective: what the Super Yacht does beyond being a home",
+    "source_url": "https://www.rockstargames.com/gta-online/contact-missions/superyacht-life",
+    "supporting_url": "https://www.rockstargames.com/newswire/article/1748koo9oo3557/Los-Santos-Summer-Special-in-GTA-Online",
+    "published": "2020-08-11",
+    "angle": "Explain the yacht as a movable home and a mission hub",
+    "facts": [
+      "In GTA Online, the Galaxy Super Yacht doubles as a home and a base for missions at sea.",
+      "Owners can call Captain Brendan Darcy on their phone or start one of his six missions from the bridge.",
+      "Rockstar says players can tackle those jobs alone or bring others along as backup.",
+      "The captain can move the yacht between twelve mooring locations around Los Santos and Blaine County."
+    ],
+    "footage_plan": {
+      "treatment": "Label all footage as illustration. Show the yacht for the home and mission hub, the helicopter for offshore access context, and harbor footage for the mooring beat.",
+      "assets": [
+        "People_partying_on_luxury_yacht_6773e526.mp4",
+        "Helicopter_chase_in_Vice_City_ab658d3f.mp4",
+        "Vault_wreck_in_harbor_water_4eb11509.mp4"
+      ]
+    }
+  }
+]

@@ -573,7 +573,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                      generated_broll_dir: Path = Path("data/generated_broll"),
                      ai_image_path: Path | list[Path] | None = None,
                      article_image_path: Path | None = None, beat_bpm: int = 136,
-                     ffmpeg: str = "ffmpeg", timeout: int = 360, story_key: str = "") -> Path:
+                     ffmpeg: str = "ffmpeg", timeout: int = 360, story_key: str = "", broll_paths: list[Path] | None = None) -> Path:
     """Render four moving 1080x1920/60fps beats with beat punches and seamless xfade transitions."""
     if shutil.which(ffmpeg) is None:
         raise CinematicRenderError("FFmpeg is required for the cinematic renderer.")
@@ -594,6 +594,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
 
     logger = logging.getLogger(__name__)
     candidates=_assets(broll_dir)
+    if broll_paths is not None:
+        candidates = [clip for clip in candidates if clip in broll_paths]
     veo_clips=[]
     clip_durations={}
     clip_has_audio={}

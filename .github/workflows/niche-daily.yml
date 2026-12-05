@@ -162,7 +162,7 @@ jobs:
           python -m app.niche.run --out out/niche --count 1 --publication || result=$?
           case "$result" in
             0) echo "candidate=true" >> "$GITHUB_OUTPUT" ;;
-            3) echo "No original publication candidate passed" >> "$GITHUB_STEP_SUMMARY" ;;
+            3) echo "No eligible Short produced. Upload skipped." >> "$GITHUB_STEP_SUMMARY" ;;
             *) exit "$result" ;;
           esac
       - name: Validate public YouTube autopublish credentials

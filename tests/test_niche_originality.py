@@ -114,6 +114,7 @@ def test_actual_runner_duplicate_rejection_does_not_consume_attempt(monkeypatch,
     monkeypatch.setattr(niche_run,"plan_day",plan)
     monkeypatch.setattr(niche_run,"fetch_article_text",lambda card:"")
     monkeypatch.setattr(niche_run,"build_script",lambda *a,**k:{"scenes":[]})
+    (tmp_path/"clip.mp4").write_bytes(b"mock-broll")
     monkeypatch.setattr(niche_run,"_assets",lambda path:[tmp_path/"clip.mp4"])
     monkeypatch.setattr(niche_run,"_probe_broll_asset",lambda path:(True,"ok"))
     def mock_render_cinematic(*args,**kwargs):
@@ -188,6 +189,7 @@ def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp
     monkeypatch.setattr(niche_run,"fetch_article_text",lambda card:"")
 
     if publication:
+        monkeypatch.setattr(niche_run, "require_story_evidence", lambda *_: ["Test fixture."])
         monkeypatch.setenv("MAX_RENDER_ATTEMPTS", "1")
         monkeypatch.setattr(niche_run, "publication_evidence", lambda clip: {})
         def check(history, spoken):
@@ -203,6 +205,7 @@ def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp
         return "A first factual scene. A second factual scene. A third factual scene. A fourth factual scene.",10.0
     monkeypatch.setattr(niche_run,"_fit_voiceover",fit)
     monkeypatch.setattr(niche_run,"build_script",lambda *a,**k:{"scenes":[]})
+    (tmp_path/"clip.mp4").write_bytes(b"mock-broll")
     monkeypatch.setattr(niche_run,"_assets",lambda path:[tmp_path/"clip.mp4"])
     monkeypatch.setattr(niche_run,"_probe_broll_asset",lambda path:(True,"ok"))
     def mock_render_cinematic(*args,**kwargs):
