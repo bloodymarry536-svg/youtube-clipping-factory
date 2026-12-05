@@ -67,7 +67,7 @@ def discover(*, today=None):
         if row.get("feedname") != "steam_community_announcements" or row.get("author") != "rockstarintl_steam":
             continue
         published = datetime.fromtimestamp(row["date"], tz=timezone.utc).date()
-        if not today-timedelta(days=100) <= published <= today:
+        if not today-timedelta(days=150) <= published <= today:
             continue
         raw = row["contents"]
         links = re.findall(r"\[url=(https://[^\s\]]+)\]", raw)
@@ -105,24 +105,33 @@ def _write_story(card, feedback):
         if len(sentence.split()) < 7 or re.search(commercial, sentence, re.I):
             continue
         evidence.append(sentence)
-    evidence = sorted(evidence, key=lambda sentence: (
-        not bool(_concepts(sentence)), -len(_concepts(sentence) - {"street", "city"}))
+    context_tags = {"street", "city", "car"}
+    topics = {tag for sentence in evidence for tag in _concepts(sentence)} - context_tags
+    focus = min(topics, key=lambda tag: (-sum(tag in _concepts(line) for line in evidence), tag),
+                default="")
+    evidence = sorted(evidence, key=lambda line: (
+        focus not in _concepts(line), not bool(_concepts(line)), evidence.index(line))
     )[:6]
     base = (
         "Write a factual GTA Online voiceover in exactly four complete sentences, 60 to 65 words. "
         f"Use {policy['language']}. {policy['viewer_payoff']}. "
-        "Lead with an in-game change or mechanic, then explain how it works using the same nouns in the source. "
-        "Say GTA Online once. Do not mention offers, percentages, dates, prices or discounts. "
+        f"Stick to one surprising change or mechanic{f' about {focus}' if focus else ''}. "
+        "Build on the same idea in every sentence. Lead with the change and explain why it matters. "
+        "Write for people who have never played GTA Online. Use no acronyms or more than three proper names. "
+        "Say GTA Online once. Omit exact dates, prices, and discounts. "
         "Never tell the audience what to do. Begin sentences with The, This, In, It, or a name from the source. "
         "No headings or quotations. Describe a past event in past tense. Describe scheduled details in future tense. "
         f"The announcement is {(date.today()-date.fromisoformat(card.published)).days} days old. "
         "Do not describe the age of the announcement. Add two distinct details per sentence. Output only narration."
     )
-    source_block = "\nThese are the only source facts:\n" + "\n".join(evidence)
+    source_block = "<source>\n" + "\n".join(evidence) + "\n</source>\n"
+    imperatives = re.compile(r"(?im)(?:^|(?<=[.!?])\s+)(?:also,|plus,|assemble|visit|join|keep|"
+                             r"take|get|grab|check|make|prepare|watch|experience|do|start)\b")
+    old_event = date.today()-date.fromisoformat(card.published) > timedelta(days=28)
     revision = ""
     grounded_sentences = []
     for attempt in range(6):
-        raw = write_locally(model, base + revision + source_block, attempt=attempt)
+        raw = write_locally(model, source_block + base + revision, attempt=attempt)
         sentences = _sentences(raw)
         for sentence in sentences:
             if (12 <= len(sentence.split()) <= 27 and sentence[-1:] in ".!?"
@@ -133,7 +142,8 @@ def _write_story(card, feedback):
         drafts = [raw, *(" ".join(sentences[start:start+size])
                          for size in (4, 3, 5) for start in range(len(sentences)-size+1))]
         for draft in drafts:
-            if re.search(commercial, draft, re.I):
+            if (re.search(commercial, draft, re.I) or imperatives.search(draft)
+                    or (old_event and re.search(r"\b(?:this week|this month|currently|now available)\b", draft, re.I))):
                 continue
             beats = _valid_script(draft, source_text=card.summary)
             if beats and _concepts(" ".join(beats)):
@@ -145,7 +155,10 @@ def _write_story(card, feedback):
             if any(len(a & b) >= 0.65*min(len(a),len(b)) for a,b in combinations(vocab, 2)):
                 continue
             draft = " ".join(group)
-            if _concepts(draft) and _valid_script(draft, source_text=card.summary):
+            if (not imperatives.search(draft)
+                    and not (old_event and re.search(r"\b(?:this week|this month|currently|now available)\b", draft, re.I))
+                    and (not focus or sum(focus in _concepts(line) for line in group) >= 2)
+                    and _concepts(draft) and _valid_script(draft, source_text=card.summary)):
                 return draft, {"provider": "local_model", "model": model, "attempt": attempt+1,
                                "assembly": "validated_sentences"}
         marketing = re.search(commercial, raw, re.I)
@@ -175,7 +188,7 @@ def _motion_window(path, seconds):
     index = int(np.argmax(scores))
     if scores[index] < 0.55:
         raise ValueError("Insufficient sustained motion")
-    return min(index / 2, seconds-6), round(scores[index], 3)
+    return min(index / 2, max(0.0, seconds-7.5)), round(scores[index], 3)
 
 
 def acquire_illustrations(script, summary, root, used, count=5):
@@ -195,6 +208,7 @@ def acquire_illustrations(script, summary, root, used, count=5):
     for name, row in accepted.items():
         path = root / name
         if (row["source_sha1"] not in used and relevant(row["concepts"])
+                and row.get("rights_basis") == "commons_metadata_screened"
                 and path.is_file() and file_digest(path) == row["sha256"]):
             result[path] = row
             scans.append(signatures(samples(path, row["seconds"])))
@@ -226,7 +240,7 @@ def acquire_illustrations(script, summary, root, used, count=5):
                 raise ValueError("Commons checksum or size mismatch")
             initial.write_bytes(payload)
             start, score = _motion_window(initial, probe(initial)["video_s"])
-            _ffmpeg("-ss", start, "-i", initial, "-t", 6, "-an", "-vf",
+            _ffmpeg("-ss", start, "-i", initial, "-t", 7.5, "-an", "-vf",
                     "scale=720:1280:force_original_aspect_ratio=decrease:force_divisible_by=2,fps=30",
                     "-c:v", "libx264", "-preset", "veryfast", "-threads", "2", encoded)
             duration = probe(encoded)["video_s"]
@@ -236,7 +250,7 @@ def acquire_illustrations(script, summary, root, used, count=5):
             row = {**metadata, "seconds": duration, "source_start": start,
                    "motion": score, "sha256": file_digest(encoded),
                    "rights_basis": "commons_metadata_screened",
-                   "changes": "automatically chosen six-second extract, muted, portrait-framed"}
+                   "changes": "automatically chosen extract (up to 7.5 s), muted, portrait-framed"}
         except (OSError, ValueError, subprocess.SubprocessError) as exc:
             LOG.info("Media candidate skipped %s: %s", metadata["title"], exc)
             encoded.unlink(missing_ok=True)
