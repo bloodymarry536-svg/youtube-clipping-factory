@@ -13,7 +13,7 @@
       "story_id": "09a20f3802292a7e6251",
       "summary": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery GAMINGbible",
       "title": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
-      "updated_at": "2026-12-05T17:05:11.393909+00:00",
+      "updated_at": "2026-12-05T17:41:15.263701+00:00",
       "uploads": [
         {
           "artifact_id": 15569830676,
@@ -44,7 +44,7 @@
       "story_id": "63074f7b349006fc0bf5",
       "summary": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community Indiatimes",
       "title": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
-      "updated_at": "2026-12-05T17:05:11.395146+00:00",
+      "updated_at": "2026-12-05T17:41:15.264692+00:00",
       "uploads": [
         {
           "artifact_id": 15558717913,
@@ -125,7 +125,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-05T17:05:11.396352+00:00",
+      "updated_at": "2026-12-05T17:41:15.265913+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -156,7 +156,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-05T17:05:11.398051+00:00",
+      "updated_at": "2026-12-05T17:41:15.266870+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -196,7 +196,7 @@
       "status": "uncertain",
       "summary": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? The Times of India",
       "title": "GTA 6 Mandy sink mystery explained: Did Jason find\u2026 #Shorts",
-      "updated_at": "2026-12-05T17:05:11.399117+00:00",
+      "updated_at": "2026-12-05T17:41:15.267826+00:00",
       "video_id": "y65gSppmd1w",
       "visibility": "public"
     },
@@ -212,7 +212,7 @@
       "status": "uncertain",
       "summary": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal NDTV Sports",
       "title": "GTA 6: \"Back In Old School GTA\"- Nick Eh 30\u2019s GTA\u2026 #Shorts",
-      "updated_at": "2026-12-05T17:05:11.400130+00:00",
+      "updated_at": "2026-12-05T17:41:15.268916+00:00",
       "video_id": "2Xu3Ts22MMM",
       "visibility": "public"
     },
@@ -228,7 +228,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-05T17:05:11.401167+00:00",
+      "updated_at": "2026-12-05T17:41:15.270224+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -244,7 +244,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-05T17:05:11.402182+00:00",
+      "updated_at": "2026-12-05T17:41:15.271342+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -436,15 +436,15 @@
       "status": "uncertain",
       "summary": "Can You Sell Watches in GTA 6? games.gg",
       "title": "GTA 6: Can You Sell Watches in GTA 6? #Shorts",
-      "updated_at": "2026-12-05T17:05:11.403161+00:00",
+      "updated_at": "2026-12-05T17:41:15.272444+00:00",
       "video_id": "_rh5SrZJH0o",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:a77b4aa1d552d8f2dac9285a9130762d78aa24ac0a99daeafa649242e546d573",
       "clip_sha256": "7b3df4239479df30413f5d0fad2ef9f1eedfa45fa52902e8f90828333bc896be",
-      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
-      "error_kind": "public_oembed_without_channel_verification",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
       "originality_evidence": {
         "closing_question_key": [
           "will",
@@ -671,7 +671,7 @@
       "status": "uncertain",
       "summary": "Forget the Heists: GTA 6 Is Secretly the Best Birdwatching Game Ever Made PCMag",
       "title": "GTA 6: Forget the Heists: GTA 6 Is Secretly the\u2026 #Shorts",
-      "updated_at": "2026-12-05T17:09:20.045379+00:00",
+      "updated_at": "2026-12-05T17:41:15.273613+00:00",
       "video_id": "2Uc6a-xw3HI",
       "visibility": "public"
     }
