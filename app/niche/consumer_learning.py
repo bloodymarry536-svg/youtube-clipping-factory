@@ -51,7 +51,7 @@ def restore_publication_features(weights, history):
         if (entry["status"] == "succeeded" and entry.get("upload_status") in {"uploaded", "processed"}
                 and isinstance(features, dict) and features):
             register_video_features(weights, entry.get("video_id"), features)
-    retained = weights["video_features"]
+    retained = weights.setdefault("video_features", {})
     weights["analytics_observations"] = {
         video: row for video, row in weights.get("analytics_observations", {}).items()
         if video in retained
