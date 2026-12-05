@@ -145,6 +145,15 @@ def _valid_creator_script(text, card):
 
 
 def _write_story(card, feedback):
+    if card.kind == "fact":
+        # Curated paraphrased evidence makes a stronger first draft than a
+        # rewrite that adds plausible but unsourced detail.
+        try:
+            draft = " ".join(deterministic_story_script(card))
+        except ValueError:
+            draft = ""
+        if _valid_creator_script(draft, card) and _concepts(draft):
+            return draft, {"provider": "reviewed_evidence_selection"}
     model = os.environ.get("NICHE_LOCAL_CREATOR_MODEL")
     if not model:
         beats = gemini_script(card, source_text=card.summary)
@@ -246,13 +255,6 @@ def _write_story(card, feedback):
         revision = ("\nThe previous draft did not pass. Correct these problems in a new standalone script: "
                     + "; ".join(issues or ["use precise source nouns and follow the format"]))
         LOG.info("Local draft rejected for %s, attempt %d: %s", card.id, attempt+1, issues)
-    if card.kind == "fact":
-        try:
-            draft = " ".join(deterministic_story_script(card))
-        except ValueError:
-            draft = ""
-        if _valid_creator_script(draft, card) and _concepts(draft):
-            return draft, {"provider": "reviewed_evidence_selection", "model_attempts": attempt_limit}
     raise CreatorScriptRejected("Local writer did not produce a grounded 55–70-word script")
 
 

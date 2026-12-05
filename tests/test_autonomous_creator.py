@@ -213,3 +213,16 @@ def test_archive_opportunity_prepares_media_before_writer(monkeypatch, tmp_path)
     monkeypatch.setattr(creator, "_prepare", lambda *args: calls.append("writer"))
     assert creator.run_autonomous(tmp_path / "out", tmp_path / "history.json", 1) == 2
     assert calls == ["media"]
+
+
+def test_archive_writer_uses_verified_evidence_without_a_rewrite(monkeypatch):
+    import pytest
+    from app.niche import autonomous_creator as creator
+
+    card = next(creator.reviewed_mechanics())
+    monkeypatch.delenv("NICHE_LOCAL_CREATOR_MODEL", raising=False)
+    monkeypatch.setattr(creator, "gemini_script", lambda *args, **kwargs: pytest.fail("Evidence was sufficient"))
+    narration, writer = creator._write_story(card, {})
+    assert writer["provider"] == "reviewed_evidence_selection"
+    assert creator._valid_creator_script(narration, card)
+    assert "freight train" in narration
