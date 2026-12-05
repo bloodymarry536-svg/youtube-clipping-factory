@@ -18,17 +18,31 @@ def test_only_recent_verified_first_place_runs_with_public_evidence_are_shortlis
             }}],
         }
 
+    comparable = board("rankone")
+    second = board("runnerup", place=2)["runs"][0]
+    for entry in (comparable["runs"][0], second):
+        entry["run"].update(game="om1mx362", category="any", values={"platform": "pc"})
+    second["run"]["times"]["primary_t"] = 7477
+    comparable["runs"].append(second)
+
+    mismatch = json.loads(json.dumps(comparable))
+    mismatch["runs"][0]["run"].update(id="different", weblink=f"https://{HOST}/gtav/runs/different")
+    mismatch["runs"][1]["run"]["values"] = {"platform": "console"}
+
     def fetch(url, host, limit, deadline):
         assert host == HOST
         if "yo1yv1q5" in url:
             raise OSError("Feed unavailable")
         return json.dumps({"data": [
-            board("rankone"), board("rankone"), board("unverified", status="new"),
+            comparable, board("rankone"), mismatch, board("unverified", status="new"),
             board("ranktwo", place=2), board("older", day="2026-11-01"),
         ]})
 
     results, sources = recent_leaderboard_results(date(2026, 12, 5), fetch=fetch)
-    assert [result["run_id"] for result in results] == ["rankone"]
+    assert [result["run_id"] for result in results] == ["rankone", "different"]
     assert results[0]["players"] == ["Test Runner"]
     assert results[0]["status"] == "gameplay_permission_required"
+    assert results[0]["comparison"]["gap_seconds"] == 85.0
+    assert results[0]["comparison"]["runner_up"]["run_id"] == "runnerup"
+    assert "comparison" not in results[1]
     assert [source["ok"] for source in sources] == [True, False]

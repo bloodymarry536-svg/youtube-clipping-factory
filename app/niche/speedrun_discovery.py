@@ -1,5 +1,6 @@
 """Read-only primary-source evidence for recent GTA leaderboard results."""
 from datetime import date, timedelta
+from decimal import Decimal
 import json
 import re
 import time
@@ -19,36 +20,65 @@ def _public_link(value, path):
     return link.scheme == "https" and link.netloc == HOST and re.fullmatch(path, link.path)
 
 
-def _record(board, game_id, game_name, oldest, today):
-    category = board["category"]["data"]["name"]
-    if board["game"] != game_id or board["level"] is not None or not category.strip():
-        return None
-    placed = board["runs"][0]
+def _verified_run(placed, names, today):
     run = placed["run"]
     played = date.fromisoformat(run["date"])
     verified = date.fromisoformat(run["status"]["verify-date"][:10])
     seconds = run["times"]["primary_t"]
-    if (placed["place"] != 1 or run["status"]["status"] != "verified"
-            or not oldest <= played <= verified <= today
+    if (run["status"]["status"] != "verified" or not played <= verified <= today
             or type(seconds) not in (int, float) or not 0 < seconds < 86400):
         return None
     run_id = run["id"]
     run_url = run["weblink"]
     if not re.fullmatch(r"[a-z0-9]+", run_id) or not _public_link(run_url, rf"/[a-z0-9_-]+/runs/{run_id}"):
         return None
-    board_url = board["weblink"]
-    if not _public_link(board_url, r"/[a-z0-9_-]+"):
-        return None
-    names = {row["id"]: row.get("names", {}).get("international")
-             for row in board["players"]["data"] if row.get("rel") == "user" and "id" in row}
     players = [names.get(row["id"]) if row["rel"] == "user" else row.get("name")
                for row in run["players"]]
     if not players or not all(isinstance(name, str) and name.strip() for name in players):
         return None
-    return {"run_id": run_id, "game": game_name, "category": category, "players": players,
-            "place": 1, "time_seconds": seconds, "run_date": played.isoformat(),
-            "verified_date": verified.isoformat(), "source_url": run_url,
-            "leaderboard_url": board_url, "status": "gameplay_permission_required"}
+    return {"run_id": run_id, "players": players, "place": placed["place"],
+            "time_seconds": seconds, "run_date": played.isoformat(),
+            "verified_date": verified.isoformat(), "source_url": run_url}
+
+
+def _record(board, game_id, game_name, oldest, today):
+    category = board["category"]["data"]["name"]
+    board_url = board["weblink"]
+    if (board["game"] != game_id or board["level"] is not None or not category.strip()
+            or not _public_link(board_url, r"/[a-z0-9_-]+")):
+        return None
+    names = {row["id"]: row.get("names", {}).get("international")
+             for row in board["players"]["data"] if row.get("rel") == "user" and "id" in row}
+    first = board["runs"][0]
+    leader = _verified_run(first, names, today)
+    if not leader or leader["place"] != 1 or leader["run_date"] < oldest.isoformat():
+        return None
+    record = {**leader, "game": game_name, "category": category,
+              "leaderboard_url": board_url, "status": "gameplay_permission_required"}
+    if len(board["runs"]) < 2:
+        return record
+    second = board["runs"][1]
+    first_run = first["run"]
+    second_run = second["run"]
+    if (second.get("place") != 2 or not isinstance(first_run.get("values"), dict)
+            or first_run["values"] != second_run.get("values")
+            or first_run.get("game") != game_id or second_run.get("game") != game_id
+            or not first_run.get("category") or first_run["category"] != second_run.get("category")):
+        return record
+    try:
+        runner_up = _verified_run(second, names, today)
+    except (KeyError, TypeError, ValueError, AttributeError):
+        return record
+    if runner_up and runner_up["run_id"] != leader["run_id"]:
+        gap = Decimal(str(runner_up["time_seconds"])) - Decimal(str(leader["time_seconds"]))
+        if gap > 0:
+            record["comparison"] = {
+                "runner_up": runner_up, "gap_seconds": float(gap),
+                "scope": "first_and_second_on_current_leaderboard",
+                "visuals": "original timing graphics",
+                "status": "editorial_review_required",
+            }
+    return record
 
 
 def recent_leaderboard_results(today, *, fetch=get_bytes):
@@ -57,7 +87,7 @@ def recent_leaderboard_results(today, *, fetch=get_bytes):
     oldest = today - timedelta(days=14)
     records, availability = {}, []
     for game_id, game_name in GAMES:
-        url = f"https://{HOST}/api/v1/games/{game_id}/records?top=1&max=10&embed=category,players"
+        url = f"https://{HOST}/api/v1/games/{game_id}/records?top=2&max=10&embed=category,players"
         try:
             boards = json.loads(fetch(url, HOST, 2_000_000, deadline))["data"]
             if not isinstance(boards, list):
