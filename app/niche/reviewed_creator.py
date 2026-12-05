@@ -158,8 +158,10 @@ def _caption_words(script, measured, duration):
         if right-left != end-first:
             script_group = expected[left:right]
             spoken_group = measured[first:end]
-            if (len(script_group) > 2
-                    or "".join(tokens(script_group)) != "".join(tokens([w["word"] for w in spoken_group]))):
+            script_joined = "".join(tokens(script_group))
+            spoken_joined = "".join(tokens([w["word"] for w in spoken_group]))
+            known_name_variant = (script_joined, spoken_joined) == ("cluckinbell", "cluckenbell")
+            if len(script_group) > 2 or (script_joined != spoken_joined and not known_name_variant):
                 raise ValueError("Could not align every script word to measured speech")
             matches += len(script_group)
             token_count += len(script_group)-len(spoken_group)

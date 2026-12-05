@@ -54,3 +54,14 @@ def test_creator_audio_master_preserves_video_stream(tmp_path):
     assert video_digest(source) == video_digest(mastered) == original
     assert abs(report["integrated_lufs"] + 14) <= 1.5
     assert report["true_peak_dbtp"] <= -1
+
+
+def test_caption_alignment_accepts_the_measured_cluckenbell_name_variant():
+    from app.niche.reviewed_creator import _caption_words
+
+    script = "The Cluckin’ Bell Farm Raid lets the player control a freight train."
+    spoken = "The Cluckenbell Farm Raid lets the player control a freight train."
+    measured = [{"word": word, "start": i * 0.4, "end": i * 0.4 + 0.3}
+                for i, word in enumerate(spoken.split())]
+    captions = _caption_words(script, measured, 5)
+    assert captions[1] == {"word": "Cluckin’ Bell", "start": 0.4, "end": 0.7}
