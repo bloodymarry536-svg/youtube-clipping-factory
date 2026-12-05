@@ -339,7 +339,7 @@ Deliver **one sourced story brief with a viable footage plan** through the exist
 
 ### Story brief for editorial review — San Andreas, 85 seconds apart
 
-**Status:** Source facts checked for a historical explainer. Rendering and publishing remain unapproved. Original motion graphics are the proposed visuals. Their implementation and playback have not been evaluated.
+**Status:** Source facts checked for a historical explainer. At `de6068f`, experimental intake derives the comparison automatically only when the two verified runs match in game, category and rule values. It holds ties, missing runner-up evidence and incompatible rule sets out of the comparison path. A live November 20 replay reproduced the 85-second gap from 10,145 and 10,230 seconds. The December 5 scan reached 20 boards and returned no new qualifying run. Twenty-six targeted tests passed. Rendering and publishing remain unapproved. Original motion graphics are the proposed visuals. Their implementation and playback have not been evaluated.
 
 **Hook and payoff:** “In this San Andreas speedrun category, the top two runs both took nearly three hours. They were only 85 seconds apart.” Viewers learn why the category rules matter when comparing finish times. The audience fit is an editorial hypothesis for English-speaking GTA and speedrun viewers.
 
