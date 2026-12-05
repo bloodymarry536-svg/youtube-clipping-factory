@@ -44,6 +44,20 @@ def register_video_features(weights, video_id, features):
         weights.setdefault("video_features",{})[str(video_id)]=dict(features)
         weights["video_features"]={k:v for k,v in list(weights["video_features"].items())[-300:]}
 
+def restore_publication_features(weights, history):
+    """Tie learning features to IDs backed by the publisher's verified readback."""
+    for entry in history["entries"]:
+        features = entry.get("learning_features")
+        if (entry["status"] == "succeeded" and entry.get("upload_status") in {"uploaded", "processed"}
+                and isinstance(features, dict) and features):
+            register_video_features(weights, entry.get("video_id"), features)
+    retained = weights["video_features"]
+    weights["analytics_observations"] = {
+        video: row for video, row in weights.get("analytics_observations", {}).items()
+        if video in retained
+    }
+
+
 def save_weights(weights,path="data/learned_weights.json"):
     target=Path(path); target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(json.dumps(weights,indent=2,sort_keys=True)+"\n",encoding="utf-8")

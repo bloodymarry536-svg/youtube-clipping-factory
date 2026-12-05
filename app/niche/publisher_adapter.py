@@ -165,6 +165,7 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             "quality_approved": bool(quality_approved),
             "public_publish_approved": bool(public_publish_approved),
             "source_url": source_url,
+            "learning_features": item.get("learning_features") or {},
             **({"creator_preview": True} if creator_rehearsal else {}),
         })
     rights = {

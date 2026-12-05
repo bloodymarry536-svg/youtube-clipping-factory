@@ -47,18 +47,8 @@ def refresh_consumer_learning(weights, *, youtube=None, analytics=None, today=No
                 response=youtube.videos().list(part="statistics,snippet",id=",".join(batch)).execute()
                 rows.extend({"video":item.get("id"),**item.get("statistics",{}),
                              "title":item.get("snippet",{}).get("title","")} for item in response.get("items",[]))
-            channel=os.environ.get("YOUTUBE_EXPECTED_CHANNEL_ID")
-            subs=0
-            if channel:
-                info=youtube.channels().list(part="statistics",id=channel).execute().get("items",[])
-                if info: subs=int(info[0].get("statistics",{}).get("subscriberCount",0))
-            previous=int(weights.get("subscriber_count_snapshot",subs))
-            delta=max(0,subs-previous); weights["subscriber_count_snapshot"]=subs
-            total_views=sum(int(r.get("views",r.get("viewCount",0)) or 0) for r in rows) or 1
-            for row in rows:
-                views=int(row.get("views",row.get("viewCount",0)) or 0)
-                row["subscribersGained_estimated"]=round(delta*views/total_views,3)
         changed=0
+        observations = weights.setdefault("analytics_observations", {})
         for row in rows:
             video=str(row.get("video") or row.get("videoId") or "")
             feature=features.get(video)
@@ -67,7 +57,12 @@ def refresh_consumer_learning(weights, *, youtube=None, analytics=None, today=No
             likes=float(row.get("likes",row.get("likeCount",0)) or 0)
             comments=float(row.get("comments",row.get("commentCount",0)) or 0)
             retention=float(row.get("averageViewPercentage",0) or 0)
-            subs=float(row.get("subscribersGained",row.get("subscribersGained_estimated",0)) or 0)
+            subs=float(row.get("subscribersGained",0) or 0)
+            sample = {"mode": mode, "views": views, "likes": likes, "comments": comments,
+                      "retention": retention if "averageViewPercentage" in row else None,
+                      "subscribers": subs if "subscribersGained" in row else None}
+            if observations.get(video, {}).get("sample") == sample:
+                continue
             score=(retention*0.45 + (likes/max(1,views))*100*0.20 +
                    (comments/max(1,views))*100*0.10 + (subs/max(1,views))*100*0.25)
             for dimension in ("hook_style","music_track","topic_angle","pacing"):
@@ -75,6 +70,7 @@ def refresh_consumer_learning(weights, *, youtube=None, analytics=None, today=No
                 table=weights.setdefault("weights",{}).setdefault(dimension,{})
                 old=float(table.get(key,1.0))
                 table[key]=round(old*0.7+max(0.05,score)*0.3,4)
+            observations[video] = {"sample": sample, "observed_on": today.isoformat()}
             changed+=1
         weights["last_analytics"]={"date":today.isoformat(),"mode":mode,"videos_scored":changed}
         return {"enabled":True,"mode":mode,"videos_scored":changed,"rows":len(rows)}

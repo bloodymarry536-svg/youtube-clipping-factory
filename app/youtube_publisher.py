@@ -303,6 +303,7 @@ def _new_publication_entry(
         "visibility": visibility,
         "source_sha256": manifest["source_sha256"],
         "clip_sha256": clip["sha256"],
+        "learning_features": clip.get("learning_features", {}),
         "updated_at": datetime.now().astimezone().isoformat(),
     }
 
