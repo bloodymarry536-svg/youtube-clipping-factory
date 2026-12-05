@@ -308,5 +308,31 @@ All eligible media sources (local B-roll, Drive, Coverr, Commons, Pexels, permis
 
 Learning must result in tested implementation, not just reports or stored observations. For every improvement: identify a concrete defect or opportunity, reuse proven components, implement the smallest useful change, verify actual outputs, record evidence and retain a recovery point. Learn provider usefulness, action/scene relevance, gaming aesthetic, emotional fit, clip quality, exposure history, editing and retention from valid evidence. Do not assume correlation proves causation. No provider monopoly, forced media quotas, unnecessary downloads, fabricated analytics or approval bypasses. If no suitable eligible clip exists, reacquire or skip. Apply this architecture as the P2 design reference; P0 production safety remains first. This is a target architecture, not a claim that all providers or learning loops are already integrated.
 
-## Next action — S10–S12 → S05
-Find a game mechanic with a clear viewer payoff and source evidence. Screen a matching pool of illustrative footage before committing writer and render time. Keep dated mechanics distinct from fresh news. Review the resulting narration and actual shots for originality, relevance and commercial eligibility before S05 acceptance. Verify a new candidate under the current source and opener gates. Require a usable factual script, rights-cleared and action-relevant media, actual playback, and the established audio and CTA checks. Keep S06 open until one candidate has all release evidence. Preserve the S07 upload and merge approval boundary. Continue independent offline learning and resource checks while release prerequisites are open. Backfill historical fingerprints only from verified matched evidence.
+## Owner-approved immediate execution strategy — 2026-12-05
+
+Use Codex credits to improve the system. Use local tools to run it. Spend credits on the first recurring engineering blocker across candidates, not repeated expensive executions. Finding and creating excellent original gaming content for our USA / Tier-1 audience is the product; quality gates support that objective.
+
+**Rendering is paused.** No new Short render until a single candidate has a clear viewer payoff, verified facts, a viable shot plan with documented commercial-use rights, and explicit owner approval to render. One strong candidate is sufficient for the next pipeline test; no three-video batch is required. Preserve previously accepted evidence; this changes immediate execution strategy, not the permanent requirements or historical milestone verdicts. S10–S12 dependencies are active ahead of S05; do not treat their full completion as a new release prerequisite.
+
+| Order | Action | Advance when |
+|---|---|---|
+| 1. Bank completed work | Preserve PR #95, safety checkpoints and existing train render. Use this register as the sole progress record. Reuse relevant tests and artifacts. | Resume at the next unresolved dependency; do not repeat verified work. |
+| 2. S11 — Discover cheaply | Run local discovery against a small set of reliable authorized gaming sources. Rank by hook, viewer payoff, Tier-1 audience fit, factual evidence, novelty against persistent history and likely footage availability. | Select the strongest source-backed idea with a clear viewer payoff. |
+| 3. S10 — Confirm footage first | Check provenance, permitted use, action fit and near-duplicates. Review a bounded number of low-resolution samples or contact sheets before committing compute; keep rights and relevance gates intact. | Key story beats can be shown with eligible footage; documented rights and visual fit are sufficient for the intended use. |
+| 4. S12 — Test storytelling as text | Use the existing evidence-backed writer; review the hook, original four-beat script and shot order without rendering. Reuse the approved voice, captions, CTA and mastering pipeline. | Script makes sense on first read, factual claims are supported and footage shows what narration promises without misleading labels. |
+| 5. S05 — One local render, approval required | After explicit owner approval of the brief, run one local upload-disabled render with checkpoints and a bounded time limit. Inspect actual playback and rehearse publishing offline. | Verified private draft ready for owner review; public upload and promotion still require separate S07 approval. |
+| 6. Scale from real results | After authorized publication, measure engaged views, retention, audience geography where available and attributable production cost. After monetization, compare actual revenue with costs. | Repeat formats showing a credible path to positive net contribution; do not invent metrics or assume profitability. |
+
+Recurring blocker rule: if compelling ideas repeatedly stall on eligible footage, improve sourcing; if eligible media exists but scripts lack clear payoff or grounding, improve opportunity selection and writing. Use bounded inexpensive local probes, reuse existing components, and retain rejected candidate evidence. Do not relax factual, rights, originality, quality or cost gates to force output. Local runs must respect available resources and the permanent cloud-operation objective for eventual production. No new paid services, protected-file changes, merges or uploads without the existing explicit approvals.
+
+## Next action — S11 → S10 → S12 (zero new renders)
+
+Deliver **one sourced story brief with a viable footage plan** through the existing discovery, media and storytelling path:
+
+- Topic, hook, clear viewer payoff and relevance to USA / Tier-1 audiences; label historical mechanics distinctly from fresh news.
+- Source URLs and verified claim-to-evidence mapping; check persistent history for repeated angles.
+- Per-beat eligible footage plan with asset identity, provenance, documented permitted use, action fit, near-duplicate screening and sample/contact-sheet review where useful.
+- Original four-beat script and shot-by-shot creative direction; check factual accuracy, originality and whether footage supports narration.
+- Estimated local resource requirements, outstanding blockers and evidence; record results in this register.
+
+Do not start a new Short render in this pass. Submit the brief for owner approval; if no candidate qualifies, record the recurring blocker and improve the relevant dependency using authorized offline work. Once the owner approves a qualifying brief, proceed with one bounded local S05 render and offline publisher rehearsal. Keep S06 open until release evidence is sufficient, preserve S07 approval boundaries, and backfill historical fingerprints only from verified matched evidence.
