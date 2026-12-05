@@ -678,6 +678,8 @@
     {
       "clip_key": "news-url:9251cc9748586e7500dacfb0982351bc328fd0654f6c4ec2b3f527a1a02594a2",
       "clip_sha256": "967a0f0c26764a2ddf362531e856b82b3fcab158df77507aacf2713c6a92704c",
+      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
+      "error_kind": "public_oembed_without_channel_verification",
       "originality_evidence": {
         "closing_question_key": [],
         "script_key": [
@@ -881,11 +883,11 @@
       "source_headline": "GTA Online retrospective: what the Super Yacht does beyond being a home",
       "source_sha256": "8187277c1037aaebb8dcc2a39c4ec94b5bc30f91e2680ebd73e72d22eaecf60a",
       "source_url": "https://www.rockstargames.com/gta-online/contact-missions/superyacht-life",
-      "status": "pending",
+      "status": "uncertain",
       "summary": "In GTA Online, the Galaxy Super Yacht doubles as a home and a base for missions at sea. Owners can call Captain Brendan Darcy on their phone or start one of his six missions from the bridge. Rockstar says players can tackle those jobs alone or bring others along as backup. The captain can move the yacht between twelve mooring locations around Los Santos and Blaine County.",
       "title": "GTA 6: GTA Online retrospective: what the Super\u2026 #Shorts",
-      "updated_at": "2026-12-05T19:01:55.601795+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-05T19:02:02.267817+00:00",
+      "video_id": "xO_FNOKBk6M",
       "visibility": "public"
     }
   ],
