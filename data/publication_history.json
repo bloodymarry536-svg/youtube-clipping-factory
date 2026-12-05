@@ -13,7 +13,7 @@
       "story_id": "09a20f3802292a7e6251",
       "summary": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery GAMINGbible",
       "title": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
-      "updated_at": "2026-12-05T11:23:57.719391+00:00",
+      "updated_at": "2026-12-05T11:40:00.247947+00:00",
       "uploads": [
         {
           "artifact_id": 15569830676,
@@ -44,7 +44,7 @@
       "story_id": "63074f7b349006fc0bf5",
       "summary": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community Indiatimes",
       "title": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
-      "updated_at": "2026-12-05T11:23:57.720303+00:00",
+      "updated_at": "2026-12-05T11:40:00.248918+00:00",
       "uploads": [
         {
           "artifact_id": 15558717913,
@@ -125,7 +125,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-05T11:23:57.721204+00:00",
+      "updated_at": "2026-12-05T11:40:00.249860+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -156,7 +156,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-05T11:23:57.722185+00:00",
+      "updated_at": "2026-12-05T11:40:00.251203+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -196,7 +196,7 @@
       "status": "uncertain",
       "summary": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? The Times of India",
       "title": "GTA 6 Mandy sink mystery explained: Did Jason find\u2026 #Shorts",
-      "updated_at": "2026-12-05T11:23:57.723279+00:00",
+      "updated_at": "2026-12-05T11:40:00.259270+00:00",
       "video_id": "y65gSppmd1w",
       "visibility": "public"
     },
@@ -212,7 +212,7 @@
       "status": "uncertain",
       "summary": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal NDTV Sports",
       "title": "GTA 6: \"Back In Old School GTA\"- Nick Eh 30\u2019s GTA\u2026 #Shorts",
-      "updated_at": "2026-12-05T11:23:57.724412+00:00",
+      "updated_at": "2026-12-05T11:40:00.260134+00:00",
       "video_id": "2Xu3Ts22MMM",
       "visibility": "public"
     },
@@ -228,7 +228,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-05T11:23:57.725398+00:00",
+      "updated_at": "2026-12-05T11:40:00.260936+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -244,15 +244,15 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-05T11:23:57.726898+00:00",
+      "updated_at": "2026-12-05T11:40:00.261702+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:845ebd2e05f86d3c54ddd36d227887613ad41b2e23a6ab6ea56726cc52b2572c",
       "clip_sha256": "6393f719d14a0ca905b39a1566d3aa44cc9e900577c5097216ed89c84da7333e",
-      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
-      "error_kind": "public_oembed_without_channel_verification",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
       "originality_evidence": {
         "script_key": [
           "one",
@@ -436,7 +436,7 @@
       "status": "uncertain",
       "summary": "Can You Sell Watches in GTA 6? games.gg",
       "title": "GTA 6: Can You Sell Watches in GTA 6? #Shorts",
-      "updated_at": "2026-12-05T11:27:04.387137+00:00",
+      "updated_at": "2026-12-05T11:40:00.262453+00:00",
       "video_id": "_rh5SrZJH0o",
       "visibility": "public"
     }
