@@ -3,11 +3,11 @@ import subprocess
 from pathlib import Path
 
 def _write_audio_video(path: Path, *, silent: bool = False) -> None:
-    audio = "anullsrc=r=48000:cl=stereo" if silent else "sine=frequency=440:sample_rate=48000:duration=1"
+    audio = "anullsrc=r=48000:cl=stereo" if silent else "sine=frequency=440:sample_rate=48000:duration=27"
     subprocess.run([
         "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-        "-f", "lavfi", "-i", "color=c=black:s=360x640:d=1:r=25",
-        "-f", "lavfi", "-i", audio, "-t", "1",
+        "-f", "lavfi", "-i", "color=c=black:s=360x640:d=27:r=8",
+        "-f", "lavfi", "-i", audio, "-t", "27",
         "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest", str(path),
     ], check=True, capture_output=True)
 import pytest
@@ -38,6 +38,7 @@ def make_bundle(tmp_path: Path) -> Path:
                          "source_headline": "Original source headline",
                          "description": "Source: https://news.example/story",
                          "tags": ["GTA", "Shorts"]},
+            "commentary": "This distant clue looked small at first. Then a player found the missing detail hiding beside the mission marker.",
             "video": str(video),
         }],
     }), encoding="utf-8")
@@ -272,3 +273,28 @@ def test_adapter_rejects_silent_final_audio(tmp_path):
     source.write_text(json.dumps(data), encoding="utf-8")
     with pytest.raises(AdapterError, match="mandatory final audio verification"):
         adapt_news_manifest(source, tmp_path / "publisher")
+
+
+def test_publisher_binds_narration_to_durable_reservation(monkeypatch, tmp_path):
+    from app.db import init_db
+
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    monkeypatch.setattr(settings, "youtube_default_visibility", "unlisted")
+    monkeypatch.setattr(settings, "youtube_upload_enabled", True)
+    init_db()
+    source = make_bundle(tmp_path / "source")
+    manifest = adapt_news_manifest(source, tmp_path / "publisher", quality_approved=True)
+    history_path = tmp_path / "publication_history.json"
+    write_publication_history({"version": 1, "entries": []}, history_path)
+    prepare_manifest_clip(manifest, 1, history_path=history_path)
+    entry = json.loads(history_path.read_text())["entries"][0]
+    assert len(entry["originality_evidence"]["timeline_key"]) == 12
+
+    bundle = json.loads(manifest.read_text())
+    bundle["clips"][0]["commentary"] += " The narrator then reveals another change."
+    manifest.write_text(json.dumps(bundle))
+    with pytest.raises(RuntimeError, match="differs from the durable reservation"):
+        publish_manifest_clip(
+            manifest, 1, history_path=history_path, reservation_prepared=True,
+            service_factory=lambda: pytest.fail("changed reservation must not contact YouTube"),
+        )

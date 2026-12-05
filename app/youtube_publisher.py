@@ -28,6 +28,9 @@ from .niche.planner import (
     load_ledger,
     record_confirmed_publication,
 )
+from .niche.publication_originality import (
+    RepeatedPublication, assert_render_originality, publication_evidence,
+)
 from .niche.publication_history import (
     DEFAULT_HISTORY_PATH,
     import_legacy_niche_ledger,
@@ -256,7 +259,7 @@ def _assert_publication_originality(
             OriginalityOutcome.DUPLICATE,
             OriginalityOutcome.UNCERTAIN,
         }:
-            raise ValueError(
+            raise RepeatedPublication(
                 "Publication blocked by event-level originality check: "
                 f"{decision.outcome.value} ({decision.reason}; "
                 f"{', '.join(decision.evidence)})."
@@ -304,6 +307,8 @@ def prepare_manifest_clip(
     clip_key = _publication_clip_key(manifest, clip)
     if manifest.get("rights", {}).get("mode") == "original_news":
         _assert_publication_originality(history, clip)
+        evidence = publication_evidence(clip)
+        assert_render_originality(history, clip["sha256"], evidence)
     if any(entry["clip_key"] == clip_key for entry in history["entries"]):
         raise ValueError("Story/clip is already reserved/uploaded in durable publication history; reconcile before retrying.")
     if not reserve_youtube_upload(
@@ -311,6 +316,8 @@ def prepare_manifest_clip(
     ):
         raise ValueError("Story/clip is already reserved/uploaded or the local daily upload limit is reached.")
     entry = _new_publication_entry(manifest, clip, clip_key, quota_day, visibility)
+    if manifest.get("rights", {}).get("mode") == "original_news":
+        entry["originality_evidence"] = evidence
     upsert_publication(history, entry)
     write_publication_history(history, history_path)
     return {"clip_key": clip_key, "quota_day": quota_day, "status": "pending"}
@@ -658,6 +665,12 @@ def publish_manifest_clip(
     if (history_entry is None or history_entry["status"] != "pending"
             or upload_row is None or upload_row["status"] != "pending"):
         raise RuntimeError("Pre-upload reservation is missing or no longer pending; refusing to upload.")
+    if manifest.get("rights", {}).get("mode") == "original_news":
+        evidence = publication_evidence(clip)
+        if (history_entry.get("clip_sha256") != clip["sha256"]
+                or history_entry.get("originality_evidence") != evidence):
+            raise RuntimeError("The rendered Short or originality evidence differs from the durable reservation.")
+        assert_render_originality(history, clip["sha256"], evidence, exclude_clip_key=clip_key)
     quota_day = history_entry["quota_day"]
 
     service = (service_factory or _new_youtube_service)()
