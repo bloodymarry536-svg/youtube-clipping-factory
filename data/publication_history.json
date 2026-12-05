@@ -251,6 +251,8 @@
     {
       "clip_key": "news-url:845ebd2e05f86d3c54ddd36d227887613ad41b2e23a6ab6ea56726cc52b2572c",
       "clip_sha256": "6393f719d14a0ca905b39a1566d3aa44cc9e900577c5097216ed89c84da7333e",
+      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
+      "error_kind": "public_oembed_without_channel_verification",
       "originality_evidence": {
         "script_key": [
           "one",
@@ -431,11 +433,11 @@
       "source_headline": "Can You Sell Watches in GTA 6? - games.gg",
       "source_sha256": "87c8b264e65c8c9ae061dda560e2afb9a5ab122fa95abea5d5866e8053825f77",
       "source_url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE5JTlFEMlhkR1VHOTVMQWZvQUtuekpmV3pIb0Yzd1RDQmE3TlpKeEVicmsxVmRTNm0waTFxX01YYWtPY2ZlY251MVkza19ZUVNyd2phZE1vSE1lZDBMZHdsa1JKQ3hveFlyTUtiTFAwRmljZmt2V0VDbUMyMTdHWnM?oc=5",
-      "status": "pending",
+      "status": "uncertain",
       "summary": "Can You Sell Watches in GTA 6? games.gg",
       "title": "GTA 6: Can You Sell Watches in GTA 6? #Shorts",
-      "updated_at": "2026-12-05T11:26:57.572073+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-05T11:27:04.387137+00:00",
+      "video_id": "_rh5SrZJH0o",
       "visibility": "public"
     }
   ],
