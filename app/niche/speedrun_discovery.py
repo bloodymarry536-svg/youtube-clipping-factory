@@ -97,11 +97,32 @@ def comparison_brief(leader, eligibility_date):
     first_names = " and ".join(leader["players"])
     second_names = " and ".join(second["players"])
     board_url = leader["leaderboard_url"]
+    first_time = Decimal(str(leader["time_seconds"]))
+    second_time = Decimal(str(second["time_seconds"]))
+    expected_gap = second_time - first_time
+    if expected_gap <= 0 or float(expected_gap) != comparison["gap_seconds"]:
+        raise ValueError("Timing graphics require the same positive gap as the verified times.")
+    # Keep a zero-based overview and explicitly label the magnified view.
+    zoom_start = max(Decimal(0), first_time - expected_gap)
+    zoom_end = second_time + expected_gap
     return {
         "title": f"{leader['game']} speedrun leaders: {gap} seconds apart",
         "eligibility_date": eligibility_date.isoformat(),
         "status": "editorial_review_required",
         "visual_provenance": "Original timing graphics planned from leaderboard facts",
+        "timing_graphics": {
+            "unit": "seconds",
+            "overview_axis": [0, float(second_time)],
+            "detail_axis": [float(zoom_start), float(zoom_end)],
+            "detail_label": "Magnified finish gap",
+            "gap_seconds": float(expected_gap),
+            "markers": [
+                {"rank": 1, "label": first_names, "seconds": float(first_time),
+                 "clock": _clock(first_time), "date": leader["run_date"]},
+                {"rank": 2, "label": second_names, "seconds": float(second_time),
+                 "clock": _clock(second_time), "date": second["run_date"]},
+            ],
+        },
         "beats": [
             {
                 "narration": f"The top two runs on this {leader['game']} leaderboard were {gap} seconds apart.",

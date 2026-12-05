@@ -56,3 +56,9 @@ def test_only_recent_verified_first_place_runs_with_public_evidence_are_shortlis
     assert brief["beats"][1]["evidence"] == [
         f"https://{HOST}/gtav/runs/rankone", f"https://{HOST}/gtav/runs/runnerup",
     ]
+    graphics = brief["timing_graphics"]
+    assert graphics["overview_axis"] == [0, 7477.0]
+    assert graphics["detail_axis"] == [7307.0, 7562.0]
+    assert graphics["detail_label"] == "Magnified finish gap"
+    assert [m["seconds"] for m in graphics["markers"]] == [7392.0, 7477.0]
+    assert graphics["gap_seconds"] == 85.0
