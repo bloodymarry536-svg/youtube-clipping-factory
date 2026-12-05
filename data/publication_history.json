@@ -13,7 +13,7 @@
       "story_id": "09a20f3802292a7e6251",
       "summary": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery GAMINGbible",
       "title": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
-      "updated_at": "2026-12-05T06:32:45.084781+00:00",
+      "updated_at": "2026-12-05T11:23:57.719391+00:00",
       "uploads": [
         {
           "artifact_id": 15569830676,
@@ -44,7 +44,7 @@
       "story_id": "63074f7b349006fc0bf5",
       "summary": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community Indiatimes",
       "title": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
-      "updated_at": "2026-12-05T06:32:45.085726+00:00",
+      "updated_at": "2026-12-05T11:23:57.720303+00:00",
       "uploads": [
         {
           "artifact_id": 15558717913,
@@ -125,7 +125,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-05T06:32:45.086660+00:00",
+      "updated_at": "2026-12-05T11:23:57.721204+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -156,7 +156,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-05T06:32:45.088098+00:00",
+      "updated_at": "2026-12-05T11:23:57.722185+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -196,7 +196,7 @@
       "status": "uncertain",
       "summary": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? The Times of India",
       "title": "GTA 6 Mandy sink mystery explained: Did Jason find\u2026 #Shorts",
-      "updated_at": "2026-12-05T06:32:45.089093+00:00",
+      "updated_at": "2026-12-05T11:23:57.723279+00:00",
       "video_id": "y65gSppmd1w",
       "visibility": "public"
     },
@@ -212,7 +212,7 @@
       "status": "uncertain",
       "summary": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal NDTV Sports",
       "title": "GTA 6: \"Back In Old School GTA\"- Nick Eh 30\u2019s GTA\u2026 #Shorts",
-      "updated_at": "2026-12-05T06:32:45.089984+00:00",
+      "updated_at": "2026-12-05T11:23:57.724412+00:00",
       "video_id": "2Xu3Ts22MMM",
       "visibility": "public"
     },
@@ -228,15 +228,15 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-05T06:32:45.090824+00:00",
+      "updated_at": "2026-12-05T11:23:57.725398+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:b82d3710d8cffdbad6e8b0bc79cfb9daca9f39cedb471c52875b10297816adc3",
       "clip_sha256": "b81bf87634f8465869e2fdd0c01e30c9bc5b51f08f2bc8a0a8c856d4f6023ef4",
-      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
-      "error_kind": "public_oembed_without_channel_verification",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
       "quota_day": "2026-12-04",
       "source_headline": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life - IMDb",
       "source_sha256": "13d032b6c3cac06c0f1217222987a2a298e82d05686de0b848a3d609763afc81",
@@ -244,8 +244,198 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-05T06:36:30.891243+00:00",
+      "updated_at": "2026-12-05T11:23:57.726898+00:00",
       "video_id": "F_BK_SEcMBk",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:845ebd2e05f86d3c54ddd36d227887613ad41b2e23a6ab6ea56726cc52b2572c",
+      "clip_sha256": "6393f719d14a0ca905b39a1566d3aa44cc9e900577c5097216ed89c84da7333e",
+      "originality_evidence": {
+        "script_key": [
+          "one",
+          "overlooked",
+          "leonida",
+          "detail",
+          "could",
+          "catch",
+          "players",
+          "off",
+          "guard",
+          "which",
+          "clue",
+          "matters",
+          "most",
+          "before",
+          "players",
+          "trust",
+          "the",
+          "headline",
+          "but",
+          "the",
+          "available",
+          "source",
+          "adds",
+          "no",
+          "extra",
+          "facts",
+          "are",
+          "confirmed",
+          "beyond",
+          "the",
+          "headline",
+          "the",
+          "bigger",
+          "question",
+          "remains",
+          "unresolved",
+          "for",
+          "players",
+          "the",
+          "reveal",
+          "circles",
+          "back",
+          "to",
+          "can",
+          "you",
+          "sell",
+          "watches",
+          "in",
+          "gta",
+          "6",
+          "games",
+          "gg",
+          "which",
+          "clue",
+          "matters",
+          "next"
+        ],
+        "sentence_key": [
+          [
+            "one",
+            "overlooked",
+            "leonida",
+            "detail",
+            "could",
+            "catch",
+            "players",
+            "off",
+            "guard"
+          ],
+          [
+            "which",
+            "clue",
+            "matters",
+            "most",
+            "before",
+            "players",
+            "trust",
+            "the",
+            "headline"
+          ],
+          [
+            "but",
+            "the",
+            "available",
+            "source",
+            "adds",
+            "no",
+            "extra",
+            "facts",
+            "are",
+            "confirmed",
+            "beyond",
+            "the",
+            "headline",
+            "the",
+            "bigger",
+            "question",
+            "remains",
+            "unresolved",
+            "for",
+            "players"
+          ],
+          [
+            "the",
+            "reveal",
+            "circles",
+            "back",
+            "to",
+            "can",
+            "you",
+            "sell",
+            "watches",
+            "in",
+            "gta",
+            "6",
+            "games",
+            "gg",
+            "which",
+            "clue",
+            "matters",
+            "next"
+          ]
+        ],
+        "timeline_key": [
+          [
+            14405160380290878662,
+            "4f455d5648635d49635440583d3a58472b587252727d586d290f3b2a03323113413e1d4a2f02352c0a2d300a33220036"
+          ],
+          [
+            17334569263037018872,
+            "1800231505301207330f032e3321382b3648182c43142041514954494f4842574d263d4d372835805a3b716e56314b59"
+          ],
+          [
+            7161621368692297952,
+            "11001e1a00263201383305362e193d5b3b70947aa450729c36234664568c6a6b9937538026254c25144842446526214c"
+          ],
+          [
+            16493488898320858744,
+            "1d0c2419133114072d0f002128092a1b05381a074016043b411825432b2f37436040335430112431363d1d4e652d2e4c"
+          ],
+          [
+            4538371169766655172,
+            "1e364a28364c343a4d2c283d6c646d8c80876a5d60745259655c5b9a897d86705cae8f7d53545058333b591d295e0d1c"
+          ],
+          [
+            16048223914106526672,
+            "4c323a593a40442c3d3b2b3a9a6452764246361036290d3879505043233a20013227012e4e39433a193723053120012b"
+          ],
+          [
+            109424259554184332,
+            "535258413340412b36705d556a493fa58061bd9b73c7a976765343b18c62b99a69b396674e21345823225a3f3b775146"
+          ],
+          [
+            4357801073939247280,
+            "12001f140028160024110023282141291f412313361e022e59596f594e5536383536333b3f273b453b3a393135323237"
+          ],
+          [
+            17201132585868210336,
+            "12001e14002814002c120027220f32200a3619103d1d11363b3b3f3d42482a3147201037383a4e30173a2a063120002d"
+          ],
+          [
+            6483775465272699364,
+            "411c295c37425439463e32408249309c5f53a16d6d7e575bce9672aa6a488d54486e48496d3157652837561937600b28"
+          ],
+          [
+            18410574529488215292,
+            "7658366d4c3a5c423a50342cb08b45c18d4ea071497b593bb99768a6866751494c2f2e42ac8e677d735f38434816183b"
+          ],
+          [
+            16561108986198279360,
+            "5e3d33724b3f7952416a4637774935b7854ad1ae65bc8d4a5f423fa37550daae6cb58a5a5648426b48357e59405e382d"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-05",
+      "source_headline": "Can You Sell Watches in GTA 6? - games.gg",
+      "source_sha256": "87c8b264e65c8c9ae061dda560e2afb9a5ab122fa95abea5d5866e8053825f77",
+      "source_url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE5JTlFEMlhkR1VHOTVMQWZvQUtuekpmV3pIb0Yzd1RDQmE3TlpKeEVicmsxVmRTNm0waTFxX01YYWtPY2ZlY251MVkza19ZUVNyd2phZE1vSE1lZDBMZHdsa1JKQ3hveFlyTUtiTFAwRmljZmt2V0VDbUMyMTdHWnM?oc=5",
+      "status": "pending",
+      "summary": "Can You Sell Watches in GTA 6? games.gg",
+      "title": "GTA 6: Can You Sell Watches in GTA 6? #Shorts",
+      "updated_at": "2026-12-05T11:26:57.572073+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
