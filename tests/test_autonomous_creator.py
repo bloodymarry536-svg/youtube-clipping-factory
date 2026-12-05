@@ -93,6 +93,7 @@ def test_local_writer_rejection_survives_runs_but_retries_changed_source(tmp_pat
     monkeypatch.setattr(creator, "discover", lambda **kwargs: current)
     monkeypatch.setattr(creator, "_prepare", reject)
     monkeypatch.setattr(creator, "refresh_consumer_learning", lambda weights: {})
+    monkeypatch.setenv("NICHE_IMPACT_VOICE", "0")
     monkeypatch.setattr(creator.settings, "youtube_upload_enabled", False)
     monkeypatch.setattr(creator.settings, "youtube_public_autopublish_enabled", False)
     ledger = tmp_path / "history.json"
