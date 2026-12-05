@@ -13,7 +13,7 @@
       "story_id": "09a20f3802292a7e6251",
       "summary": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery GAMINGbible",
       "title": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
-      "updated_at": "2026-12-05T01:02:01.624203+00:00",
+      "updated_at": "2026-12-05T04:02:02.105474+00:00",
       "uploads": [
         {
           "artifact_id": 15569830676,
@@ -44,7 +44,7 @@
       "story_id": "63074f7b349006fc0bf5",
       "summary": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community Indiatimes",
       "title": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
-      "updated_at": "2026-12-05T01:02:01.625049+00:00",
+      "updated_at": "2026-12-05T04:02:02.106304+00:00",
       "uploads": [
         {
           "artifact_id": 15558717913,
@@ -125,7 +125,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-05T01:02:01.625917+00:00",
+      "updated_at": "2026-12-05T04:02:02.107174+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -156,7 +156,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-05T01:02:01.626710+00:00",
+      "updated_at": "2026-12-05T04:02:02.108180+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -187,8 +187,8 @@
     {
       "clip_key": "news-url:677ccd29e8f0bf065f47aa5e8868c352422b67868d65acac5a4ae5294d740b2a",
       "clip_sha256": "2e919fd7c3944dc1a6deb61ebdbb41eeaf4a965e262e5fd8bfb7a09890183a32",
-      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
-      "error_kind": "public_oembed_without_channel_verification",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
       "quota_day": "2026-12-04",
       "source_headline": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? - The Times of India",
       "source_sha256": "6c8a3b7cb740f07e31c3196d1f7bb91310095bdc2fb51d8e4dead5fb51ef13f5",
@@ -196,8 +196,22 @@
       "status": "uncertain",
       "summary": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? The Times of India",
       "title": "GTA 6 Mandy sink mystery explained: Did Jason find\u2026 #Shorts",
-      "updated_at": "2026-12-05T01:05:18.793237+00:00",
+      "updated_at": "2026-12-05T04:02:02.109359+00:00",
       "video_id": "y65gSppmd1w",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:fa53ef01593a13c4786c7ffd846be61fc2fceffa8eb44a6ac84d889616b4bb34",
+      "clip_sha256": "83f90e08b183ae576a83b3575ef6f3433addb1508ce65748f13845efe3e5ab1b",
+      "quota_day": "2026-12-04",
+      "source_headline": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal - NDTV Sports",
+      "source_sha256": "48d30a6b546a73b33d0b434dc9de2661c5b64a04d0427d683ba1a26662351e76",
+      "source_url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxOQjNpWnhtZkxrSHV3Z0o1cFE2REpMX3czZGVVdjJEbi1DWFFOYW5QdTJUeUFwTFRtaGJRakJtWDNBYmoyT0x6TGRnSXRUQ1o3RlgtRDF4ZHZVTWlpcmxwMEFqQ3RfcGpZanNEZlBrQkp6enZ4UVZNLVVvRzNHdkhMbXgwRzVPUFZMb2lySWNZVmEwYlduOWl5V2FRb2lENmpON3ZxSF9TLWtQSkRQNUpEbklKcy1uNl8wMXBBT2xrZUN4aWpCS0I0REJxMElSSGJRWm4tSzJjVU5GZkxuUU1lMDM3SQ?oc=5",
+      "status": "pending",
+      "summary": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal NDTV Sports",
+      "title": "GTA 6: \"Back In Old School GTA\"- Nick Eh 30\u2019s GTA\u2026 #Shorts",
+      "updated_at": "2026-12-05T04:05:12.529403+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
