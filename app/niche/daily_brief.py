@@ -27,6 +27,7 @@ from .local_visual_director import _concepts
 from .planner import same_topic
 from .story_preflight import plan_stories
 from .visual_cues import review_export
+from .visual_overlap import review_visual_overlap
 from .speedrun_discovery import comparison_brief, recent_leaderboard_results
 from .speedrun_storyboard import storyboard_html
 from .publication_history import PROTECTED_STATUSES, load_publication_history, publication_event_cards
@@ -176,7 +177,7 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
     return report
 
 
-def replay_report(out, ledger, publications, snapshot, today, *, cue_reviews=()):
+def replay_report(out, ledger, publications, snapshot, today, *, cue_reviews=(), visual_overlap=False):
     """Replay the existing editorial entry point without network or creative workers."""
     history = json.loads(ledger.read_text()) if ledger.is_file() else {}
     journal = load_publication_history(publications) if publications else {"entries": []}
@@ -223,6 +224,8 @@ def replay_report(out, ledger, publications, snapshot, today, *, cue_reviews=())
                                     else "timing_hold")
             timing.append(result)
         report["export_timing"] = timing
+    if visual_overlap:
+        report["visual_overlap_review"] = review_visual_overlap(journal)
     report["date"] = today.isoformat()
     out.mkdir(parents=True, exist_ok=True)
     _json(out / "brief-preflight.json", report)
@@ -242,13 +245,17 @@ if __name__ == "__main__":
     parser.add_argument("--as-of", type=datetime.fromisoformat, help="Date of the offline replay")
     parser.add_argument("--cue-review", action="append", nargs=2, type=Path,
                         metavar=("VIDEO", "REVIEW_JSON"), help="Check a saved export during offline replay")
+    parser.add_argument("--visual-overlap-review", action="store_true",
+                        help="Flag heavy reordered visual overlap in the publication journal")
     args = parser.parse_args()
+    if args.visual_overlap_review and not (args.replay and args.publications):
+        parser.error("--visual-overlap-review requires --replay and --publications")
     if args.cue_review and not args.replay:
         parser.error("--cue-review requires --replay")
     if args.replay:
         today = args.as_of.date() if args.as_of else datetime.now(timezone.utc).date()
         result = replay_report(args.out, args.ledger, args.publications, args.replay, today,
-                               cue_reviews=args.cue_review or ())
+                               cue_reviews=args.cue_review or (), visual_overlap=args.visual_overlap_review)
         summary = {"winner": result["winner"], "candidates": len(result["candidates"])}
         reviews = result.get("export_timing", [])
         if reviews:
