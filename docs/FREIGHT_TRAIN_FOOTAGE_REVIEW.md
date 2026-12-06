@@ -34,3 +34,9 @@ The diagram passed full FFmpeg decode and three sampled frames show the start, m
 The [3.6-second overhead motion test](media/freight-overhead-illustration.mp4) uses original Pillow shapes and FFmpeg encoding. It fully decoded at 540 × 960, 30 fps. It is a procedural animation, with no video-model inference or external assets. The freight train moves across a simple pair of tracks with a permanent “Illustration” label.
 
 At the same 3.6-second duration, the Commons overhead shot has more real texture and rail-yard detail, while the animation isolates the train and direction of travel. The animation introduces a second diagram-like beat alongside the existing mission diagram and adds no new fact. Keep it as a fallback and retain the mission diagram for the factory payoff. The AI-video comparison remains open. This workspace had no accessible GPU or installed video model, so no paid or hosted inference was attempted.
+
+### Offline fallback opener replay
+
+The same 21-candidate replay selected the freight-train story when the original overhead animation was supplied as a reviewed **offline** window. The selected hook is 0.0–1.8 seconds of the labeled animation. The payoff is the separate 0.0–6.0 second mission diagram. The assets have distinct hashes and no external clips entered this replay. The animation decoded successfully.
+
+This demonstrates a complete footage plan using original assets. The hook remains a stylized illustration, and the two visual styles should be evaluated in an assembled preview before judging creative quality. The preferred real-world opener remains pending commercial clearance. The replay made no writer, renderer, or uploader calls.
