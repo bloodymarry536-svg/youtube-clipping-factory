@@ -15,3 +15,16 @@ I matched all five current Commons source SHA-1 values to the saved manifest and
 All five Commons records list [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/), which allows commercial reuse and adaptation with attribution. The public records provide a source chain and dated review; the repository’s separate commercial clearance is still open. For any approved use, retain the named creator, source link, license link and edits (excerpted, muted, vertically cropped). Keep the original soundtrack muted. This review did not grant approval or modify a rights marker.
 
 **Remaining visual gap.** None of the five shots shows a player driving, the factory entry, or the earlier Derailed mission. Label the trains as real-world illustration. Use a source-backed original track diagram or eligible GTA footage to deliver the factory-route payoff. The three proposed clips can support that explanation after clearance. The current deck alone repeats the same train-passing idea and leaves the payoff invisible.
+
+## Review cut plan
+
+The [original six-second mission diagram](media/freight-mission-diagram.mp4) depicts the source-backed sequence of taking the train, following the tracks and reaching the factory. Its straight track is schematic. The original illustration uses no game assets, external footage, voiceover or music. Reproduce it with `python scripts/freight_route_preview.py preview.mp4` using Pillow, FFmpeg and DejaVu Sans.
+
+| Story beat | Proposed visual | Review condition |
+|---|---|---|
+| Hook with the unusual chance to drive a train | Blue locomotive approaches, source 9.9–11.5 s. Label it “Real-world illustration.” | Commercial clearance for the source clip. |
+| Explain how the raid uses the train | Use the first half of the diagram to show control and travel. Use the overhead source shot at 46.9–50.5 s only if the narration needs extra context. | The animated diagram is the primary explanation. Clear the overhead shot before adding it. |
+| Deliver the factory-entry payoff | Play the diagram through arrival at the factory and hold the last step. | The diagram describes a sequence. It does not represent an exact in-game rail route. |
+| Close on why player control was unusual | Use the 45.9–49.5 s boxcar window only if the script needs a visual bridge, then use the existing full CTA. | Time the shots to the final narration after clearance. Leave the two similar passing cuts in reserve. |
+
+The diagram passed full FFmpeg decode and three sampled frames show the start, moving marker and factory arrival. The review MP4 is silent, 540 × 960, 30 fps and 6.0 seconds. The assembled Short remains pending. For an AI-motion experiment, replace only the optional overhead illustration and keep the diagram as the factual payoff. Compare the same beat for clarity, misleading detail and visual repetition before considering any audience test.
