@@ -4,6 +4,7 @@ from app.niche.publication_originality import (
     RepeatedPublication,
     assert_render_originality,
     assert_script_originality,
+    editorial_visual_overlap,
     script_key,
     timeline_repeated,
 )
@@ -56,3 +57,11 @@ def test_repeated_closing_question_is_blocked_across_different_stories():
         "timeline_key": [],
     }) == "repeated closing question"
     assert_script_originality(history, "Gold medals unlock a reward. Which dive would you try first?")
+
+def test_heavy_reordered_overlap_is_advisory():
+    frames = [[0, f"{i * 20:02x}" * 48] for i in range(12)]
+    prior = {"timeline_key": frames}
+    current = {"timeline_key": frames[::-1], "script_key": ["different"]}
+    history = {"entries": [{"clip_key": "prior", "status": "uncertain", "originality_evidence": prior}]}
+    assert_render_originality(history, "new-file", current)
+    assert editorial_visual_overlap(history, current)[0]["matched_frames"] == 12

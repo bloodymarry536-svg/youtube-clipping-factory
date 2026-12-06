@@ -573,7 +573,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                      generated_broll_dir: Path = Path("data/generated_broll"),
                      ai_image_path: Path | list[Path] | None = None,
                      article_image_path: Path | None = None, beat_bpm: int = 136,
-                     ffmpeg: str = "ffmpeg", timeout: int = 360, story_key: str = "", broll_paths: list[Path] | None = None) -> Path:
+                     ffmpeg: str = "ffmpeg", timeout: int = 360, story_key: str = "", broll_paths: list[Path] | None = None,
+                     shot_report: list[dict] | None = None) -> Path:
     """Render four moving 1080x1920/60fps beats with beat punches and seamless xfade transitions."""
     if shutil.which(ffmpeg) is None:
         raise CinematicRenderError("FFmpeg is required for the cinematic renderer.")
@@ -624,6 +625,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     output_path=Path(output_path); output_path.parent.mkdir(parents=True,exist_ok=True)
     partial=output_path.with_name(output_path.stem+".partial.mp4")
 
+    executed_inputs = []
+
     def build_command(render_plan):
         cmd=[ffmpeg,"-nostdin","-hide_banner","-loglevel","error","-y"]
         filters=[]
@@ -640,6 +643,14 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             clip_duration=clip_durations[asset]
             max_offset=max(0.0,clip_duration-duration)
             seek_offset=(occurrence*duration) % max_offset if max_offset>0.001 else 0.0
+            if shot_report is not None:
+                executed_inputs.append({
+                    "shot": index + 1, "beat": beat_index + 1, "asset_id": str(asset),
+                    "source_start_seconds": round(seek_offset, 3),
+                    "input_seconds": round(input_duration, 3),
+                    "source_duration_seconds": clip_duration,
+                    "loop_enabled": True,
+                })
             cmd += ["-ss",f"{seek_offset:.3f}","-stream_loop","-1",
                     "-t",f"{input_duration:.3f}","-i",str(asset)]
             base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
@@ -717,4 +728,6 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
     except CinematicRenderError:
         partial.unlink(missing_ok=True)
         raise
+    if shot_report is not None:
+        shot_report.extend(executed_inputs)
     return output_path
