@@ -71,3 +71,11 @@ def test_payoff_requires_reviewed_claim_and_distinct_source():
     assert plan_stories(candidates, [opener, visual], [], TODAY)["winner"] == train.id
     visual["payoff_evidence"] = "An unsupported claim about the factory."
     assert plan_stories(candidates, [opener, visual], [], TODAY)["winner"] is None
+
+
+def test_old_news_stays_out_of_current_shortlist():
+    archive, _ = reviewed_mechanics()
+    results = plan_stories([(archive, True, False)], [], [], TODAY)
+    assert results["candidates"][0]["status"] == "stale_news"
+    results = plan_stories([(archive, True, True)], [], [], TODAY)
+    assert results["candidates"][0]["status"] == "footage_required"

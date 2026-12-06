@@ -8,6 +8,7 @@ from .local_visual_director import _concepts, is_illustrative_title
 from .planner import same_topic
 from .source_grounding import _normal, _sentences, evidence_quality
 
+_NEWS_MAX_AGE_DAYS = 28
 _GENERIC = {"city", "street", "gaming", "water"}
 
 
@@ -28,15 +29,21 @@ def plan_stories(candidates, windows, history, today, *, recent_media=()):
         if any(same_topic(card, previous) for previous in history):
             report["status"] = "previously_covered"
             continue
-        if date.fromisoformat(card.published) > today or (not archive and _expired_monthly_event(card, today)):
+        age = (today - date.fromisoformat(card.published)).days
+        if age < 0 or (not archive and _expired_monthly_event(card, today)):
             report["status"] = "ineligible_date"
+            continue
+        if not archive and age > _NEWS_MAX_AGE_DAYS:
+            report["status"] = "stale_news"
             continue
         source = _lead_subject_evidence(card).summary
         if not sourced or not evidence_quality(source)["usable"]:
             report["status"] = "source_evidence_required"
             continue
         evidence = list(dict.fromkeys(sentence for sentence in _sentences(source)
-                                      if len(sentence.split()) >= 7 and _normal(card.title) != _normal(sentence)))
+                                      if len(sentence.split()) >= 7
+                                      and _normal(card.title) != _normal(sentence)
+                                      and not _normal(sentence).startswith("see full event details")))
         if len(evidence) < 3:
             report["status"] = "source_evidence_required"
             continue
