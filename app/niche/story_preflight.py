@@ -41,27 +41,46 @@ def plan_stories(candidates, windows, history, today, *, recent_media=()):
             report["status"] = "source_evidence_required"
             continue
         report["evidence"] = evidence
-        report["viewer_payoff"] = evidence[-1]
         report["provenance"] = card.source_url
         anchors = _concepts(card.title) - _GENERIC
-        # The opener must show the subject. Later beats can use the same subject
-        # when the evidence describes rules or consequences with no literal visual.
-        used = set()
-        for i, fact in enumerate([evidence[0], *evidence[1:2], evidence[-1]]):
-            wanted = ((_concepts(fact) - _GENERIC) or anchors) if i else anchors
-            options = [window for window in eligible if window["asset_id"] not in used
-                       and wanted.intersection(window["concepts"])
-                       and (i or wanted.issubset(window["concepts"]))]
-            if not options:
-                report["missing_shots"].append({"beat": i, "concepts": sorted(wanted), "evidence": fact})
-                continue
-            shot = min(options, key=lambda window: (
-                -len(wanted.intersection(window["concepts"])), recent[window["asset_id"]],
-                window["asset_id"], window["start"],
-            ))
-            used.add(shot["asset_id"])
-            report["shots"].append({**shot, "beat": i, "evidence": fact})
-        report["status"] = "ready_for_writer" if not report["missing_shots"] else "footage_required"
+        openers = [window for window in eligible if anchors
+                   and anchors.issubset(window["concepts"])
+                   and window.get("role") != "payoff"]
+        # A reviewed payoff must illustrate a specific source sentence. Topic
+        # tags alone cannot establish that footage shows what the story promises.
+        payoffs = [window for window in eligible if window.get("story_source") == card.source_url
+                   and window.get("payoff_evidence") in evidence
+                   and window.get("role") == "payoff"]
+
+        def rotate(window):
+            return (recent[window.get("source_sha1", window["asset_id"])],
+                    window["asset_id"], window["start"])
+
+        def identity(window):
+            return window.get("source_sha1", window["asset_id"])
+
+        pair = next(((opener, payoff) for payoff in sorted(payoffs, key=rotate)
+                     for opener in sorted(openers, key=rotate)
+                     if identity(opener) != identity(payoff)), None)
+        opener, payoff = pair or (
+            min(openers, key=rotate, default=None),
+            min(payoffs, key=rotate, default=None),
+        )
+        if not pair and opener and payoff:
+            opener = None  # Keep the specific payoff and source an independent opener.
+        payoff_fact = payoff["payoff_evidence"] if payoff else evidence[-1]
+        report["viewer_payoff"] = payoff_fact
+        for beat, role, window, fact, wanted in (
+            (0, "hook", opener, evidence[0], anchors),
+            (2, "payoff", payoff, payoff_fact, (_concepts(payoff_fact) - _GENERIC) or anchors),
+        ):
+            if window:
+                report["shots"].append({**window, "beat": beat, "role": role, "evidence": fact})
+            else:
+                report["missing_shots"].append({"beat": beat, "role": role,
+                                                "concepts": sorted(wanted), "evidence": fact})
+        report["status"] = "ready_for_writer" if pair else "footage_required"
+        report["supporting_visual"] = "Optional. Use only where it adds information."
     priority = {"ready_for_writer": 2, "footage_required": 1}
     by_id = {card.id: card for card, _, _ in candidates}
     reports.sort(key=lambda row: (
@@ -84,8 +103,9 @@ def plan_stories(candidates, windows, history, today, *, recent_media=()):
             concepts = tuple(missing["concepts"])
             if not concepts:
                 continue
-            gap = gaps.setdefault(concepts, {"concepts": list(concepts), "openers": 0, "stories": {}})
+            gap = gaps.setdefault(concepts, {"concepts": list(concepts), "openers": 0, "payoffs": 0, "stories": {}})
             gap["openers"] += int(missing["beat"] == 0)
+            gap["payoffs"] += int(missing["beat"] == 2)
             gap["stories"].setdefault(report["card"]["id"], report["card"]["source_url"])
     needs = sorted(gaps.values(), key=lambda gap: (-gap["openers"], -len(gap["stories"]), gap["concepts"]))
     return {"winner": winner["card"]["id"] if winner else None, "candidates": reports,

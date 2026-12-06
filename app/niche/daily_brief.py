@@ -200,6 +200,13 @@ def replay_report(out, ledger, publications, snapshot, today):
             continue
         if file_digest(path) == entry["sha256"]:
             windows.append({**entry, "asset_id": entry["sha256"]})
+    # Original illustrations are stored with the repository review and remain
+    # separate from the approval status of any external footage.
+    root = Path(__file__).resolve().parents[2]
+    for entry in json.loads((root / "config/creator_payoff_visuals.json").read_text()):
+        path = root / entry["file"]
+        if path.is_file() and file_digest(path) == entry["sha256"]:
+            windows.append({**entry, "asset_id": entry["sha256"]})
     report = plan_stories(candidates, windows, known, today,
                           recent_media=[item for row in history.values() for item in row["media"]])
     report["date"] = today.isoformat()
