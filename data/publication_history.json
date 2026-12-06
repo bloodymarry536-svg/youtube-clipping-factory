@@ -13,7 +13,7 @@
       "story_id": "09a20f3802292a7e6251",
       "summary": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery GAMINGbible",
       "title": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
-      "updated_at": "2026-12-05T18:58:41.021394+00:00",
+      "updated_at": "2026-12-06T01:02:28.212352+00:00",
       "uploads": [
         {
           "artifact_id": 15569830676,
@@ -44,7 +44,7 @@
       "story_id": "63074f7b349006fc0bf5",
       "summary": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community Indiatimes",
       "title": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
-      "updated_at": "2026-12-05T18:58:41.022257+00:00",
+      "updated_at": "2026-12-06T01:02:28.213012+00:00",
       "uploads": [
         {
           "artifact_id": 15558717913,
@@ -125,7 +125,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-05T18:58:41.023173+00:00",
+      "updated_at": "2026-12-06T01:02:28.213611+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -156,7 +156,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-05T18:58:41.024155+00:00",
+      "updated_at": "2026-12-06T01:02:28.214352+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -196,7 +196,7 @@
       "status": "uncertain",
       "summary": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? The Times of India",
       "title": "GTA 6 Mandy sink mystery explained: Did Jason find\u2026 #Shorts",
-      "updated_at": "2026-12-05T18:58:41.025215+00:00",
+      "updated_at": "2026-12-06T01:02:28.215044+00:00",
       "video_id": "y65gSppmd1w",
       "visibility": "public"
     },
@@ -212,7 +212,7 @@
       "status": "uncertain",
       "summary": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal NDTV Sports",
       "title": "GTA 6: \"Back In Old School GTA\"- Nick Eh 30\u2019s GTA\u2026 #Shorts",
-      "updated_at": "2026-12-05T18:58:41.026233+00:00",
+      "updated_at": "2026-12-06T01:02:28.215758+00:00",
       "video_id": "2Xu3Ts22MMM",
       "visibility": "public"
     },
@@ -228,7 +228,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-05T18:58:41.027225+00:00",
+      "updated_at": "2026-12-06T01:02:28.216467+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -244,7 +244,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-05T18:58:41.028237+00:00",
+      "updated_at": "2026-12-06T01:02:28.217663+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -436,7 +436,7 @@
       "status": "uncertain",
       "summary": "Can You Sell Watches in GTA 6? games.gg",
       "title": "GTA 6: Can You Sell Watches in GTA 6? #Shorts",
-      "updated_at": "2026-12-05T18:58:41.029446+00:00",
+      "updated_at": "2026-12-06T01:02:28.218309+00:00",
       "video_id": "_rh5SrZJH0o",
       "visibility": "public"
     },
@@ -671,15 +671,15 @@
       "status": "uncertain",
       "summary": "Forget the Heists: GTA 6 Is Secretly the Best Birdwatching Game Ever Made PCMag",
       "title": "GTA 6: Forget the Heists: GTA 6 Is Secretly the\u2026 #Shorts",
-      "updated_at": "2026-12-05T18:58:41.030442+00:00",
+      "updated_at": "2026-12-06T01:02:28.218906+00:00",
       "video_id": "2Uc6a-xw3HI",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:9251cc9748586e7500dacfb0982351bc328fd0654f6c4ec2b3f527a1a02594a2",
       "clip_sha256": "967a0f0c26764a2ddf362531e856b82b3fcab158df77507aacf2713c6a92704c",
-      "error": "Channel/readback verification is unavailable; outcome remains uncertain.",
-      "error_kind": "public_oembed_without_channel_verification",
+      "error": "Current YouTube OAuth scope cannot read upload status.",
+      "error_kind": "readback_scope_unavailable",
       "originality_evidence": {
         "closing_question_key": [],
         "script_key": [
@@ -886,12 +886,22 @@
       "status": "uncertain",
       "summary": "In GTA Online, the Galaxy Super Yacht doubles as a home and a base for missions at sea. Owners can call Captain Brendan Darcy on their phone or start one of his six missions from the bridge. Rockstar says players can tackle those jobs alone or bring others along as backup. The captain can move the yacht between twelve mooring locations around Los Santos and Blaine County.",
       "title": "GTA 6: GTA Online retrospective: what the Super\u2026 #Shorts",
-      "updated_at": "2026-12-05T19:02:02.267817+00:00",
+      "updated_at": "2026-12-06T01:02:28.219518+00:00",
       "video_id": "xO_FNOKBk6M",
       "visibility": "public"
     }
   ],
   "story_recovery": {
+    "1e5c821d48875eb88a13": {
+      "input": "96b2ecdf109bc99ad03e62db31e0fbb21febd9e51203835118ded3d9818a4f44",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "2b7a569fcbbef951d94e": {
+      "input": "832238ae28453a78d253ce51baf896a2232ffca530d7c097ee2b88b6a7940d1e",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "3fb6fca30b084934412a": {
       "input": "4aba876d8a8ac750c23f318df17150053eb92380539276048f1b832623579ba5",
       "reason": "Insufficient distinct article facts before writing",
@@ -899,6 +909,11 @@
     },
     "4a6f19be4923b43de486": {
       "input": "1c49c34850ffa93ed2da033e134d25219ac76a4820e993d53a327299339dc69a",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "50c0e08522784e7b88be": {
+      "input": "e41292426a30fa0300d4593a27a7ed18435c525105a6c9208033a9cf3f318580",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
