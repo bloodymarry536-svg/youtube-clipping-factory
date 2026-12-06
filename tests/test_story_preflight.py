@@ -39,7 +39,14 @@ def test_replay_reports_missing_footage_without_using_network(tmp_path, monkeypa
     monkeypatch.setattr("app.niche.daily_brief.acquire_illustrations", forbidden)
     snapshot = tmp_path / "snapshot.json"
     snapshot.write_text(json.dumps({"news": []}))
-    result = replay_report(tmp_path, tmp_path / "ledger.json", None, snapshot, TODAY)
+    video = tmp_path / "unmatched.mp4"
+    video.write_bytes(b"replacement export")
+    review = tmp_path / "review.json"
+    review.write_text(json.dumps({"export_sha256": "0" * 64}))
+    result = replay_report(tmp_path, tmp_path / "ledger.json", None, snapshot, TODAY,
+                           cue_reviews=[(video, review)])
+    assert result["export_timing"][0]["status"] == "invalid_review"
+    assert "different export" in result["export_timing"][0]["reason"]
     assert result["winner"] is None
     assert len(result["candidates"]) == 2
     assert all(row["status"] == "footage_required" for row in result["candidates"])

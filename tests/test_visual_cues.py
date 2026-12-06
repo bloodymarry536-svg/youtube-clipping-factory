@@ -1,4 +1,4 @@
-from scripts.check_visual_cues import check_cues
+from app.niche.visual_cues import check_cues
 
 
 def test_hook_must_cover_spoken_phrase_and_payoff_must_overlap():

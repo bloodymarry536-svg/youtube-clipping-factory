@@ -26,6 +26,7 @@ from .fresh_media import search_queries
 from .local_visual_director import _concepts
 from .planner import same_topic
 from .story_preflight import plan_stories
+from .visual_cues import review_export
 from .speedrun_discovery import comparison_brief, recent_leaderboard_results
 from .speedrun_storyboard import storyboard_html
 from .publication_history import PROTECTED_STATUSES, load_publication_history, publication_event_cards
@@ -175,7 +176,7 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
     return report
 
 
-def replay_report(out, ledger, publications, snapshot, today):
+def replay_report(out, ledger, publications, snapshot, today, *, cue_reviews=()):
     """Replay the existing editorial entry point without network or creative workers."""
     history = json.loads(ledger.read_text()) if ledger.is_file() else {}
     journal = load_publication_history(publications) if publications else {"entries": []}
@@ -209,6 +210,19 @@ def replay_report(out, ledger, publications, snapshot, today):
             windows.append({**entry, "asset_id": entry["sha256"]})
     report = plan_stories(candidates, windows, known, today,
                           recent_media=[item for row in history.values() for item in row["media"]])
+    if cue_reviews:
+        timing = []
+        for video, review in cue_reviews:
+            result = {"video": str(video)}
+            try:
+                result["cues"] = review_export(video, review)
+            except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+                result.update(status="invalid_review", reason=str(exc))
+            else:
+                result["status"] = ("aligned" if all(cue["status"] == "aligned" for cue in result["cues"])
+                                    else "timing_hold")
+            timing.append(result)
+        report["export_timing"] = timing
     report["date"] = today.isoformat()
     out.mkdir(parents=True, exist_ok=True)
     _json(out / "brief-preflight.json", report)
@@ -226,12 +240,21 @@ if __name__ == "__main__":
     parser.add_argument("--discovery-sources", type=Path)
     parser.add_argument("--replay", type=Path, help="Saved news and reviewed-window metadata for offline planning")
     parser.add_argument("--as-of", type=datetime.fromisoformat, help="Date of the offline replay")
+    parser.add_argument("--cue-review", action="append", nargs=2, type=Path,
+                        metavar=("VIDEO", "REVIEW_JSON"), help="Check a saved export during offline replay")
     args = parser.parse_args()
+    if args.cue_review and not args.replay:
+        parser.error("--cue-review requires --replay")
     if args.replay:
         today = args.as_of.date() if args.as_of else datetime.now(timezone.utc).date()
-        result = replay_report(args.out, args.ledger, args.publications, args.replay, today)
-        print(json.dumps({"winner": result["winner"], "candidates": len(result["candidates"])}))
-        raise SystemExit(0)
+        result = replay_report(args.out, args.ledger, args.publications, args.replay, today,
+                               cue_reviews=args.cue_review or ())
+        summary = {"winner": result["winner"], "candidates": len(result["candidates"])}
+        reviews = result.get("export_timing", [])
+        if reviews:
+            summary["export_timing"] = dict(Counter(row["status"] for row in reviews))
+        print(json.dumps(summary))
+        raise SystemExit(int(any(row["status"] != "aligned" for row in reviews)))
     report = prepare_report(args.out, args.ledger, publications=args.publications,
                             probe_state=args.probe_state, discovery_sources=args.discovery_sources)
     print(report["status"])
