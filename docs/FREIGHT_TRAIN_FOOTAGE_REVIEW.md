@@ -40,3 +40,9 @@ At the same 3.6-second duration, the Commons overhead shot has more real texture
 The same 21-candidate replay selected the freight-train story when the original overhead animation was supplied as a reviewed **offline** window. The selected hook is 0.0–1.8 seconds of the labeled animation. The payoff is the separate 0.0–6.0 second mission diagram. The assets have distinct hashes and no external clips entered this replay. The animation decoded successfully.
 
 This demonstrates a complete footage plan using original assets. The hook remains a stylized illustration, and the two visual styles should be evaluated in an assembled preview before judging creative quality. The preferred real-world opener remains pending commercial clearance. The replay made no writer, renderer, or uploader calls.
+
+### Narrated offline playback
+
+The 7.41-second playback test joined the 1.8-second overhead opener to the mission diagram. It used two excerpts from the saved ChristopherNeural narration at 1.30–5.98 s and 7.05–9.78 s, with the diagram timing adjusted to match. FFmpeg decoded the complete 540 × 960, 30 fps MP4. Sampled frames confirmed both illustrations and the factory arrival. Offline Whisper transcribed both intended sentences and placed “factory” at 6.86–7.08 s, overlapping the diagram's arrival at about 6.9 s. The local preview hash is `fdf350d486d12dd355534f517d89cd7820bf72d5e8b861426f3fa2a402a4f3d2`.
+
+The payoff synchronization works. The cut reaches the diagram before the narration says “train” at about 2.6 s. The diagram also holds for about 2.9 seconds while the opening sentence finishes. A tighter opening line would let the animation and narration land sooner. The preview is a voice-only timing test at −20.6 LUFS and −3.1 dBTP. Final mastering, captions, music and CTA are outside this excerpt. The preview stayed local.
