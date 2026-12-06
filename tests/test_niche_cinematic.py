@@ -421,8 +421,22 @@ def test_ffmpeg_broll_failure_raises_without_procedural_retry(tmp_path, monkeypa
             return SimpleNamespace(stdout="12.0")
         raise subprocess.CalledProcessError(1,command,stderr="Invalid data found when processing input")
     monkeypatch.setattr(cinematic.subprocess,"run",fake_run)
+    report = []
     with pytest.raises(cinematic.CinematicRenderError,match="Cinematic FFmpeg render failed"):
-        cinematic.render_cinematic(script,tmp_path/"out.mp4")
+        cinematic.render_cinematic(script,tmp_path/"out.mp4",shot_report=report)
+    assert report == []
+
+    def successful_run(command, **kwargs):
+        if command[0] == "ffprobe":
+            return SimpleNamespace(stdout="12.0")
+        Path(command[-1]).write_bytes(b"x" * 1024)
+        return SimpleNamespace()
+
+    monkeypatch.setattr(cinematic.subprocess, "run", successful_run)
+    cinematic.render_cinematic(script, tmp_path / "out.mp4", shot_report=report)
+    assert report[0] == {"shot": 1, "beat": 1, "asset_id": str(asset),
+                         "source_start_seconds": 0.0, "input_seconds": 2.35,
+                         "source_duration_seconds": 12.0, "loop_enabled": True}
     ffmpeg_commands=[command for command in commands if command[0]=="ffmpeg"]
     assert len(ffmpeg_commands)==1
     assert str(asset) in ffmpeg_commands[0]

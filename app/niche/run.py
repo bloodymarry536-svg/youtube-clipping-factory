@@ -21,7 +21,7 @@ from .lanes import NEWS, evaluate
 from .voice import StudioVoice, VoiceError, apply_breath_gap_edit
 from .planner import load_ledger, plan_day, record, canonical_url, classify_originality, OriginalityOutcome
 from .publication_originality import (
-    RepeatedPublication, assert_render_originality, assert_script_originality, publication_evidence, script_key, script_repeated,
+    RepeatedPublication, assert_render_originality, assert_script_originality, editorial_visual_overlap, publication_evidence, script_key, script_repeated,
 )
 from .publication_history import DEFAULT_HISTORY_PATH, import_legacy_niche_ledger, load_publication_history, publication_event_cards, write_publication_history
 from .evergreen_recovery import eligible_evergreen, input_fingerprint
@@ -394,10 +394,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     music_style=choose_music_style(f"vice-city:{base.name}.warm-pad")
                     beat_bpm=MUSIC_STYLES[music_style]["bpm"]
                     item["music_style"]=music_style
+                shot_report = []
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,beat_bpm=beat_bpm,story_key=card.id,
-                    timeout=_cinematic_render_timeout(),
+                    timeout=_cinematic_render_timeout(), shot_report=shot_report,
                     **({"broll_paths": evergreen_assets} if selection_pass == "evergreen" else {}))
+                if publication:
+                    item["rendered_shot_inputs"] = shot_report
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
                                      "fresh_percent":0.0,"veo_percent":100.0}
@@ -478,6 +481,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     })
                     digest = _sha256(final)
                     assert_render_originality(batch_evidence, digest, evidence)
+                    try:
+                        flags = editorial_visual_overlap(batch_evidence, evidence)
+                        item["visual_overlap_review"] = flags
+                        if flags:
+                            logger.warning("Editorial visual overlap for %s: %s", card.id, flags)
+                    except (KeyError, TypeError, ValueError):
+                        logger.warning("Editorial overlap report unavailable for %s", card.id)
                     batch_evidence["entries"].append({
                         "clip_key": card.id, "status": "pending",
                         "clip_sha256": digest, "originality_evidence": evidence,

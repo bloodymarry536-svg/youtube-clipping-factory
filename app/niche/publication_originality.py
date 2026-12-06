@@ -75,21 +75,73 @@ def timeline_key(path: Path, seconds: float):
     return keys
 
 
+def _frame_close(first, second):
+    structure = (first[0] ^ second[0]).bit_count()
+    color = sum(abs(a - b) for a, b in zip(first[1], second[1])) / 48
+    return (structure <= 8 and color <= 12) or (structure <= 27 and color <= 9)
+
+
 def timeline_repeated(current, previous):
     # An ordered, one-to-one alignment tolerates modest trims and time shifts.
     aligned = [0] * (len(previous) + 1)
     for current_hash, current_color in current:
         row = [0]
         for index, (old_hash, old_color) in enumerate(previous):
-            structure_delta = (current_hash ^ old_hash).bit_count()
-            color_delta = sum(abs(a - b) for a, b in zip(
-                bytes.fromhex(current_color), bytes.fromhex(old_color)
-            )) / 48
-            close = ((structure_delta <= 8 and color_delta <= 12)
-                     or (structure_delta <= 27 and color_delta <= 9))
+            close = _frame_close((current_hash, bytes.fromhex(current_color)),
+                                 (old_hash, bytes.fromhex(old_color)))
             row.append(max(row[-1], aligned[index + 1], aligned[index] + int(close)))
         aligned = row
     return aligned[-1] >= 8
+
+
+def _samples(raw):
+    if not isinstance(raw, list) or len(raw) != 12:
+        return None
+    try:
+        result = [(shape, bytes.fromhex(color)) for shape, color in raw]
+    except (TypeError, ValueError):
+        return None
+    if any(type(shape) is not int or not 0 <= shape < 2**64 or len(color) != 48
+           for shape, color in result):
+        return None
+    return result
+
+
+def _matched_samples(first, second):
+    links = [[index for index, other in enumerate(second) if _frame_close(frame, other)] for frame in first]
+    assigned = {}
+
+    def assign(index, seen):
+        for target in links[index]:
+            if target in seen:
+                continue
+            seen.add(target)
+            if target not in assigned or assign(assigned[target], seen):
+                assigned[target] = index
+                return True
+        return False
+
+    for index in range(len(first)):
+        assign(index, set())
+    return sorted((index + 1, target + 1) for target, index in assigned.items())
+
+
+def editorial_visual_overlap(history, evidence):
+    """Report possible repeated visuals. Never affects publication eligibility."""
+    current = _samples(evidence.get("timeline_key"))
+    if current is None:
+        return []
+    reports = []
+    protected = list(_protected_entries(history))
+    for entry in protected[-12:]:
+        previous = _samples((entry.get("originality_evidence") or {}).get("timeline_key"))
+        if previous is None:
+            continue
+        matches = _matched_samples(current, previous)
+        if len(matches) >= 8:
+            reports.append({"prior_clip_key": entry["clip_key"], "matched_frames": len(matches),
+                            "sample_count": 12, "sample_matches": matches})
+    return reports
 
 
 def publication_evidence(clip):
