@@ -28,3 +28,9 @@ The [original six-second mission diagram](media/freight-mission-diagram.mp4) dep
 | Close on why player control was unusual | Use the 45.9–49.5 s boxcar window only if the script needs a visual bridge, then use the existing full CTA. | Time the shots to the final narration after clearance. Leave the two similar passing cuts in reserve. |
 
 The diagram passed full FFmpeg decode and three sampled frames show the start, moving marker and factory arrival. The review MP4 is silent, 540 × 960, 30 fps and 6.0 seconds. The assembled Short remains pending. For an AI-motion experiment, replace only the optional overhead illustration and keep the diagram as the factual payoff. Compare the same beat for clarity, misleading detail and visual repetition before considering any audience test.
+
+### Overhead comparison
+
+The [3.6-second overhead motion test](media/freight-overhead-illustration.mp4) uses original Pillow shapes and FFmpeg encoding. It fully decoded at 540 × 960, 30 fps. It is a procedural animation, with no video-model inference or external assets. The freight train moves across a simple pair of tracks with a permanent “Illustration” label.
+
+At the same 3.6-second duration, the Commons overhead shot has more real texture and rail-yard detail, while the animation isolates the train and direction of travel. The animation introduces a second diagram-like beat alongside the existing mission diagram and adds no new fact. Keep it as a fallback and retain the mission diagram for the factory payoff. The AI-video comparison remains open. This workspace had no accessible GPU or installed video model, so no paid or hosted inference was attempted.
