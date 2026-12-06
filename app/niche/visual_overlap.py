@@ -42,7 +42,9 @@ def _matched_samples(first, second):
                 return True
         return False
 
-    return sum(assign(index, set()) for index in range(len(first)))
+    for index in range(len(first)):
+        assign(index, set())
+    return sorted((index + 1, target + 1) for target, index in assigned.items())
 
 
 def review_visual_overlap(journal):
@@ -65,8 +67,10 @@ def review_visual_overlap(journal):
             available[video_id] = samples
     pairs = []
     for (left, first), (right, second) in combinations(available.items(), 2):
-        count = _matched_samples(first, second)
+        matches = _matched_samples(first, second)
+        count = len(matches)
         pairs.append({"videos": [left, right], "matched_frames": count, "sample_count": SAMPLES,
-                      "editorial_review": count >= REVIEW_MATCHES})
+                      "editorial_review": count >= REVIEW_MATCHES,
+                      "sample_matches": [{"first": a, "second": b} for a, b in matches]})
     return {"records": len(recent), "with_fingerprints": len(available),
             "missing_fingerprints": missing, "pairs": pairs}

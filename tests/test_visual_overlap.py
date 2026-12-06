@@ -15,3 +15,7 @@ def test_reordered_deck_flags_and_one_repeated_frame_does_not():
     assert result["missing_fingerprints"] == ["missing"]
     assert [pair["matched_frames"] for pair in result["pairs"]] == [1, 1, 12]
     assert sum(pair["editorial_review"] for pair in result["pairs"]) == 1
+    flagged = next(pair for pair in result["pairs"] if pair["editorial_review"])
+    assert flagged["sample_matches"] == [
+        {"first": index, "second": 13 - index} for index in range(1, 13)
+    ]
