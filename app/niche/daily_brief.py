@@ -17,13 +17,17 @@ from .autonomous_creator import (
     discover,
     reviewed_mechanics,
 )
-from .cards import Card
+from .cards import Card, validate_card
+from .checkpoints import file_digest
 from .collect import collect, fetch
 from .creator_history import closing_question_key, previous_frames, script_key, script_repeated
 from .coverr_media import LICENSE, candidates as coverr_candidates
 from .fresh_media import search_queries
 from .local_visual_director import _concepts
 from .planner import same_topic
+from .story_preflight import plan_stories
+from .visual_cues import review_export
+from .visual_overlap import review_visual_overlap
 from .speedrun_discovery import comparison_brief, recent_leaderboard_results
 from .speedrun_storyboard import storyboard_html
 from .publication_history import PROTECTED_STATUSES, load_publication_history, publication_event_cards
@@ -173,6 +177,61 @@ def prepare_report(out: Path, ledger: Path, *, publications=None, probe_state=No
     return report
 
 
+def replay_report(out, ledger, publications, snapshot, today, *, cue_reviews=(), visual_overlap=False):
+    """Replay the existing editorial entry point without network or creative workers."""
+    history = json.loads(ledger.read_text()) if ledger.is_file() else {}
+    journal = load_publication_history(publications) if publications else {"entries": []}
+    known = publication_event_cards(journal)
+    known.extend(Card(**row["card"]) for row in history.values())
+    replay = json.loads(snapshot.read_text())
+    candidates = []
+    for row in replay["news"]:
+        card = validate_card(Card(**{key: value for key, value in row["card"].items() if key != "id"}))
+        # Only original publisher material explicitly captured as such is used as evidence.
+        sourced = row.get("original_publisher_evidence") is True and card.domain in {
+            "rockstargames.com", "store.steampowered.com", "steamcommunity.com",
+        }
+        candidates.append((card, sourced, False))
+    candidates.extend((card, True, True) for card in reviewed_mechanics())
+    windows = []
+    for entry in replay.get("reviewed_windows", ()):
+        if entry.get("approved") is not True or not entry.get("credit"):
+            continue
+        path = (snapshot.parent / entry["file"]).resolve()
+        if snapshot.parent.resolve() not in path.parents or not path.is_file():
+            continue
+        if file_digest(path) == entry["sha256"]:
+            windows.append({**entry, "asset_id": entry["sha256"]})
+    # Original illustrations are stored with the repository review and remain
+    # separate from the approval status of any external footage.
+    root = Path(__file__).resolve().parents[2]
+    for entry in json.loads((root / "config/creator_payoff_visuals.json").read_text()):
+        path = root / entry["file"]
+        if path.is_file() and file_digest(path) == entry["sha256"]:
+            windows.append({**entry, "asset_id": entry["sha256"]})
+    report = plan_stories(candidates, windows, known, today,
+                          recent_media=[item for row in history.values() for item in row["media"]])
+    if cue_reviews:
+        timing = []
+        for video, review in cue_reviews:
+            result = {"video": str(video)}
+            try:
+                result["cues"] = review_export(video, review)
+            except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+                result.update(status="invalid_review", reason=str(exc))
+            else:
+                result["status"] = ("aligned" if all(cue["status"] == "aligned" for cue in result["cues"])
+                                    else "timing_hold")
+            timing.append(result)
+        report["export_timing"] = timing
+    if visual_overlap:
+        report["visual_overlap_review"] = review_visual_overlap(journal)
+    report["date"] = today.isoformat()
+    out.mkdir(parents=True, exist_ok=True)
+    _json(out / "brief-preflight.json", report)
+    return report
+
+
 if __name__ == "__main__":
     import argparse
 
@@ -182,7 +241,27 @@ if __name__ == "__main__":
     parser.add_argument("--publications", type=Path)
     parser.add_argument("--probe-state", type=Path)
     parser.add_argument("--discovery-sources", type=Path)
+    parser.add_argument("--replay", type=Path, help="Saved news and reviewed-window metadata for offline planning")
+    parser.add_argument("--as-of", type=datetime.fromisoformat, help="Date of the offline replay")
+    parser.add_argument("--cue-review", action="append", nargs=2, type=Path,
+                        metavar=("VIDEO", "REVIEW_JSON"), help="Check a saved export during offline replay")
+    parser.add_argument("--visual-overlap-review", action="store_true",
+                        help="Flag heavy reordered visual overlap in the publication journal")
     args = parser.parse_args()
+    if args.visual_overlap_review and not (args.replay and args.publications):
+        parser.error("--visual-overlap-review requires --replay and --publications")
+    if args.cue_review and not args.replay:
+        parser.error("--cue-review requires --replay")
+    if args.replay:
+        today = args.as_of.date() if args.as_of else datetime.now(timezone.utc).date()
+        result = replay_report(args.out, args.ledger, args.publications, args.replay, today,
+                               cue_reviews=args.cue_review or (), visual_overlap=args.visual_overlap_review)
+        summary = {"winner": result["winner"], "candidates": len(result["candidates"])}
+        reviews = result.get("export_timing", [])
+        if reviews:
+            summary["export_timing"] = dict(Counter(row["status"] for row in reviews))
+        print(json.dumps(summary))
+        raise SystemExit(int(any(row["status"] != "aligned" for row in reviews)))
     report = prepare_report(args.out, args.ledger, publications=args.publications,
                             probe_state=args.probe_state, discovery_sources=args.discovery_sources)
     print(report["status"])

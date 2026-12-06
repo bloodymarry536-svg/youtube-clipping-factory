@@ -1,0 +1,15 @@
+[
+  {
+    "title": "Cluckin’ Bell Farm Raid mission diagram",
+    "file": "docs/media/freight-mission-diagram.mp4",
+    "sha256": "aaefc24391cd1256af907c1799a55f8920c4be8021ebed2df9a12bfda64ef293",
+    "approved": true,
+    "credit": "Original offline review illustration",
+    "start": 0,
+    "end": 6,
+    "concepts": ["train"],
+    "role": "payoff",
+    "story_source": "https://www.gamespot.com/articles/gta-5-now-lets-players-do-something-theyve-almost-never-been-able-to-before/1100-6521764/",
+    "payoff_evidence": "Driving the locomotive gave the crew a route into the factory."
+  }
+]
