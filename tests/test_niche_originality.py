@@ -112,7 +112,7 @@ def test_actual_runner_duplicate_rejection_does_not_consume_attempt(monkeypatch,
     def plan(cards,today,ledger,count=5,relaxed=False,**kwargs):
         return [accepted,duplicate] if not relaxed else [alternative]
     monkeypatch.setattr(niche_run,"plan_day",plan)
-    monkeypatch.setattr(niche_run,"fetch_article_text",lambda card:"")
+    monkeypatch.setattr(niche_run,"fetch_article_text",lambda card, **kwargs:"")
     monkeypatch.setattr(niche_run,"build_script",lambda *a,**k:{"scenes":[]})
     (tmp_path/"clip.mp4").write_bytes(b"mock-broll")
     monkeypatch.setattr(niche_run,"_assets",lambda path:[tmp_path/"clip.mp4"])
@@ -186,7 +186,7 @@ def test_actual_runner_failed_preferred_keeps_viable_alternative(monkeypatch,tmp
     monkeypatch.setattr(niche_run,"advance_season_state",lambda state,episode:state)
     monkeypatch.setattr(niche_run,"episode_context",lambda state,card,offset=0:{"season_number":1,"episode_number":1,"story_arc":"test"})
 
-    monkeypatch.setattr(niche_run,"fetch_article_text",lambda card:"")
+    monkeypatch.setattr(niche_run,"fetch_article_text",lambda card, **kwargs:"")
 
     if publication:
         monkeypatch.setattr(niche_run, "require_story_evidence", lambda *_: ["Test fixture."])

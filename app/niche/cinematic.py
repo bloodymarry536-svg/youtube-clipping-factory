@@ -150,7 +150,7 @@ def _fetch_article_text_once(card, *, timeout: int=8, max_chars: int=5000, trace
         trace["outcome"]=f"fetch_error:{type(exc).__name__}"
         return card.summary
 
-def fetch_article_text(card, *, timeout: int=8, max_chars: int=5000) -> str:
+def fetch_article_text(card, *, timeout: int=8, max_chars: int=5000, provenance: dict | None=None) -> str:
     """Article text for the evidence gate, with a bounded publisher-feed recovery and one diagnostic log line.
 
     The 3-fact evidence requirement is unchanged; this only tries to find real article text first.
@@ -175,7 +175,11 @@ def fetch_article_text(card, *, timeout: int=8, max_chars: int=5000) -> str:
             second=_fetch_article_text_once(recovered, timeout=timeout, max_chars=max_chars, trace=trace)
             merged=" ".join(dict.fromkeys(x for x in (second, recovered.summary) if x))[:max_chars]
             merged_facts=len(evidence_sentences(card, merged))
-            if merged_facts>facts: text, facts = merged, merged_facts
+            if merged_facts > facts:
+                text, facts = merged, merged_facts
+                parsed = urlparse(recovered.source_url)
+                if provenance is not None and parsed.scheme == "https" and parsed.hostname:
+                    provenance["publisher_url"] = recovered.source_url
             else: via=f"{via}_no_gain"
     logger.info("article_fetch card=%s in_host=%s final_host=%s wrapper=%s outcome=%s chars=%d rss_fallback=%s facts=%d via=%s",
                 card.id, card.domain, trace.get("final_host",""), wrapper, trace.get("outcome",""),

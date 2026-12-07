@@ -62,7 +62,10 @@ def test_headline_only_lead_is_still_held_when_nothing_can_be_recovered():
 def test_stranded_lead_recovers_from_publisher_feed_and_passes_the_unchanged_gate(monkeypatch):
     net = FakeNet({HOME: HOME_HTML, FEED: FEED_XML}); use_net(monkeypatch, net)
     card = wrapper_card(); ar.note_publisher(card.id, "https://publisher.example")
-    text = fetch_article_text(card)
+    provenance = {}
+    text = fetch_article_text(card, provenance=provenance)
+    assert provenance == {"publisher_url": "https://publisher.example/gta6-map-regions"}
+    assert card.source_url == WRAPPER
     sentences = require_story_evidence(card, text)
     assert len(sentences) >= 3 and "three distinct regions" in text
     assert len(net.calls) <= 3                      # homepage + feed (+ nothing unbounded)
@@ -122,3 +125,48 @@ def test_each_fetch_logs_one_diagnostic_line_without_secrets(monkeypatch, caplog
     for field in ("in_host=news.google.com", "final_host=", "wrapper=True", "outcome=fetch_error:OSError",
                   "chars=", "rss_fallback=", "facts=", "via=publisher_feed"):
         assert field in line
+
+
+def test_publisher_link_used_in_dry_run_and_both_links_protect_history(tmp_path, monkeypatch):
+    import json
+    from app import youtube_publisher as publisher
+    from app.niche import publisher_adapter
+    from app.niche.publication_history import publication_event_cards
+    from app.niche.seo import build_metadata
+    from dataclasses import replace
+
+    card = wrapper_card()
+    direct = replace(card, source_url="https://publisher.example/gta6-map-regions")
+    stub = tmp_path / "previously-verified.mp4"
+    stub.write_bytes(b"fixture for metadata and hash checks only")
+    report = {"mean_volume_db": -15.0}
+    monkeypatch.setattr(publisher_adapter, "verify_audio_track", lambda _: report)
+    monkeypatch.setattr("app.rendering.verify_audio_track", lambda _: report)
+    monkeypatch.setattr(publisher.settings, "youtube_default_visibility", "unlisted")
+    bundle = tmp_path / "manifest.json"
+    bundle.write_text(json.dumps({"lane": "news", "produced": 1, "items": [{
+        "card": card.to_dict(), "publisher_url": direct.source_url,
+        "metadata": build_metadata(direct), "video": str(stub),
+        "check_passed": True, "cinematic_visuals": True,
+        "checks": {"cinematic_visuals": True, "renderer": "app.rendering.cinematic_news",
+                   "highlighted_word_captions": True, "music_used": True,
+                   "pixel_quality": {"sampled_frames": 8, "unique_frames": 8, "minimum_pixel_variance": 400.0},
+                   "script_quality": {"passed": True, "sentences": 4},
+                   "video_s": 27.0, "voiceover_s": 27.0, "caption_s": 27.0},
+        "commentary": BODY,
+    }]}))
+    manifest_path = publisher_adapter.adapt_news_manifest(bundle, tmp_path / "publishing", quality_approved=True)
+    manifest = json.loads(manifest_path.read_text())
+    clip = manifest["clips"][0]
+    assert clip["source_url"] == direct.source_url
+    assert clip["discovery_source_url"] == card.source_url
+    dry_run = publisher.publish_manifest_clip(manifest_path, 1, dry_run=True,
+        service_factory=lambda: pytest.fail("YouTube contacted during dry run"))
+    description = dry_run["request"]["snippet"]["description"]
+    assert direct.source_url in description and card.source_url not in description
+    journal = {"entries": [publisher._new_publication_entry(
+        manifest, clip, publisher._publication_clip_key(manifest, clip), "2026-12-07", "unlisted",
+    )]}
+    assert {event.source_url for event in publication_event_cards(journal)} == {card.source_url, direct.source_url}
+    with pytest.raises(publisher.RepeatedPublication, match="event-level originality"):
+        publisher._assert_publication_originality(journal, {**clip, "source_url": card.source_url})
