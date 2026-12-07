@@ -26,6 +26,7 @@ from .fresh_media import search_queries
 from .local_visual_director import _concepts
 from .planner import same_topic
 from .story_preflight import plan_stories
+from .stream_highlight_standby import review_candidates
 from .visual_cues import review_export
 from .visual_overlap import review_visual_overlap
 from .speedrun_discovery import comparison_brief, recent_leaderboard_results
@@ -211,6 +212,10 @@ def replay_report(out, ledger, publications, snapshot, today, *, cue_reviews=(),
             windows.append({**entry, "asset_id": entry["sha256"]})
     report = plan_stories(candidates, windows, known, today,
                           recent_media=[item for row in history.values() for item in row["media"]])
+    if "stream_windows" in replay:
+        report["streamer_reactions"] = review_candidates(
+            replay["stream_windows"], permission_registry=Path("data/streamer_permissions.json"),
+        )
     if cue_reviews:
         timing = []
         for video, review in cue_reviews:

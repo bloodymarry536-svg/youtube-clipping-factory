@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import os
 from pathlib import Path
+from math import isfinite
+from urllib.parse import urlsplit
 
 
 def standby_ready(*, permission_registry: Path = Path("data/streamer_permissions.json"),
@@ -45,8 +47,47 @@ def rank_chat_windows(windows: list[dict]) -> list[dict]:
             messages = int(item.get("chat_messages", 0))
         except (KeyError, TypeError, ValueError):
             continue
-        if start < 0 or end <= start or messages < 0:
+        if not (isfinite(start) and isfinite(end)) or start < 0 or end <= start or messages < 0:
             continue
         scored.append({**item, "duration_seconds": end - start,
                        "messages_per_second": messages / (end - start)})
     return sorted(scored, key=lambda item: item["messages_per_second"], reverse=True)
+
+
+def review_candidates(windows: list[dict], *, permission_registry: Path,
+                      environ: dict | None = None) -> list[dict]:
+    """Rank metadata and attach creator permission by platform and channel identity."""
+    ready, _ = standby_ready(permission_registry=permission_registry, environ=environ)
+    entries = json.loads(permission_registry.read_text(encoding="utf-8")) if ready else []
+    grants = {}
+    for entry in entries:
+        fields = ("platform", "channel_id", "credit", "permission_reference")
+        if all(isinstance(entry.get(field), str) and entry[field].strip() for field in fields):
+            key = (entry["platform"], entry["channel_id"])
+            # Conflicting records require review. Do not pick the most permissive one.
+            grants[key] = None if key in grants else entry
+
+    hosts = {"twitch": {"clips.twitch.tv", "www.twitch.tv", "twitch.tv"},
+             "youtube": {"www.youtube.com", "youtube.com", "youtu.be"}}
+    results = []
+    for window in rank_chat_windows(windows):
+        platform, channel = window.get("platform"), window.get("channel_id")
+        if not isinstance(platform, str) or not isinstance(channel, str) or not channel.strip():
+            continue
+        try:
+            url = urlsplit(str(window.get("source_url", "")))
+        except ValueError:
+            continue
+        if url.scheme != "https" or url.hostname not in hosts.get(platform, set()):
+            continue
+        grant = grants.get((platform, channel))
+        results.append({
+            "platform": platform, "channel_id": channel,
+            "source_url": window["source_url"], "start": window["start"], "end": window["end"],
+            "messages_per_second": window["messages_per_second"],
+            "status": "visual_review_required" if grant else "permission_required",
+            "credit": grant["credit"] if grant else None,
+            "permission_reference": grant["permission_reference"] if grant else None,
+            "original_audio_permitted": bool(grant and grant["permissions"].get("original_audio") is True),
+        })
+    return results
