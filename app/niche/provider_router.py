@@ -22,7 +22,7 @@ DEFAULT_MODELS = {
     "free-llm-router": ("auto:spread",),
     "gemini": ("gemini-3.8-flash", "gemini-3.5-flash-lite"),
     "groq": ("llama-3.3-70b-versatile",),
-    "openrouter": ("meta-llama/llama-3.3-70b-instruct:free",),
+    "openrouter": ("openrouter/free",),
 }
 DEFAULT_DAILY_CAPS = {"free-llm-router": 20, "gemini": 20, "groq": 20, "openrouter": 20}
 
