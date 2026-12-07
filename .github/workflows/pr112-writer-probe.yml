@@ -20,5 +20,5 @@ jobs:
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           FREE_TIER_APIS_ENABLED: "true"
-          FREE_OPENROUTER_DAILY_CAP: "3"
+          FREE_OPENROUTER_DAILY_CAP: "1"
           PROVIDER_QUOTA_LEDGER: /tmp/pr112-writer-probe.sqlite3

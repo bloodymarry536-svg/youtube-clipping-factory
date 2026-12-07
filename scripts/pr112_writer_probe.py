@@ -15,8 +15,6 @@ from dataclasses import replace
 
 PREFIXES = (
     "GTA 6 already has snow, modders discover",
-    "Take-Two's GitHub Takedown of Leaked",
-    "Concern over GTA 6 bonuses reportedly factored",
 )
 
 
