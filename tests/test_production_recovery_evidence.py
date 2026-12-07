@@ -98,7 +98,7 @@ def test_exhausted_news_selects_evergreen_on_real_journal_without_rendering(tmp_
     cards = [Card(title, f"https://example.com/{index}", "Fixture", TODAY.isoformat(), summary=title + ".")
              for index, title in enumerate(HEADLINES)]
     monkeypatch.setattr(runner, "collect", lambda *a, **k: (cards, [{"ok": True}]))
-    monkeypatch.setattr(runner, "fetch_article_text", lambda card: card.summary)
+    monkeypatch.setattr(runner, "fetch_article_text", lambda card, **kwargs: card.summary)
     monkeypatch.setattr(runner, "plan_day", lambda *a, **k: [] if k.get("relaxed") else cards)
     monkeypatch.setattr(runner, "refresh_learning", lambda *_: {})
     monkeypatch.setattr(runner, "refresh_consumer_learning", lambda *_: {})

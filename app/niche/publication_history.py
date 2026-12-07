@@ -147,12 +147,17 @@ def publication_event_cards(history: dict) -> list[Card]:
         if (entry["status"] not in PROTECTED_STATUSES
                 or not entry["clip_key"].startswith("news-url:")):
             continue
-        cards.append(Card(
-            str(entry.get("source_headline") or entry["title"]),
-            entry["source_url"],
-            "YouTube Publication History",
-            entry["quota_day"],
-            "news",
-            entry["summary"],
-        ))
+        urls = [entry["source_url"]]
+        discovery_url = entry.get("discovery_source_url")
+        if isinstance(discovery_url, str) and discovery_url.startswith("https://") and discovery_url not in urls:
+            urls.append(discovery_url)
+        for url in urls:
+            cards.append(Card(
+                str(entry.get("source_headline") or entry["title"]),
+                url,
+                "YouTube Publication History",
+                entry["quota_day"],
+                "news",
+                entry["summary"],
+            ))
     return cards

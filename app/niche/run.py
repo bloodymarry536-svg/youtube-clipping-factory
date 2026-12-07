@@ -4,6 +4,7 @@ from collections import Counter, deque
 import shutil
 import argparse, hashlib, json, logging, os, re, subprocess, sys
 from datetime import date
+from dataclasses import replace
 from pathlib import Path
 from app.config import settings
 from app.rendering import render_clips, transcribe_word_timestamps
@@ -245,6 +246,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         voice.story_rate="+0%"
     items,accepted,rejected=[],[],[]
     batch_evidence = {"entries": list(publication_history["entries"])}
+    historical_events = publication_event_cards(publication_history)
     # Strict pass keeps conservative cross-run topic deduplication.
     strict=plan_day(cards,today,ledger,max(count,len(cards)),
                     max_per_kind=max(count,len(cards)),max_per_domain=2)
@@ -343,12 +345,19 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
               "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
               "season":episode}
+        source_card = card
         fingerprint = None
         writer_status = {}
         try:
             if render:
                 wav=base.with_suffix(".wav")
-                article_text=card.summary if selection_pass == "evergreen" else fetch_article_text(card)
+                provenance = {}
+                article_text = (card.summary if selection_pass == "evergreen"
+                                else fetch_article_text(card, provenance=provenance))
+                if publisher_url := provenance.get("publisher_url"):
+                    source_card = replace(card, source_url=publisher_url)
+                    item["publisher_url"] = publisher_url
+                    item["metadata"] = build_metadata(source_card, episode)
                 writer_options = {}
                 if publication:
                     if selection_pass == "evergreen":
@@ -363,13 +372,20 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         rejected.append(item)
                         continue
                     recovery_state[card.id] = {"status": "attempted", "input": fingerprint}
-                    evidence = require_story_evidence(card, article_text)
+                    evidence = require_story_evidence(source_card, article_text)
+                    if provenance:
+                        for prior in (*historical_events, *accepted):
+                            decision = classify_originality(prior, source_card)
+                            if decision.outcome in {OriginalityOutcome.DUPLICATE, OriginalityOutcome.UNCERTAIN}:
+                                raise RepeatedPublication(
+                                    f"Publisher-source event originality: {decision.outcome.value} ({decision.reason})"
+                                )
                     allow_provider = selection_pass != "evergreen" and providers_attempted < provider_budget
                     providers_attempted += int(allow_provider)
                     writer_options = {"evidence": evidence, "allow_provider": allow_provider,
                                       "before_synthesis": check_narration, "writer_status": writer_status,
                                       "local_fact_notes": selection_pass == "evergreen"}
-                spoken,duration=_fit_voiceover(card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format,
+                spoken,duration=_fit_voiceover(source_card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format,
                                               **writer_options)
                 item["script_status"]=writer_status if publication else get_script_status()
                 if selection_pass == "evergreen":
@@ -510,7 +526,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     })
             else:
                 item["commentary"]=" ".join(commentary(card))
-            accepted.append(card); items.append(item)
+            accepted.append(source_card); items.append(item)
             season_state=advance_season_state(season_state,episode)
         except GroundedWriterUnavailable as exc:
             item.update(reason="writer_unavailable", rejection_reason=str(exc), script_status=writer_status)
@@ -535,7 +551,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             alternatives = []
             skipped = 0
             for other, lane in pending:
-                outcome = classify_originality(card, other).outcome
+                outcome = classify_originality(source_card, other).outcome
                 if outcome in {OriginalityOutcome.DUPLICATE, OriginalityOutcome.UNCERTAIN}:
                     skipped += 1
                     continue

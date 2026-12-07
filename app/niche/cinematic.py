@@ -4,6 +4,9 @@ import base64, hashlib, json, logging, os, re, shutil, subprocess, urllib.reques
 from pathlib import Path
 from urllib.parse import quote, urljoin, urlparse
 
+logger = logging.getLogger("niche.article")
+
+
 class CinematicRenderError(RuntimeError):
     pass
 
@@ -109,8 +112,10 @@ def fetch_article_visual(card, output_path: Path, *, timeout: int = 12) -> Path 
     return None
 
 
-def fetch_article_text(card, *, timeout: int=8, max_chars: int=5000) -> str:
+def _fetch_article_text_once(card, *, timeout: int=8, max_chars: int=5000, trace: dict | None=None) -> str:
     """Fetch meta description and bounded article/main paragraph text over HTTPS."""
+    trace = trace if trace is not None else {}
+    trace.update(outcome="not_https", final_host="")
     from html.parser import HTMLParser
     page_url=str(card.source_url)
     if urlparse(page_url).scheme!="https" or not urlparse(page_url).hostname: return card.summary
@@ -131,16 +136,55 @@ def fetch_article_text(card, *, timeout: int=8, max_chars: int=5000) -> str:
     try:
         req=urllib.request.Request(page_url,headers={"User-Agent":"Mozilla/5.0 GTA-NEXT","Accept":"text/html"})
         with urllib.request.urlopen(req,timeout=timeout) as response:
-            if urlparse(response.geturl()).scheme!="https": return card.summary
+            trace["final_host"]=urlparse(response.geturl()).hostname or ""
+            if urlparse(response.geturl()).scheme!="https": trace["outcome"]="redirected_off_https"; return card.summary
             body=response.read(1500000).decode("utf-8","replace")
         parser=Extractor(); parser.feed(body)
         seen=set(); parts=[]
         for raw in [card.summary,*parser.meta,*parser.parts]:
             value=re.sub(r"\s+"," ",raw).strip()
             if len(value)>30 and value.casefold() not in seen: seen.add(value.casefold()); parts.append(value)
+        trace["outcome"]="fetched" if parts else "fetched_no_body"
         return " ".join(parts)[:max_chars] or card.summary
-    except Exception:
+    except Exception as exc:
+        trace["outcome"]=f"fetch_error:{type(exc).__name__}"
         return card.summary
+
+def fetch_article_text(card, *, timeout: int=8, max_chars: int=5000, provenance: dict | None=None) -> str:
+    """Article text for the evidence gate, with a bounded publisher-feed recovery and one diagnostic log line.
+
+    The 3-fact evidence requirement is unchanged; this only tries to find real article text first.
+    """
+    from . import article_recovery
+    from .recovery_evidence import evidence_sentences
+    trace: dict = {}
+    text=_fetch_article_text_once(card, timeout=timeout, max_chars=max_chars, trace=trace)
+    facts=len(evidence_sentences(card, text))
+    wrapper=article_recovery.is_news_wrapper(card.source_url)
+    via="direct"
+    if facts<3:
+        legacy=article_recovery.decode_legacy_wrapper(card.source_url) if wrapper else None
+        recovered=None
+        if legacy:
+            from dataclasses import replace
+            recovered, via = replace(card, source_url=legacy), "legacy_wrapper_id"
+        else:
+            recovered, how = article_recovery.recover_card(card)
+            via = how
+        if recovered is not None:
+            second=_fetch_article_text_once(recovered, timeout=timeout, max_chars=max_chars, trace=trace)
+            merged=" ".join(dict.fromkeys(x for x in (second, recovered.summary) if x))[:max_chars]
+            merged_facts=len(evidence_sentences(card, merged))
+            if merged_facts > facts:
+                text, facts = merged, merged_facts
+                parsed = urlparse(recovered.source_url)
+                if provenance is not None and parsed.scheme == "https" and parsed.hostname:
+                    provenance["publisher_url"] = recovered.source_url
+            else: via=f"{via}_no_gain"
+    logger.info("article_fetch card=%s in_host=%s final_host=%s wrapper=%s outcome=%s chars=%d rss_fallback=%s facts=%d via=%s",
+                card.id, card.domain, trace.get("final_host",""), wrapper, trace.get("outcome",""),
+                len(text), text.strip()==str(card.summary).strip(), facts, via)
+    return text
 
 def generate_story_visual(card, output_path: Path, *, timeout: int = 35) -> Path | None:
     """Generate a fresh OpenAI image when configured; return None immediately on unavailable service."""

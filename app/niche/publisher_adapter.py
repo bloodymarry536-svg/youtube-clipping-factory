@@ -74,7 +74,8 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         story_id = card.get("id")
         if not isinstance(story_id, str) or not story_id.strip():
             raise AdapterError(f"News item {index} is missing its stable story ID.")
-        source_url = card.get("source_url")
+        discovery_url = card.get("source_url")
+        source_url = item.get("publisher_url", discovery_url)
         parsed = urlparse(source_url if isinstance(source_url, str) else "")
         if parsed.scheme != "https" or not parsed.netloc:
             raise AdapterError(f"News item {index} has no valid HTTPS source URL.")
@@ -141,6 +142,7 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             "quality_approved": bool(quality_approved),
             "public_publish_approved": bool(public_publish_approved),
             "source_url": source_url,
+            **({"discovery_source_url": discovery_url} if discovery_url != source_url else {}),
         })
     rights = {
         "mode": "original_news",

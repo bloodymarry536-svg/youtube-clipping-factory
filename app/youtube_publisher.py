@@ -278,6 +278,7 @@ def _new_publication_entry(
         "status": "pending",
         "video_id": None,
         "source_url": source_url,
+        **({"discovery_source_url": clip["discovery_source_url"]} if clip.get("discovery_source_url") else {}),
         "title": clip["title"],
         "source_headline": str(clip.get("source_headline") or clip["title"]),
         "summary": str(clip.get("source_summary") or clip.get("summary") or clip.get("description") or clip["title"]),

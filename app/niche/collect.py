@@ -34,7 +34,8 @@ def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card
         for ch in item:
             n = _local(ch.tag)
             if n == "link": f.setdefault("link", ch.get("href") or (ch.text or ""))
-            elif n == "source": f.setdefault("publisher", clean_feed_text(ch.text))
+            elif n == "source":
+                f.setdefault("publisher", clean_feed_text(ch.text)); f.setdefault("publisher_url", ch.get("url") or "")
             elif n in ("title", "description", "summary", "content", "encoded", "pubDate", "published", "updated"):
                 f.setdefault(n, clean_feed_text(ch.text))
         date = _date(f.get("pubDate") or f.get("published") or f.get("updated"))
@@ -45,8 +46,12 @@ def parse_feed(xml_text: str, source_name: str, kind: str = "news") -> list[Card
         # Part two: assign an explicit angle tag before a card can reach Gemini.
         story_tag = classify_story_tag(title, summary)
         try:
-            out.append(validate_card(Card(title, f["link"].strip(),
-                f.get("publisher") or source_name, date, kind, summary, story_tag)))
+            card = validate_card(Card(title, f["link"].strip(),
+                f.get("publisher") or source_name, date, kind, summary, story_tag))
+            out.append(card)
+            if f.get("publisher_url"):
+                from .article_recovery import note_publisher
+                note_publisher(card.id, f["publisher_url"])
         except CardError: continue
     return out
 

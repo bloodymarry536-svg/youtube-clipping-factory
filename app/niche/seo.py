@@ -48,11 +48,11 @@ def build_metadata(card: Card, episode: dict | None = None) -> dict:
         "in the latest Rockstar Games story."
     )
     headline = clean_title(card.title, card.source_name)
-    context = headline
+    context = headline.rstrip(".") + "."
     if card.kind == "rumor":
         context += " This is an unconfirmed report, not an official Rockstar announcement."
     second_paragraph = (
-        f"{context}. Source: {card.source_name} ({card.published}) — {card.source_url}. "
+        f"{context} Source: {card.source_name} ({card.published}) — {card.source_url}\n"
         f"Original GTA 6 story summary and analysis. {HASHTAGS}"
     )
     description = f"{first_paragraph}\n\n{second_paragraph}"[:DESC_MAX]

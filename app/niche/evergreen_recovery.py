@@ -11,7 +11,9 @@ from .publication_history import PROTECTED_STATUSES
 def candidate_state(journal, card):
     url = canonical_url(card.source_url)
     for entry in journal["entries"]:
-        if canonical_url(entry["source_url"]) == url and entry["status"] in PROTECTED_STATUSES:
+        if entry["status"] in PROTECTED_STATUSES and any(
+            canonical_url(value) == url for value in (entry["source_url"], entry.get("discovery_source_url")) if value
+        ):
             if entry["status"] == "succeeded" and entry.get("upload_status") in {"uploaded", "processed"}:
                 return "published"
             return "reserved"
