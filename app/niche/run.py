@@ -310,7 +310,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                          "fresh_percent":0.0,"veo_percent":100.0}
                 trace.advance('music_and_captions')
                 music_pool=sorted(Path("assets/music").glob("*.mp3"))
-                custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
+                custom_music=None if archetype == "gta_showdown_rank" else choose_track(
+                    music_pool, music_history_path, learned_weights, story_format=story_format
+                )
                 item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
                 music_track=custom_music
                 _music_offset=None

@@ -22,7 +22,17 @@ def choose_weighted(category, candidates, weights, *, rng=None):
         return rng.choice(candidates)
     return max(candidates,key=lambda key:float(table.get(str(key),table.get(Path(str(key)).name,1.0))))
 
-def choose_track(tracks, history_path="data/music_history.json", weights=None, *, rng=None):
+_MUSIC_CUES = {
+    "cold_reveal": ("phonk", "drift"),
+    "single_burning_question": ("tension", "cyberpunk"),
+    "myth_vs_reality": ("g-funk", "miami-tempo"),
+    "countdown_hidden_detail": ("tension", "heist"),
+    "timeline_stakes": ("synth-rush", "heist"),
+}
+
+
+def choose_track(tracks, history_path="data/music_history.json", weights=None, *, rng=None,
+                 story_format=None):
     """Choose one unused filename per ten-track cycle; learned weights only bias unused tracks."""
     tracks=sorted({Path(p) for p in tracks if Path(p).is_file()},key=lambda p:p.name)
     if not tracks: return None
@@ -33,7 +43,10 @@ def choose_track(tracks, history_path="data/music_history.json", weights=None, *
         candidates={str(p) for p in tracks}
         cycle=[name for name in cycle if name not in candidates]
         available=tracks
-    chosen=choose_weighted("music_track",[str(p) for p in available],weights or {},rng=rng)
+    # Prefer a fitting track within the existing rotation.
+    cues = _MUSIC_CUES.get(story_format, ())
+    matching = [track for track in available if any(cue in track.name.casefold() for cue in cues)]
+    chosen=choose_weighted("music_track",[str(p) for p in matching or available],weights or {},rng=rng)
     selected=next(p for p in available if str(p)==chosen)
     cycle.append(str(selected))
     history={"cycle":cycle,"recent":(history.get("recent",[])+[str(selected)])[-10:]}
