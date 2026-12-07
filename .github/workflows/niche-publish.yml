@@ -4,9 +4,14 @@ on:
   workflow_dispatch:
     inputs:
       source_run_id:
-        description: "Run ID of the niche-daily build whose cinematic artifact you reviewed"
+        description: "Run ID containing the reviewed daily or reserve artifact"
         type: string
         required: true
+      reviewed_reserve_sha256:
+        description: "Exact reviewed reserve MP4 SHA-256 (blank for daily artifacts)"
+        type: string
+        required: false
+        default: ""
       upload_enabled:
         description: "Upload the reviewed Shorts using AUTO_PUBLISH_VISIBILITY (unlisted by default)"
         type: boolean
@@ -45,9 +50,11 @@ jobs:
         env:
           QUALITY_APPROVED: ${{ inputs.quality_approved }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          RESERVE_SHA256: ${{ inputs.reviewed_reserve_sha256 }}
           UPLOADS_ENABLED: ${{ vars.YOUTUBE_UPLOAD_ENABLED || 'true' }}
         run: |
           [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::source_run_id must be numeric"; exit 1; }
+          [[ -z "$RESERVE_SHA256" || "$RESERVE_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Reserve hash must be a lowercase SHA-256."; exit 1; }
           [[ "$QUALITY_APPROVED" == "true" ]] || { echo "::error::Set quality_approved=true only after watching the selected cinematic artifact."; exit 1; }
           [[ "$UPLOADS_ENABLED" == "true" ]] || { echo "::error::YouTube uploads are disabled by the YOUTUBE_UPLOAD_ENABLED repository variable."; exit 1; }
           case "$YOUTUBE_DEFAULT_VISIBILITY" in
@@ -87,20 +94,43 @@ jobs:
       - name: Download the reviewed cinematic build artifact
         uses: actions/download-artifact@v4
         with:
-          name: vice-city-cinematic-shorts
+          name: ${{ inputs.reviewed_reserve_sha256 != '' && 'vice-city-reviewed-reserve' || 'vice-city-cinematic-shorts' }}
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}
           path: out/niche
-      - name: Adapt only cinematic quality-passed Shorts
+      - name: Prepare reviewed Short for the publisher
+        env:
+          RESERVE_SHA256: ${{ inputs.reviewed_reserve_sha256 }}
         run: |
           python - <<'PY'
-          import glob, os
+          import glob, json, os, shutil
           from pathlib import Path
           from app.niche.publisher_adapter import adapt_news_manifest
+          visibility = os.environ["YOUTUBE_DEFAULT_VISIBILITY"]
+          reserve_hash = os.environ["RESERVE_SHA256"]
+          if reserve_hash:
+              from app.youtube_publisher import publish_manifest_clip
+              source = Path("out/niche")
+              payload = json.loads((source / "render_manifest.json").read_text())
+              if payload.get("rights", {}).get("mode") != "reviewed_original" or len(payload["clips"]) != 1:
+                  raise SystemExit("Expected one reviewed original reserve clip.")
+              clip, = payload["clips"]
+              if clip.get("path") != "clip.mp4" or clip.get("sha256") != reserve_hash:
+                  raise SystemExit("Reserve path or manifest digest does not match the approved clip.")
+              clip.update(quality_approved=True, public_publish_approved=(visibility == "public"))
+              target = source / "publisher"
+              target.mkdir()
+              if (source / "clip.mp4").is_symlink():
+                  raise SystemExit("Reserve artifact video cannot be a symlink.")
+              shutil.copyfile(source / "clip.mp4", target / "clip.mp4")
+              result = target / "render_manifest.json"
+              result.write_text(json.dumps(payload))
+              publish_manifest_clip(result, 1, dry_run=True)
+              print("Reviewed reserve passed dry-run validation.")
+              raise SystemExit(0)
           manifests = glob.glob("out/niche/manifest_*.json")
           if len(manifests) != 1:
               raise SystemExit(f"Expected exactly one daily news manifest, found {len(manifests)}")
-          visibility = os.environ["YOUTUBE_DEFAULT_VISIBILITY"]
           result = adapt_news_manifest(Path(manifests[0]), Path("out/niche/publisher"),
               quality_approved=True, public_publish_approved=(visibility == "public"))
           print(f"Prepared reviewed cinematic publisher manifest: {result}")
