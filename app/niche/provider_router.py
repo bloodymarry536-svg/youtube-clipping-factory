@@ -22,7 +22,7 @@ DEFAULT_MODELS = {
     "free-llm-router": ("auto:spread",),
     "gemini": ("gemini-3.8-flash", "gemini-3.5-flash-lite"),
     "groq": ("llama-3.3-70b-versatile",),
-    "openrouter": ("meta-llama/llama-3.3-70b-instruct:free",),
+    "openrouter": ("openrouter/free",),
 }
 DEFAULT_DAILY_CAPS = {"free-llm-router": 20, "gemini": 20, "groq": 20, "openrouter": 20}
 
@@ -129,6 +129,7 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
         headers = {"Content-Type": "application/json", "Accept": "application/json",
                    "Authorization": "Bearer " + key}
         if provider == "openrouter":
+            body["max_tokens"] = 900
             headers["HTTP-Referer"] = "https://github.com/bloodymarry536-svg/youtube-clipping-factory"
             headers["X-Title"] = "GTA NEXT free-tier Shorts Studio"
     request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
@@ -137,13 +138,18 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
         data = json.loads(response.read(256000).decode("utf-8"))
     if provider == "gemini":
         return data["candidates"][0]["content"]["parts"][0]["text"].strip()
-    return data["choices"][0]["message"]["content"].strip()
+    content = data["choices"][0]["message"].get("content")
+    if isinstance(content, list):
+        content = " ".join(part["text"] for part in content
+                           if isinstance(part, dict) and isinstance(part.get("text"), str))
+    return content.strip() if isinstance(content, str) else ""
 
 
 def generate_with_failover(prompt: str, *, timeout: float = 12.0,
                            ledger_path: Path = DEFAULT_LEDGER,
                            request_fn: Callable = _request,
-                           now: datetime | None = None) -> RouteResult:
+                           now: datetime | None = None,
+                           providers: tuple[str, ...] = PROVIDER_ORDER) -> RouteResult:
     """Try Gemini -> Groq -> OpenRouter free models; never fall back to paid models."""
     now = now or _now()
     configured = {
@@ -154,7 +160,7 @@ def generate_with_failover(prompt: str, *, timeout: float = 12.0,
         "openrouter": bool(os.environ.get("OPENROUTER_API_KEY", "").strip()),
     }
     errors = []
-    for provider in PROVIDER_ORDER:
+    for provider in providers:
         if not configured[provider]:
             continue
         state = provider_state(provider, ledger_path, now)

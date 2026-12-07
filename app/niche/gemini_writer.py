@@ -249,7 +249,18 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\n"
       f"{source_context}PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     prompt = re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b", "gameplay detail", prompt, flags=re.I)
-    generated = _groq_direct(prompt, timeout=timeout)
+    generated = None
+    if production_evidence and os.environ.get("FREE_TIER_APIS_ENABLED") == "true":
+        from .provider_router import generate_with_failover
+
+        # Try the explicitly free OpenRouter model under the existing quota ledger
+        # before the direct providers that failed in production.
+        route = generate_with_failover(prompt, timeout=timeout, providers=("openrouter",))
+        if route.text:
+            generated = route.text
+            _SCRIPT_STATUS.update(provider=route.provider, http_status=200)
+    if not generated:
+        generated = _groq_direct(prompt, timeout=timeout)
     if not generated:
         generated = _gemini_direct(prompt, timeout=timeout)
     if not generated:
