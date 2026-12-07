@@ -47,6 +47,8 @@ from .niche.season import (
 )
 
 YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
+_NEWS_MODES = {"original_news", "reviewed_original"}
+
 REQUIRED_RIGHTS = (
     "download",
     "edit",
@@ -91,7 +93,7 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
             raise ValueError("Original-news manifest is missing its pipeline rights checks.")
         if rights.get("voice_engine") != "kokoro":
             raise ValueError("Original-news manifest must identify the Kokoro voice engine.")
-    else:
+    elif rights.get("mode") != "reviewed_original":
         for field in ("evidence_reference", "game_publisher_evidence", "third_party_assets_evidence"):
             if not isinstance(rights.get(field), str) or not rights[field].strip():
                 raise ValueError(f"Rights record is missing {field}.")
@@ -107,6 +109,10 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
     if not isinstance(clip, dict) or clip.get("quality_approved") is not True:
         raise ValueError("Clip requires explicit quality approval in render_manifest.json.")
     media_path = Path(str(clip.get("path", "")))
+    if rights.get("mode") == "reviewed_original":
+        if media_path.name != str(media_path):
+            raise ValueError("Reviewed reserve media must be named relative to its manifest.")
+        media_path = manifest_path.parent / media_path
     if media_path.is_symlink():
         raise ValueError("Rendered clip cannot be a symbolic link.")
     media_path = media_path.resolve(strict=True)
@@ -124,7 +130,7 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
             or not isinstance(tags, list) or len(tags) > 30
             or any(not isinstance(tag, str) or not tag.strip() or len(tag) > 30 for tag in tags)):
         raise ValueError("Clip metadata is invalid for YouTube.")
-    if rights.get("mode") == "original_news":
+    if rights.get("mode") in _NEWS_MODES:
         source_url = clip.get("source_url")
         story_id = clip.get("story_id")
         if not isinstance(story_id, str) or not story_id.strip():
@@ -133,6 +139,10 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
             raise ValueError("Original-news clip must retain its HTTPS source citation.")
         if source_url not in description:
             raise ValueError("Original-news description must include its source citation.")
+    if rights.get("mode") == "reviewed_original":
+        from app.niche.reviewed_reserve import verify_reserve
+
+        verify_reserve(rights, clip, media_path)
     return manifest, {
         **clip,
         "path": str(media_path),
@@ -227,7 +237,7 @@ def _new_youtube_service():
 
 
 def _publication_clip_key(manifest: dict[str, Any], clip: dict[str, Any]) -> str:
-    if manifest.get("rights", {}).get("mode") == "original_news":
+    if manifest.get("rights", {}).get("mode") in _NEWS_MODES:
         canonical_url = clip["source_url"].split("#", 1)[0].split("?", 1)[0].rstrip("/")
         story_key = hashlib.sha256(canonical_url.encode("utf-8")).hexdigest()
         return f"news-url:{story_key}"
@@ -309,7 +319,7 @@ def prepare_manifest_clip(
         history = load_publication_history(history_path)
         quota_day = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
         clip_key = _publication_clip_key(manifest, clip)
-        if manifest.get("rights", {}).get("mode") == "original_news":
+        if manifest.get("rights", {}).get("mode") in _NEWS_MODES:
             _assert_publication_originality(history, clip)
             evidence = publication_evidence(clip)
             assert_render_originality(history, clip["sha256"], evidence)
@@ -320,7 +330,7 @@ def prepare_manifest_clip(
         ):
             raise ValueError("Story/clip is already reserved/uploaded or the local daily upload limit is reached.")
         entry = _new_publication_entry(manifest, clip, clip_key, quota_day, visibility)
-        if manifest.get("rights", {}).get("mode") == "original_news":
+        if manifest.get("rights", {}).get("mode") in _NEWS_MODES:
             entry["originality_evidence"] = evidence
         upsert_publication(history, entry)
         write_publication_history(history, history_path)
@@ -624,7 +634,7 @@ def publish_manifest_clip(
 ) -> dict[str, Any]:
     manifest_path = Path(manifest_path)
     manifest, clip = _clip_for_review(manifest_path, clip_index)
-    if manifest.get("rights", {}).get("mode") == "original_news":
+    if manifest.get("rights", {}).get("mode") in _NEWS_MODES:
         from app.rendering import verify_audio_track
         try:
             audio_report = verify_audio_track(Path(clip["path"]))
@@ -660,7 +670,7 @@ def publish_manifest_clip(
 
     clip_key = _publication_clip_key(manifest, clip)
     history = load_publication_history(history_path)
-    if manifest.get("rights", {}).get("mode") == "original_news":
+    if manifest.get("rights", {}).get("mode") in _NEWS_MODES:
         _assert_publication_originality(history, clip, exclude_clip_key=clip_key)
     history_entry = next(
         (entry for entry in history["entries"] if entry["clip_key"] == clip_key),
@@ -670,7 +680,7 @@ def publish_manifest_clip(
     if (history_entry is None or history_entry["status"] != "pending"
             or upload_row is None or upload_row["status"] != "pending"):
         raise RuntimeError("Pre-upload reservation is missing or no longer pending; refusing to upload.")
-    if manifest.get("rights", {}).get("mode") == "original_news":
+    if manifest.get("rights", {}).get("mode") in _NEWS_MODES:
         evidence = publication_evidence(clip)
         reserved_evidence = history_entry.get("originality_evidence") or {}
         comparable = evidence
