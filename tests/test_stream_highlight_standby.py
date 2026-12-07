@@ -50,3 +50,17 @@ def test_reaction_review_requires_matching_channel_and_separate_audio_permission
     assert results[0]["credit"] == "Test creator"
     assert results[0]["original_audio_permitted"] is False
     assert results[1]["status"] == "permission_required"
+
+
+    results = review_candidates(
+        [first, {**first, "end": 9}, {**first, "channel_id": "43"}],
+        permission_registry=registry,
+        environ={"STREAMER_LANE_ENABLED": "true", "D13_DECISION": "a"},
+        reviewed_windows=[{**first, "approved": True, "asset_id": "reviewed-fixture"}],
+    )
+    assert {row["status"] for row in results} == {
+        "reviewed_excerpt_available", "visual_review_required", "permission_required",
+    }
+    ready, = [row for row in results if row["reviewed_asset_id"]]
+    assert ready["end"] == 8
+    assert ready["original_audio_permitted"] is False

@@ -203,6 +203,11 @@ def replay_report(out, ledger, publications, snapshot, today, *, cue_reviews=(),
             continue
         if file_digest(path) == entry["sha256"]:
             windows.append({**entry, "asset_id": entry["sha256"]})
+    if "stream_windows" in replay:
+        stream_reactions = review_candidates(
+            replay["stream_windows"], permission_registry=Path("data/streamer_permissions.json"),
+            reviewed_windows=windows,
+        )
     # Original illustrations are stored with the repository review and remain
     # separate from the approval status of any external footage.
     root = Path(__file__).resolve().parents[2]
@@ -213,9 +218,7 @@ def replay_report(out, ledger, publications, snapshot, today, *, cue_reviews=(),
     report = plan_stories(candidates, windows, known, today,
                           recent_media=[item for row in history.values() for item in row["media"]])
     if "stream_windows" in replay:
-        report["streamer_reactions"] = review_candidates(
-            replay["stream_windows"], permission_registry=Path("data/streamer_permissions.json"),
-        )
+        report["streamer_reactions"] = stream_reactions
     if cue_reviews:
         timing = []
         for video, review in cue_reviews:

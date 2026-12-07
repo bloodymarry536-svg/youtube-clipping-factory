@@ -55,7 +55,7 @@ def rank_chat_windows(windows: list[dict]) -> list[dict]:
 
 
 def review_candidates(windows: list[dict], *, permission_registry: Path,
-                      environ: dict | None = None) -> list[dict]:
+                      environ: dict | None = None, reviewed_windows=()) -> list[dict]:
     """Rank metadata and attach creator permission by platform and channel identity."""
     ready, _ = standby_ready(permission_registry=permission_registry, environ=environ)
     entries = json.loads(permission_registry.read_text(encoding="utf-8")) if ready else []
@@ -69,6 +69,13 @@ def review_candidates(windows: list[dict], *, permission_registry: Path,
 
     hosts = {"twitch": {"clips.twitch.tv", "www.twitch.tv", "twitch.tv"},
              "youtube": {"www.youtube.com", "youtube.com", "youtu.be"}}
+    reviewed = {
+        (item["platform"], item["channel_id"], item["source_url"], item["start"], item["end"]): item
+        for item in reviewed_windows
+        if item.get("approved") is True and item.get("asset_id")
+        and all(isinstance(item.get(field), str) for field in ("platform", "channel_id", "source_url"))
+        and all(type(item.get(field)) in (int, float) for field in ("start", "end"))
+    }
     results = []
     for window in rank_chat_windows(windows):
         platform, channel = window.get("platform"), window.get("channel_id")
@@ -81,11 +88,15 @@ def review_candidates(windows: list[dict], *, permission_registry: Path,
         if url.scheme != "https" or url.hostname not in hosts.get(platform, set()):
             continue
         grant = grants.get((platform, channel))
+        start, end = float(window["start"]), float(window["end"])
+        asset = reviewed.get((platform, channel, window["source_url"], start, end)) if grant else None
         results.append({
             "platform": platform, "channel_id": channel,
-            "source_url": window["source_url"], "start": window["start"], "end": window["end"],
+            "source_url": window["source_url"], "start": start, "end": end,
             "messages_per_second": window["messages_per_second"],
-            "status": "visual_review_required" if grant else "permission_required",
+            "status": ("reviewed_excerpt_available" if asset else "visual_review_required")
+            if grant else "permission_required",
+            "reviewed_asset_id": asset["asset_id"] if asset else None,
             "credit": grant["credit"] if grant else None,
             "permission_reference": grant["permission_reference"] if grant else None,
             "original_audio_permitted": bool(grant and grant["permissions"].get("original_audio") is True),
