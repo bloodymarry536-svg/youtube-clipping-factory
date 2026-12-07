@@ -1,0 +1,24 @@
+name: PR 112 writer-only probe
+on:
+  push:
+    branches: [experiment/pr112-writer-probe]
+permissions:
+  contents: read
+jobs:
+  writer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: PYTHONPATH=. python scripts/pr112_writer_probe.py
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          FREE_TIER_APIS_ENABLED: "true"
+          FREE_OPENROUTER_DAILY_CAP: "3"
+          PROVIDER_QUOTA_LEDGER: /tmp/pr112-writer-probe.sqlite3
