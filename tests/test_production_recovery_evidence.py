@@ -138,3 +138,22 @@ def test_exhausted_news_selects_evergreen_on_real_journal_without_rendering(tmp_
     assert not list(eligible_evergreen(journal, runner._assets(ROOT / "assets/broll")))
     journal["entries"][-1].update(status="succeeded", upload_status="processed")
     assert candidate_state(journal, evergreen) == "published"
+
+
+def test_production_writer_prefers_quota_tracked_free_model_and_keeps_source_hold(monkeypatch):
+    from app.niche import gemini_writer, provider_router
+
+    monkeypatch.setenv("FREE_TIER_APIS_ENABLED", "true")
+    calls = []
+
+    def route(prompt, *, timeout, providers):
+        calls.append(providers)
+        assert "ARTICLE EVIDENCE" in prompt
+        return provider_router.RouteResult("openrouter", "test-free", "INSUFFICIENT_SOURCE", "OK")
+
+    monkeypatch.setattr(provider_router, "generate_with_failover", route)
+    monkeypatch.setattr(gemini_writer, "_groq_direct", lambda *a, **k: pytest.fail("direct writer reached"))
+    card = RICH_STORIES[0]
+    with pytest.raises(InsufficientStoryEvidence, match="Provider marked"):
+        gemini_writer.gemini_script(card, source_text=card.summary, production_evidence=True)
+    assert calls == [("openrouter",)]
