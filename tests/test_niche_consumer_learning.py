@@ -59,3 +59,21 @@ def test_twelve_deterministic_fallbacks_use_distinct_opening_structures():
         hooks.add(beats[0])
         assert 8 <= len(beats[0].split()) <= 11
     assert len(hooks)==12
+
+
+def test_confirmed_readback_restores_features_and_identical_metrics_are_scored_once():
+    from app.niche.consumer_learning import restore_publication_features
+
+    weights = {"video_features": {"unconfirmed": {"hook_style": "old"}}}
+    history = {"entries": [
+        {"video_id": "vid1", "status": "uncertain", "learning_features": {"hook_style": "reveal"}},
+        {"video_id": "unconfirmed", "status": "uncertain"},
+    ]}
+    restore_publication_features(weights, history)
+    assert refresh_consumer_learning(weights, youtube=_Youtube())["videos_scored"] == 0
+    history["entries"][0].update(status="succeeded", upload_status="processed")
+    restore_publication_features(weights, history)
+    assert refresh_consumer_learning(weights, youtube=_Youtube())["videos_scored"] == 1
+    assert weights["weights"]["hook_style"]["reveal"] > 0
+    assert weights["analytics_observations"]["vid1"]["sample"]["subscribers"] is None
+    assert refresh_consumer_learning(weights, youtube=_Youtube())["videos_scored"] == 0

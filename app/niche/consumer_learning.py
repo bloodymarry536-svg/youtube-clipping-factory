@@ -44,6 +44,19 @@ def register_video_features(weights, video_id, features):
         weights.setdefault("video_features",{})[str(video_id)]=dict(features)
         weights["video_features"]={k:v for k,v in list(weights["video_features"].items())[-300:]}
 
+def restore_publication_features(weights, history):
+    """Only score videos with confirmed readback and real recorded features."""
+    old = weights.get("video_features", {})
+    weights["video_features"] = {}
+    for entry in history["entries"]:
+        video = entry.get("video_id")
+        if entry["status"] != "succeeded" or entry.get("upload_status") not in {"uploaded", "processed"}:
+            continue
+        features = entry.get("learning_features") or old.get(video)
+        if isinstance(features, dict) and features:
+            register_video_features(weights, video, features)
+
+
 def save_weights(weights,path="data/learned_weights.json"):
     target=Path(path); target.parent.mkdir(parents=True,exist_ok=True)
     target.write_text(json.dumps(weights,indent=2,sort_keys=True)+"\n",encoding="utf-8")

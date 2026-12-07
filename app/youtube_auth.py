@@ -29,6 +29,7 @@ def main() -> int:
         scopes=[
             "https://www.googleapis.com/auth/youtube.upload",
             "https://www.googleapis.com/auth/youtube.readonly",
+            "https://www.googleapis.com/auth/yt-analytics.readonly",
         ],
     )
     credentials = flow.run_local_server(
