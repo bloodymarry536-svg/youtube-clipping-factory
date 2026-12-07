@@ -31,7 +31,13 @@ jobs:
                   with urlopen(req, timeout=15) as response:
                       return response.status, json.load(response)
               except HTTPError as exc:
-                  return exc.code, {}
+                  try:
+                      error = json.load(exc).get("error")
+                  except (ValueError, AttributeError):
+                      error = None
+                  return exc.code, {"oauth_error": error if error in (
+                      "invalid_grant", "invalid_client", "unauthorized_client", "invalid_request", "invalid_scope",
+                  ) else "unclassified"}
           if not all(os.getenv(key) for key in ("CLIENT", "SECRET", "REFRESH", "EXPECTED")):
               raise SystemExit("Readback probe configuration incomplete")
           code, token = request("https://oauth2.googleapis.com/token", data={
@@ -40,7 +46,7 @@ jobs:
           })
           print("OAuth refresh HTTP", code)
           if code != 200 or not token.get("access_token"):
-              raise SystemExit(1)
+              raise SystemExit("OAuth error category: " + token.get("oauth_error", "missing_access_token"))
           print("Granted scope names:", token.get("scope", "").split())
           headers = {"Authorization": "Bearer " + token["access_token"]}
           records = {row["video_id"]: row["visibility"]
