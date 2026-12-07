@@ -12,6 +12,8 @@ jobs:
     env:
       CLIENT: ${{ secrets.YOUTUBE_CLIENT_ID || secrets.YOUTUBE_OAUTH_CLIENT_ID }}
       SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET || secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+      ALT_CLIENT: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+      ALT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
       REFRESH: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
       EXPECTED: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
     steps:
@@ -45,6 +47,15 @@ jobs:
               "refresh_token": os.environ["REFRESH"], "grant_type": "refresh_token",
           })
           print("OAuth refresh HTTP", code)
+          alternate = (os.getenv("ALT_CLIENT"), os.getenv("ALT_SECRET"))
+          primary = (os.environ["CLIENT"], os.environ["SECRET"])
+          print("Separate OAuth client pair configured:", all(alternate) and alternate != primary)
+          if code != 200 and all(alternate) and alternate != primary:
+              code, token = request("https://oauth2.googleapis.com/token", data={
+                  "client_id": alternate[0], "client_secret": alternate[1],
+                  "refresh_token": os.environ["REFRESH"], "grant_type": "refresh_token",
+              })
+              print("Alternate OAuth refresh HTTP", code)
           if code != 200 or not token.get("access_token"):
               raise SystemExit("OAuth error category: " + token.get("oauth_error", "missing_access_token"))
           print("Granted scope names:", token.get("scope", "").split())
