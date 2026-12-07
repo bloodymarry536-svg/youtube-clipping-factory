@@ -4,16 +4,17 @@
       "channel_id": null,
       "channel_verification": "unavailable_upload_only_scope",
       "clip_key": "news-url:09a20f3802292a7e62514fd30517f89da284a13d125ca49018e787b3dac0110e",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": null,
+      "error_kind": "automatically_reconciled",
       "quota_day": "2026-12-02",
       "source_headline": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
       "source_url": "https://news.google.com/rss/articles/CBMimAFBVV95cUxQRHRUcl9QQV91ejFWSktFUUJRd1Q5akhFdjZHbnhKVkhPUHNXZ2dVdFplQWVZNjVVWC1PcWF1bzFzU1k3SXd1eHlCbDNPenljaHA3N0FuQXJ3VUI2ckFidDNwVDdidDhSaDRaUXhKaGE3OHc0WHFDdTFicjBsa1dVNFd3WWFxT0ZLaHByTjdtNFdqb0hudnBYcg?oc=5",
-      "status": "uncertain",
+      "status": "succeeded",
       "story_id": "09a20f3802292a7e6251",
       "summary": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery GAMINGbible",
       "title": "GTA 6 players discover hidden GTA 5 Easter egg that revives a 13-year-old mystery - GAMINGbible",
-      "updated_at": "2026-12-07T05:02:21.131289+00:00",
+      "updated_at": "2026-12-07T06:32:55.561491+00:00",
+      "upload_status": "processed",
       "uploads": [
         {
           "artifact_id": 15569830676,
@@ -35,16 +36,17 @@
       "channel_id": null,
       "channel_verification": "unavailable_upload_only_scope",
       "clip_key": "news-url:63074f7b349006fc0bf5bc4f05f5c5b906c6149bce10c245c73925a028b7a251",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": null,
+      "error_kind": "automatically_reconciled",
       "quota_day": "2026-12-02",
       "source_headline": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
       "source_url": "https://news.google.com/rss/articles/CBMi8wFBVV95cUxNSVUzaU52WWNXcDNlMWZvUkxzRzhZeU4wUEhObWNpS0I5RUFjQUNiZHljOF9hU0QzNDVzQnZuX0VaN1k5TGozNks0a3JpT2dBc3RSLVVRUEpsMXhLN25tZjVHTlRZN3U0S0IzV2R2OWxvZGNfcm9rQm1IUGJVWjFwSG9ERVpqM25BRF9ra3lrQ1B4WjUxcDJlX09kejVlZEdWTFJTbV8xdjk4MUk1cnlFamN5LWtXNHlFS2R3MkdVbWFOMXdYcmQtMHctMnFsQ1cybF9pa2pNR1ItWFh5dV9tVkk3ak5aYl9zWE5sbkFIVDlxdkXSAfgBQVVfeXFMTVU4ZlFENTg1T2V1OC04YUl1RjhHenFIRG1IbmJ0eldXN1p6X3JTNFNWcFF4aVVDcGE5YUdJZjIxdWp3alU3QlBNRTI0bTZZTWRwTWtLRXBhemhXdWtRM1FmWExJUnBrSTJaZ0lPQXoxVXBsclBiM3NQOGJjRTBxOTd5M1ZiYTlSTjdXblpZU0FQaUllSW5tT2lxbDV6TlFXcWRWS21xNHgzVTVFTGtsXzI5a29SUGZhMUJBQ0E3WFRyRnVaOFhLNWhodDlDbHhhWjhaOTk0OXE3akZhcl9TN0g1MmpVd0JpVlpmYmRZSVVsMjJ0SnQ5YWc?oc=5",
-      "status": "uncertain",
+      "status": "succeeded",
       "story_id": "63074f7b349006fc0bf5",
       "summary": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community Indiatimes",
       "title": "Is Asmongold in GTA 6? \u2018Freeway Flasher\u2019 billboard prompts Easter Egg theories among Twitch community - Indiatimes",
-      "updated_at": "2026-12-07T05:02:21.132374+00:00",
+      "updated_at": "2026-12-07T06:32:55.564271+00:00",
+      "upload_status": "processed",
       "uploads": [
         {
           "artifact_id": 15558717913,
@@ -116,8 +118,8 @@
       "channel_id": null,
       "channel_verification": "unavailable_upload_only_scope",
       "clip_key": "news-url:792b67e00f82d81e2012258ed46e9da50c371ef53662912d135ebfadff820a58",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": "YouTube read-back did not match the recorded channel and visibility.",
+      "error_kind": "channel_or_visibility_mismatch",
       "quota_day": "2026-12-03",
       "source_headline": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
       "source_url": "https://news.google.com/rss/articles/CBMiQkFVX3lxTE1CV1BVRlMwNF9vMzBpV3JpMkZfdGpyWkNlakF4MlYxSWg4SWM1dnRScEJCa2lRSzBlUWxEVEZLOTJTUQ?oc=5",
@@ -125,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-07T05:02:21.133522+00:00",
+      "updated_at": "2026-12-07T06:32:55.566546+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -147,8 +149,8 @@
       "channel_id": null,
       "channel_verification": "unavailable_upload_only_scope",
       "clip_key": "news-url:d46346af246c620bb09155d5e9e6d42e3a0cb243f9e6bdbf3e33f347562a04b9",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": "YouTube read-back did not match the recorded channel and visibility.",
+      "error_kind": "channel_or_visibility_mismatch",
       "quota_day": "2026-12-03",
       "source_headline": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
       "source_url": "https://news.google.com/rss/articles/CBMijwFBVV95cUxQcE9DSUg2M3V2VWJsUE5DY0RVYmlocFpZeGkxaU5XZHpKWFZvd1VYaWVLS1BHX2pyMzI4MVBjZ3dCLTExdUJ2cnh6ZnZNMnZwelZ5UGE5WlhidU84Tm5VcDNMOV80TExPa01DNWoyUWFrQktSQUdCZnMxUEk0RGI5U0JHYmNwSEhWNWJtazJsQQ?oc=5",
@@ -156,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-07T05:02:21.134719+00:00",
+      "updated_at": "2026-12-07T06:32:55.568152+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -187,40 +189,42 @@
     {
       "clip_key": "news-url:677ccd29e8f0bf065f47aa5e8868c352422b67868d65acac5a4ae5294d740b2a",
       "clip_sha256": "2e919fd7c3944dc1a6deb61ebdbb41eeaf4a965e262e5fd8bfb7a09890183a32",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": null,
+      "error_kind": "automatically_reconciled",
       "quota_day": "2026-12-04",
       "source_headline": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? - The Times of India",
       "source_sha256": "6c8a3b7cb740f07e31c3196d1f7bb91310095bdc2fb51d8e4dead5fb51ef13f5",
       "source_url": "https://news.google.com/rss/articles/CBMi9AFBVV95cUxPWFpSQ2RMdWROaFNPWkhMeDVWdFg4LUZoaHFOYXdMMmNLUHE0clRmVUNINWlPbDBPS1JWLUlsWDBZaThtVy11YjFDbnY1VDVfN0NyU0xDTHhMeFNXSGVqS1Atcld3QUdybzZNTEtQMWxwMDVJcFRWRGpoSUtGckdHdmkyQ1d3aVhaOE83Zy1PZDFXR29LYUh6WkNsXzBVd2t5NGpWRmJaQnFpVXFvcGpYTzB6cTJZcjBDanRYQV9XSFpka1RQUVZVcUNEZmg4aXVnY1NfZXVtLV9jSE5majRnZ3lucXZoNF9kaEFPbWQzclE0VXdt0gH6AUFVX3lxTE9FOUY0UGFnUGlCRncyU3d6UVY5eTFEQkVBaUxWLXNTRVMyWnFFRF9vdVBIUFU2WUtDaWNqcFVXYUxwT0pjd3hsSExud2REaVZDaEprSlRjWUl6QktFUTJhUmVaVElMdHZZYS04d25ubnVYVFIwdWQ4NkdZOUY0ZnVGOURrbDJldDBGbTdoM2pTSWMzdDl0LWp5NXBQN2VuZTRzaFdTeU4yZnVhRFp2Qlh1VlBLRURuMEkwN09XVFROOVpIZV9FSkZZQk9Mdk51TFhWNDFQcTh2NFd3cnB4VEZRRjFCaFlXdEdrQ3VTZlF4aHV0aW1oRXRyd3c?oc=5",
-      "status": "uncertain",
+      "status": "succeeded",
       "summary": "GTA 6 Mandy sink mystery explained: Did Jason find a human finger inside her drain? The Times of India",
       "title": "GTA 6 Mandy sink mystery explained: Did Jason find\u2026 #Shorts",
-      "updated_at": "2026-12-07T05:02:21.135995+00:00",
+      "updated_at": "2026-12-07T06:32:55.569186+00:00",
+      "upload_status": "processed",
       "video_id": "y65gSppmd1w",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:fa53ef01593a13c4786c7ffd846be61fc2fceffa8eb44a6ac84d889616b4bb34",
       "clip_sha256": "83f90e08b183ae576a83b3575ef6f3433addb1508ce65748f13845efe3e5ab1b",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": null,
+      "error_kind": "automatically_reconciled",
       "quota_day": "2026-12-04",
       "source_headline": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal - NDTV Sports",
       "source_sha256": "48d30a6b546a73b33d0b434dc9de2661c5b64a04d0427d683ba1a26662351e76",
       "source_url": "https://news.google.com/rss/articles/CBMi4wFBVV95cUxOQjNpWnhtZkxrSHV3Z0o1cFE2REpMX3czZGVVdjJEbi1DWFFOYW5QdTJUeUFwTFRtaGJRakJtWDNBYmoyT0x6TGRnSXRUQ1o3RlgtRDF4ZHZVTWlpcmxwMEFqQ3RfcGpZanNEZlBrQkp6enZ4UVZNLVVvRzNHdkhMbXgwRzVPUFZMb2lySWNZVmEwYlduOWl5V2FRb2lENmpON3ZxSF9TLWtQSkRQNUpEbklKcy1uNl8wMXBBT2xrZUN4aWpCS0I0REJxMElSSGJRWm4tSzJjVU5GZkxuUU1lMDM3SQ?oc=5",
-      "status": "uncertain",
+      "status": "succeeded",
       "summary": "\"Back In Old School GTA\"- Nick Eh 30\u2019s GTA 6 Gameplay Gets Wild As He Discovers Secret Vice City Portal NDTV Sports",
       "title": "GTA 6: \"Back In Old School GTA\"- Nick Eh 30\u2019s GTA\u2026 #Shorts",
-      "updated_at": "2026-12-07T05:02:21.137307+00:00",
+      "updated_at": "2026-12-07T06:32:55.571423+00:00",
+      "upload_status": "processed",
       "video_id": "2Xu3Ts22MMM",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:5c03e386a7e6fe2e0e7b0335a70113860feb886c1294ad579cd3aa3c0043e936",
       "clip_sha256": "0e49a756d7942e49ab14db53df1bdab26549275494e754be4f7f28f91310b977",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": "YouTube read-back did not match the recorded channel and visibility.",
+      "error_kind": "channel_or_visibility_mismatch",
       "quota_day": "2026-12-04",
       "source_headline": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch - IGN",
       "source_sha256": "0089d18001705ee4e2553d3affe847be9e1b5d2d56fd6db334e5453943e8b63d",
@@ -228,15 +232,15 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-07T05:02:21.138690+00:00",
+      "updated_at": "2026-12-07T06:32:55.573671+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:b82d3710d8cffdbad6e8b0bc79cfb9daca9f39cedb471c52875b10297816adc3",
       "clip_sha256": "b81bf87634f8465869e2fdd0c01e30c9bc5b51f08f2bc8a0a8c856d4f6023ef4",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": "YouTube read-back did not match the recorded channel and visibility.",
+      "error_kind": "channel_or_visibility_mismatch",
       "quota_day": "2026-12-04",
       "source_headline": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life - IMDb",
       "source_sha256": "13d032b6c3cac06c0f1217222987a2a298e82d05686de0b848a3d609763afc81",
@@ -244,15 +248,15 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-07T05:02:21.140470+00:00",
+      "updated_at": "2026-12-07T06:32:55.574729+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:845ebd2e05f86d3c54ddd36d227887613ad41b2e23a6ab6ea56726cc52b2572c",
       "clip_sha256": "6393f719d14a0ca905b39a1566d3aa44cc9e900577c5097216ed89c84da7333e",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": null,
+      "error_kind": "automatically_reconciled",
       "originality_evidence": {
         "script_key": [
           "one",
@@ -433,18 +437,19 @@
       "source_headline": "Can You Sell Watches in GTA 6? - games.gg",
       "source_sha256": "87c8b264e65c8c9ae061dda560e2afb9a5ab122fa95abea5d5866e8053825f77",
       "source_url": "https://news.google.com/rss/articles/CBMif0FVX3lxTE5JTlFEMlhkR1VHOTVMQWZvQUtuekpmV3pIb0Yzd1RDQmE3TlpKeEVicmsxVmRTNm0waTFxX01YYWtPY2ZlY251MVkza19ZUVNyd2phZE1vSE1lZDBMZHdsa1JKQ3hveFlyTUtiTFAwRmljZmt2V0VDbUMyMTdHWnM?oc=5",
-      "status": "uncertain",
+      "status": "succeeded",
       "summary": "Can You Sell Watches in GTA 6? games.gg",
       "title": "GTA 6: Can You Sell Watches in GTA 6? #Shorts",
-      "updated_at": "2026-12-07T05:02:21.141528+00:00",
+      "updated_at": "2026-12-07T06:32:55.575790+00:00",
+      "upload_status": "processed",
       "video_id": "_rh5SrZJH0o",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:a77b4aa1d552d8f2dac9285a9130762d78aa24ac0a99daeafa649242e546d573",
       "clip_sha256": "7b3df4239479df30413f5d0fad2ef9f1eedfa45fa52902e8f90828333bc896be",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": null,
+      "error_kind": "automatically_reconciled",
       "originality_evidence": {
         "closing_question_key": [
           "will",
@@ -668,18 +673,19 @@
       "source_headline": "Forget the Heists: GTA 6 Is Secretly the Best Birdwatching Game Ever Made - PCMag",
       "source_sha256": "64aeaa8bb183dbc02f970974ad2eb8365cfea136d047c8bae9ec4e49d0692d08",
       "source_url": "https://news.google.com/rss/articles/CBMiqAFBVV95cUxPQ0NDZVZxS0V0Z2otMFR0RWlXS2toNUxNcUpReFRqUENCbUlpRHVQU1QyRE1fRDJxSE5hQlFMUDZaLTUzYlhpWmNFWXAzOG1UOWFNWjdHWDE2MW1nUEd5OG4xYmRBekVoejNsM3ZmQ1JkdGdwWWk5WmxhaFBzSGJybTBSM2FSTFFZcXV5N2lLZlhWelhKTjd5TXlSNWNlTTZURVQ1d1hxc2w?oc=5",
-      "status": "uncertain",
+      "status": "succeeded",
       "summary": "Forget the Heists: GTA 6 Is Secretly the Best Birdwatching Game Ever Made PCMag",
       "title": "GTA 6: Forget the Heists: GTA 6 Is Secretly the\u2026 #Shorts",
-      "updated_at": "2026-12-07T05:02:21.142745+00:00",
+      "updated_at": "2026-12-07T06:32:55.578447+00:00",
+      "upload_status": "processed",
       "video_id": "2Uc6a-xw3HI",
       "visibility": "public"
     },
     {
       "clip_key": "news-url:9251cc9748586e7500dacfb0982351bc328fd0654f6c4ec2b3f527a1a02594a2",
       "clip_sha256": "967a0f0c26764a2ddf362531e856b82b3fcab158df77507aacf2713c6a92704c",
-      "error": "Current YouTube OAuth scope cannot read upload status.",
-      "error_kind": "readback_scope_unavailable",
+      "error": null,
+      "error_kind": "automatically_reconciled",
       "originality_evidence": {
         "closing_question_key": [],
         "script_key": [
@@ -883,17 +889,38 @@
       "source_headline": "GTA Online retrospective: what the Super Yacht does beyond being a home",
       "source_sha256": "8187277c1037aaebb8dcc2a39c4ec94b5bc30f91e2680ebd73e72d22eaecf60a",
       "source_url": "https://www.rockstargames.com/gta-online/contact-missions/superyacht-life",
-      "status": "uncertain",
+      "status": "succeeded",
       "summary": "In GTA Online, the Galaxy Super Yacht doubles as a home and a base for missions at sea. Owners can call Captain Brendan Darcy on their phone or start one of his six missions from the bridge. Rockstar says players can tackle those jobs alone or bring others along as backup. The captain can move the yacht between twelve mooring locations around Los Santos and Blaine County.",
       "title": "GTA 6: GTA Online retrospective: what the Super\u2026 #Shorts",
-      "updated_at": "2026-12-07T05:02:21.143829+00:00",
+      "updated_at": "2026-12-07T06:32:55.580907+00:00",
+      "upload_status": "processed",
       "video_id": "xO_FNOKBk6M",
       "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:de030cde93fa5b20f65664c33d250aab63fbafe51572219a4f7d36c076b0c6f6",
+      "error": "Imported legacy story history has no upload readback evidence; publication is unconfirmed.",
+      "error_kind": "legacy_upload_unconfirmed",
+      "legacy_imported": true,
+      "quota_day": "2026-12-07",
+      "source_headline": "GTA Online retrospective: what the Super Yacht does beyond being a home",
+      "source_url": "https://rockstargames.com/gta-online/contact-missions/superyacht-life",
+      "status": "uncertain",
+      "summary": "In GTA Online, the Galaxy Super Yacht doubles as a home and a base for missions at sea. Owners can call Captain Brendan Darcy on their phone or start one of his six missions from the bridge. Rockstar says players can tackle those jobs alone or bring others along as backup. The captain can move the yacht between twelve mooring locations around Los Santos and Blaine County.",
+      "title": "GTA Online retrospective: what the Super Yacht does beyond being a home",
+      "updated_at": "2026-12-07",
+      "video_id": null,
+      "visibility": "unknown"
     }
   ],
   "story_recovery": {
     "10d5911ec1f923dac336": {
       "input": "41036e9b0abf2ae56a9440887abc29e747c952ed2481730e4577bd1b3f74681d",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "141381b273ae0abe9ea2": {
+      "input": "6247eb9290763ec2ab209fbb063e9687338eed181f54ff3181e116e85700bb6d",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
@@ -907,8 +934,18 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "25bf0d2ab5f158b4b05d": {
+      "input": "aaacaa966c134c01068b79d8a20592bec585db5ae0b64c3f7258f633c09cfedf",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "25c0549e80ee79e9813a": {
       "input": "f3d072e545ad5c320fa288ee573d4eff552a128e0bb9d5d9445401124c774dc7",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "2a32600a342113c74a26": {
+      "input": "0021e595b2b7e312aaf72312bd58e206327a5fd73c3d4a034ad63053dfa9d68e",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
@@ -924,6 +961,11 @@
     },
     "3fb6fca30b084934412a": {
       "input": "4aba876d8a8ac750c23f318df17150053eb92380539276048f1b832623579ba5",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "410ef804eff28bfe31e6": {
+      "input": "9113141c9c05615086c8a4c2458540c67c9f3f4403abb26126d4cad289b8c5a6",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
@@ -947,6 +989,16 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "573b4feb0489a5c28c37": {
+      "input": "dfb4e8384314ba4c6566b0717d5169d7d920617cdfff250b6c6ebdc820f17571",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "5b202368bf29610daa27": {
+      "input": "547259722382bf1efc029d7302d2bd1523dc7404a30d489cf26772c1db2d7408",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "5cb285f78954475fafa3": {
       "input": "8d7f1a69f3086fee4027265aac5083b2a4dd554808d139a526e49996f0a9aa6d",
       "reason": "Insufficient distinct article facts before writing",
@@ -967,6 +1019,11 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "777df4c71d02297cf7cc": {
+      "input": "2a93fb05956985eb97d1eb12a3595e8275476cbf3741b0a09a0c648b17a88f85",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "78ddfb60c0380fc4c6eb": {
       "input": "d390e2ec47a5f1a4e1b9eff2ec8362e7e7b001cb6839595a724c906babbcf026",
       "reason": "Insufficient distinct article facts before writing",
@@ -974,6 +1031,11 @@
     },
     "7f3d9f31afa511c3098f": {
       "input": "002c56a121dcc975d306b3ca13aa176aa9f91eeece07e185723774df26cdf8ce",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "80bef2158fa5a38b7849": {
+      "input": "d4a815129a7ebcb2ed33c0b9b15c44e09b58573c7e8b822e6b844cd343209623",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
@@ -1019,6 +1081,16 @@
     },
     "b313ddc0333e145864b7": {
       "input": "ff4ef92fb84b055cd3f7c47aa9ac5fa3ee26964f652e53288016433187818d83",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "b429781ec8d044534b35": {
+      "input": "67f3830eb47a79c731ab6863247c9d7f6e1aa851fc0596f4c02a79b2efc07059",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "b48bb7473df69cb0a936": {
+      "input": "a859bccb2e3c35527969bbd95dbd8dd395f89a8168e268bc7585cc24808807ac",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
