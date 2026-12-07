@@ -34,7 +34,7 @@ from .project_router import route_stages, DEFAULT_PROFILE
 from .story_archetypes import choose_archetype, build_scene_prompts
 from .story_quality import normalize_story_beats
 from .music_slice import slice_music
-from .consumer_learning import load_weights, choose_track, choose_weighted, save_weights, register_video_features
+from .consumer_learning import load_weights, choose_track, choose_weighted, save_weights, restore_publication_features
 from .analytics_learner import refresh_consumer_learning
 from .quality_gate import validate_story_script,validate_video_pixels
 
@@ -225,6 +225,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     weights_path=Path("data/learned_weights.json")
     music_history_path=Path("data/music_history.json")
     learned_weights=load_weights(weights_path)
+    restore_publication_features(learned_weights, publication_history)
     analytics_status=refresh_consumer_learning(learned_weights)
     season_state=load_season_state(season_ledger_path)
     try:

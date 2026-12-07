@@ -46,7 +46,6 @@ from .niche.season import (
     store_playlist_id,
 )
 
-YOUTUBE_SCOPE = "https://www.googleapis.com/auth/youtube"
 YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
 REQUIRED_RIGHTS = (
     "download",
@@ -216,11 +215,11 @@ def _new_youtube_service():
             token_uri="https://oauth2.googleapis.com/token",
             client_id=settings.youtube_oauth_client_id,
             client_secret=settings.youtube_oauth_client_secret,
-            scopes=[scope],
+            scopes=[scope] if scope else None,
         )
 
     credentials = _refresh_with_upload_scope_fallback(
-        credentials_for(YOUTUBE_SCOPE),
+        credentials_for(None),
         upload_credentials_factory=lambda: credentials_for(YOUTUBE_UPLOAD_SCOPE),
         request=Request(),
     )
@@ -285,6 +284,7 @@ def _new_publication_entry(
         "visibility": visibility,
         "source_sha256": manifest["source_sha256"],
         "clip_sha256": clip["sha256"],
+        "learning_features": clip.get("learning_features") or {},
         "updated_at": datetime.now().astimezone().isoformat(),
     }
 
