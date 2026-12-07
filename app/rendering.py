@@ -135,7 +135,7 @@ def _ass_time(seconds: float) -> str:
 
 def write_word_captions(words: list[dict[str, Any]], path: Path, *, width: int = 1080,
                         height: int = 1920, center_y: int = 960) -> Path:
-    """Write bold, centered ASS captions, showing each timed word at vertical center."""
+    """Write bold, centered ASS captions, showing each timed word at the requested vertical position."""
     if not 0 < center_y < height:
         raise ValueError("Caption center must be inside the video frame.")
     events: list[str] = []
@@ -145,7 +145,7 @@ def write_word_captions(words: list[dict[str, Any]], path: Path, *, width: int =
         if not text or not math.isfinite(start) or not math.isfinite(end) or start < 0 or end <= start:
             continue
         # Hormozi-inspired legibility: bold white with a thick dark outline and yellow emphasis.
-        caption = f"{{\\c&H00C4FF&\\fscx82\\fscy82\\bord8\\shad2\\t(0,110,\\fscx122\\fscy122)\\t(110,210,\\fscx100\\fscy100)}}{_escape_ass(text.upper())}"
+        caption = f"{{\\pos({width // 2},{center_y})\\c&H00C4FF&\\fscx82\\fscy82\\bord8\\shad2\\t(0,110,\\fscx122\\fscy122)\\t(110,210,\\fscx100\\fscy100)}}{_escape_ass(text.upper())}"
         events.append(f"Dialogue: 0,{_ass_time(start)},{_ass_time(end)},Word,,0,0,0,,{caption}")
     header = f"""[Script Info]\nScriptType: v4.00+\nPlayResX: {width}\nPlayResY: {height}\nWrapStyle: 2\nScaledBorderAndShadow: yes\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\nStyle: Word,Arial,84,&H0000C4FF,&H0000C4FF,&H00101010,&H80000000,-1,0,0,0,100,100,0,0,1,7,2,5,60,60,0,1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"""
     path.write_text(header + "\n".join(events) + "\n", encoding="utf-8")
@@ -395,6 +395,16 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                     next_input += 1
                 narration_end=float(clip.get("narration_end_seconds",duration))
                 tail=max(0.0,duration-narration_end)
+                cta_background_input = None
+                cta_background = _safe_media_path(clip.get("cta_background_path")) if tail > 0 else None
+                if cta_background is not None:
+                    seek = float(clip.get("cta_background_start_seconds", 0))
+                    if not math.isfinite(seek) or seek < 0:
+                        raise ValueError("CTA background requires a finite, non-negative start time.")
+                    command += ["-stream_loop", "-1", "-ss", f"{seek:.3f}", "-t", f"{tail:.3f}",
+                                "-i", str(cta_background)]
+                    cta_background_input = next_input
+                    next_input += 1
                 cta_asset=Path(str(clip.get("cta_asset_path","assets/cta_greenscreen.mp4")))
                 cta_input=None
                 cta_audio_input=None
@@ -412,7 +422,18 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 video_graph, video_label, _ = _build_video_filter(layout, settings.render_width,
                                                                     settings.render_height, clip,
                                                                     source_path, facecam, work)
-                if tail>0:
+                if cta_background_input is not None:
+                    width, height = settings.render_width, settings.render_height
+                    video_graph = (
+                        video_graph.rsplit("[v]", 1)[0]
+                        + f",fps=60,format=yuv420p,tpad=stop_mode=clone:stop_duration=0.05,"
+                          f"trim=duration={narration_end:.3f},setpts=PTS-STARTPTS[storyv];"
+                          f"[{cta_background_input}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
+                          f"crop={width}:{height},setsar=1,fps=60,format=yuv420p,"
+                          f"trim=duration={tail:.3f},setpts=PTS-STARTPTS[ctav];"
+                          "[storyv][ctav]concat=n=2:v=1:a=0[v]"
+                    )
+                elif tail > 0:
                     video_graph=video_graph.rsplit("[v]",1)[0]+f",tpad=stop_mode=clone:stop_duration={tail:.3f}[v]"
                 audio_graph, audio_label = _audio_graph(clip, source_has_audio, narration, music,
                                                          narration_input, music_input, cta_audio_input, narration_end, transition_input)
@@ -427,7 +448,8 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                                    for w in caption_words if float(w.get("start",0))<narration_end and float(w.get("end",0))>float(w.get("start",0))]
                     captions = write_word_captions(caption_words, work / "captions.ass",
                                                    width=settings.render_width, height=settings.render_height,
-                                                   center_y=settings.render_height // 2)
+                                                   center_y=round(settings.render_height * 1390 / 1920)
+                                                   if layout == "cinematic_news" else settings.render_height // 2)
                     escaped = captions.as_posix().replace(":", r"\\:").replace("'", r"\\'")
                     graph_parts[0] = graph_parts[0].replace("[v]", f"[rawv];[rawv]subtitles='{escaped}'[v]")
                 if cta_input is not None:
