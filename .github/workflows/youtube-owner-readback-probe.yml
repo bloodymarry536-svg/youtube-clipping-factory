@@ -37,6 +37,8 @@ jobs:
                       error = json.load(exc).get("error")
                   except (ValueError, AttributeError):
                       error = None
+                  if isinstance(error, dict):
+                      return exc.code, {"api_status": error.get("status"), "api_message": str(error.get("message", ""))[:200]}
                   return exc.code, {"oauth_error": error if error in (
                       "invalid_grant", "invalid_client", "unauthorized_client", "invalid_request", "invalid_scope",
                   ) else "unclassified"}
@@ -74,7 +76,11 @@ jobs:
           current = date.today()
           acode, analytics = request("https://youtubeanalytics.googleapis.com/v2/reports", headers=headers,
               params={"ids": "channel==MINE", "startDate": (current-timedelta(days=30)).isoformat(),
-                      "endDate": current.isoformat(), "metrics": "views", "dimensions": "video"})
+                      "endDate": current.isoformat(), "metrics": "views", "dimensions": "video",
+                      "filters": "video==" + ",".join(v["id"] for v in matches),
+                      "sort": "-views", "maxResults": 10})
           print("YouTube Analytics HTTP", acode, "rows", len(analytics.get("rows", [])))
+          if acode != 200:
+              print("Analytics API response:", analytics.get("api_status"), analytics.get("api_message"))
           raise SystemExit(0 if code == 200 and matches and acode == 200 else 1)
           PY
