@@ -474,7 +474,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
                                    "no_game_footage_or_third_party_music":True}}
+                last_shot = shot_report[-1] if shot_report else {}
+                cta_background = last_shot.get("asset_id") or str((evergreen_assets or valid_broll_clips)[0])
+                cta_start = max(0.0, min(
+                    float(last_shot.get("source_start_seconds", 0)) + float(last_shot.get("input_seconds", 0)),
+                    float(last_shot.get("source_duration_seconds", 0)) - outro,
+                ))
+                item["cta_background"] = {"asset": cta_background, "source_start_seconds": cta_start}
                 rendered=render_clips(background,[{
+                    "cta_background_path": cta_background, "cta_background_start_seconds": cta_start,
                     "start_seconds":0.0,"end_seconds":total_duration,"narration_end_seconds":duration,"cta_outro_seconds":outro,"cta_asset_path":str(CTA_ASSET),"layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
                     "description":metadata["description"],"tags":metadata["tags"],

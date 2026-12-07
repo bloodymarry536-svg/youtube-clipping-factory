@@ -108,6 +108,8 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     assert render_specs[0]["narration_end_seconds"]==34.0
     assert render_specs[0]["end_seconds"]==(34 + 311 / 60)
     assert render_specs[0]["cta_outro_seconds"] == 311 / 60
+    assert render_specs[0]["cta_background_path"] == str(local_clip)
+    assert render_specs[0]["cta_background_start_seconds"] == 0
     assert render_specs[0]["music_outro_swell_seconds"]==0.3
     assert manifest["items"][0]["checks"]["video_s"]==(34 + 311 / 60)
     assert manifest["items"][0]["check_passed"] is True

@@ -9,10 +9,11 @@ def test_render_layouts_and_ass_caption_timing(tmp_path):
         {"word": "hello", "start": 0.1, "end": 0.5},
         {"word": "world", "start": 0.5, "end": 0.9},
         {"word": "bad", "start": 2, "end": 1},
-    ], tmp_path / "captions.ass")
+    ], tmp_path / "captions.ass", center_y=1390)
     text = captions.read_text(encoding="utf-8")
     assert "PlayResX: 1080" in text
     assert "Dialogue: 0,0:00:00.10,0:00:00.50" in text
+    assert r"\pos(540,1390)" in text
     assert "HELLO" in text and "WORLD" in text
     assert "bad" not in text
 
