@@ -129,6 +129,7 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
         headers = {"Content-Type": "application/json", "Accept": "application/json",
                    "Authorization": "Bearer " + key}
         if provider == "openrouter":
+            body["max_tokens"] = 900
             headers["HTTP-Referer"] = "https://github.com/bloodymarry536-svg/youtube-clipping-factory"
             headers["X-Title"] = "GTA NEXT free-tier Shorts Studio"
     request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
@@ -137,7 +138,11 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
         data = json.loads(response.read(256000).decode("utf-8"))
     if provider == "gemini":
         return data["candidates"][0]["content"]["parts"][0]["text"].strip()
-    return data["choices"][0]["message"]["content"].strip()
+    content = data["choices"][0]["message"].get("content")
+    if isinstance(content, list):
+        content = " ".join(part["text"] for part in content
+                           if isinstance(part, dict) and isinstance(part.get("text"), str))
+    return content.strip() if isinstance(content, str) else ""
 
 
 def generate_with_failover(prompt: str, *, timeout: float = 12.0,
