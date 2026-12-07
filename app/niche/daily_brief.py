@@ -195,6 +195,7 @@ def replay_report(out, ledger, publications, snapshot, today, *, cue_reviews=(),
         candidates.append((card, sourced, False))
     candidates.extend((card, True, True) for card in reviewed_mechanics())
     windows = []
+    streamer_windows = []
     for entry in replay.get("reviewed_windows", ()):
         if entry.get("approved") is not True or not entry.get("credit"):
             continue
@@ -202,11 +203,15 @@ def replay_report(out, ledger, publications, snapshot, today, *, cue_reviews=(),
         if snapshot.parent.resolve() not in path.parents or not path.is_file():
             continue
         if file_digest(path) == entry["sha256"]:
-            windows.append({**entry, "asset_id": entry["sha256"]})
+            reviewed = {**entry, "asset_id": entry["sha256"]}
+            if entry.get("platform") in ("twitch", "youtube"):
+                streamer_windows.append(reviewed)
+            else:
+                windows.append(reviewed)
     if "stream_windows" in replay:
         stream_reactions = review_candidates(
             replay["stream_windows"], permission_registry=Path("data/streamer_permissions.json"),
-            reviewed_windows=windows,
+            reviewed_windows=streamer_windows,
         )
     # Original illustrations are stored with the repository review and remain
     # separate from the approval status of any external footage.

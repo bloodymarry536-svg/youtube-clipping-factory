@@ -79,3 +79,43 @@ def test_old_news_stays_out_of_current_shortlist():
     assert results["candidates"][0]["status"] == "stale_news"
     results = plan_stories([(archive, True, True)], [], [], TODAY)
     assert results["candidates"][0]["status"] == "footage_required"
+
+
+def test_replay_requires_intact_streamer_excerpt_and_keeps_it_out_of_generic_broll(
+    tmp_path, monkeypatch,
+):
+    from hashlib import sha256
+    from shutil import copyfile
+
+    (tmp_path / "config").mkdir()
+    copyfile("config/creator_mechanics.json", tmp_path / "config" / "creator_mechanics.json")
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("STREAMER_LANE_ENABLED", "true")
+    monkeypatch.setenv("D13_DECISION", "a")
+    grant = tmp_path / "data" / "streamer_permissions.json"
+    grant.parent.mkdir()
+    grant.write_text(json.dumps([{
+        "platform": "twitch", "channel_id": "42", "credit": "Fixture creator",
+        "permission_reference": "fixture grant",
+        "permissions": {key: True for key in ("download", "edit", "reupload", "monetize")},
+    }]))
+    clip = tmp_path / "excerpt.mp4"
+    clip.write_bytes(b"fixture excerpt bytes")
+    digest = sha256(clip.read_bytes()).hexdigest()
+    lead = {"platform": "twitch", "channel_id": "42", "source_url": "https://clips.twitch.tv/fixture",
+            "start": 2, "end": 5, "chat_messages": 20}
+    snapshot = tmp_path / "snapshot.json"
+    snapshot.write_text(json.dumps({
+        "news": [], "stream_windows": [lead],
+        "reviewed_windows": [{
+            **lead, "approved": True, "credit": "Fixture creator", "sha256": digest,
+            "file": clip.name, "title": "Moving train", "concepts": ["train"],
+        }],
+    }))
+    report = replay_report(tmp_path, tmp_path / "ledger.json", None, snapshot, TODAY)
+    assert report["streamer_reactions"][0]["reviewed_asset_id"] == digest
+    assert all(shot["asset_id"] != digest for row in report["candidates"] for shot in row["shots"])
+    clip.write_bytes(b"replacement bytes")
+    report = replay_report(tmp_path, tmp_path / "ledger.json", None, snapshot, TODAY)
+    assert report["streamer_reactions"][0]["status"] == "visual_review_required"
+    assert report["streamer_reactions"][0]["reviewed_asset_id"] is None
