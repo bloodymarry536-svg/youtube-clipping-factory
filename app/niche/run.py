@@ -74,6 +74,18 @@ def _publication_order(candidates):
     return ranked
 
 
+def _recovery_order(candidates, recovery_state, limit):
+    """Keep the existing order within fresh leads and previously held leads."""
+    fresh, retry = [], []
+    for pair in candidates:
+        target = retry if recovery_state.get(pair[0].id, {}).get("status") == "rejected" else fresh
+        target.append(pair)
+    # Give previously held leads a bounded chance to surface changed evidence.
+    reserved = min(len(retry), 2)
+    split = max(0, limit - reserved)
+    return fresh[:split] + retry[:reserved] + fresh[split:] + retry[reserved:]
+
+
 def _cinematic_render_timeout() -> int:
     """Keep the 1080x1920 multi-shot FFmpeg render alive long enough for local B-roll."""
     try:
@@ -271,7 +283,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         render_attempted += 1
 
     fallback_used=False
-    pending = deque(_publication_order(candidates) if publication else candidates)
+    pending = deque(_recovery_order(_publication_order(candidates), recovery_state, script_attempt_limit)
+                    if publication and render else _publication_order(candidates) if publication else candidates)
     while pending or (publication and render and not evergreen_checked):
         if publication and render and (not pending or attempted >= script_attempt_limit):
             if evergreen_checked:
@@ -283,13 +296,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                                       "insufficient_evidence", "unchanged_rejection", "writer_unavailable"}
                            for item in rejected)):
                 break
-            option = next(eligible_evergreen(publication_history, _assets(Path("assets/broll"))), None)
+            protected = publication_event_cards(publication_history)
+            options = eligible_evergreen(publication_history, _assets(Path("assets/broll")))
+            option = next((entry for entry in options if all(
+                classify_originality(old, entry[0]).outcome not in {OriginalityOutcome.DUPLICATE, OriginalityOutcome.UNCERTAIN}
+                for old in protected
+            )), None)
             if not option:
                 break
             card, evergreen_entry, evergreen_assets = option
-            if any(classify_originality(old, card).outcome in {OriginalityOutcome.DUPLICATE, OriginalityOutcome.UNCERTAIN}
-                   for old in publication_event_cards(publication_history)):
-                break
             selection_pass = "evergreen"
         else:
             if not pending:
@@ -529,7 +544,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 _topic_priority(pair[0]),
                 choose_archetype(pair[0], rotation=len(items)) == archetype,
             ))
-            pending = deque(alternatives)
+            pending = deque(_recovery_order(alternatives, recovery_state, script_attempt_limit - attempted)
+                            if publication else alternatives)
             item["recovery"] = {"related_candidates_skipped": skipped,
                                 "alternatives_remaining": len(pending)}
             logger.info("Story recovery: skipped %d related candidates; %d alternatives remain",

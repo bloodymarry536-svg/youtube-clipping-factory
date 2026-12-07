@@ -276,3 +276,15 @@ def test_production_opening_and_fallback_topic_order():
     ordered = _publication_order(candidates)
     assert [entry[0].title for entry in ordered] == [titles[i] for i in (0, 2, 5, 6, 4, 3, 1)]
     assert _publication_order(candidates[1:3]) == [candidates[2], candidates[1]]
+
+
+def test_recovery_order_reaches_new_leads_and_preserves_rechecks():
+    from app.niche.run import _recovery_order
+
+    candidates = [(card(f"GTA evidence lead {i}", f"https://example.com/{i}", "Fact"), "strict")
+                  for i in range(15)]
+    history = {candidate.id: {"status": "rejected"} for candidate, _ in candidates[:12]}
+    ordered = _recovery_order(candidates, history, 12)
+    assert ordered[:5] == candidates[12:] + candidates[:2]
+    assert len(ordered) == len(candidates)
+    assert _recovery_order(candidates, {}, 12) == candidates
