@@ -65,3 +65,12 @@ def test_unchanged_audience_snapshot_does_not_train_twice():
     learned = weights["weights"]["music_track"]["track-1.mp3"]
     assert refresh_consumer_learning(weights, youtube=_Youtube())["videos_scored"] == 0
     assert weights["weights"]["music_track"]["track-1.mp3"] == learned
+
+
+def test_music_prefers_story_fit_without_repeating_before_cycle_ends(tmp_path):
+    tracks = [tmp_path / name for name in ("race-phonk.mp3", "quiet-g-funk.mp3")]
+    for track in tracks:
+        track.touch()
+    history = tmp_path / "music_history.json"
+    assert choose_track(tracks, history, story_format="cold_reveal") == tracks[0]
+    assert choose_track(tracks, history, story_format="cold_reveal") == tracks[1]
