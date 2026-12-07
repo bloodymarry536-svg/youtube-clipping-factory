@@ -1,0 +1,63 @@
+name: YouTube owner readback probe
+on:
+  push:
+    branches: [probe/youtube-owner-readback]
+    paths: [.github/workflows/youtube-owner-readback-probe.yml]
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      CLIENT: ${{ secrets.YOUTUBE_CLIENT_ID || secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+      SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET || secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+      REFRESH: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+      EXPECTED: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read publication status without uploading
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          from urllib.error import HTTPError
+          from urllib.parse import urlencode
+          from urllib.request import Request, urlopen
+          def request(url, *, params=None, data=None, headers=None):
+              req = Request(url + ("?" + urlencode(params) if params else ""),
+                            data=urlencode(data).encode() if data else None, headers=headers or {})
+              try:
+                  with urlopen(req, timeout=15) as response:
+                      return response.status, json.load(response)
+              except HTTPError as exc:
+                  return exc.code, {}
+          if not all(os.getenv(key) for key in ("CLIENT", "SECRET", "REFRESH", "EXPECTED")):
+              raise SystemExit("Readback probe configuration incomplete")
+          code, token = request("https://oauth2.googleapis.com/token", data={
+              "client_id": os.environ["CLIENT"], "client_secret": os.environ["SECRET"],
+              "refresh_token": os.environ["REFRESH"], "grant_type": "refresh_token",
+          })
+          print("OAuth refresh HTTP", code)
+          if code != 200 or not token.get("access_token"):
+              raise SystemExit(1)
+          print("Granted scope names:", token.get("scope", "").split())
+          headers = {"Authorization": "Bearer " + token["access_token"]}
+          records = {row["video_id"]: row["visibility"]
+                     for row in json.loads(Path("data/publication_history.json").read_text())["entries"]
+                     if row.get("video_id")}
+          code, payload = request("https://www.googleapis.com/youtube/v3/videos", headers=headers,
+                                  params={"part": "snippet,status,processingDetails", "id": ",".join(records)})
+          matches = [v for v in payload.get("items", [])
+                     if v.get("snippet", {}).get("channelId") == os.environ["EXPECTED"]
+                     and v.get("status", {}).get("privacyStatus") == records.get(v.get("id"))
+                     and v.get("status", {}).get("uploadStatus") in {"uploaded", "processed"}]
+          print("Video readback HTTP", code, "matched", len(matches), "of", len(records))
+          from datetime import date, timedelta
+          current = date.today()
+          acode, analytics = request("https://youtubeanalytics.googleapis.com/v2/reports", headers=headers,
+              params={"ids": "channel==MINE", "startDate": (current-timedelta(days=30)).isoformat(),
+                      "endDate": current.isoformat(), "metrics": "views", "dimensions": "video"})
+          print("YouTube Analytics HTTP", acode, "rows", len(analytics.get("rows", [])))
+          raise SystemExit(0 if code == 200 and matches and acode == 200 else 1)
+          PY
