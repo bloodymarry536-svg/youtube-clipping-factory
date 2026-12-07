@@ -76,9 +76,8 @@ jobs:
           current = date.today()
           acode, analytics = request("https://youtubeanalytics.googleapis.com/v2/reports", headers=headers,
               params={"ids": "channel==MINE", "startDate": (current-timedelta(days=30)).isoformat(),
-                      "endDate": current.isoformat(), "metrics": "views", "dimensions": "video",
-                      "filters": "video==" + ",".join(v["id"] for v in matches),
-                      "sort": "-views", "maxResults": 10})
+                      "endDate": current.isoformat(), "metrics": "views,likes,comments,subscribersGained,averageViewPercentage,averageViewDuration", "dimensions": "video",
+                      "filters": "video==" + ",".join(v["id"] for v in matches)})
           print("YouTube Analytics HTTP", acode, "rows", len(analytics.get("rows", [])))
           if acode != 200:
               print("Analytics API response:", analytics.get("api_status"), analytics.get("api_message"))
