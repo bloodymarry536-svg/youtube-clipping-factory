@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-09T01:04:32.831840+00:00",
+      "updated_at": "2026-12-09T04:02:26.836716+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-09T01:04:32.832862+00:00",
+      "updated_at": "2026-12-09T04:02:26.837675+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-09T01:04:32.833783+00:00",
+      "updated_at": "2026-12-09T04:02:26.838623+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-09T01:04:32.834669+00:00",
+      "updated_at": "2026-12-09T04:02:26.839565+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -964,6 +964,11 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "1b7c5b8fded7fc33ea27": {
+      "input": "c0f73271b09d92deb296efd5a4757c31c9d3a489d17ea24e1c3cde6de3d1967e",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "1e32541e0d2de9e051f6": {
       "input": "c54a95239b08e5b60c30b10b151d5a808a63801582d353f98b3b84f0b972c486",
       "reason": "Insufficient distinct article facts before writing",
@@ -986,6 +991,11 @@
     },
     "224edb0313f64a80d8ae": {
       "input": "31a95d70e55b64ead8b3cc6efd896ff4dc00a6dbca078c3924f0c4ef3db444a0",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "226ce6be992fd9c32508": {
+      "input": "ff34acc117c7991afb33f25daeda3295b5e7c1a53281fb38e68813cc4ceab731",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
@@ -1059,6 +1069,10 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "46843b4feb6292752fd3": {
+      "input": "60115dd2a7f9da15b0f4435b6f5567fb9499531c18340fa61081547a78d682dd",
+      "status": "attempted"
+    },
     "499774859568994f29ea": {
       "input": "a160feb520ad21e0993ed4b0e837bd0047be336d40dedec0ed9a0067f844dc25",
       "reason": "Insufficient distinct article facts before writing",
@@ -1079,6 +1093,11 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "5161028fe48bfe11f0d3": {
+      "input": "4484262dde3eb64bb7acd3d691d9300161cd16a5b9ea0834139cce76aeefbad8",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "573b4feb0489a5c28c37": {
       "input": "dfb4e8384314ba4c6566b0717d5169d7d920617cdfff250b6c6ebdc820f17571",
       "reason": "Insufficient distinct article facts before writing",
@@ -1086,6 +1105,11 @@
     },
     "5a493a1bc46c530e30ad": {
       "input": "905cfa7747be297b0a23205a7fe0c8c7f98cd9034b9f4fc2ceeaa0f29919b264",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "5ae62c79e884e7df1f72": {
+      "input": "6a433e9a850a0c5b368d9db98e47b3fb569fce480563f36e28feac927da6fab6",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
@@ -1108,6 +1132,10 @@
       "input": "df75fe6d3275e0e1fa92c10a3aad71bb09c86f32d9b72e65ab0c51d75903a6b1",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
+    },
+    "64f844afbe98df657c1e": {
+      "input": "7aa6ff9b5ea90d80913711e7f6cfb8b21dcb71d668e4f6b8df7f3a687cd46c81",
+      "status": "attempted"
     },
     "65a33d868f5242a502a3": {
       "input": "e142c2c94cf2d1aaad80e3d4c0fe9ca792f85958f868b7d5d44ab17035092783",
@@ -1363,6 +1391,11 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "da8eec5c7892df457dd4": {
+      "input": "32467cf92acbd20d422c30c35948cbb34092cb7fda7cc6c82c6874790c69e34e",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "db3c5457e25d85ab4751": {
       "input": "c6fd77291508a7b5b73e3c56403a98d87e27d69f605e5743026cc829706902f6",
       "reason": "Insufficient distinct article facts before writing",
@@ -1452,6 +1485,11 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "f2e4ebbe014d6bc6d331": {
+      "input": "c8c4b05096b5475e82548e71b0b0b8fb9b3ba0ef525b5c553d1e5ca9b8842e9d",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "f6975efc84626368ab59": {
       "input": "8bcbde69abc5e64cf7ab48f25b6dd2d07124a87f3708506346bd8ac2c9e86d6a",
       "reason": "Provider marked source as insufficient",
@@ -1460,6 +1498,11 @@
     "f919ccd74ded38e78efb": {
       "input": "498195448560dadba6ad5b3e76c2b4ad864215491701be00f901becd9f5e18ec",
       "status": "attempted"
+    },
+    "fdd881457d14b31daff7": {
+      "input": "d51833210b21e8cc75764e6d3e692200c6641eff3d6826af3300cb44150a38b1",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
     }
   },
   "version": 1
