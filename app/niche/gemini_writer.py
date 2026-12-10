@@ -249,11 +249,11 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
       f"STORY TAG: {story_tag}\nHEADLINE: {sanitize_headline(card.title)}\n"
       f"{source_context}PUBLISHER: {card.source_name}\nURL: {card.source_url}")
     prompt = re.sub(r"\b(?:chip|chips|card|cards|casino|dealer|poker|bet)\b", "gameplay detail", prompt, flags=re.I)
-    generated = _groq_direct(prompt, timeout=timeout)
-    if not generated:
-        generated = _gemini_direct(prompt, timeout=timeout)
-    if not generated:
-        generated = _pollinations_text(prompt,timeout=timeout)
+    def generate(text):
+        return (_groq_direct(text, timeout=timeout) or _gemini_direct(text, timeout=timeout)
+                or _pollinations_text(text, timeout=timeout))
+
+    generated = generate(prompt)
     if not generated:
         _SCRIPT_STATUS["provider"]="fallback"
         _SCRIPT_STATUS["error_reason"]=_SCRIPT_STATUS.get("error_reason") or "No live script provider returned a valid response"
@@ -276,6 +276,20 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         logger=logging.getLogger(__name__)
         lines=_sentences(strip_spoken_ctas(generated))
         reason=casino_structure_rejection_reason(lines)
+        if production_evidence and str(reason).startswith("word count"):
+            # A provider that misses the 55-70 word window by a few words gets one corrected
+            # retry; the contract itself is unchanged and a second miss is final.
+            count=len(re.findall(r"\b[\w'-]+\b", strip_spoken_ctas(generated)))
+            logger.info("Script length retry: first draft had %d words", count)
+            retry=generate(prompt + f"\nCORRECTION: your previous draft had {count} words. "
+                           "Return the same facts as 3-5 sentences with 58-68 spoken words in total.")
+            result = _valid_script(retry.strip(), card.title, "", card.title + " " + source) if retry else None
+            if result:
+                from .source_grounding import claim_evidence_report
+                if not claim_evidence_report(" ".join(result), source)["supported"]:
+                    _SCRIPT_STATUS.update(provider="fallback", error_reason="Provider script failed source grounding")
+                    return None
+                return normalize_story_beats(result, card, source_text=source)
         _SCRIPT_STATUS["error_reason"]=f"Generated script rejected: {reason}"
         logger.warning("Gemini story candidate rejected; reason=%s; using deterministic fallback",reason)
         _SCRIPT_STATUS["provider"] = "fallback"
