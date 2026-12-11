@@ -28,6 +28,7 @@ from .publication_history import DEFAULT_HISTORY_PATH, import_legacy_niche_ledge
 from .evergreen_recovery import eligible_evergreen, input_fingerprint
 from .recovery_evidence import InsufficientStoryEvidence, local_story_angles, require_story_evidence
 from .source_grounding import claim_evidence_report
+from .fiction import fiction_cards, fiction_script, fiction_metadata
 from .formats import build_script
 from .seo import build_metadata, classify_playlist_lane
 from .season import load_season_state, episode_context, advance_season_state, DEFAULT_SEASON_LEDGER
@@ -169,9 +170,16 @@ def _production_narration(card, evidence, *, before_synthesis, allow_provider, s
 
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
-                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None, *, before_synthesis=None, evidence=None, allow_provider=True, writer_status=None, local_fact_notes=False) -> tuple[str,float]:
+                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None, *, before_synthesis=None, evidence=None, allow_provider=True, writer_status=None, local_fact_notes=False, fiction=False) -> tuple[str,float]:
     """Synthesize narration once and use its measured duration without retiming."""
-    if evidence is not None:
+    if fiction:
+        spoken = fiction_script(card)
+        validate_story_script(spoken)
+        if before_synthesis is not None:
+            before_synthesis(spoken)
+        if writer_status is not None:
+            writer_status.update(provider="original_fiction_inventory", http_status=None, error_reason=None)
+    elif evidence is not None:
         spoken = _production_narration(card, evidence, before_synthesis=before_synthesis,
                                       allow_provider=allow_provider, story_format=story_format,
                                       writer_status=writer_status, local_fact_notes=local_fact_notes)
@@ -213,7 +221,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
-        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False) -> dict:
+        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, content_mode="news") -> dict:
     profile, route_scorecard = route_stages()
     if profile.name != DEFAULT_PROFILE:
         raise RuntimeError(f"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.")
@@ -223,7 +231,16 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     from app.db import recover_publication_history
     recover_publication_history(publication_history)
     write_publication_history(publication_history,DEFAULT_HISTORY_PATH)
-    cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
+    if content_mode not in {"news", "fiction", "fan_theory"}:
+        raise ValueError("Unknown content mode")
+    fiction = content_mode == "fiction"
+    if fiction:
+        cards = fiction_cards(today)
+        status = [{"name": "Original fiction inventory", "ok": True, "cards": len(cards)}]
+    else:
+        cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
+        if content_mode == "fan_theory":
+            cards = [replace(c, kind="rumor") for c in cards if c.kind == "rumor" or re.search(r"\b(?:mystery|theory|theories|easter egg|speculation|rumou?r)\b", c.title, re.I)]
     ledger=load_ledger(ledger_path)
     ledger["publication_history"]=publication_history["entries"]
     weights_path=Path("data/learned_weights.json")
@@ -292,9 +309,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     fallback_used=False
     pending = deque(_recovery_order(_publication_order(candidates), recovery_state, script_attempt_limit)
                     if publication and render else _publication_order(candidates) if publication else candidates)
-    while pending or (publication and render and not evergreen_checked):
+    while pending or (publication and render and not evergreen_checked and content_mode == "news"):
         if publication and render and (not pending or attempted >= script_attempt_limit):
-            if evergreen_checked:
+            if evergreen_checked or content_mode != "news":
                 break
             evergreen_checked = True
             # Technical failures should remain visible and stop automatic escalation.
@@ -344,9 +361,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         archetype=choose_archetype(card, rotation=len(items))
         from .story_archetypes import choose_story_format
         story_format=choose_story_format(card,rotation=len(items),learned_weights=learned_weights)
-        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"archetype":archetype,"story_format":story_format,"voice":voice.name,
+        item={"card":card.to_dict(),"lane":"fiction" if fiction else "news","story_tag":card.story_tag,"archetype":archetype,"story_format":story_format,"voice":voice.name,
               "learning_features":{"hook_style":hook_key,"topic_angle":str(card.story_tag),"pacing":pacing_key},
-              "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
+              "metadata":fiction_metadata(card) if fiction else build_metadata(card,episode),"playlist_lane":"mystery" if fiction else classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
               "season":episode}
         source_card = card
@@ -356,14 +373,17 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             if render:
                 wav=base.with_suffix(".wav")
                 provenance = {}
-                article_text = (card.summary if selection_pass == "evergreen"
+                article_text = (card.summary if fiction or selection_pass == "evergreen"
                                 else fetch_article_text(card, provenance=provenance))
                 if publisher_url := provenance.get("publisher_url"):
                     source_card = replace(card, source_url=publisher_url)
                     item["publisher_url"] = publisher_url
                     item["metadata"] = build_metadata(source_card, episode)
                 writer_options = {}
-                if publication:
+                if fiction:
+                    writer_options = {"fiction": True, "before_synthesis": check_narration if publication else None,
+                                      "writer_status": writer_status}
+                elif publication:
                     if selection_pass == "evergreen":
                         fingerprint = input_fingerprint(article_text, evergreen_assets)
                     else:
@@ -396,12 +416,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                       "local_fact_notes": selection_pass == "evergreen"}
                 spoken,duration=_fit_voiceover(source_card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format,
                                               **writer_options)
-                item["script_status"]=writer_status if publication else get_script_status()
+                item["script_status"]=writer_status if publication or fiction else get_script_status()
                 if selection_pass == "evergreen":
                     item["evergreen"] = evergreen_entry
                     item["metadata"]["description"] += "\nEvergreen retrospective. Illustrative B-roll. Research: " + evergreen_entry["supporting_url"]
                 item["voice"]=voice.name
                 item["commentary"]=spoken
+                if fiction:
+                    item["fiction_disclosure"] = True
                 outro = full_cta_seconds(CTA_ASSET, duration)
                 total_duration = duration + outro
                 story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
@@ -410,6 +432,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 else:
                     raise VoiceError("Storyteller must return three to five distinct scene sentences.")
                 script=build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
+                if fiction:
+                    for scene, beat in zip(script["scenes"], story_beats):
+                        scene["text"] = beat
+                    script["format"] = "original_fiction"
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 broll_dir=Path("assets/broll")
@@ -478,14 +504,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 transition_sfx=generate_contextual_sfx(
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
                 metadata=item["metadata"]
-                rights={"mode":"original_news",
+                rights={"mode":"original_fiction" if fiction else "original_news",
                     "visuals":"100% rights-cleared local non-game B-roll from assets/broll",
                     "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
-                    "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
+                    "permissions":{"original_commentary":True,"synthetic_voice":True,
+                                   **({"fiction_disclosed":True} if fiction else {"source_cited":True}),
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
                     "start_seconds":0.0,"end_seconds":total_duration,"narration_end_seconds":duration,"cta_outro_seconds":outro,"cta_asset_path":str(CTA_ASSET),"layout":"cinematic_news",
-                    "headline":metadata["title"],"title":metadata["title"],
+                    "headline":metadata["title"],"title":metadata["title"],"fiction_disclosure":fiction,
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
                     "transition_sfx_path":str(transition_sfx),"mute_source_audio":False,
@@ -534,7 +561,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         "clip_sha256": digest, "originality_evidence": evidence,
                     })
             else:
-                item["commentary"]=" ".join(commentary(card))
+                item["commentary"]=fiction_script(card) if fiction else " ".join(commentary(card))
             accepted.append(source_card); items.append(item)
             season_state=advance_season_state(season_state,episode)
         except GroundedWriterUnavailable as exc:
@@ -586,7 +613,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             rejected.append(item); continue
     if publication:
         write_publication_history(publication_history, DEFAULT_HISTORY_PATH)
-    manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,"max_render_attempts":max_render_attempts,
+    manifest={"date":today.isoformat(),"lane":"fiction" if fiction else "news","content_mode":content_mode,"project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,"max_render_attempts":max_render_attempts,
               "script_attempt_limit":script_attempt_limit, "provider_candidates_attempted":providers_attempted, "render_attempted":render_attempted if publication else attempted,
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
@@ -610,9 +637,10 @@ def main(argv=None) -> int:
     parser.add_argument("--count",type=int,default=NEWS["daily_count"])
     parser.add_argument("--season-ledger",default=str(DEFAULT_SEASON_LEDGER))
     parser.add_argument("--publication", action="store_true")
+    parser.add_argument("--content-mode", choices=("news", "fiction", "fan_theory"), default="news")
     args=parser.parse_args(argv)
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
-                 season_ledger_path=Path(args.season_ledger), publication=args.publication)
+                 season_ledger_path=Path(args.season_ledger), publication=args.publication, content_mode=args.content_mode)
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","candidate_attempted","render_attempted","provider_candidates_attempted","candidate_rejections","selection","sources")},indent=2))
     if manifest["produced"]:
         return 0
