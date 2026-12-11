@@ -114,3 +114,29 @@ def test_legacy_control_empty_inventory(tmp_path):
         result = legacy_control(client, tmp_path)
     assert result["visible_count"] == 0
     assert result["download_verified"] is False
+
+
+def test_service_account_auth_uses_readonly_scope(monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from google.oauth2 import service_account
+    from app.niche.spooky_drive_probe import authenticate_service_account
+    info = {"type":"service_account","client_email":"gta-media-reader@mindful-coder-516504-t3.iam.gserviceaccount.com","token_uri":"https://oauth2.googleapis.com/token"}
+    monkeypatch.setenv("DRIVE_SERVICE_ACCOUNT_JSON",json.dumps(info))
+    def create(value, *, scopes):
+        assert value == info
+        assert scopes == ["https://www.googleapis.com/auth/drive.readonly"]
+        return SimpleNamespace(token="test-token",refresh=lambda request: None)
+    monkeypatch.setattr(service_account.Credentials,"from_service_account_info",create)
+    with httpx.Client() as client:
+        authenticate_service_account(client)
+        assert client.headers["Authorization"] == "Bearer test-token"
+
+
+def test_service_account_invalid_secret_is_redacted(monkeypatch):
+    from app.niche.spooky_drive_probe import authenticate_service_account
+    monkeypatch.setenv("DRIVE_SERVICE_ACCOUNT_JSON","private-value")
+    with httpx.Client() as client:
+        with pytest.raises(RuntimeError,match="^Service account authentication failed; check reader JSON secret$"):
+            authenticate_service_account(client)
+        assert "Authorization" not in client.headers

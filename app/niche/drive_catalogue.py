@@ -60,10 +60,12 @@ def legacy_media(client):
             yield dict(item, category="legacy")
 
 
-def build_catalogue(client, root):
+def build_catalogue(client, root, *, spooky_client=None):
+    if spooky_client is None:
+        spooky_client = client
     rows = {}
     sources = {}
-    for name, discover in (("spooky", lambda: folder_media(client, root)),
+    for name, discover in (("spooky", lambda: folder_media(spooky_client, root)),
                            ("legacy", lambda: legacy_media(client))):
         try:
             items = list(discover())

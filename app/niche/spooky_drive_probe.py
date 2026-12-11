@@ -36,6 +36,27 @@ def authenticate(client):
     print("Granted Drive scopes:", sorted(set(scopes) & allowed) or "not reported")
 
 
+def authenticate_service_account(client):
+    """Use the dedicated reader, never log key material or token responses."""
+    from google.oauth2 import service_account
+    from google.auth.transport.requests import Request
+    try:
+        info = json.loads(os.environ["DRIVE_SERVICE_ACCOUNT_JSON"])
+        if (info.get("type") != "service_account"
+                or info.get("client_email") != "gta-media-reader@mindful-coder-516504-t3.iam.gserviceaccount.com"
+                or info.get("token_uri") != "https://oauth2.googleapis.com/token"):
+            raise ValueError("Unexpected service account")
+        credentials = service_account.Credentials.from_service_account_info(
+            info, scopes=["https://www.googleapis.com/auth/drive.readonly"])
+        credentials.refresh(Request())
+        if not credentials.token:
+            raise ValueError("Missing access token")
+    except Exception:
+        raise RuntimeError("Service account authentication failed; check reader JSON secret") from None
+    client.headers["Authorization"] = "Bearer " + credentials.token
+    print("Spooky authentication: dedicated service account (drive.readonly)", flush=True)
+
+
 def children(client, folder):
     token = None
     for _ in range(20):
@@ -197,24 +218,26 @@ def probe(path):
 def run(out):
     out.mkdir(parents=True, exist_ok=True)
     records = []
-    with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
-        authenticate(client)
-        diagnostics = access_diagnostics(client)
-        diagnostics["account"] = account_diagnostics(client)
-        print("Drive account hint:", json.dumps(diagnostics["account"]), flush=True)
-        (out / "access-diagnostics.json").write_text(json.dumps(diagnostics, indent=2), encoding="utf-8")
-        diagnostics["legacy_control"] = legacy_control(client, out)
-        print("Legacy media control:", json.dumps(diagnostics["legacy_control"]), flush=True)
-        (out / "access-diagnostics.json").write_text(json.dumps(diagnostics, indent=2), encoding="utf-8")
-        from app.niche.drive_catalogue import build_catalogue, save_catalogue
-        catalogue = build_catalogue(client, os.environ.get("SPOOKY_DRIVE_ROOT_ID") or ROOT_ID)
+    root = os.environ.get("SPOOKY_DRIVE_ROOT_ID") or ROOT_ID
+    from app.niche.drive_catalogue import build_catalogue, save_catalogue
+    with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as legacy, httpx.Client(
+            timeout=httpx.Timeout(45, connect=15)) as spooky:
+        authenticate(legacy)
+        diagnostics = {"legacy_account": account_diagnostics(legacy),
+                       "legacy_control": legacy_control(legacy, out)}
+        save_catalogue(diagnostics, out / "access-diagnostics.json")
+        authenticate_service_account(spooky)
+        diagnostics["spooky_auth"] = "service_account"
+        diagnostics["spooky_access"] = access_diagnostics(spooky)
+        save_catalogue(diagnostics, out / "access-diagnostics.json")
+        catalogue = build_catalogue(legacy, root, spooky_client=spooky)
         save_catalogue(catalogue, out / "drive-catalogue.json")
         print("Drive catalogue sources:", json.dumps(catalogue["sources"]), flush=True)
-        entries = inventory(client)
+        entries = inventory(spooky, root=root)
         print("Drive MP4 inventory:", len(entries), flush=True)
         for index, entry in enumerate(choose(entries)):
             path = out / f"source-{index}.mp4"
-            sha = download(client, entry, path)
+            sha = download(spooky, entry, path)
             records.append({"id": entry["id"], "name": entry["name"],
                             "category": entry["category"], "sha256": sha,
                             "source": path.name, **probe(path)})
@@ -228,7 +251,7 @@ def run(out):
                     "[a][b]concat=n=2:v=1:a=0[v]",
                     "-map", "[v]", "-an", "-c:v", "libx264", "-threads", "2",
                     "-preset", "fast", str(result)], check=True, timeout=120)
-    report = {"mode": "review_only", "root_id": ROOT_ID, "inventory_count": len(entries),
+    report = {"mode": "review_only", "root_id": root, "inventory_count": len(entries),
               "selected": records, "output": probe(result), "rights_approved": False,
               "publication": False}
     (out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
