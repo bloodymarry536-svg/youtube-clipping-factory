@@ -67,6 +67,7 @@ jobs:
       PROJECT_PROFILE: gta_story_short
       KOKORO_VOICE: am_fenrir
       CONTENT_MODE: ${{ inputs.content_mode || 'fiction_preview' }}
+      AUTONOMOUS_FICTION: "true"
       FREE_TIER_APIS_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}
       FREE_AUTORUN_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
@@ -364,6 +365,18 @@ jobs:
                   suffix = f" (HTTP {http_status})" if http_status else ""
                   print(f"- Active script provider: {provider}{suffix}")
           PY
+      - name: Persist fiction story reservations
+        if: always() && env.CONTENT_MODE == 'fiction_preview'
+        run: |
+          if [[ -f data/fiction_history.json ]]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add -f data/fiction_history.json
+            if ! git diff --cached --quiet; then
+              git commit -m "Reserve original fiction story"
+              git push origin HEAD:main
+            fi
+          fi
       - name: Commit persistent consumer-learning state to main
         if: always() && github.ref == 'refs/heads/main' && env.CONTENT_MODE == 'news'
         shell: bash
