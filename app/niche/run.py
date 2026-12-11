@@ -240,7 +240,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     else:
         cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
         if content_mode == "fan_theory":
-            cards = [c for c in cards if c.kind == "rumor" or re.search(r"\b(?:mystery|theory|theories|easter egg|speculation|rumou?r)\b", c.title, re.I)]
+            cards = [replace(c, kind="rumor") for c in cards if c.kind == "rumor" or re.search(r"\b(?:mystery|theory|theories|easter egg|speculation|rumou?r)\b", c.title, re.I)]
     ledger=load_ledger(ledger_path)
     ledger["publication_history"]=publication_history["entries"]
     weights_path=Path("data/learned_weights.json")
