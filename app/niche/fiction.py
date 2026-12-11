@@ -113,14 +113,14 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
         "Return only JSON object with title (8-43 characters) and script (string). "
         "Avoid these prior stories and their premises: " +
         json.dumps(prior[-20:], ensure_ascii=True) +
-        "\\nAvailable illustrative footage metadata (not verified visual descriptions): " +
+        "\nAvailable illustrative footage metadata (not verified visual descriptions): " +
         json.dumps(hints, ensure_ascii=True)
     )
     for _ in range(2):
-        raw = provider(prompt)
         try:
+            raw = provider(prompt)
             if not isinstance(raw, str):
-                continue
+                raise ValueError("No free provider response")
             raw = re.sub(r"^\s*```(?:json)?\s*|\s*```\s*$", "", raw.strip())
             result = json.loads(raw)
             title, script = result["title"].strip(), result["script"].strip()
@@ -132,17 +132,18 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
                 raise ValueError("Repeated story")
             if footage and any(row.get("id") for row in footage):
                 # Require distinct eligible clips and at least one concrete filename match per beat.
-                picks = select_candidates(footage, beats, hashlib.sha256(script.encode()).hexdigest())
+                picks = select_candidates(footage, beats, Card(title, "fiction://original/" + hashlib.sha256(script.encode()).hexdigest()[:24],
+                    "Original AI fiction", today.isoformat(), "rumor", script, "CREATOR_STORY").id)
                 if not all(matches for _, matches in picks):
                     raise ValueError("Insufficient filename match")
         except (ValueError, TypeError, KeyError, AttributeError, RuntimeError):
-            prompt += "\\nPrevious response rejected. Invent a different premise and satisfy all constraints."
+            prompt += "\nPrevious response rejected. Invent a different premise and satisfy all constraints."
             continue
         slug = hashlib.sha256(script.encode()).hexdigest()[:24]
         history.append({"title": title, "script": script, "date": today.isoformat(), "id": slug})
         history_path.parent.mkdir(parents=True, exist_ok=True)
         temp = history_path.with_suffix(".tmp")
-        temp.write_text(json.dumps(history, indent=2) + "\\n", encoding="utf-8")
+        temp.write_text(json.dumps(history, indent=2) + "\n", encoding="utf-8")
         os.replace(temp, history_path)
         return [Card(title, "fiction://original/" + slug, "Original AI fiction",
                      today.isoformat(), "rumor", script, "CREATOR_STORY")]
