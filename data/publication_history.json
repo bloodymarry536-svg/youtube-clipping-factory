@@ -916,6 +916,8 @@
       "clip_key": "news-url:c824dc8c82903a756fb7095f6f468d461a7bb478258aa46585f8a1410cf5805f",
       "clip_sha256": "2855ec488c4e4b70de998b08f90ad00b79340e598cb25df63c16d45d7fa226ff",
       "discovery_source_url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPY3ZOck1LQXdNYV95U293TEVfdkFKYmxEaHhsQ21KaDNyMUlHOVh1X21VQzR3T1hPNlg2RVIyUEljVm9jYXVzU2MxSXdiMFEyYm04OVgwZ21CWExIa09NNldIc01BQmNmalRCN0ZYcGFwaXNTSE9mQ0NKaGRHYzB1NDNfT2F4R2pkc19rREF4SFVueVVncnZvVG1FbGY2UQ?oc=5",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "learning_features": {
         "hook_style": "urgency",
         "music_track": "beatsbymickvie-hiphop-the-heist-295751.mp3",
@@ -1147,11 +1149,12 @@
       "source_headline": "GTA 6 driving physics: how Rockstar\u2019s N\u00fcrburgring class win shaped the handling - eGamers.io",
       "source_sha256": "84498287ae94f34cf716d03b65931a98bb72962eea7507e8a83a071a07555e76",
       "source_url": "https://egamers.io/gta-6-driving-physics-how-rockstars-nurburgring-class-win-shaped-the-handling/",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "GTA 6 driving physics: how Rockstar\u2019s N\u00fcrburgring class win shaped the handling eGamers.io",
       "title": "GTA 6 driving physics: how Rockstar\u2019s N\u00fcrburgring\u2026 #Shorts",
-      "updated_at": "2026-12-11T03:06:49.254373+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-11T03:06:57.870737+00:00",
+      "upload_status": "uploaded",
+      "video_id": "jmobHbbDQhw",
       "visibility": "public"
     }
   ],
