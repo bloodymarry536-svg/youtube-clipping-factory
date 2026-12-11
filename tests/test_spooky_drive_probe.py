@@ -44,3 +44,27 @@ def test_auth_failure_does_not_disclose_response(monkeypatch):
     with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(400,text="private-value"))) as client:
         with pytest.raises(RuntimeError,match="^Drive token refresh failed: HTTP 400$"):
             authenticate(client)
+
+
+def test_direct_access_diagnostics_distinguish_listing_from_permission():
+    from app.niche.spooky_drive_probe import access_diagnostics, ROOT_ID, SUSPENSE_ID, KNOWN_CLIPS
+    def handler(req):
+        file_id = req.url.path.rsplit("/", 1)[-1]
+        if file_id == "files":
+            return httpx.Response(200, json={"files":[]})
+        if file_id == ROOT_ID:
+            return httpx.Response(200, json={"mimeType":FOLDER,"trashed":False})
+        if file_id == SUSPENSE_ID:
+            return httpx.Response(200, json={"mimeType":FOLDER,"parents":[ROOT_ID],"trashed":False})
+        if file_id == KNOWN_CLIPS[0]:
+            return httpx.Response(200, json={"mimeType":"video/mp4","parents":[SUSPENSE_ID],
+                "capabilities":{"canDownload":True},"trashed":False})
+        return httpx.Response(404, json={"error":{"message":"private response"}})
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        result = access_diagnostics(client)
+    assert result["library"]["http"] == 200
+    assert result["suspense"]["expected_parent"] is True
+    assert result["clip_1"]["can_download"] is True
+    assert result["clip_2"] == {"http":404}
+    assert result["suspense_children"]["mp4_count"] == 0
+    assert "private response" not in str(result)
