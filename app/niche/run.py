@@ -117,6 +117,9 @@ def retime_wav(wav: Path, target_s: float) -> float:
         shutil.copyfile(out,wav)
     return wav_duration(wav)
 
+MAX_MEMOIZED_SKIPS = 40
+
+
 class GroundedWriterUnavailable(RuntimeError):
     """No provider returned a usable draft for otherwise sufficient evidence."""
 
@@ -274,6 +277,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     script_attempt_limit=12 if publication else attempt_limit
     provider_budget=4*count
     providers_attempted=0
+    memoized_skips=0
     footage_fingerprint=None
     evergreen_checked=False
     evergreen_assets=[]
@@ -370,6 +374,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     if previous.get("status") == "rejected" and previous.get("input") == fingerprint:
                         item.update(reason="unchanged_rejection", rejection_reason=previous["reason"])
                         rejected.append(item)
+                        # A remembered failure is not a fresh attempt: give the slot back so
+                        # new stories are still reached (bounded, to protect the run timeout).
+                        memoized_skips += 1
+                        if selection_pass != "evergreen" and memoized_skips <= MAX_MEMOIZED_SKIPS:
+                            attempted -= 1
                         continue
                     recovery_state[card.id] = {"status": "attempted", "input": fingerprint}
                     evidence = require_story_evidence(source_card, article_text)
@@ -531,7 +540,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         except GroundedWriterUnavailable as exc:
             item.update(reason="writer_unavailable", rejection_reason=str(exc), script_status=writer_status)
             rejected.append(item)
-            logger.warning("Writer unavailable for %r: %s", card.title, exc)
+            logger.warning("Writer unavailable for %r: %s | provider=%s http=%s detail=%s provider_allowed=%s", card.title, exc,
+                           writer_status.get("provider"), writer_status.get("http_status"),
+                           str(writer_status.get("error_reason"))[:160], writer_options.get("allow_provider"))
         except InsufficientStoryEvidence as exc:
             item.update(reason="insufficient_evidence", rejection_reason=str(exc),
                         script_status=writer_status)
@@ -589,6 +600,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     return manifest
 
 def main(argv=None) -> int:
+    if not logging.getLogger().handlers:   # without this every INFO diagnostic is dropped in CI
+        logging.basicConfig(level=logging.INFO, stream=sys.stderr,
+                            format="%(asctime)s %(levelname)s %(name)s %(message)s")
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sources",default="config/niche_sources.json")
     parser.add_argument("--out",default="out/niche")
