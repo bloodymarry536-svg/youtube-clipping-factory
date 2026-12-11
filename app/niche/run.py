@@ -169,9 +169,15 @@ def _production_narration(card, evidence, *, before_synthesis, allow_provider, s
 
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
-                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None, *, before_synthesis=None, evidence=None, allow_provider=True, writer_status=None, local_fact_notes=False) -> tuple[str,float]:
+                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None, *, before_synthesis=None, evidence=None, allow_provider=True, writer_status=None, local_fact_notes=False, fictional=False) -> tuple[str,float]:
     """Synthesize narration once and use its measured duration without retiming."""
-    if evidence is not None:
+    if fictional:
+        from .fiction import validate_fiction
+        spoken = " ".join(validate_fiction(card.summary))
+        if before_synthesis is not None:
+            before_synthesis(spoken)
+        writer_status.update(provider="original_fiction_inventory", angle_attempts=1)
+    elif evidence is not None:
         spoken = _production_narration(card, evidence, before_synthesis=before_synthesis,
                                       allow_provider=allow_provider, story_format=story_format,
                                       writer_status=writer_status, local_fact_notes=local_fact_notes)
@@ -213,27 +219,34 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
-        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False) -> dict:
+        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False) -> dict:
+    if fiction_preview and publication:
+        raise ValueError("Fiction preview cannot use public publication mode.")
+    from .fiction import fiction_cards, fiction_metadata, fiction_visual_script
     profile, route_scorecard = route_stages()
     if profile.name != DEFAULT_PROFILE:
         raise RuntimeError(f"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.")
     out_dir.mkdir(parents=True,exist_ok=True)
     publication_history=load_publication_history(DEFAULT_HISTORY_PATH)
-    import_legacy_niche_ledger(publication_history,ledger_path)
-    from app.db import recover_publication_history
-    recover_publication_history(publication_history)
-    write_publication_history(publication_history,DEFAULT_HISTORY_PATH)
-    cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
+    if not fiction_preview:
+        import_legacy_niche_ledger(publication_history,ledger_path)
+        from app.db import recover_publication_history
+        recover_publication_history(publication_history)
+        write_publication_history(publication_history,DEFAULT_HISTORY_PATH)
+    if fiction_preview:
+        cards, status = fiction_cards(today), [{"name": "Original fiction inventory", "ok": True, "cards": len(fiction_cards(today))}]
+    else:
+        cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
     ledger["publication_history"]=publication_history["entries"]
     weights_path=Path("data/learned_weights.json")
-    music_history_path=Path("data/music_history.json")
+    music_history_path=out_dir / "preview-music-history.json" if fiction_preview else Path("data/music_history.json")
     learned_weights=load_weights(weights_path)
     restore_publication_features(learned_weights, publication_history)
-    analytics_status=refresh_consumer_learning(learned_weights)
+    analytics_status = {"enabled": False, "reason": "fiction preview"} if fiction_preview else refresh_consumer_learning(learned_weights)
     season_state=load_season_state(season_ledger_path)
     try:
-        radar_status=refresh_learning(ledger)
+        radar_status = {"enabled": False, "reason": "fiction preview"} if fiction_preview else refresh_learning(ledger)
     except Exception as exc:
         radar_status={'enabled':False,'reason':f'{type(exc).__name__}: {exc}'[:180]}
     hook_text,hook_key=choose_hook(ledger,today.isoformat())
@@ -250,24 +263,28 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     items,accepted,rejected=[],[],[]
     batch_evidence = {"entries": list(publication_history["entries"])}
     historical_events = publication_event_cards(publication_history)
-    # Strict pass keeps conservative cross-run topic deduplication.
-    strict=plan_day(cards,today,ledger,max(count,len(cards)),
-                    max_per_kind=max(count,len(cards)),max_per_domain=2)
-    # Reserve sources remain eligible until a preferred candidate is accepted.
-    # Both passes still enforce historical originality. Same-run event checks
-    # happen against accepted renders below, before spending a render attempt.
-    strict_urls={canonical_url(c.source_url) for c in strict}
-    relaxed=[c for c in plan_day(cards,today,ledger,max(count,len(cards)),relaxed=True,
-                    max_per_kind=max(count,len(cards)),max_per_domain=max(2,len(cards)),
-                    retain_alternatives=True)
-             if canonical_url(c.source_url) not in strict_urls]
-    candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
-    # Consumer-learning bias nudges topic selection without defeating URL deduplication.
-    topic_options=sorted({str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")) for pair in candidates})
-    topic_choice=choose_weighted("topic_angle",topic_options,learned_weights)
-    candidates.sort(key=lambda pair: (pair[1]=="strict",
-        str(getattr(pair[0],"story_tag","OFFICIAL_NEWS"))==topic_choice,
-        float(learned_weights.get("weights",{}).get("topic_angle",{}).get(str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")),1.0))), reverse=True)
+    if fiction_preview:
+        strict, relaxed = cards, []
+        candidates = [(card, "fiction") for card in cards]
+    else:
+        # Strict pass keeps conservative cross-run topic deduplication.
+        strict=plan_day(cards,today,ledger,max(count,len(cards)),
+                        max_per_kind=max(count,len(cards)),max_per_domain=2)
+        # Reserve sources remain eligible until a preferred candidate is accepted.
+        # Both passes still enforce historical originality. Same-run event checks
+        # happen against accepted renders below, before spending a render attempt.
+        strict_urls={canonical_url(c.source_url) for c in strict}
+        relaxed=[c for c in plan_day(cards,today,ledger,max(count,len(cards)),relaxed=True,
+                        max_per_kind=max(count,len(cards)),max_per_domain=max(2,len(cards)),
+                        retain_alternatives=True)
+                 if canonical_url(c.source_url) not in strict_urls]
+        candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
+        # Consumer-learning bias nudges topic selection without defeating URL deduplication.
+        topic_options=sorted({str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")) for pair in candidates})
+        topic_choice=choose_weighted("topic_angle",topic_options,learned_weights)
+        candidates.sort(key=lambda pair: (pair[1]=="strict",
+            str(getattr(pair[0],"story_tag","OFFICIAL_NEWS"))==topic_choice,
+            float(learned_weights.get("weights",{}).get("topic_angle",{}).get(str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")),1.0))), reverse=True)
     # Scan the finite pool, while limiting only expensive render attempts.
     max_render_attempts = min(2, max(1, int(os.environ.get("MAX_RENDER_ATTEMPTS", "2"))))
     candidate_limit=len(candidates)
@@ -324,7 +341,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                              "reason":"duplicate_of_accepted_candidate"})
             continue
         decision=None
-        for old in accepted:
+        for old in ([] if fiction_preview else accepted):
             candidate_decision=classify_originality(old,card)
             if candidate_decision.outcome in {OriginalityOutcome.DUPLICATE,OriginalityOutcome.UNCERTAIN}:
                 decision=candidate_decision
@@ -340,13 +357,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             attempted += 1
         if selection_pass=="relaxed": fallback_used=True
         base=out_dir/f"{today}_{len(accepted)+1}_{card.id}"
-        episode=episode_context(season_state,card)
+        episode=None if fiction_preview else episode_context(season_state,card)
         archetype=choose_archetype(card, rotation=len(items))
         from .story_archetypes import choose_story_format
         story_format=choose_story_format(card,rotation=len(items),learned_weights=learned_weights)
-        item={"card":card.to_dict(),"lane":"news","story_tag":card.story_tag,"archetype":archetype,"story_format":story_format,"voice":voice.name,
+        if fiction_preview:
+            archetype, story_format = "character_lore_mystery", "cold_reveal"
+        item={"card":card.to_dict(),"lane":"fiction_preview" if fiction_preview else "news","story_tag":card.story_tag,"archetype":archetype,"story_format":story_format,"voice":voice.name,
               "learning_features":{"hook_style":hook_key,"topic_angle":str(card.story_tag),"pacing":pacing_key},
-              "metadata":build_metadata(card,episode),"playlist_lane":classify_playlist_lane(card),
+              "metadata":fiction_metadata(card) if fiction_preview else build_metadata(card,episode),"playlist_lane":"mystery" if fiction_preview else classify_playlist_lane(card),
               "video":None,"selection_pass":selection_pass,
               "season":episode}
         source_card = card
@@ -356,13 +375,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             if render:
                 wav=base.with_suffix(".wav")
                 provenance = {}
-                article_text = (card.summary if selection_pass == "evergreen"
+                article_text = (card.summary if fiction_preview or selection_pass == "evergreen"
                                 else fetch_article_text(card, provenance=provenance))
                 if publisher_url := provenance.get("publisher_url"):
                     source_card = replace(card, source_url=publisher_url)
                     item["publisher_url"] = publisher_url
                     item["metadata"] = build_metadata(source_card, episode)
                 writer_options = {}
+                if fiction_preview:
+                    writer_options = {"fictional": True, "writer_status": writer_status, "before_synthesis": check_narration}
                 if publication:
                     if selection_pass == "evergreen":
                         fingerprint = input_fingerprint(article_text, evergreen_assets)
@@ -396,7 +417,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                       "local_fact_notes": selection_pass == "evergreen"}
                 spoken,duration=_fit_voiceover(source_card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format,
                                               **writer_options)
-                item["script_status"]=writer_status if publication else get_script_status()
+                item["script_status"]=writer_status if publication or fiction_preview else get_script_status()
                 if selection_pass == "evergreen":
                     item["evergreen"] = evergreen_entry
                     item["metadata"]["description"] += "\nEvergreen retrospective. Illustrative B-roll. Research: " + evergreen_entry["supporting_url"]
@@ -406,10 +427,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 total_duration = duration + outro
                 story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
                 if 3 <= len(story_beats) <= 5:
-                    item["scene_prompts"]=list(build_scene_prompts(card,story_beats))
+                    item["scene_prompts"]=story_beats if fiction_preview else list(build_scene_prompts(card,story_beats))
                 else:
                     raise VoiceError("Storyteller must return three to five distinct scene sentences.")
-                script=build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
+                script=fiction_visual_script(card,story_beats,len(accepted),duration) if fiction_preview else build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 broll_dir=Path("assets/broll")
@@ -478,14 +499,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 transition_sfx=generate_contextual_sfx(
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
                 metadata=item["metadata"]
-                rights={"mode":"original_news",
+                rights={"mode":"original_fiction_preview" if fiction_preview else "original_news",
                     "visuals":"100% rights-cleared local non-game B-roll from assets/broll",
                     "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
-                    "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
+                    "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":not fiction_preview,
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
                     "start_seconds":0.0,"end_seconds":total_duration,"narration_end_seconds":duration,"cta_outro_seconds":outro,"cta_asset_path":str(CTA_ASSET),"layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
+                    "fiction_disclosure":fiction_preview,
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
                     "transition_sfx_path":str(transition_sfx),"mute_source_audio":False,
@@ -516,7 +538,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["rejection_reason"]=reason
                     logger.warning("Candidate rejected: title=%r reason=%s",card.title,reason)
                     rejected.append(item); continue
-                if publication:
+                if publication or fiction_preview:
                     evidence = publication_evidence({
                         "path": final, "commentary": spoken, "story_seconds": duration,
                     })
@@ -536,7 +558,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             else:
                 item["commentary"]=" ".join(commentary(card))
             accepted.append(source_card); items.append(item)
-            season_state=advance_season_state(season_state,episode)
+            if not fiction_preview:
+                season_state=advance_season_state(season_state,episode)
         except GroundedWriterUnavailable as exc:
             item.update(reason="writer_unavailable", rejection_reason=str(exc), script_status=writer_status)
             rejected.append(item)
@@ -562,7 +585,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             alternatives = []
             skipped = 0
             for other, lane in pending:
-                outcome = classify_originality(source_card, other).outcome
+                outcome = OriginalityOutcome.DISTINCT_EVENT if fiction_preview else classify_originality(source_card, other).outcome
                 if outcome in {OriginalityOutcome.DUPLICATE, OriginalityOutcome.UNCERTAIN}:
                     skipped += 1
                     continue
@@ -586,7 +609,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             rejected.append(item); continue
     if publication:
         write_publication_history(publication_history, DEFAULT_HISTORY_PATH)
-    manifest={"date":today.isoformat(),"lane":"news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,"max_render_attempts":max_render_attempts,
+    manifest={"date":today.isoformat(),"lane":"fiction_preview" if fiction_preview else "news","project_profile":profile.name,"project_route":route_scorecard.as_dict(),"requested":count,"produced":len(items),"candidate_attempt_limit":candidate_limit,"candidate_attempted":attempted,"max_render_attempts":max_render_attempts,
               "script_attempt_limit":script_attempt_limit, "provider_candidates_attempted":providers_attempted, "render_attempted":render_attempted if publication else attempted,
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
@@ -594,9 +617,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     manifest["candidate_rejections"] = dict(Counter(item.get("reason", "execution_error") for item in rejected))
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     # Publication confirmation owns story history; render acceptance is not published history.
-    ledger_path.parent.mkdir(parents=True,exist_ok=True)
-    ledger_path.write_text(json.dumps(ledger,indent=2),encoding="utf-8")
-    save_weights(learned_weights,weights_path)
+    if not fiction_preview:
+        ledger_path.parent.mkdir(parents=True,exist_ok=True)
+        ledger_path.write_text(json.dumps(ledger,indent=2),encoding="utf-8")
+        save_weights(learned_weights,weights_path)
     return manifest
 
 def main(argv=None) -> int:
@@ -610,9 +634,10 @@ def main(argv=None) -> int:
     parser.add_argument("--count",type=int,default=NEWS["daily_count"])
     parser.add_argument("--season-ledger",default=str(DEFAULT_SEASON_LEDGER))
     parser.add_argument("--publication", action="store_true")
+    parser.add_argument("--fiction-preview", action="store_true")
     args=parser.parse_args(argv)
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
-                 season_ledger_path=Path(args.season_ledger), publication=args.publication)
+                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview)
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","candidate_attempted","render_attempted","provider_candidates_attempted","candidate_rejections","selection","sources")},indent=2))
     if manifest["produced"]:
         return 0
