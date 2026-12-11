@@ -35,6 +35,26 @@ _EVIDENCE_STOP = {"about", "after", "also", "because", "before", "being", "both"
 _COMMON_SENTENCE_STARTS = {"a", "an", "and", "but", "both", "however", "it", "no", "the",
                            "these", "this", "those", "there", "they", "while", "any", "for",
                            "until", "according", "speculation", "therefore", "as", "rockstar", "that"}
+# Ordinary words that are only capitalised because they open a sentence. They are not names, so a
+# script such as "Since the trailer ..." must not be rejected as "name_not_present_in_source".
+_FUNCTION_WORD_STARTS = {"since", "because", "would", "which", "when", "whenever", "while", "although",
+                         "though", "if", "unless", "until", "after", "before", "during", "despite",
+                         "instead", "meanwhile", "then", "so", "yet", "still", "also", "even", "just",
+                         "only", "now", "here", "what", "where", "who", "whom", "whose", "why", "how",
+                         "once", "every", "each", "some", "many", "most", "more", "such", "either",
+                         "neither", "another", "other", "its", "their", "our", "your", "his", "her",
+                         "we", "you", "he", "she", "i", "with", "without", "from", "into", "over",
+                         "under", "could", "should", "might", "must", "do",
+                         "does", "did", "is", "are", "was", "were", "has", "have", "had"}
+
+
+def _strip_function_words(entity: str) -> str:
+    words = str(entity).split()
+    while words and words[0].casefold() in _FUNCTION_WORD_STARTS:
+        words.pop(0)
+    return " ".join(words)
+
+
 _SPECULATION_LABEL_RE = re.compile(r"\b(?:speculation|speculative|theory|unconfirmed|not confirmed|reported possibility)\b", re.I)
 
 
@@ -78,7 +98,7 @@ def _name_tokens(text: str) -> set[str]:
     for match in re.finditer(r"\b[A-Z][A-Za-z0-9'-]{2,}\b", text):
         prefix = text[:match.start()].rsplit(".", 1)[-1].rsplit("?", 1)[-1].rsplit("!", 1)[-1]
         name = match.group().casefold().removesuffix("'s")
-        if name in _COMMON_SENTENCE_STARTS:
+        if name in _COMMON_SENTENCE_STARTS or name in _FUNCTION_WORD_STARTS:
             continue
         names.add(name)
     return names
@@ -158,6 +178,9 @@ def claim_evidence_report(script: str, source_text: str) -> dict:
         attributed.extend(_ATTRIBUTION_RE.findall(sentence))
         attributed.extend(match[0] for match in _ATTRIBUTION_VERB_RE.findall(sentence))
         for entity in attributed:
+            entity = _strip_function_words(entity)
+            if not entity:
+                continue
             entity_terms = _normal(entity).split()
             related_source = [row for row in source_sentences
                               if all(term in _normal(row).split() for term in entity_terms)]
