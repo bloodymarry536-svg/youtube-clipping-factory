@@ -1,5 +1,5 @@
 name: niche-daily
-# Public autopilot: quality-gated Shorts publish to YouTube; free-tier routing is enabled by default.
+# Fiction entertainment preview is the default; legacy news is an explicit rollback option.
 on:
   workflow_dispatch:
     inputs:
@@ -23,18 +23,18 @@ jobs:
   pipeline:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 35
     env:
       PROJECT_PROFILE: gta_story_short
       KOKORO_VOICE: am_fenrir
-      CONTENT_MODE: ${{ inputs.content_mode || 'news' }}
-      FREE_TIER_APIS_ENABLED: ${{ inputs.content_mode == 'fiction_preview' && 'false' || 'true' }}
-      FREE_AUTORUN_ENABLED: "true"
+      CONTENT_MODE: ${{ inputs.content_mode || 'fiction_preview' }}
+      FREE_TIER_APIS_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}
+      FREE_AUTORUN_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-      YOUTUBE_UPLOAD_ENABLED: ${{ vars.YOUTUBE_UPLOAD_ENABLED || 'true' }}
-      YOUTUBE_DEFAULT_VISIBILITY: public
-      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
+      YOUTUBE_UPLOAD_ENABLED: ${{ inputs.content_mode == 'news' && (vars.YOUTUBE_UPLOAD_ENABLED || 'true') || 'false' }}
+      YOUTUBE_DEFAULT_VISIBILITY: ${{ inputs.content_mode == 'news' && 'public' || 'private' }}
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}
       YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
       MAX_NICHE_UPLOADS_PER_RUN: "1"
       YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID || secrets.YOUTUBE_OAUTH_CLIENT_ID }}
@@ -78,6 +78,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Restore story, provider quota and deduplication state
+        if: env.CONTENT_MODE == 'news'
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -95,6 +96,7 @@ jobs:
           restore-keys: |
             niche-state-
       - name: Restore rolling generated B-roll pool
+        if: env.CONTENT_MODE == 'news'
         uses: actions/cache/restore@v4
         with:
           path: data/generated_broll
@@ -146,6 +148,7 @@ jobs:
           python -c "import spacy; spacy.load('en_core_web_sm')"
       - name: Recover durable publication history and reconcile uploads
         id: publication_recovery
+        if: env.CONTENT_MODE == 'news'
         run: |
           python - <<'PY'
           import json
@@ -172,7 +175,7 @@ jobs:
         id: build
         run: |
           if [[ "$CONTENT_MODE" == "fiction_preview" ]]; then
-            python -m app.niche.run --out out/niche --count 3 --fiction-preview
+            python -m app.niche.run --out out/niche --count 1 --fiction-preview
             echo "Fiction preview only: no upload or publication-state changes." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
@@ -184,7 +187,7 @@ jobs:
             *) exit "$result" ;;
           esac
       - name: Validate public YouTube autopublish credentials
-        if: steps.build.outputs.candidate == 'true'
+        if: env.CONTENT_MODE == 'news' && steps.build.outputs.candidate == 'true'
         shell: bash
         run: |
           for name in YOUTUBE_OAUTH_CLIENT_ID YOUTUBE_OAUTH_CLIENT_SECRET YOUTUBE_REFRESH_TOKEN YOUTUBE_EXPECTED_CHANNEL_ID; do
@@ -197,7 +200,7 @@ jobs:
           test "$YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED" = "true"
           test "$YOUTUBE_UPLOAD_ENABLED" = "true"
       - name: Adapt quality-passed Shorts for public publishing
-        if: steps.build.outputs.candidate == 'true'
+        if: env.CONTENT_MODE == 'news' && steps.build.outputs.candidate == 'true'
         run: |
           python - <<'PY'
           from glob import glob
@@ -211,7 +214,7 @@ jobs:
           print(f"Prepared public publisher manifest: {result}")
           PY
       - name: Verify publication base is current before reservation
-        if: steps.build.outputs.candidate == 'true'
+        if: env.CONTENT_MODE == 'news' && steps.build.outputs.candidate == 'true'
         run: |
           git fetch --no-tags origin main
           if ! git diff --quiet HEAD FETCH_HEAD -- data/publication_history.json; then
@@ -220,7 +223,7 @@ jobs:
           fi
       - name: Reserve upload identities in durable publication history
         id: reserve
-        if: steps.build.outputs.candidate == 'true'
+        if: env.CONTENT_MODE == 'news' && steps.build.outputs.candidate == 'true'
         run: |
           python - <<'PY'
           import json, os
@@ -243,7 +246,7 @@ jobs:
           PY
       - name: Commit pre-upload publication checkpoint
         id: publication_checkpoint
-        if: steps.reserve.outputs.candidate == 'true'
+        if: env.CONTENT_MODE == 'news' && steps.reserve.outputs.candidate == 'true'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -259,7 +262,7 @@ jobs:
             exit 1
           fi
       - name: Publish quality-passed Shorts to YouTube
-        if: steps.reserve.outputs.candidate == 'true' && steps.publication_checkpoint.outcome == 'success'
+        if: env.CONTENT_MODE == 'news' && steps.reserve.outputs.candidate == 'true' && steps.publication_checkpoint.outcome == 'success'
         run: |
           python - <<'PY'
           import json, os
@@ -316,7 +319,7 @@ jobs:
                   print(f"- Active script provider: {provider}{suffix}")
           PY
       - name: Commit persistent consumer-learning state to main
-        if: always() && github.ref == 'refs/heads/main' && env.CONTENT_MODE != 'fiction_preview'
+        if: always() && github.ref == 'refs/heads/main' && env.CONTENT_MODE == 'news'
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
@@ -336,7 +339,7 @@ jobs:
           fi
       - name: Verify upload cache against durable remote history
         id: cache_safety
-        if: always() && steps.publication_recovery.outcome == 'success' && env.CONTENT_MODE != 'fiction_preview'
+        if: always() && steps.publication_recovery.outcome == 'success' && env.CONTENT_MODE == 'news'
         run: |
           mkdir -p out/niche
           # Retain the local journal for manual recovery even if remote verification fails.
@@ -365,19 +368,19 @@ jobs:
           path: out/niche
           if-no-files-found: warn
       - name: Save rolling generated B-roll pool
-        if: always() && env.CONTENT_MODE != 'fiction_preview'
+        if: always() && env.CONTENT_MODE == 'news'
         uses: actions/cache/save@v4
         with:
           path: data/generated_broll
           key: daily-broll-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Checkpoint publication upload ledger
-        if: always() && env.CONTENT_MODE != 'fiction_preview'
+        if: always() && env.CONTENT_MODE == 'news'
         run: |
           if [[ -f data/factory.sqlite3 ]]; then
             python -c "import sqlite3; db=sqlite3.connect('data/factory.sqlite3'); db.execute('PRAGMA wal_checkpoint(TRUNCATE)'); db.close()"
           fi
       - name: Save story and provider quota ledger
-        if: always() && steps.cache_safety.outcome == 'success' && env.CONTENT_MODE != 'fiction_preview'
+        if: always() && steps.cache_safety.outcome == 'success' && env.CONTENT_MODE == 'news'
         uses: actions/cache/save@v4
         with:
           path: |
