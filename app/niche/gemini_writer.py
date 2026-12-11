@@ -265,31 +265,55 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         if production_evidence:
             raise InsufficientStoryEvidence(_SCRIPT_STATUS["error_reason"])
         return fallback()
+    import logging
+    logger=logging.getLogger(__name__)
     result = _valid_script(generated, card.title, "", card.title + " " + source)
-    if result and production_evidence:
-        from .source_grounding import claim_evidence_report
-        if not claim_evidence_report(" ".join(result), source)["supported"]:
-            _SCRIPT_STATUS.update(provider="fallback", error_reason="Provider script failed source grounding")
-            return None
-    if result is None:
-        import logging
-        logger=logging.getLogger(__name__)
+    retried = False
+    if result is None and production_evidence:
         lines=_sentences(strip_spoken_ctas(generated))
         reason=casino_structure_rejection_reason(lines)
-        if production_evidence and str(reason).startswith("word count"):
+        if str(reason).startswith("word count"):
             # A provider that misses the 55-70 word window by a few words gets one corrected
             # retry; the contract itself is unchanged and a second miss is final.
             count=len(re.findall(r"\b[\w'-]+\b", strip_spoken_ctas(generated)))
             logger.info("Script length retry: first draft had %d words", count)
+            retried=True
             retry=generate(prompt + f"\nCORRECTION: your previous draft had {count} words. "
                            "Return the same facts as 3-5 sentences with 58-68 spoken words in total.")
             result = _valid_script(retry.strip(), card.title, "", card.title + " " + source) if retry else None
-            if result:
-                from .source_grounding import claim_evidence_report
-                if not claim_evidence_report(" ".join(result), source)["supported"]:
-                    _SCRIPT_STATUS.update(provider="fallback", error_reason="Provider script failed source grounding")
-                    return None
-                return normalize_story_beats(result, card, source_text=source)
+    if result and production_evidence:
+        from .source_grounding import claim_evidence_report
+
+        def unsupported(beats):
+            report = claim_evidence_report(" ".join(beats), source)
+            return [] if report["supported"] else (report["unsupported_claims"] or [
+                {"kind": "source", "claim": "", "reason": "source_quality_not_usable"}])
+
+        def describe(findings):
+            return "; ".join(f"{x.get('kind')}: {str(x.get('claim'))[:80]} ({x.get('reason')})" for x in findings[:6])
+
+        findings = unsupported(result)
+        if findings:
+            logger.warning("Script grounding failed (retry_used=%s): %s", retried, describe(findings))
+            result = None
+            if not retried:
+                # One corrected retry that names exactly what the checker could not find in the
+                # source. The retry is verified by the same unchanged gate; a second miss is final.
+                retry=generate(prompt + "\nCORRECTION: these items in your previous draft are not in SOURCE, "
+                               "remove or reword them using only facts that appear in SOURCE: " + describe(findings))
+                second=_valid_script(retry.strip(), card.title, "", card.title + " " + source) if retry else None
+                if second:
+                    findings = unsupported(second)
+                    if findings:
+                        logger.warning("Script grounding failed after retry: %s", describe(findings))
+                    else:
+                        result = second
+        if result is None:
+            _SCRIPT_STATUS.update(provider="fallback", error_reason="Provider script failed source grounding")
+            return None
+    if result is None:
+        lines=_sentences(strip_spoken_ctas(generated))
+        reason=casino_structure_rejection_reason(lines)
         _SCRIPT_STATUS["error_reason"]=f"Generated script rejected: {reason}"
         logger.warning("Gemini story candidate rejected; reason=%s; using deterministic fallback",reason)
         _SCRIPT_STATUS["provider"] = "fallback"

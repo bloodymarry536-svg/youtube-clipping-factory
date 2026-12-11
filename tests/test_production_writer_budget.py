@@ -113,3 +113,31 @@ def test_remembered_rejections_give_their_slot_back_to_fresh_stories(tmp_path, m
     reasons = second["candidate_rejections"]
     assert reasons["unchanged_rejection"] == 2
     assert reasons["insufficient_evidence"] == 11, reasons  # all fresh stories reached, not 10
+
+
+UNSUPPORTED = GOOD.replace("six missions", "nine missions")
+
+
+def test_unsupported_claim_is_logged_and_gets_one_targeted_retry(monkeypatch, caplog):
+    assert UNSUPPORTED != GOOD
+    calls = _providers(monkeypatch, [UNSUPPORTED, GOOD])
+    with caplog.at_level(logging.WARNING, logger="app.niche.gemini_writer"):
+        beats = gemini_writer.gemini_script(CARD, source_text=CARD.summary, production_evidence=True)
+    assert beats and " ".join(beats).count("six missions") == 1
+    assert len(calls) == 2 and "not in SOURCE" in calls[1] and "9" in calls[1]
+    assert any("Script grounding failed (retry_used=False)" in r.message and "number" in r.message for r in caplog.records)
+
+
+def test_second_grounding_failure_is_final_after_exactly_two_calls(monkeypatch, caplog):
+    calls = _providers(monkeypatch, [UNSUPPORTED, UNSUPPORTED, UNSUPPORTED])
+    with caplog.at_level(logging.WARNING, logger="app.niche.gemini_writer"):
+        assert gemini_writer.gemini_script(CARD, source_text=CARD.summary, production_evidence=True) is None
+    assert len(calls) == 2
+    assert gemini_writer.get_script_status()["error_reason"] == "Provider script failed source grounding"
+    assert any("failed after retry" in r.message for r in caplog.records)
+
+
+def test_retry_never_weakens_the_gate_a_still_unsupported_draft_is_not_accepted(monkeypatch):
+    invented = GOOD.replace("six missions", "14 missions")
+    _providers(monkeypatch, [UNSUPPORTED, invented])
+    assert gemini_writer.gemini_script(CARD, source_text=CARD.summary, production_evidence=True) is None
