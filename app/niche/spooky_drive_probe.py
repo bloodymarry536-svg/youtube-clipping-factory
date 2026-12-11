@@ -12,6 +12,8 @@ ROOT_ID = "1HOwLf9dvXQ9OxybI76cgfwHpL8Uf1cae"
 CATEGORIES = ("openers", "investigation", "chase", "suspense", "reveals", "transitions")
 BASE = "https://www.googleapis.com/drive/v3"
 MAX_BYTES = 40 * 1024 * 1024
+SUSPENSE_ID = "18s4s2NNm55jCInxQgr3IgM_W9CFcsx1G"
+KNOWN_CLIPS = ("1B84T3aPp_cx4LNqFmP1e6nlpRJnebOkT", "1DEnO9muffKAH-9_54M9GseK5VH4LoT9P")
 
 
 def authenticate(client):
@@ -27,6 +29,11 @@ def authenticate(client):
     if not token:
         raise RuntimeError("Drive token refresh returned no access token")
     client.headers["Authorization"] = "Bearer " + token
+    # Report only known Drive scope names, not the token or account identity.
+    scope = response.json().get("scope", "")
+    allowed = {"drive", "drive.readonly", "drive.file", "drive.metadata", "drive.metadata.readonly"}
+    scopes = [x.rsplit("/", 1)[-1] for x in scope.split() if x.startswith("https://www.googleapis.com/auth/")]
+    print("Granted Drive scopes:", sorted(set(scopes) & allowed) or "not reported")
 
 
 def children(client, folder):
@@ -67,6 +74,35 @@ def inventory(client, root=ROOT_ID):
             elif category and entry["mimeType"] == "video/mp4":
                 result.append(dict(entry, category=category))
     return sorted(result, key=lambda x: (x["category"], x["name"], x["id"]))
+
+
+def access_diagnostics(client):
+    """Probe only the known library and clips; never expose account email or tokens."""
+    results = {}
+    for label, file_id in (("library", ROOT_ID), ("suspense", SUSPENSE_ID),
+                           ("clip_1", KNOWN_CLIPS[0]), ("clip_2", KNOWN_CLIPS[1])):
+        response = client.get(BASE + "/files/" + file_id, params={
+            "supportsAllDrives": "true",
+            "fields": "id,mimeType,parents,trashed,size,capabilities(canDownload)"})
+        item = {"http": response.status_code}
+        if response.status_code == 200:
+            data = response.json()
+            item.update(mime_type=data.get("mimeType"), trashed=data.get("trashed"),
+                        expected_parent=(ROOT_ID if label == "suspense" else SUSPENSE_ID)
+                        in data.get("parents", []) if label != "library" else None,
+                        can_download=data.get("capabilities", {}).get("canDownload"))
+        results[label] = item
+    # Compare parent listing to direct metadata access.
+    for label, folder in (("library_children", ROOT_ID), ("suspense_children", SUSPENSE_ID)):
+        try:
+            entries = list(children(client, folder))
+            results[label] = {"count": len(entries),
+                              "mp4_count": sum(x.get("mimeType") == "video/mp4" for x in entries),
+                              "folder_count": sum(x.get("mimeType") == "application/vnd.google-apps.folder" for x in entries)}
+        except RuntimeError as exc:
+            results[label] = {"error": str(exc)}
+    print("Drive access diagnostics:", json.dumps(results, sort_keys=True), flush=True)
+    return results
 
 
 def choose(entries):
@@ -123,8 +159,10 @@ def run(out):
     records = []
     with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
         authenticate(client)
+        diagnostics = access_diagnostics(client)
+        (out / "access-diagnostics.json").write_text(json.dumps(diagnostics, indent=2), encoding="utf-8")
         entries = inventory(client)
-        print("Drive MP4 inventory:", len(entries))
+        print("Drive MP4 inventory:", len(entries), flush=True)
         for index, entry in enumerate(choose(entries)):
             path = out / f"source-{index}.mp4"
             sha = download(client, entry, path)
