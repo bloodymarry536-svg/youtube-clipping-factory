@@ -85,3 +85,32 @@ def test_account_diagnostics_handles_denied_access():
     from app.niche.spooky_drive_probe import account_diagnostics
     with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(403,text="private"))) as client:
         assert account_diagnostics(client) == {"http":403}
+
+
+def test_legacy_control_downloads_only_matching_media(tmp_path, monkeypatch):
+    from app.niche import spooky_drive_probe as module
+    payload = b"legacy"
+    def handler(req):
+        if req.url.path.endswith("/files"):
+            assert "gta-media-" in req.url.params["q"]
+            return httpx.Response(200, json={"files":[
+                {"id":"wrong","name":"private.mp4","mimeType":"video/mp4","size":"6"},
+                {"id":"legacy","name":"gta-media-test.mp4","mimeType":"video/mp4","size":"6"}]})
+        assert req.url.path.endswith("/legacy")
+        assert req.url.params["alt"] == "media"
+        return httpx.Response(200, content=payload)
+    monkeypatch.setattr(module, "probe", lambda path: {"duration": 3})
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        result = module.legacy_control(client, tmp_path)
+    assert result["visible_count"] == 1
+    assert result["download_verified"] is True
+    assert result["sha256"] == hashlib.sha256(payload).hexdigest()
+    assert not (tmp_path / "legacy-control.mp4").exists()
+
+
+def test_legacy_control_empty_inventory(tmp_path):
+    from app.niche.spooky_drive_probe import legacy_control
+    with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(200,json={"files":[]}))) as client:
+        result = legacy_control(client, tmp_path)
+    assert result["visible_count"] == 0
+    assert result["download_verified"] is False
