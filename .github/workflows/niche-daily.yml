@@ -46,6 +46,8 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: true
+          ref: main
+          fetch-depth: 0
       - name: Mask configured Actions secrets
         shell: bash
         env:
@@ -133,6 +135,7 @@ jobs:
           pip install --quiet "spacy>=3.8,<4" "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
           python -c "import spacy; spacy.load('en_core_web_sm')"
       - name: Recover durable publication history and reconcile uploads
+        id: publication_recovery
         run: |
           python - <<'PY'
           import json
@@ -192,6 +195,14 @@ jobs:
               quality_approved=True, public_publish_approved=True)
           print(f"Prepared public publisher manifest: {result}")
           PY
+      - name: Verify publication base is current before reservation
+        if: steps.build.outputs.candidate == 'true'
+        run: |
+          git fetch --no-tags origin main
+          if ! git diff --quiet HEAD FETCH_HEAD -- data/publication_history.json; then
+            echo '::error::Publication history advanced during rendering; stop before reserving an upload.'
+            exit 1
+          fi
       - name: Reserve upload identities in durable publication history
         id: reserve
         if: steps.build.outputs.candidate == 'true'
@@ -216,6 +227,7 @@ jobs:
           print(json.dumps({"pre_upload_reservations": prepared}, sort_keys=True))
           PY
       - name: Commit pre-upload publication checkpoint
+        id: publication_checkpoint
         if: steps.reserve.outputs.candidate == 'true'
         run: |
           git config user.name "github-actions[bot]"
@@ -224,12 +236,15 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Checkpoint pending YouTube publication"
             git push origin HEAD:main
+            git fetch --no-tags origin main
+            git merge-base --is-ancestor HEAD FETCH_HEAD
+            git diff --exit-code HEAD FETCH_HEAD -- data/publication_history.json
           else
             echo "::error::No durable pre-upload publication checkpoint was created."
             exit 1
           fi
       - name: Publish quality-passed Shorts to YouTube
-        if: steps.reserve.outputs.candidate == 'true'
+        if: steps.reserve.outputs.candidate == 'true' && steps.publication_checkpoint.outcome == 'success'
         run: |
           python - <<'PY'
           import json, os
@@ -299,10 +314,35 @@ jobs:
           done
           if ! git diff --cached --quiet; then
             git commit -m "Update persistent Shorts consumer-learning state"
-            git push origin HEAD:main
-          else
-            echo "No consumer-learning state changes to commit."
           fi
+          git fetch --no-tags origin main
+          if ! git merge-base --is-ancestor HEAD FETCH_HEAD; then
+            git push origin HEAD:main
+          fi
+      - name: Verify upload cache against durable remote history
+        id: cache_safety
+        if: always() && steps.publication_recovery.outcome == 'success'
+        run: |
+          mkdir -p out/niche
+          # Retain the local journal for manual recovery even if remote verification fails.
+          cp data/publication_history.json out/niche/recovery-publication-history.json
+          git fetch --no-tags origin main
+          git show FETCH_HEAD:data/publication_history.json > /tmp/durable-publication-history.json
+          python - <<'PY'
+          import json, sqlite3
+          from pathlib import Path
+          from app.config import settings
+          history = json.loads(Path('/tmp/durable-publication-history.json').read_text())
+          known = {entry['clip_key'] for entry in history['entries']}
+          database = Path(settings.database_path)
+          if not database.is_file():
+              raise SystemExit('Upload database missing; refusing to replace cache')
+          with sqlite3.connect(database) as db:
+              orphaned = [key for (key,) in db.execute('SELECT clip_key FROM youtube_uploads') if key not in known]
+          if orphaned:
+              raise SystemExit('Refusing to save inconsistent upload cache: ' + ', '.join(orphaned))
+          print('Upload cache identities are present in durable remote history.')
+          PY
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -322,7 +362,7 @@ jobs:
             python -c "import sqlite3; db=sqlite3.connect('data/factory.sqlite3'); db.execute('PRAGMA wal_checkpoint(TRUNCATE)'); db.close()"
           fi
       - name: Save story and provider quota ledger
-        if: always()
+        if: always() && steps.cache_safety.outcome == 'success'
         uses: actions/cache/save@v4
         with:
           path: |
