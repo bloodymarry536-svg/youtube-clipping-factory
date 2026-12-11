@@ -89,3 +89,29 @@ def test_recovery_order_puts_cooling_stories_behind_fresh_ones_only_on_the_same_
     pairs = [(a, None), (b, None)]
     assert [p[0] for p in runner._recovery_order(pairs, state, 12, TODAY)] == [b, a]
     assert [p[0] for p in runner._recovery_order(pairs, state, 12, TODAY + timedelta(days=1))] == [a, b]
+
+
+def _manifest(reasons):
+    return {"date": "2026-12-11", "requested": 1, "produced": 0, "candidate_attempted": len(reasons),
+            "render_attempted": 0, "provider_candidates_attempted": 0, "candidate_rejections": {},
+            "selection": {}, "sources": [{"ok": True}], "rejected": [{"reason": r} for r in reasons]}
+
+
+@pytest.mark.parametrize("reasons", [["writer_cooldown"], ["writer_unavailable", "writer_cooldown", "insufficient_evidence"]])
+def test_a_run_that_only_rests_stories_is_a_clean_no_candidate_run_not_a_failure(monkeypatch, reasons):
+    monkeypatch.setattr(runner, "run", lambda *a, **k: _manifest(reasons))
+    assert runner.main(["--out", "unused", "--count", "1", "--publication"]) == 3
+
+
+def test_an_unknown_rejection_reason_still_fails_the_run(monkeypatch):
+    monkeypatch.setattr(runner, "run", lambda *a, **k: _manifest(["writer_cooldown", "something_unexpected"]))
+    assert runner.main(["--out", "unused", "--count", "1", "--publication"]) == 2
+
+
+def test_every_non_technical_rejection_reason_is_in_the_shared_allow_list():
+    import re
+    from pathlib import Path
+    source = Path(runner.__file__).read_text()
+    used = set(re.findall(r'reason="([a-z_]+)"', source))
+    expected = {"writer_cooldown", "writer_unavailable", "unchanged_rejection", "insufficient_evidence"}
+    assert expected <= used and expected <= runner.NO_CANDIDATE_REASONS

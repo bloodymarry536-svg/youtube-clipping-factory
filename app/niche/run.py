@@ -75,6 +75,11 @@ def _publication_order(candidates):
     return ranked
 
 
+# Rejections that mean "no eligible story right now" (clean exit 3 and evergreen fallback allowed),
+# as opposed to a technical failure that must stay visible. Keep every non-technical reason here.
+NO_CANDIDATE_REASONS = frozenset({"originality_rejected", "duplicate_of_accepted_candidate",
+                                  "insufficient_evidence", "unchanged_rejection", "writer_unavailable",
+                                  "writer_cooldown"})
 WRITER_COOLDOWN_REASONS = ("Provider script failed", "Generated script rejected")
 
 
@@ -309,9 +314,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
             evergreen_checked = True
             # Technical failures should remain visible and stop automatic escalation.
             if (len(accepted) == count or render_attempted >= attempt_limit
-                    or any(item.get("reason") not in {"originality_rejected", "duplicate_of_accepted_candidate",
-                                                      "insufficient_evidence", "unchanged_rejection", "writer_unavailable"}
-                           for item in rejected)):
+                    or any(item.get("reason") not in NO_CANDIDATE_REASONS for item in rejected)):
                 break
             protected = publication_event_cards(publication_history)
             options = eligible_evergreen(publication_history, _assets(Path("assets/broll")))
@@ -641,7 +644,7 @@ def main(argv=None) -> int:
     if manifest["produced"]:
         return 0
     if args.publication and any(source["ok"] for source in manifest["sources"]) and all(
-        item.get("reason") in {"originality_rejected", "duplicate_of_accepted_candidate", "insufficient_evidence", "unchanged_rejection", "writer_unavailable"}
+        item.get("reason") in NO_CANDIDATE_REASONS
         for item in manifest["rejected"]
     ):
         return 3
