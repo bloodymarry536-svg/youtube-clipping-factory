@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-11T03:29:05.848181+00:00",
+      "updated_at": "2026-12-11T03:36:33.663446+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-11T03:29:05.848780+00:00",
+      "updated_at": "2026-12-11T03:36:33.664473+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-11T03:29:05.849362+00:00",
+      "updated_at": "2026-12-11T03:36:33.665519+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-11T03:29:05.849935+00:00",
+      "updated_at": "2026-12-11T03:36:33.666589+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -1229,9 +1229,21 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "16f178841567541d6f3b": {
+      "input": "57d046bab7060e8976bbe4f6ff39086721f49e2b83b37d3ccbd9f13f926bb91d",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "172b85ec13615ac09b98": {
+      "input": "b26f04f90d12583e4af931e2b4bc4e95d0d8386fdb50ccad044ff279cd265708",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "17e7f126fd670eac0f53": {
+      "day": "2026-12-11",
       "input": "4a0bdd9422b0ff6f99ea80fdf69e6ed3c6989b0cd2ea04cdd42f16c28a825656",
-      "status": "attempted"
+      "reason": "Provider script failed source grounding",
+      "status": "writer_failed"
     },
     "1858509aa2eb762c7864": {
       "input": "f5007af66787a4f5561d8935bcabfcf04eceb49760ec6be61b3d3667972233c7",
@@ -1346,6 +1358,16 @@
     },
     "2edd8ab16fb11086cf18": {
       "input": "1ac8e79670b65337e6e38a3eec0c33b6f1adc6d9483e64b31cc8a8be4f445994",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "2f4a5a85dba0d4c7ae3f": {
+      "input": "587e9e528445301a5c5d364935f15174c4f411c67513d53fae5522585cbf04f1",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "30d1167819c3aa7c29a8": {
+      "input": "5e0808ef97170a4baa47fd802746e0ddf10ff442d5f9c98e9469c4922bb46586",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
@@ -1516,6 +1538,11 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "5f170e67467a9518ddd8": {
+      "input": "36e35ea3c2c7c7fd5b1596456e08c1e9b3c09787d652da6635af53357fa045e9",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "6006510ec4dbe55e8198": {
       "input": "38fb798edead004a74a68a05b666a8ff7411bfa15f615d60bdc961c269872f62",
       "reason": "Insufficient distinct article facts before writing",
@@ -1547,6 +1574,11 @@
     },
     "6ab225ad4b7c2143baf3": {
       "input": "7b3281dee2785e415d541af349c6d98955631eb78d4a364db2e76566eab803ab",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "6ab8cfbdd2a3b009af2a": {
+      "input": "ec77d29b8daf0db0dc96bb32b7c8f5dc2ad2ef4b9197a3ce2924b80d967ca1bd",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
@@ -1676,6 +1708,11 @@
       "reason": "Provider script failed source grounding",
       "status": "writer_failed"
     },
+    "900a9dbc1767360010f4": {
+      "input": "ec280aa90da39d18f6edc38850fd118f300064616420a4a2c9d500f64b4d1386",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "91decfa83c386c5a4c46": {
       "input": "5699639a4f7afffd89eb3a7777f37e77aa3c0ba202b287b5bd7c75526e5c8e81",
       "reason": "Insufficient distinct article facts before writing",
@@ -1752,6 +1789,11 @@
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
+    "a757b936481619e7c696": {
+      "input": "013bd4d3b5b583f959fcf5646cd83bbc8e09173ca178f488c1285f832caeec5f",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
     "a7b9439a9a3fd386b573": {
       "input": "a79ac3c3df30feb7ddd6426ae0c66f1f2bf4b7b5891f2227f2507a662be78a26",
       "status": "attempted"
@@ -1792,8 +1834,9 @@
       "status": "rejected"
     },
     "b123ac458dc053c252e2": {
-      "input": "dd837c145e40a6c541a6018909e7bab1635ebf1ebff1da1e8270f07d24d89e06",
-      "status": "attempted"
+      "input": "fb15021d9740d78d9b6b19ffba6063878ac02bd457135d5809837ddb5d9d42a5",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
     },
     "b313ddc0333e145864b7": {
       "input": "ff4ef92fb84b055cd3f7c47aa9ac5fa3ee26964f652e53288016433187818d83",
@@ -2138,6 +2181,16 @@
     },
     "fb57676418bd11a9e18d": {
       "input": "fd8de6405bcb5e97d35be867f85ada56b97a64cce9158be08577ec300812f156",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "fd4724ad1c70b4878c27": {
+      "input": "5d0cee7aa0444c63785d814151c85cf9ab5e15e4306250f93a38195d5f44bbaa",
+      "reason": "Insufficient distinct article facts before writing",
+      "status": "rejected"
+    },
+    "fd8e18723407d1670e9e": {
+      "input": "5bdfaa124efecc2c999389cddeefb8a706d45fd93e2c9c7927db34cd9d1b5632",
       "reason": "Insufficient distinct article facts before writing",
       "status": "rejected"
     },
