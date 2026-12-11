@@ -206,6 +206,10 @@ def run(out):
         diagnostics["legacy_control"] = legacy_control(client, out)
         print("Legacy media control:", json.dumps(diagnostics["legacy_control"]), flush=True)
         (out / "access-diagnostics.json").write_text(json.dumps(diagnostics, indent=2), encoding="utf-8")
+        from app.niche.drive_catalogue import build_catalogue, save_catalogue
+        catalogue = build_catalogue(client, os.environ.get("SPOOKY_DRIVE_ROOT_ID") or ROOT_ID)
+        save_catalogue(catalogue, out / "drive-catalogue.json")
+        print("Drive catalogue sources:", json.dumps(catalogue["sources"]), flush=True)
         entries = inventory(client)
         print("Drive MP4 inventory:", len(entries), flush=True)
         for index, entry in enumerate(choose(entries)):

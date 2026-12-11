@@ -26,6 +26,7 @@ jobs:
         with:
           name: spooky-drive-review-only
           path: |
+            out/spooky-probe/drive-catalogue.json
             out/spooky-probe/access-diagnostics.json
             out/spooky-probe/report.json
             out/spooky-probe/drive-playback-proof.mp4
