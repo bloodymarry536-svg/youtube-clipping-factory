@@ -121,7 +121,7 @@ def test_service_account_auth_uses_readonly_scope(monkeypatch):
     from types import SimpleNamespace
     from google.oauth2 import service_account
     from app.niche.spooky_drive_probe import authenticate_service_account
-    info = {"type":"service_account","client_email":"gta-media-reader@mindful-coder-516504-t3.iam.gserviceaccount.com","token_uri":"https://oauth2.googleapis.com/token"}
+    info = {"type":"service_account","client_email":"gta-media-reader@mindful-coder-516504-t3.iam.gserviceaccount.com","token_uri":"https://oauth2.googleapis.com/token","private_key":"-----BEGIN PRIVATE KEY-----\nmock\n-----END PRIVATE KEY-----\n"}
     monkeypatch.setenv("DRIVE_SERVICE_ACCOUNT_JSON",json.dumps(info))
     def create(value, *, scopes):
         assert value == info
@@ -137,6 +137,40 @@ def test_service_account_invalid_secret_is_redacted(monkeypatch):
     from app.niche.spooky_drive_probe import authenticate_service_account
     monkeypatch.setenv("DRIVE_SERVICE_ACCOUNT_JSON","private-value")
     with httpx.Client() as client:
-        with pytest.raises(RuntimeError,match="^Service account authentication failed; check reader JSON secret$"):
+        with pytest.raises(RuntimeError,match="^Service account authentication failed: INVALID_JSON$"):
+            authenticate_service_account(client)
+        assert "Authorization" not in client.headers
+
+
+@pytest.mark.parametrize("value,code", [
+    ("", "SECRET_MISSING"),
+    ("not-json", "INVALID_JSON"),
+    ("[]", "JSON_NOT_OBJECT"),
+    ('{"web":{}}', "WRONG_CREDENTIAL_TYPE"),
+    ('{"type":"service_account"}', "READER_EMAIL_MISMATCH"),
+    ('{"type":"service_account","client_email":"gta-media-reader@mindful-coder-516504-t3.iam.gserviceaccount.com"}', "TOKEN_URI_MISMATCH"),
+])
+def test_service_account_preflight_failure_categories(monkeypatch, value, code):
+    from app.niche.spooky_drive_probe import authenticate_service_account
+    monkeypatch.setenv("DRIVE_SERVICE_ACCOUNT_JSON", value)
+    with httpx.Client() as client:
+        with pytest.raises(RuntimeError, match="^Service account authentication failed: " + code + "$"):
+            authenticate_service_account(client)
+        assert "Authorization" not in client.headers
+
+
+def test_service_account_refresh_failure_redacts_description(monkeypatch):
+    import json
+    from types import SimpleNamespace
+    from google.oauth2 import service_account
+    from google.auth.exceptions import RefreshError
+    from app.niche.spooky_drive_probe import authenticate_service_account
+    info = {"type":"service_account","client_email":"gta-media-reader@mindful-coder-516504-t3.iam.gserviceaccount.com","token_uri":"https://oauth2.googleapis.com/token","private_key":"-----BEGIN PRIVATE KEY-----\nmock\n-----END PRIVATE KEY-----\n"}
+    monkeypatch.setenv("DRIVE_SERVICE_ACCOUNT_JSON", json.dumps(info))
+    def refresh(request):
+        raise RefreshError("sensitive details", {"error":"invalid_grant","error_description":"private material"})
+    monkeypatch.setattr(service_account.Credentials,"from_service_account_info",lambda *a,**k: SimpleNamespace(refresh=refresh))
+    with httpx.Client() as client:
+        with pytest.raises(RuntimeError,match="^Service account authentication failed: TOKEN_REJECTED_invalid_grant$"):
             authenticate_service_account(client)
         assert "Authorization" not in client.headers
