@@ -109,6 +109,13 @@ def classify_originality(historical: Card,candidate: Card) -> OriginalityDecisio
     if title_fingerprint(historical.title)==title_fingerprint(candidate.title):
         return OriginalityDecision(OriginalityOutcome.DUPLICATE,"exact_normalized_title",("title_fingerprint",))
 
+    # Fiction has registered story identities, not uncertain factual events. Keep
+    # title/topic overlap checks and the separate script/render originality gates.
+    if historical.source_url.startswith("https://fiction.invalid/gta-next/") or candidate.source_url.startswith("https://fiction.invalid/gta-next/"):
+        if same_topic(historical, candidate):
+            return OriginalityDecision(OriginalityOutcome.DUPLICATE, "fiction_topic_overlap", ("topic_similarity",))
+        return OriginalityDecision(OriginalityOutcome.DISTINCT_EVENT, "distinct_fiction_identity", ("registered_story",))
+
     ta=f"{historical.title} {historical.summary}".strip()
     tb=f"{candidate.title} {candidate.summary}".strip()
     if not ta or not tb:
