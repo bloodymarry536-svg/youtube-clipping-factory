@@ -1,0 +1,154 @@
+"""Bounded, review-only Drive download and playback probe. Never grants media rights."""
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+
+import httpx
+
+ROOT_ID = "1HOwLf9dvXQ9OxybI76cgfwHpL8Uf1cae"
+CATEGORIES = ("openers", "investigation", "chase", "suspense", "reveals", "transitions")
+BASE = "https://www.googleapis.com/drive/v3"
+MAX_BYTES = 40 * 1024 * 1024
+
+
+def authenticate(client):
+    names = ("DRIVE_CLIENT_ID", "DRIVE_CLIENT_SECRET", "DRIVE_REFRESH_TOKEN")
+    if not all(os.environ.get(n) for n in names):
+        raise RuntimeError("Drive OAuth credentials are missing")
+    response = client.post("https://oauth2.googleapis.com/token", data={
+        "client_id": os.environ[names[0]], "client_secret": os.environ[names[1]],
+        "refresh_token": os.environ[names[2]], "grant_type": "refresh_token"})
+    if response.status_code != 200:
+        raise RuntimeError(f"Drive token refresh failed: HTTP {response.status_code}")
+    token = response.json().get("access_token")
+    if not token:
+        raise RuntimeError("Drive token refresh returned no access token")
+    client.headers["Authorization"] = "Bearer " + token
+
+
+def children(client, folder):
+    token = None
+    for _ in range(20):
+        params = {"q": f"'{folder}' in parents and trashed = false",
+                  "fields": "nextPageToken,files(id,name,mimeType,size,md5Checksum)",
+                  "pageSize": 100, "supportsAllDrives": "true",
+                  "includeItemsFromAllDrives": "true"}
+        if token:
+            params["pageToken"] = token
+        response = client.get(BASE + "/files", params=params)
+        if response.status_code != 200:
+            raise RuntimeError(f"Drive listing failed: HTTP {response.status_code}")
+        data = response.json()
+        yield from data.get("files", [])
+        token = data.get("nextPageToken")
+        if not token:
+            return
+    raise RuntimeError("Drive listing exceeded bounded page limit")
+
+
+def inventory(client, root=ROOT_ID):
+    result = []
+    pending = [(root, "", 0)]
+    visited = set()
+    while pending:
+        folder, category, depth = pending.pop(0)
+        if folder in visited:
+            continue
+        visited.add(folder)
+        if len(visited) > 60 or depth > 5:
+            raise RuntimeError("Drive folder traversal exceeded limit")
+        for entry in children(client, folder):
+            if entry["mimeType"] == "application/vnd.google-apps.folder":
+                if category or entry["name"] in CATEGORIES:
+                    pending.append((entry["id"], category or entry["name"], depth + 1))
+            elif category and entry["mimeType"] == "video/mp4":
+                result.append(dict(entry, category=category))
+    return sorted(result, key=lambda x: (x["category"], x["name"], x["id"]))
+
+
+def choose(entries):
+    eligible = [x for x in entries if x.get("category") == "suspense"
+                and 0 < int(x.get("size") or 0) <= MAX_BYTES]
+    if len(eligible) < 2:
+        raise RuntimeError("Need two bounded suspense MP4s; no local fallback")
+    return eligible[:2]
+
+
+def download(client, entry, target):
+    partial = target.with_suffix(".partial")
+    digest = hashlib.sha256()
+    md5 = hashlib.md5(usedforsecurity=False)
+    size = 0
+    try:
+        with client.stream("GET", BASE + "/files/" + entry["id"],
+                           params={"alt": "media", "supportsAllDrives": "true"}) as response:
+            if response.status_code != 200:
+                raise RuntimeError(f"Drive download failed: HTTP {response.status_code}")
+            with partial.open("wb") as out:
+                for block in response.iter_bytes():
+                    size += len(block)
+                    if size > MAX_BYTES:
+                        raise RuntimeError("Download exceeded byte limit")
+                    digest.update(block)
+                    md5.update(block)
+                    out.write(block)
+        if size != int(entry["size"]):
+            raise RuntimeError("Drive size mismatch")
+        if entry.get("md5Checksum") and md5.hexdigest() != entry["md5Checksum"]:
+            raise RuntimeError("Drive checksum mismatch")
+        partial.replace(target)
+        return digest.hexdigest()
+    finally:
+        partial.unlink(missing_ok=True)
+
+
+def probe(path):
+    result = subprocess.run(["ffprobe", "-v", "error", "-show_streams",
+                             "-show_format", "-of", "json", str(path)],
+                            capture_output=True, text=True, check=True, timeout=20)
+    data = json.loads(result.stdout)
+    video = next((s for s in data["streams"] if s["codec_type"] == "video"), None)
+    if not video or float(data["format"]["duration"]) < 2:
+        raise RuntimeError("Invalid or too short video")
+    return {"width": video["width"], "height": video["height"],
+            "duration": float(data["format"]["duration"]),
+            "fps": video["avg_frame_rate"]}
+
+
+def run(out):
+    out.mkdir(parents=True, exist_ok=True)
+    records = []
+    with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
+        authenticate(client)
+        entries = inventory(client)
+        print("Drive MP4 inventory:", len(entries))
+        for index, entry in enumerate(choose(entries)):
+            path = out / f"source-{index}.mp4"
+            sha = download(client, entry, path)
+            records.append({"id": entry["id"], "name": entry["name"],
+                            "category": entry["category"], "sha256": sha,
+                            "source": path.name, **probe(path)})
+    # A playback proof, not a publication candidate or rights approval.
+    result = out / "drive-playback-proof.mp4"
+    subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+                    "-i", str(out / "source-0.mp4"), "-i", str(out / "source-1.mp4"),
+                    "-filter_complex",
+                    "[0:v]trim=duration=2,setpts=PTS-STARTPTS,scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30,format=yuv420p[a];"
+                    "[1:v]trim=duration=2,setpts=PTS-STARTPTS,scale=720:1280:force_original_aspect_ratio=increase,crop=720:1280,setsar=1,fps=30,format=yuv420p[b];"
+                    "[a][b]concat=n=2:v=1:a=0[v]",
+                    "-map", "[v]", "-an", "-c:v", "libx264", "-threads", "2",
+                    "-preset", "fast", str(result)], check=True, timeout=120)
+    report = {"mode": "review_only", "root_id": ROOT_ID, "inventory_count": len(entries),
+              "selected": records, "output": probe(result), "rights_approved": False,
+              "publication": False}
+    (out / "report.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(json.dumps(report, indent=2))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--out", type=Path, required=True)
+    run(parser.parse_args().out)
