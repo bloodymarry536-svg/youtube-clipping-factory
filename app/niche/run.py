@@ -422,6 +422,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["metadata"]["description"] += "\nEvergreen retrospective. Illustrative B-roll. Research: " + evergreen_entry["supporting_url"]
                 item["voice"]=voice.name
                 item["commentary"]=spoken
+                if fiction:
+                    item["fiction_disclosure"] = True
                 outro = full_cta_seconds(CTA_ASSET, duration)
                 total_duration = duration + outro
                 story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
