@@ -12,6 +12,10 @@ on:
           - news
         default: fiction_preview
         required: true
+      drive_footage:
+        description: Use Drive footage for fiction preview (private review only)
+        type: boolean
+        default: false
 
 concurrency:
   group: niche-daily-autopublish
@@ -206,7 +210,14 @@ jobs:
           echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
       - name: Prepare optional media folders
         run: mkdir -p assets/broll assets/bgm assets/wan21 assets/sfx
+      - name: Build Drive-backed fiction review
+        if: env.CONTENT_MODE == 'fiction_preview' && inputs.drive_footage
+        env:
+          DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
+          SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
+        run: python -m app.niche.run --out out/niche --count 1 --fiction-preview --drive-preview
       - name: Build quality-gated 1080p60 Shorts
+        if: env.CONTENT_MODE != 'fiction_preview' || !inputs.drive_footage
         id: build
         run: |
           if [[ "$CONTENT_MODE" == "fiction_preview" ]]; then

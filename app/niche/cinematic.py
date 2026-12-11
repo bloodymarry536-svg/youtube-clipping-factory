@@ -618,7 +618,8 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                      ai_image_path: Path | list[Path] | None = None,
                      article_image_path: Path | None = None, beat_bpm: int = 136,
                      ffmpeg: str = "ffmpeg", timeout: int = 360, story_key: str = "", broll_paths: list[Path] | None = None,
-                     shot_report: list[dict] | None = None) -> Path:
+                     shot_report: list[dict] | None = None,
+                     review_beat_paths: list[Path] | None = None) -> Path:
     """Render four moving 1080x1920/60fps beats with beat punches and seamless xfade transitions."""
     if shutil.which(ffmpeg) is None:
         raise CinematicRenderError("FFmpeg is required for the cinematic renderer.")
@@ -638,7 +639,12 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
         raise CinematicRenderError(f"Invalid cinematic scene script: {exc}") from exc
 
     logger = logging.getLogger(__name__)
-    candidates=_assets(broll_dir)
+    if review_beat_paths is not None:
+        if broll_paths is not None or len(review_beat_paths) != 4 or len(set(review_beat_paths)) != 4:
+            raise CinematicRenderError("Drive review requires four distinct beat paths.")
+        candidates = [Path(p) for p in review_beat_paths]
+    else:
+        candidates=_assets(broll_dir)
     if broll_paths is not None:
         candidates = [clip for clip in candidates if clip in broll_paths]
     veo_clips=[]
@@ -662,7 +668,12 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"No valid rights-cleared video clips found in {Path(broll_dir)}."
         )
     shots=split_scenes_into_visual_shots(scenes,2.0)
-    plan=fresh_broll_plan(len(shots),[],[],veo_clips,story_key=story_key)
+    if review_beat_paths is not None:
+        if len(veo_clips) != 4:
+            raise CinematicRenderError("Drive review has invalid footage; no local fallback.")
+        plan = [("drive_review", Path(review_beat_paths[int(shot["beat_index"])])) for shot in shots]
+    else:
+        plan=fresh_broll_plan(len(shots),[],[],veo_clips,story_key=story_key)
     plan_counts={"veo":len(plan)}
     transition=0.35
     punch=beat_punch_zoom_expression(fps,beat_bpm)
