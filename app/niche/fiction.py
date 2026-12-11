@@ -34,5 +34,6 @@ def validate_fiction_clip(clip):
     if (match is None or clip.get("commentary") != match or not _valid_script(match)
             or not str(clip.get("title", "")).startswith("GTA Fiction: ")
             or not str(clip.get("description", "")).startswith("Original fictional GTA-inspired story.")
-            or clip.get("content_lane") != "fiction"):
+            or clip.get("content_lane") != "fiction"
+            or clip.get("fiction_disclosure") is not True):
         raise ValueError("Fiction identity, narration or disclosure is invalid")
