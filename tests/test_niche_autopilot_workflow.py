@@ -1,13 +1,17 @@
 from pathlib import Path
 
 
-def test_niche_daily_defaults_to_public_autopilot_and_free_tier():
+def test_niche_daily_defaults_to_isolated_fiction_and_retains_news_rollback():
     workflow = Path(".github/workflows/niche-daily.yml").read_text(encoding="utf-8")
-    assert 'FREE_TIER_APIS_ENABLED: "true"' in workflow
-    assert 'FREE_AUTORUN_ENABLED: "true"' in workflow
-    assert "YOUTUBE_UPLOAD_ENABLED: ${{ vars.YOUTUBE_UPLOAD_ENABLED || 'true' }}" in workflow
-    assert 'YOUTUBE_DEFAULT_VISIBILITY: public' in workflow
-    assert 'YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"' in workflow
+    assert "default: fiction_preview" in workflow
+    assert "FREE_TIER_APIS_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}" in workflow
+    assert "FREE_AUTORUN_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}" in workflow
+    assert "YOUTUBE_UPLOAD_ENABLED: ${{ inputs.content_mode == 'news' && (vars.YOUTUBE_UPLOAD_ENABLED || 'true') || 'false' }}" in workflow
+    assert "YOUTUBE_DEFAULT_VISIBILITY: ${{ inputs.content_mode == 'news' && 'public' || 'private' }}" in workflow
+    assert "YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}" in workflow
+    assert "id: publication_recovery\n        if: env.CONTENT_MODE == 'news'" in workflow
+    assert "if: env.CONTENT_MODE == 'news' && steps.reserve.outputs.candidate == 'true' && steps.publication_checkpoint.outcome == 'success'" in workflow
+    assert "--count 1 --fiction-preview" in workflow
     assert 'MAX_NICHE_UPLOADS_PER_RUN: "1"' in workflow
     assert "schedule:" not in workflow
     assert "workflow_dispatch:" in workflow
