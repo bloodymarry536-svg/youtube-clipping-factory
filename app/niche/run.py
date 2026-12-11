@@ -494,10 +494,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 transition_sfx=generate_contextual_sfx(
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
                 metadata=item["metadata"]
-                rights={"mode":"original_news",
+                rights={"mode":"original_fiction_preview" if fiction_preview else "original_news",
                     "visuals":"100% rights-cleared local non-game B-roll from assets/broll",
                     "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
-                    "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":True,
+                    "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":not fiction_preview,
                                    "no_game_footage_or_third_party_music":True}}
                 rendered=render_clips(background,[{
                     "start_seconds":0.0,"end_seconds":total_duration,"narration_end_seconds":duration,"cta_outro_seconds":outro,"cta_asset_path":str(CTA_ASSET),"layout":"cinematic_news",
