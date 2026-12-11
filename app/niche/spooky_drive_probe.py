@@ -153,6 +153,34 @@ def download(client, entry, target):
         partial.unlink(missing_ok=True)
 
 
+def legacy_control(client, out):
+    """Test app-visible legacy media independently of the spooky folder."""
+    response = client.get(BASE + "/files", params={
+        "q": "trashed = false and mimeType = 'video/mp4' and name contains 'gta-media-'",
+        "fields": "nextPageToken,files(id,name,mimeType,size,md5Checksum)",
+        "pageSize": 100, "supportsAllDrives": "true", "includeItemsFromAllDrives": "true"})
+    result = {"http": response.status_code, "download_verified": False}
+    if response.status_code != 200:
+        return result
+    data = response.json()
+    entries = [e for e in data.get("files", []) if e.get("name", "").startswith("gta-media-")
+               and e.get("mimeType") == "video/mp4"]
+    result.update(visible_count=len(entries), more_pages=bool(data.get("nextPageToken")))
+    eligible = [e for e in entries if 0 < int(e.get("size") or 0) <= MAX_BYTES]
+    if not eligible:
+        return result
+    target = out / "legacy-control.mp4"
+    try:
+        sha = download(client, eligible[0], target)
+        result.update(download_verified=True, sha256=sha)
+        result["video"] = probe(target)
+    except (RuntimeError, subprocess.SubprocessError, ValueError, KeyError, httpx.HTTPError) as exc:
+        result["error_type"] = type(exc).__name__
+    finally:
+        target.unlink(missing_ok=True)
+    return result
+
+
 def probe(path):
     result = subprocess.run(["ffprobe", "-v", "error", "-show_streams",
                              "-show_format", "-of", "json", str(path)],
@@ -174,6 +202,9 @@ def run(out):
         diagnostics = access_diagnostics(client)
         diagnostics["account"] = account_diagnostics(client)
         print("Drive account hint:", json.dumps(diagnostics["account"]), flush=True)
+        (out / "access-diagnostics.json").write_text(json.dumps(diagnostics, indent=2), encoding="utf-8")
+        diagnostics["legacy_control"] = legacy_control(client, out)
+        print("Legacy media control:", json.dumps(diagnostics["legacy_control"]), flush=True)
         (out / "access-diagnostics.json").write_text(json.dumps(diagnostics, indent=2), encoding="utf-8")
         entries = inventory(client)
         print("Drive MP4 inventory:", len(entries), flush=True)
