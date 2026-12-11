@@ -4,10 +4,11 @@ on:
   workflow_dispatch:
     inputs:
       content_mode:
-        description: Content mode (fiction renders private review artifacts only)
+        description: Content mode (fiction and Drive tests are review only)
         type: choice
         options:
           - fiction_preview
+          - drive_test
           - news
         default: fiction_preview
         required: true
@@ -20,8 +21,39 @@ permissions:
   contents: write
 
 jobs:
+  drive_test:
+    if: github.ref == 'refs/heads/main' && inputs.content_mode == 'drive_test'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg
+      - run: pip install 'httpx>=0.27,<1'
+      - name: Verify Drive identity and render review-only playback
+        env:
+          DRIVE_CLIENT_ID: ${{ secrets.DRIVE_CLIENT_ID }}
+          DRIVE_CLIENT_SECRET: ${{ secrets.DRIVE_CLIENT_SECRET }}
+          DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
+        run: python -m app.niche.spooky_drive_probe --out out/spooky-probe
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spooky-drive-review-only
+          path: |
+            out/spooky-probe/access-diagnostics.json
+            out/spooky-probe/report.json
+            out/spooky-probe/drive-playback-proof.mp4
+          if-no-files-found: warn
+          retention-days: 7
   pipeline:
-    if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main' && (inputs.content_mode == 'fiction_preview' || inputs.content_mode == 'news')
     runs-on: ubuntu-latest
     timeout-minutes: 35
     env:
