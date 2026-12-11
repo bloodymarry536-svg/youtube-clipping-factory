@@ -37,22 +37,56 @@ def authenticate(client):
 
 
 def authenticate_service_account(client):
-    """Use the dedicated reader, never log key material or token responses."""
+    """Report safe, actionable failure categories without logging credential values."""
     from google.oauth2 import service_account
     from google.auth.transport.requests import Request
+    from google.auth.exceptions import RefreshError, TransportError
+
+    def fail(code):
+        raise RuntimeError("Service account authentication failed: " + code) from None
+
+    raw = os.environ.get("DRIVE_SERVICE_ACCOUNT_JSON", "").strip()
+    if not raw:
+        fail("SECRET_MISSING")
     try:
-        info = json.loads(os.environ["DRIVE_SERVICE_ACCOUNT_JSON"])
-        if (info.get("type") != "service_account"
-                or info.get("client_email") != "gta-media-reader@mindful-coder-516504-t3.iam.gserviceaccount.com"
-                or info.get("token_uri") != "https://oauth2.googleapis.com/token"):
-            raise ValueError("Unexpected service account")
+        info = json.loads(raw)
+    except (ValueError, TypeError):
+        fail("INVALID_JSON")
+    if not isinstance(info, dict):
+        fail("JSON_NOT_OBJECT")
+    if info.get("type") != "service_account":
+        fail("WRONG_CREDENTIAL_TYPE")
+    if info.get("client_email") != "gta-media-reader@mindful-coder-516504-t3.iam.gserviceaccount.com":
+        fail("READER_EMAIL_MISMATCH")
+    if info.get("token_uri") != "https://oauth2.googleapis.com/token":
+        fail("TOKEN_URI_MISMATCH")
+    if not isinstance(info.get("private_key"), str) or not info["private_key"].strip():
+        fail("PRIVATE_KEY_MISSING")
+    if not info["private_key"].startswith("-----BEGIN PRIVATE KEY-----") or "-----END PRIVATE KEY-----" not in info["private_key"]:
+        fail("PRIVATE_KEY_FORMAT")
+    try:
         credentials = service_account.Credentials.from_service_account_info(
             info, scopes=["https://www.googleapis.com/auth/drive.readonly"])
-        credentials.refresh(Request())
-        if not credentials.token:
-            raise ValueError("Missing access token")
+    except (ValueError, TypeError, KeyError):
+        fail("PRIVATE_KEY_OR_CREDENTIAL_FIELDS_INVALID")
     except Exception:
-        raise RuntimeError("Service account authentication failed; check reader JSON secret") from None
+        fail("CREDENTIAL_CONSTRUCTION_FAILED")
+    try:
+        credentials.refresh(Request())
+    except RefreshError as exc:
+        # Allowlist OAuth error identifiers only, never descriptions or raw payloads.
+        known = {"invalid_grant", "invalid_client", "unauthorized_client", "invalid_scope",
+                 "access_denied", "disabled_client", "invalid_request", "temporarily_unavailable"}
+        code = next((a.get("error") for a in exc.args
+                     if isinstance(a, dict) and isinstance(a.get("error"), str)
+                     and a["error"] in known), None)
+        fail("TOKEN_REJECTED_" + code if code else "TOKEN_REJECTED")
+    except TransportError:
+        fail("TOKEN_TRANSPORT_FAILED")
+    except Exception:
+        fail("TOKEN_REFRESH_FAILED")
+    if not credentials.token:
+        fail("TOKEN_MISSING")
     client.headers["Authorization"] = "Bearer " + credentials.token
     print("Spooky authentication: dedicated service account (drive.readonly)", flush=True)
 
@@ -226,7 +260,12 @@ def run(out):
         diagnostics = {"legacy_account": account_diagnostics(legacy),
                        "legacy_control": legacy_control(legacy, out)}
         save_catalogue(diagnostics, out / "access-diagnostics.json")
-        authenticate_service_account(spooky)
+        try:
+            authenticate_service_account(spooky)
+        except RuntimeError as exc:
+            diagnostics["spooky_auth"] = {"status": "error", "reason": str(exc)}
+            save_catalogue(diagnostics, out / "access-diagnostics.json")
+            raise
         diagnostics["spooky_auth"] = "service_account"
         diagnostics["spooky_access"] = access_diagnostics(spooky)
         save_catalogue(diagnostics, out / "access-diagnostics.json")
