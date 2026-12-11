@@ -44,3 +44,24 @@ def test_non_production_prompt_is_unchanged(monkeypatch):
     calls = _providers(monkeypatch, [GOOD])
     gemini_writer.gemini_script(CARD, source_text=CARD.summary)
     assert "Vice City / Leonida" in calls[0] and "GROUNDING RULES" not in calls[0]
+
+
+RUMOUR_SOURCE = ("Two Steam app IDs reportedly appeared under the Rockstar North developer page. "
+                 "The listings appeared shortly before a Game Awards broadcast.")
+
+
+def test_required_unconfirmed_label_is_not_counted_as_a_negation():
+    script = ("Two Steam app IDs reportedly appeared under the Rockstar North developer page, "
+              "and the listings remain unconfirmed.")
+    assert _unsupported(script, RUMOUR_SOURCE) == []
+
+
+def test_unconfirmed_without_any_uncertainty_in_the_source_is_still_rejected():
+    kinds = [kind for kind, _ in _unsupported("The listings remain unconfirmed.", RUMOUR_SOURCE.split(". ")[1])]
+    assert "uncertainty" in kinds
+
+
+def test_a_real_negation_mismatch_is_still_rejected():
+    kinds = [kind for kind, _ in _unsupported("Rockstar did not announce the Game Awards song.",
+                                              "Rockstar announced the Game Awards song.")]
+    assert "negation" in kinds

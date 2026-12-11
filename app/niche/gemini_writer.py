@@ -287,7 +287,7 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
             logger.info("Script length retry: first draft had %d words", count)
             retried=True
             retry=generate(prompt + f"\nCORRECTION: your previous draft had {count} words. "
-                           "Return the same facts as 3-5 sentences with 58-68 spoken words in total.")
+                           "Return the same facts as 3-5 sentences with between 56 and 64 spoken words in total, never more than 66.")
             result = _valid_script(retry.strip(), card.title, "", card.title + " " + source) if retry else None
     if result and production_evidence:
         from .source_grounding import claim_evidence_report

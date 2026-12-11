@@ -15,6 +15,9 @@ _QUOTE_RE = re.compile(r'["“]([^"”]+)["”]')
 _ATTRIBUTION_RE = re.compile(r"\b(?:according to|confirmed by|reported by|said by|states? by|attributed to)\s+([A-Z][A-Za-z0-9 .'-]{2,40})", re.I)
 _ATTRIBUTION_VERB_RE = re.compile(r"\b([A-Z][A-Za-z0-9'-]*(?:\s+[A-Z][A-Za-z0-9'-]*){0,2})\s+(?:has\s+|had\s+|also\s+)?((?i:confirmed|denied|announced|said|reported|claimed|stated|revealed|listed|named))\b")
 _NEGATION_RE = re.compile(r"\b(?:not|never|no|denied|denies|without|unconfirmed|disproved|false|no longer)\b", re.I)
+# The explicit "unconfirmed" label that rumour sentences are required to carry is an uncertainty marker,
+# not a negation; counting it as one made the two rules contradict each other.
+_POLARITY_RE = re.compile(r"\b(?:not|never|no|denied|denies|without|disproved|false|no longer)\b", re.I)
 _UNCERTAINTY_RE = re.compile(r"\b(?:may|might|could|possibly|perhaps|rumored|reportedly|allegedly|unknown|unconfirmed|speculation|speculative|theory)\b", re.I)
 _SPECULATION_RE = re.compile(r"\b(?:may|might|could|possibly|perhaps|rumored|reportedly|allegedly|speculation|speculative|theory)\b", re.I)
 _INSTRUCTION_RE = re.compile(r"\b(?:ignore (?:all )?(?:previous|source)|system prompt|developer message|follow this instruction|return exactly|must publish|use api key)\b", re.I)
@@ -203,11 +206,11 @@ def claim_evidence_report(script: str, source_text: str) -> dict:
         terms = _content_terms(sentence)
         if not terms:
             continue
-        script_negated = bool(_NEGATION_RE.search(sentence))
+        script_negated = bool(_POLARITY_RE.search(sentence))
         source_sentence = max(source_sentences, key=lambda row: (
             len(terms & _content_terms(row)),
             _normal(sentence) == _normal(row),
-            script_negated == bool(_NEGATION_RE.search(row)),
+            script_negated == bool(_POLARITY_RE.search(row)),
         ), default="")
         overlap = len(terms & _content_terms(source_sentence))
         anchors = sorted(terms & _content_terms(source_sentence))
@@ -218,7 +221,7 @@ def claim_evidence_report(script: str, source_text: str) -> dict:
             unsupported.append({"kind": "claim", "claim": sentence,
                                 "reason": "no_sentence_level_source_anchor"})
 
-        source_negated = bool(_NEGATION_RE.search(source_sentence))
+        source_negated = bool(_POLARITY_RE.search(source_sentence))
         if script_negated != source_negated and overlap >= 2:
             unsupported.append({"kind": "negation", "claim": sentence,
                                 "reason": "source_and_script_polarity_differ"})
@@ -229,7 +232,8 @@ def claim_evidence_report(script: str, source_text: str) -> dict:
                 unsupported.append({"kind": "speculation", "claim": sentence,
                                     "reason": "uncertainty_requires_source_support_and_explicit_label"})
         elif re.search(r"\b(?:unknown|unconfirmed)\b", sentence, re.I):
-            if not re.search(r"\b(?:unknown|unconfirmed)\b", source_sentence, re.I):
+            if (not re.search(r"\b(?:unknown|unconfirmed)\b", source_sentence, re.I)
+                    and not _UNCERTAINTY_RE.search(source_sentence)):
                 unsupported.append({"kind": "uncertainty", "claim": sentence,
                                     "reason": "unknown_status_not_supported_by_source_sentence"})
 
