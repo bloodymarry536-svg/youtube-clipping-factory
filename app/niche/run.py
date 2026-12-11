@@ -75,21 +75,11 @@ def _publication_order(candidates):
     return ranked
 
 
-WRITER_COOLDOWN_REASONS = ("Provider script failed", "Generated script rejected")
-
-
-def _cooling_down(entry, today) -> bool:
-    """A story whose provider script was rejected today is not retried until tomorrow."""
-    return (entry.get("status") == "writer_failed" and today is not None
-            and entry.get("day") == today.isoformat())
-
-
-def _recovery_order(candidates, recovery_state, limit, today=None):
+def _recovery_order(candidates, recovery_state, limit):
     """Keep the existing order within fresh leads and previously held leads."""
     fresh, retry = [], []
     for pair in candidates:
-        entry = recovery_state.get(pair[0].id, {})
-        target = retry if entry.get("status") == "rejected" or _cooling_down(entry, today) else fresh
+        target = retry if recovery_state.get(pair[0].id, {}).get("status") == "rejected" else fresh
         target.append(pair)
     # Give previously held leads a bounded chance to surface changed evidence.
     reserved = min(len(retry), 2)
@@ -300,7 +290,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         render_attempted += 1
 
     fallback_used=False
-    pending = deque(_recovery_order(_publication_order(candidates), recovery_state, script_attempt_limit, today)
+    pending = deque(_recovery_order(_publication_order(candidates), recovery_state, script_attempt_limit)
                     if publication and render else _publication_order(candidates) if publication else candidates)
     while pending or (publication and render and not evergreen_checked):
         if publication and render and (not pending or attempted >= script_attempt_limit):
@@ -386,13 +376,6 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         rejected.append(item)
                         # A remembered failure is not a fresh attempt: give the slot back so
                         # new stories are still reached (bounded, to protect the run timeout).
-                        memoized_skips += 1
-                        if selection_pass != "evergreen" and memoized_skips <= MAX_MEMOIZED_SKIPS:
-                            attempted -= 1
-                        continue
-                    if _cooling_down(previous, today) and previous.get("input") == fingerprint:
-                        item.update(reason="writer_cooldown", rejection_reason=previous.get("reason", "writer failed today"))
-                        rejected.append(item)
                         memoized_skips += 1
                         if selection_pass != "evergreen" and memoized_skips <= MAX_MEMOIZED_SKIPS:
                             attempted -= 1
@@ -557,13 +540,6 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         except GroundedWriterUnavailable as exc:
             item.update(reason="writer_unavailable", rejection_reason=str(exc), script_status=writer_status)
             rejected.append(item)
-            if (publication and writer_options.get("allow_provider") and card.id in recovery_state
-                    and str(writer_status.get("error_reason") or "").startswith(WRITER_COOLDOWN_REASONS)):
-                # The provider answered but its script was rejected. Retrying the same story every run
-                # spends the per-run provider tries on stories that keep failing, so rest it for the day.
-                # Provider outages (no script returned) are deliberately not cooled down.
-                recovery_state[card.id].update(status="writer_failed", day=today.isoformat(),
-                                               reason=str(writer_status.get("error_reason"))[:200])
             logger.warning("Writer unavailable for %r: %s | provider=%s http=%s detail=%s provider_allowed=%s", card.title, exc,
                            writer_status.get("provider"), writer_status.get("http_status"),
                            str(writer_status.get("error_reason"))[:160], writer_options.get("allow_provider"))
@@ -596,7 +572,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 _topic_priority(pair[0]),
                 choose_archetype(pair[0], rotation=len(items)) == archetype,
             ))
-            pending = deque(_recovery_order(alternatives, recovery_state, script_attempt_limit - attempted, today)
+            pending = deque(_recovery_order(alternatives, recovery_state, script_attempt_limit - attempted)
                             if publication else alternatives)
             item["recovery"] = {"related_candidates_skipped": skipped,
                                 "alternatives_remaining": len(pending)}
