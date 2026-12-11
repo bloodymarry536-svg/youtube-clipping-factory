@@ -1,10 +1,42 @@
 {
-  "analytics_observations": {},
+  "analytics_observations": {
+    "jmobHbbDQhw": {
+      "observed_on": "2026-12-11",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": null,
+        "subscribers": null,
+        "views": 1.0
+      }
+    }
+  },
   "last_analytics": {
     "date": "2026-12-11",
-    "mode": "youtube_data_api",
-    "videos_scored": 0
+    "mode": "youtube_analytics",
+    "videos_scored": 1
   },
-  "video_features": {},
-  "weights": {}
+  "video_features": {
+    "jmobHbbDQhw": {
+      "hook_style": "urgency",
+      "music_track": "beatsbymickvie-hiphop-the-heist-295751.mp3",
+      "pacing": "creator_punchy_hook",
+      "topic_angle": "OFFICIAL_NEWS"
+    }
+  },
+  "weights": {
+    "hook_style": {
+      "urgency": 0.715
+    },
+    "music_track": {
+      "beatsbymickvie-hiphop-the-heist-295751.mp3": 0.715
+    },
+    "pacing": {
+      "creator_punchy_hook": 0.715
+    },
+    "topic_angle": {
+      "OFFICIAL_NEWS": 0.715
+    }
+  }
 }
