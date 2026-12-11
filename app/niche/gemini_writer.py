@@ -236,8 +236,16 @@ def gemini_script(card: Card, hook: str|None=None, timeout: float=12.0,
         if production_evidence else
         f"RSS SUMMARY: {card.summary}\nARTICLE BODY EXCERPT: {source_text or 'Not available'}\n"
     )
-    prompt=(angle_guidance+
-      "Write a source-faithful GTA 6 / Vice City / Leonida Short designed to fit the exact spoken narration length. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
+    grounding_rules = (
+        "GROUNDING RULES: every proper name, place name, number and date you write must appear in the ARTICLE EVIDENCE; "
+        "do not add background knowledge (for example setting or location names the evidence does not mention). "
+        "If a fact is a report or rumour, use wording such as 'reportedly' together with the word 'unconfirmed' in the same sentence, "
+        "and never state whether Rockstar or anyone else has confirmed or denied something unless the evidence says so. "
+        "Do not begin sentences with fragments; write complete sentences. "
+    ) if production_evidence else ""
+    setting = "GTA 6 Short" if production_evidence else "GTA 6 / Vice City / Leonida Short"
+    prompt=(angle_guidance+grounding_rules+
+      f"Write a source-faithful {setting} designed to fit the exact spoken narration length. Use only supplied facts; never invent names, numbers, dates, specs, quotes, prices, records, or outcomes. "
       "Return a clean creator script of 3-5 complete sentences and 55-70 spoken words total. "
       "FLEXIBLE GTA CREATOR STORY FLOW — no gambling metaphors or table-game vocabulary: "
       "OPENING: start with a compelling, source-backed hook; do not use a headline fragment. Keep the narration natural and speakable. "
