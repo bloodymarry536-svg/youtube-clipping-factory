@@ -79,3 +79,10 @@ def prepare_review_media(beats, story_key, directory):
                            "filename_matches": matches, "visual_match_verified": False,
                            "rights_approved": False, **details})
     return paths, report
+
+
+def inventory_review_media():
+    root = os.environ.get("SPOOKY_DRIVE_ROOT_ID") or ROOT_ID
+    with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
+        authenticate_service_account(client)
+        return list(folder_media(client, root))
