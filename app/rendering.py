@@ -234,6 +234,8 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
                    "colorbalance=rs=0.10:gs=-0.025:bs=0.12",
                    "eq=saturation=1.24:contrast=1.07:brightness=0.012*sin(t*7)",
                    "fps=60"]
+        if clip.get("fiction_disclosure") is True:
+            filters.append("drawtext=font=DejaVu Sans:text=FICTIONAL STORY:fontcolor=white:fontsize=44:box=1:boxcolor=black@0.8:boxborderw=12:x=(w-tw)/2:y=300")
         return "[0:v]" + ",".join(filters) + "[v]", "[v]", 1
     if layout != "streamer_split":
         raise ValueError(f"Unsupported layout: {layout}")
