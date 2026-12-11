@@ -66,6 +66,8 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
                 or not isinstance(voiceover, (int, float)) or voiceover < duration * 0.6
                 or not isinstance(captions, (int, float)) or captions < voiceover * 0.9):
             raise AdapterError(f"News item {index} must be a 12-58 second cinematic Short with voice and caption coverage.")
+        if fiction and (item.get("fiction_disclosure") is not True or checks.get("visual_source") != "rights_cleared_local_broll"):
+            raise AdapterError("Fiction requires explicit disclosure and rights-cleared local B-roll.")
         card, metadata = item.get("card"), item.get("metadata")
         if not isinstance(card, dict) or not isinstance(metadata, dict):
             raise AdapterError(f"News item {index} is missing its card or metadata.")
@@ -130,6 +132,7 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             **season_fields,
             "playlist_lane": str(metadata.get("playlist_lane") or item.get("playlist_lane") or ""),
             "content_lane": str(item.get("lane") or data.get("lane") or ""),
+            **({"fiction_disclosure": True} if fiction else {}),
             "kind": str(card.get("kind") or ""),
             "story_id": story_id,
             "learning_features": item.get("learning_features") or {},
