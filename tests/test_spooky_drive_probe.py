@@ -68,3 +68,20 @@ def test_direct_access_diagnostics_distinguish_listing_from_permission():
     assert result["clip_2"] == {"http":404}
     assert result["suspense_children"]["mp4_count"] == 0
     assert "private response" not in str(result)
+
+
+def test_account_diagnostics_masks_email():
+    from app.niche.spooky_drive_probe import account_diagnostics
+    def handler(req):
+        assert req.url.path.endswith("/about")
+        assert req.url.params["fields"] == "user(emailAddress)"
+        return httpx.Response(200, json={"user":{"emailAddress":"example@gmail.com"}})
+    with httpx.Client(transport=httpx.MockTransport(handler)) as client:
+        result = account_diagnostics(client)
+    assert result == {"http":200,"masked_email":"ex***@gmail.com"}
+    assert "example@gmail.com" not in str(result)
+
+def test_account_diagnostics_handles_denied_access():
+    from app.niche.spooky_drive_probe import account_diagnostics
+    with httpx.Client(transport=httpx.MockTransport(lambda req: httpx.Response(403,text="private"))) as client:
+        assert account_diagnostics(client) == {"http":403}
