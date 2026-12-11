@@ -22,10 +22,12 @@ jobs:
           DRIVE_REFRESH_TOKEN: ${{ secrets.DRIVE_REFRESH_TOKEN }}
         run: python -m app.niche.spooky_drive_probe --out out/spooky-probe
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: spooky-drive-review-only
           path: |
+            out/spooky-probe/access-diagnostics.json
             out/spooky-probe/report.json
             out/spooky-probe/drive-playback-proof.mp4
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 7
