@@ -219,7 +219,9 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
-        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False) -> dict:
+        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False, drive_preview=False) -> dict:
+    if drive_preview and (not fiction_preview or publication):
+        raise ValueError("Drive review requires non-public fiction preview.")
     if fiction_preview and publication:
         raise ValueError("Fiction preview cannot use public publication mode.")
     from .fiction import fiction_cards, fiction_metadata, fiction_visual_script
@@ -434,7 +436,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 broll_dir=Path("assets/broll")
-                local_broll_clips=_assets(broll_dir)
+                drive_paths = None
+                if drive_preview:
+                    from .drive_fiction_preview import prepare_review_media
+                    drive_paths, item["drive_review_media"] = prepare_review_media(
+                        story_beats, card.id, base.with_suffix(".drive-media"))
+                    item["rights_approved"] = False
+                    item["publication"] = False
+                local_broll_clips=drive_paths if drive_preview else _assets(broll_dir)
                 valid_broll_clips=[]
                 for clip in local_broll_clips:
                     valid,reason=_probe_broll_asset(clip)
@@ -460,8 +469,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 background=render_cinematic(script_path,base.with_suffix(".visuals.mp4"),
                     broll_dir=broll_dir,beat_bpm=beat_bpm,story_key=card.id,
                     timeout=_cinematic_render_timeout(), shot_report=shot_report,
-                    **({"broll_paths": evergreen_assets} if selection_pass == "evergreen" else {}))
-                if publication:
+                    **({"review_beat_paths": drive_paths} if drive_preview else
+                       {"broll_paths": evergreen_assets} if selection_pass == "evergreen" else {}))
+                if publication or drive_preview:
                     item["rendered_shot_inputs"] = shot_report
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
@@ -500,10 +510,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
                 metadata=item["metadata"]
                 rights={"mode":"original_fiction_preview" if fiction_preview else "original_news",
-                    "visuals":"100% rights-cleared local non-game B-roll from assets/broll",
+                    "visuals":"Drive footage for private review; rights unverified" if drive_preview else "100% rights-cleared local non-game B-roll from assets/broll",
                     "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":not fiction_preview,
-                                   "no_game_footage_or_third_party_music":True}}
+                                   "no_game_footage_or_third_party_music":not drive_preview}}
+                if drive_preview:
+                    rights.update(rights_approved=False, publication=False, review_only=True)
                 rendered=render_clips(background,[{
                     "start_seconds":0.0,"end_seconds":total_duration,"narration_end_seconds":duration,"cta_outro_seconds":outro,"cta_asset_path":str(CTA_ASSET),"layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
@@ -519,7 +531,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
 
                 media=probe(final)
                 item["pixel_quality"] = validate_video_pixels(final)
-                visual_source="rights_cleared_local_broll"
+                visual_source="drive_review_unverified" if drive_preview else "rights_cleared_local_broll"
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "pixel_quality":item["pixel_quality"],
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
@@ -614,6 +626,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
               "selection":{"strict_candidates":len(strict),"relaxed_candidates":len(relaxed),
                            "fallback_used":fallback_used,"canonical_url_dedup":"always_on"},
               "sources":status,"radar":radar_status,"consumer_learning":analytics_status,"hook_template":hook_key,"items":items,"rejected":rejected}
+    if drive_preview:
+        manifest.update(review_only=True, rights_approved=False, publication=False, visual_source="drive_review_unverified")
     manifest["candidate_rejections"] = dict(Counter(item.get("reason", "execution_error") for item in rejected))
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
     # Publication confirmation owns story history; render acceptance is not published history.
@@ -635,9 +649,10 @@ def main(argv=None) -> int:
     parser.add_argument("--season-ledger",default=str(DEFAULT_SEASON_LEDGER))
     parser.add_argument("--publication", action="store_true")
     parser.add_argument("--fiction-preview", action="store_true")
+    parser.add_argument("--drive-preview", action="store_true")
     args=parser.parse_args(argv)
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
-                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview)
+                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview, drive_preview=args.drive_preview)
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","candidate_attempted","render_attempted","provider_candidates_attempted","candidate_rejections","selection","sources")},indent=2))
     if manifest["produced"]:
         return 0
