@@ -176,7 +176,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
         spoken = " ".join(validate_fiction(card.summary))
         if before_synthesis is not None:
             before_synthesis(spoken)
-        writer_status.update(provider="original_fiction_inventory", angle_attempts=1)
+        writer_status.update(provider="openrouter_free_fiction" if card.source_name == "Original AI fiction" else "original_fiction_inventory", angle_attempts=1)
     elif evidence is not None:
         spoken = _production_narration(card, evidence, before_synthesis=before_synthesis,
                                       allow_provider=allow_provider, story_format=story_format,
@@ -224,7 +224,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         raise ValueError("Drive review requires non-public fiction preview.")
     if fiction_preview and publication:
         raise ValueError("Fiction preview cannot use public publication mode.")
-    from .fiction import fiction_cards, fiction_metadata, fiction_visual_script
+    from .fiction import fiction_cards, fiction_metadata, fiction_visual_script, generate_fiction_cards
     profile, route_scorecard = route_stages()
     if profile.name != DEFAULT_PROFILE:
         raise RuntimeError(f"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.")
@@ -236,7 +236,17 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         recover_publication_history(publication_history)
         write_publication_history(publication_history,DEFAULT_HISTORY_PATH)
     if fiction_preview:
-        cards, status = fiction_cards(today), [{"name": "Original fiction inventory", "ok": True, "cards": len(fiction_cards(today))}]
+        if drive_preview or os.environ.get("AUTONOMOUS_FICTION") == "true":
+            if drive_preview:
+                from .drive_fiction_preview import inventory_review_media
+                footage = inventory_review_media()
+            else:
+                footage = [{"name": p.name, "category": "local"} for p in _assets(Path("assets/broll"))]
+            cards = generate_fiction_cards(today, footage)
+            status = [{"name": "Autonomous fiction writer", "ok": True, "cards": len(cards)}]
+        else:
+            cards = fiction_cards(today)
+            status = [{"name": "Original fiction inventory", "ok": True, "cards": len(cards)}]
     else:
         cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
