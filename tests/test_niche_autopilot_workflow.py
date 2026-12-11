@@ -64,3 +64,21 @@ def test_upload_workflows_commit_durable_reservations_before_upload():
         assert "reservation_prepared=True" in workflow
     assert "group: niche-daily-autopublish" in daily
     assert "group: niche-daily-autopublish" in manual
+
+
+def test_drive_mode_is_a_separate_read_only_job():
+    workflow = Path(".github/workflows/niche-daily.yml").read_text(encoding="utf-8")
+    assert "          - drive_test\n" in workflow
+    probe, pipeline = workflow.split("\n  pipeline:\n",1)
+    probe = probe.split("\n  drive_test:\n",1)[1]
+    assert "inputs.content_mode == 'drive_test'" in probe
+    assert "contents: read" in probe
+    assert "persist-credentials: false" in probe
+    assert "app.niche.spooky_drive_probe" in probe
+    assert "if: always()" in probe
+    assert "access-diagnostics.json" in probe
+    for name in ("DRIVE_CLIENT_ID","DRIVE_CLIENT_SECRET","DRIVE_REFRESH_TOKEN"):
+        assert f"secrets.{name}" in probe
+    for forbidden in ("YOUTUBE_", "app.niche.run", "git push", "actions/cache", "fluidsynth", "edge-tts"):
+        assert forbidden not in probe
+    assert "(inputs.content_mode == 'fiction_preview' || inputs.content_mode == 'news')" in pipeline

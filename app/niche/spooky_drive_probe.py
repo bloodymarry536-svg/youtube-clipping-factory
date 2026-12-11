@@ -76,6 +76,18 @@ def inventory(client, root=ROOT_ID):
     return sorted(result, key=lambda x: (x["category"], x["name"], x["id"]))
 
 
+def account_diagnostics(client):
+    """Return a masked identity hint; do not print full account addresses."""
+    response = client.get(BASE + "/about", params={"fields": "user(emailAddress)"})
+    result = {"http": response.status_code}
+    if response.status_code == 200:
+        email = response.json().get("user", {}).get("emailAddress", "")
+        local, sep, domain = email.partition("@")
+        result["masked_email"] = (local[:2] + "***@" + domain
+                                  if sep and local and domain else "not reported")
+    return result
+
+
 def access_diagnostics(client):
     """Probe only the known library and clips; never expose account email or tokens."""
     results = {}
@@ -160,6 +172,8 @@ def run(out):
     with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
         authenticate(client)
         diagnostics = access_diagnostics(client)
+        diagnostics["account"] = account_diagnostics(client)
+        print("Drive account hint:", json.dumps(diagnostics["account"]), flush=True)
         (out / "access-diagnostics.json").write_text(json.dumps(diagnostics, indent=2), encoding="utf-8")
         entries = inventory(client)
         print("Drive MP4 inventory:", len(entries), flush=True)
