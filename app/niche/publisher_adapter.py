@@ -33,8 +33,9 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
         data = json.loads(source_manifest.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise AdapterError(f"Cannot read news manifest: {exc}") from exc
-    if data.get("lane") != "news" or not isinstance(data.get("items"), list):
+    if data.get("lane") not in {"news", "fiction"} or not isinstance(data.get("items"), list):
         raise AdapterError("Expected a daily news-lane manifest.")
+    fiction = data["lane"] == "fiction"
     items = data["items"]
     if not items or len(items) > 5 or data.get("produced") != len(items):
         raise AdapterError("News manifest must contain 1-5 produced items.")
@@ -98,7 +99,7 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             raise AdapterError(f"News item {index} failed mandatory final audio verification: {exc}") from exc
         title, description, tags = metadata.get("title"), metadata.get("description"), metadata.get("tags")
         if (not isinstance(title, str) or not title.strip()
-                or not isinstance(description, str) or source_url not in description
+                or not isinstance(description, str) or (not fiction and source_url not in description)
                 or not isinstance(tags, list) or any(not isinstance(t, str) for t in tags)):
             raise AdapterError(f"News item {index} has invalid YouTube metadata or missing source citation.")
         destination = out / f"clip-{index:02d}.mp4"
@@ -144,19 +145,24 @@ def adapt_news_manifest(source_manifest: str | Path, output_dir: str | Path, *,
             "source_url": source_url,
             **({"discovery_source_url": discovery_url} if discovery_url != source_url else {}),
         })
+    if fiction:
+        from .fiction import validate_fiction_clip
+        for clip in clips:
+            validate_fiction_clip(clip)
     rights = {
-        "mode": "original_news",
-        "evidence_reference": "Original commentary, procedurally generated Vice City-inspired visuals and original synthwave; source URL retained per clip",
+        "mode": "original_fiction" if fiction else "original_news",
+        "evidence_reference": ("Original fiction, rights-cleared local illustrative B-roll, synthetic narration and original or owner-cleared music" if fiction else "Original commentary, procedurally generated Vice City-inspired visuals and original synthwave; source URL retained per clip"),
         "visual_engine": "app.rendering.cinematic_news",
         "music_engine": "procedural_synthwave_or_owner_supplied_original",
         "voice_engine": "kokoro",
         "permissions": {
             "original_commentary": True, "synthetic_voice": True,
-            "source_cited": True, "no_game_footage_or_third_party_music": True,
+            **({"fiction_disclosed": True} if fiction else {"source_cited": True}),
+            "no_game_footage_or_third_party_music": True,
         },
     }
     manifest = {
-        "status": "ready_for_review", "content_type": "original_text_news",
+        "status": "ready_for_review", "content_type": "original_fiction" if fiction else "original_text_news",
         "source_sha256": hashlib.sha256("|".join(digest_parts).encode("utf-8")).hexdigest(),
         "rights": rights, "clips": clips,
     }
