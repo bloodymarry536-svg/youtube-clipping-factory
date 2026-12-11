@@ -38,3 +38,20 @@ def test_flexible_folder_and_duplicate_location():
     assert entry["locations"] == [{"source":"spooky","category":"new-category"},
                                   {"source":"legacy","category":"legacy"}]
     assert not entry["download_eligible"]
+
+
+def test_separate_identities_for_each_source():
+    def legacy_handler(req):
+        assert "gta-media-" in req.url.params["q"]
+        assert req.headers["Authorization"] == "Bearer legacy"
+        return httpx.Response(200, json={"files":[{"id":"old","name":"gta-media-old.mp4","mimeType":"video/mp4","size":"10"}]})
+    def spooky_handler(req):
+        assert req.headers["Authorization"] == "Bearer reader"
+        if req.url.path.endswith("/root"):
+            return httpx.Response(200,json={"mimeType":FOLDER})
+        assert req.url.params["q"].startswith("'root'")
+        return httpx.Response(200,json={"files":[{"id":"new","name":"spooky.mp4","mimeType":"video/mp4","size":"20"}]})
+    with httpx.Client(transport=httpx.MockTransport(legacy_handler),headers={"Authorization":"Bearer legacy"}) as legacy, httpx.Client(transport=httpx.MockTransport(spooky_handler),headers={"Authorization":"Bearer reader"}) as spooky:
+        result = build_catalogue(legacy,"root",spooky_client=spooky)
+    assert result["sources"] == {"spooky":{"status":"ok","count":1},"legacy":{"status":"ok","count":1}}
+    assert all(not item["rights_approved"] for item in result["entries"])
