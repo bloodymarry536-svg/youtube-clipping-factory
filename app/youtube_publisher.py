@@ -47,7 +47,7 @@ from .niche.season import (
 )
 
 YOUTUBE_UPLOAD_SCOPE = "https://www.googleapis.com/auth/youtube.upload"
-_NEWS_MODES = {"original_news", "reviewed_original"}
+_NEWS_MODES = {"original_news", "reviewed_original", "original_fiction"}
 
 REQUIRED_RIGHTS = (
     "download",
@@ -83,9 +83,10 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
     rights = manifest.get("rights")
     if not isinstance(rights, dict):
         raise ValueError("Render manifest has no rights record.")
-    if rights.get("mode") == "original_news":
+    if rights.get("mode") in {"original_news", "original_fiction"}:
         permissions = rights.get("permissions")
-        required_news = ("original_commentary", "synthetic_voice", "source_cited",
+        disclosure = "fiction_disclosed" if rights.get("mode") == "original_fiction" else "source_cited"
+        required_news = ("original_commentary", "synthetic_voice", disclosure,
                          "no_game_footage_or_third_party_music")
         if not isinstance(permissions, dict) or any(
             permissions.get(name) is not True for name in required_news
@@ -137,8 +138,11 @@ def _clip_for_review(manifest_path: Path, clip_index: int) -> tuple[dict[str, An
             raise ValueError("Original-news clip has no stable story ID for duplicate protection.")
         if not isinstance(source_url, str) or not source_url.startswith("https://"):
             raise ValueError("Original-news clip must retain its HTTPS source citation.")
-        if source_url not in description:
-            raise ValueError("Original-news description must include its source citation.")
+        if rights.get("mode") == "original_fiction":
+            from app.niche.fiction import validate_fiction_clip
+            validate_fiction_clip(clip)
+        elif source_url.startswith("https://fiction.invalid/") or source_url not in description:
+            raise ValueError("Original-news description must include its genuine source citation.")
     if rights.get("mode") == "reviewed_original":
         from app.niche.reviewed_reserve import verify_reserve
 
