@@ -2,6 +2,15 @@ name: niche-daily
 # Public autopilot: quality-gated Shorts publish to YouTube; free-tier routing is enabled by default.
 on:
   workflow_dispatch:
+    inputs:
+      content_mode:
+        description: Content mode (fiction renders private review artifacts only)
+        type: choice
+        options:
+          - fiction_preview
+          - news
+        default: fiction_preview
+        required: true
 
 concurrency:
   group: niche-daily-autopublish
@@ -18,7 +27,8 @@ jobs:
     env:
       PROJECT_PROFILE: gta_story_short
       KOKORO_VOICE: am_fenrir
-      FREE_TIER_APIS_ENABLED: "true"
+      CONTENT_MODE: ${{ inputs.content_mode || 'news' }}
+      FREE_TIER_APIS_ENABLED: ${{ inputs.content_mode == 'fiction_preview' && 'false' || 'true' }}
       FREE_AUTORUN_ENABLED: "true"
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
@@ -161,6 +171,11 @@ jobs:
       - name: Build quality-gated 1080p60 Shorts
         id: build
         run: |
+          if [[ "$CONTENT_MODE" == "fiction_preview" ]]; then
+            python -m app.niche.run --out out/niche --count 3 --fiction-preview
+            echo "Fiction preview only: no upload or publication-state changes." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
           result=0
           python -m app.niche.run --out out/niche --count 1 --publication || result=$?
           case "$result" in
@@ -301,7 +316,7 @@ jobs:
                   print(f"- Active script provider: {provider}{suffix}")
           PY
       - name: Commit persistent consumer-learning state to main
-        if: always() && github.ref == 'refs/heads/main'
+        if: always() && github.ref == 'refs/heads/main' && env.CONTENT_MODE != 'fiction_preview'
         shell: bash
         run: |
           git config user.name "github-actions[bot]"
@@ -321,7 +336,7 @@ jobs:
           fi
       - name: Verify upload cache against durable remote history
         id: cache_safety
-        if: always() && steps.publication_recovery.outcome == 'success'
+        if: always() && steps.publication_recovery.outcome == 'success' && env.CONTENT_MODE != 'fiction_preview'
         run: |
           mkdir -p out/niche
           # Retain the local journal for manual recovery even if remote verification fails.
@@ -350,19 +365,19 @@ jobs:
           path: out/niche
           if-no-files-found: warn
       - name: Save rolling generated B-roll pool
-        if: always()
+        if: always() && env.CONTENT_MODE != 'fiction_preview'
         uses: actions/cache/save@v4
         with:
           path: data/generated_broll
           key: daily-broll-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Checkpoint publication upload ledger
-        if: always()
+        if: always() && env.CONTENT_MODE != 'fiction_preview'
         run: |
           if [[ -f data/factory.sqlite3 ]]; then
             python -c "import sqlite3; db=sqlite3.connect('data/factory.sqlite3'); db.execute('PRAGMA wal_checkpoint(TRUNCATE)'); db.close()"
           fi
       - name: Save story and provider quota ledger
-        if: always() && steps.cache_safety.outcome == 'success'
+        if: always() && steps.cache_safety.outcome == 'success' && env.CONTENT_MODE != 'fiction_preview'
         uses: actions/cache/save@v4
         with:
           path: |
