@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-11T02:52:31.589049+00:00",
+      "updated_at": "2026-12-11T03:02:17.480535+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-11T02:52:31.590122+00:00",
+      "updated_at": "2026-12-11T03:02:17.481455+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-11T02:52:31.591127+00:00",
+      "updated_at": "2026-12-11T03:02:17.482485+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-11T02:52:31.592160+00:00",
+      "updated_at": "2026-12-11T03:02:17.483362+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -911,6 +911,248 @@
       "updated_at": "2026-12-07",
       "video_id": null,
       "visibility": "unknown"
+    },
+    {
+      "clip_key": "news-url:c824dc8c82903a756fb7095f6f468d461a7bb478258aa46585f8a1410cf5805f",
+      "clip_sha256": "2855ec488c4e4b70de998b08f90ad00b79340e598cb25df63c16d45d7fa226ff",
+      "discovery_source_url": "https://news.google.com/rss/articles/CBMingFBVV95cUxPY3ZOck1LQXdNYV95U293TEVfdkFKYmxEaHhsQ21KaDNyMUlHOVh1X21VQzR3T1hPNlg2RVIyUEljVm9jYXVzU2MxSXdiMFEyYm04OVgwZ21CWExIa09NNldIc01BQmNmalRCN0ZYcGFwaXNTSE9mQ0NKaGRHYzB1NDNfT2F4R2pkc19rREF4SFVueVVncnZvVG1FbGY2UQ?oc=5",
+      "learning_features": {
+        "hook_style": "urgency",
+        "music_track": "beatsbymickvie-hiphop-the-heist-295751.mp3",
+        "pacing": "creator_punchy_hook",
+        "topic_angle": "OFFICIAL_NEWS"
+      },
+      "originality_evidence": {
+        "closing_question_key": [
+          "do",
+          "you",
+          "prefer",
+          "realistic",
+          "handling",
+          "or",
+          "a",
+          "more",
+          "arcade",
+          "style",
+          "feel",
+          "for",
+          "your",
+          "high",
+          "speed",
+          "getaway",
+          "vehicles"
+        ],
+        "script_key": [
+          "how",
+          "did",
+          "a",
+          "real",
+          "world",
+          "racing",
+          "victory",
+          "shape",
+          "the",
+          "driving",
+          "physics",
+          "of",
+          "gta",
+          "6",
+          "after",
+          "winning",
+          "the",
+          "2022",
+          "v4",
+          "class",
+          "at",
+          "the",
+          "n\u00fcrburgring",
+          "physics",
+          "technical",
+          "director",
+          "ben",
+          "lyons",
+          "and",
+          "his",
+          "team",
+          "rebuilt",
+          "vehicle",
+          "simulation",
+          "from",
+          "the",
+          "ground",
+          "up",
+          "new",
+          "models",
+          "now",
+          "track",
+          "weight",
+          "transfer",
+          "suspension",
+          "geometry",
+          "and",
+          "tire",
+          "degradation",
+          "in",
+          "real",
+          "time",
+          "do",
+          "you",
+          "prefer",
+          "realistic",
+          "handling",
+          "or",
+          "a",
+          "more",
+          "arcade",
+          "style",
+          "feel",
+          "for",
+          "your",
+          "high",
+          "speed",
+          "getaway",
+          "vehicles"
+        ],
+        "sentence_key": [
+          [
+            "how",
+            "did",
+            "a",
+            "real",
+            "world",
+            "racing",
+            "victory",
+            "shape",
+            "the",
+            "driving",
+            "physics",
+            "of",
+            "gta",
+            "6"
+          ],
+          [
+            "after",
+            "winning",
+            "the",
+            "2022",
+            "v4",
+            "class",
+            "at",
+            "the",
+            "n\u00fcrburgring",
+            "physics",
+            "technical",
+            "director",
+            "ben",
+            "lyons",
+            "and",
+            "his",
+            "team",
+            "rebuilt",
+            "vehicle",
+            "simulation",
+            "from",
+            "the",
+            "ground",
+            "up"
+          ],
+          [
+            "new",
+            "models",
+            "now",
+            "track",
+            "weight",
+            "transfer",
+            "suspension",
+            "geometry",
+            "and",
+            "tire",
+            "degradation",
+            "in",
+            "real",
+            "time"
+          ],
+          [
+            "do",
+            "you",
+            "prefer",
+            "realistic",
+            "handling",
+            "or",
+            "a",
+            "more",
+            "arcade",
+            "style",
+            "feel",
+            "for",
+            "your",
+            "high",
+            "speed",
+            "getaway",
+            "vehicles"
+          ]
+        ],
+        "timeline_key": [
+          [
+            2809336614946890948,
+            "2132492c364d33354a322e3f7b6c75796d756a50595e38437b706d857567a18570aa897859514e572e38521a29541327"
+          ],
+          [
+            16493488890267776632,
+            "1c0c2418103012052c0e002127082a1b05381a074015043b421825422a313644633f335430112430333f1c4e682e2f4d"
+          ],
+          [
+            12372429464494971966,
+            "544b634e3e5a3c27444a344e484a664226516e4e6f825d732508372a03323111433c194b2e00342d07312e07311f0034"
+          ],
+          [
+            9863130514051715944,
+            "130b37140532140431110a314454702f395c3340634257724964836b8ba585a6bd506f8d322154264d672d667b1e476b"
+          ],
+          [
+            15886545647725837564,
+            "1a4a6219446113395a0925484e5a51868972616b605d5b5c565c5cb09e726754427653525a45667d596441293b210f34"
+          ],
+          [
+            109424259554184332,
+            "5253583e2e3e452f3a715c556a4a3fa78162c19e75c9aa78775345af8a64b8996bb193664f2136572226583d3f754e47"
+          ],
+          [
+            11211880228199248610,
+            "1806250f00250f0027100021632f4b2c1f451a1340302247616078687f8f4f5a74557286354256516471322d4c5d7783"
+          ],
+          [
+            10722145141413581792,
+            "080b390c09390b0e3b0e0f3a08244d102d501048642340592d47642f4359314c5e3c4f6535536f445a61445d66375172"
+          ],
+          [
+            17721610367596945148,
+            "87663b7f583d6e4b3b5d3f31ad8c4acf9a52a671486e4635c9a26aa77e5d634e453b39489a7b545f5e53425252292f42"
+          ],
+          [
+            7449851744846088416,
+            "11001f1b01273302383406382e1b3e5c3c72967ca650759d36234766578b6d6d9937527f26244c271546424562261f4b"
+          ],
+          [
+            1709040037194548440,
+            "52313c573341593544482f3e9d6748844b36a06964855e63cc9769cf905ea261467f5149903b31651f305b1a3269232d"
+          ],
+          [
+            1583287851149741260,
+            "54333b5036433d3546383644824e479d6b6d7f5c654e434a945b3f8b564178554b4836305723355621304e1b33561230"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-10",
+      "source_headline": "GTA 6 driving physics: how Rockstar\u2019s N\u00fcrburgring class win shaped the handling - eGamers.io",
+      "source_sha256": "84498287ae94f34cf716d03b65931a98bb72962eea7507e8a83a071a07555e76",
+      "source_url": "https://egamers.io/gta-6-driving-physics-how-rockstars-nurburgring-class-win-shaped-the-handling/",
+      "status": "pending",
+      "summary": "GTA 6 driving physics: how Rockstar\u2019s N\u00fcrburgring class win shaped the handling eGamers.io",
+      "title": "GTA 6 driving physics: how Rockstar\u2019s N\u00fcrburgring\u2026 #Shorts",
+      "updated_at": "2026-12-11T03:06:49.254373+00:00",
+      "video_id": null,
+      "visibility": "public"
     }
   ],
   "story_recovery": {
