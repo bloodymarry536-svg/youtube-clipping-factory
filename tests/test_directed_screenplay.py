@@ -186,3 +186,23 @@ def test_word_count_repair_keeps_draft_and_measured_counts(tmp_path, caplog, too
     assert "Preserve the premise" in calls[1]
     assert ("Shorten" if too_long else "Expand") in calls[1]
     assert f"measured {measured} words" in caplog.text
+
+
+def test_story_first_review_does_not_force_footage(tmp_path, monkeypatch):
+    from app.niche import drive_fiction_preview
+    def deny(*args, **kwargs):
+        pytest.fail("Story review must not require footage selection")
+    monkeypatch.setattr(drive_fiction_preview, "select_candidates", deny)
+    calls = []
+    def provider(prompt):
+        calls.append(prompt)
+        return json.dumps(dict(title="The car that stole names", beats=example()))
+    cards = generate_fiction_cards(date(2026,12,12), [{"id":"unrelated", "name":"ocean.mp4"}],
+                                   history_path=tmp_path/"journal.json", provider=provider,
+                                   emotional_screenplay=True, story_first=True)
+    assert cards and len(calls) == 1
+    assert "STORY FIRST" in calls[0]
+    assert "Every beat must follow causally" in calls[0]
+    assert "Footage hints are optional inspiration" in calls[0]
+    assert "Before writing, pick concrete subjects" not in calls[0]
+    assert "Never invent a visual subject" not in calls[0]
