@@ -1,0 +1,103 @@
+name: Ryan emotion range (review only)
+on:
+  push:
+    branches: [experiment/fresh-voice-audition]
+    paths: ['.github/workflows/ryan-emotion-range.yml']
+permissions:
+  contents: read
+jobs:
+  emotion-audition:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends sox libsox-fmt-all
+      - run: |
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install qwen-tts soundfile
+      - name: Generate separate native emotional performances
+        run: |
+          python - <<'PY'
+          import json, time, os
+          from pathlib import Path
+          import numpy as np
+          import soundfile as sf
+          import torch
+          from qwen_tts import Qwen3TTSModel
+          torch.set_num_threads(min(4, os.cpu_count() or 1))
+          model_id = 'Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice'
+          model = Qwen3TTSModel.from_pretrained(model_id, device_map='cpu', dtype=torch.float32, attn_implementation='sdpa')
+          phrase = 'HEY, I AM OK'
+          cases = [
+              ('neutral', 'Speak naturally in an ordinary conversational tone.'),
+              ('happy', 'Sound genuinely happy, smiling as you speak.'),
+              ('excited', 'Sound thrilled and bursting with joyful energy.'),
+              ('playful', 'Sound mischievous and playful, as if teasing a friend.'),
+              ('amused', 'Sound amused, with a natural smile and suppressed chuckle in your voice.'),
+              ('sarcastic', 'Deliver dry, ironic sarcasm, as though you mean the opposite.'),
+              ('surprised', 'Sound pleasantly startled and surprised.'),
+              ('shocked', 'Sound stunned by an unexpected revelation.'),
+              ('curious', 'Sound inquisitive and intrigued, leaning into the conversation.'),
+              ('suspenseful', 'Speak with quiet, mounting tension and deliberate suspense.'),
+              ('whisper', 'Actually whisper confidentially, with a breathy unvoiced delivery, as if someone nearby must not hear you.'),
+              ('scared', 'Sound genuinely frightened, with restrained trembling urgency.'),
+              ('panicked', 'Sound alarmed and panicked, trying to reassure someone quickly.'),
+              ('urgent', 'Speak with focused urgency, as if there is little time.'),
+              ('angry', 'Sound genuinely angry and forceful, without clipping or screaming.'),
+              ('annoyed', 'Sound irritated and impatient.'),
+              ('disgusted', 'Sound repulsed and disdainful.'),
+              ('sad', 'Sound deeply sad, softly and with a heavy heart.'),
+              ('tearful', 'Sound on the verge of tears, trying to hold yourself together.'),
+              ('disappointed', 'Sound let down and disappointed, with resigned delivery.'),
+              ('relieved', 'Sound visibly relieved, as if a great worry has lifted.'),
+              ('reassuring', 'Speak warmly and calmly to comfort a worried friend.'),
+              ('confident', 'Speak with firm, relaxed confidence and conviction.'),
+              ('nervous', 'Sound anxious and uncertain, trying to hide your nerves.'),
+              ('embarrassed', 'Sound sheepish and embarrassed.'),
+              ('bored', 'Sound bored and uninterested, with understated energy.'),
+              ('exhausted', 'Sound physically exhausted, barely mustering energy to speak.'),
+              ('tender', 'Speak gently and affectionately, with genuine warmth.'),
+              ('shout', 'Call out loudly and clearly to someone far away, without harsh screaming.'),
+          ]
+          out = Path('audition')
+          out.mkdir()
+          report = []
+          combined = []
+          sample_rate = None
+          offset = 0.0
+          for idx, (emotion, direction) in enumerate(cases, 1):
+              start = time.monotonic()
+              torch.manual_seed(42)
+              instruction = direction + ' Keep the same Ryan speaker identity. Speak exactly the supplied words, no added words or spoken labels.'
+              try:
+                  wavs, sr = model.generate_custom_voice(text=phrase, language='English', speaker='Ryan', instruct=instruction)
+                  audio = np.asarray(wavs[0], dtype=np.float32).reshape(-1)
+                  if not np.isfinite(audio).all() or not .4 < len(audio)/sr < 15 or np.max(np.abs(audio)) < .0001:
+                      raise RuntimeError('Invalid audio')
+                  if sample_rate is not None and sr != sample_rate:
+                      raise RuntimeError('Unexpected sample rate change')
+                  sample_rate = sr
+                  filename = f'{idx:02d}_{emotion}.wav'
+                  sf.write(out / filename, audio, sr, subtype='FLOAT')
+                  duration = len(audio)/sr
+                  report.append(dict(index=idx, emotion=emotion, file=filename, instruction=instruction, start_seconds=round(offset,3), duration_seconds=duration, peak=float(np.max(np.abs(audio))), generation_seconds=round(time.monotonic()-start,2)))
+                  combined.extend([audio, np.zeros(int(sr*.75), dtype=np.float32)])
+                  offset += duration + int(sr*.75)/sr
+              except Exception as exc:
+                  report.append(dict(index=idx, emotion=emotion, instruction=instruction, error=str(exc)))
+              print(json.dumps(report[-1]), flush=True)
+              (out / 'report.json').write_text(json.dumps(dict(model=model_id, speaker='Ryan', phrase=phrase, cases=report), indent=2))
+          if combined:
+              sf.write(out / '00_all_emotions.wav', np.concatenate(combined), sample_rate, subtype='FLOAT')
+          if any('error' in item for item in report):
+              raise RuntimeError('One or more performances failed; see report and partial audio')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ryan-29-emotions
+          path: audition/
+          if-no-files-found: warn
+          retention-days: 7
