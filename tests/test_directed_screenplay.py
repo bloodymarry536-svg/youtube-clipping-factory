@@ -77,3 +77,32 @@ def test_reject_more_than_three_cues():
         segment["sfx"] = dict(category="suspense", cue="soft riser", anchor=segment["text"], placement="before")
     with pytest.raises(ValueError, match="Maximum three"):
         validate_screenplay(beats)
+
+
+def test_directed_writer_has_bounded_larger_response_budget(monkeypatch, tmp_path):
+    from app.niche import provider_router
+    seen = []
+    def route(prompt, *, request_fn):
+        seen.append(request_fn.keywords["max_tokens"])
+        return provider_router.RouteResult("openrouter", "test:free",
+            json.dumps(dict(title="The car that stole names", beats=example())), "OK")
+    monkeypatch.setattr(provider_router, "generate_with_failover", route)
+    cards = generate_fiction_cards(date(2026,12,12), [], history_path=tmp_path/"journal.json",
+                                   emotional_screenplay=True)
+    assert cards and seen == [900]
+
+
+def test_directed_writer_surfaces_provider_failure_without_retry(monkeypatch, tmp_path, caplog):
+    from app.niche import provider_router
+    calls = []
+    def route(prompt, *, request_fn):
+        calls.append(prompt)
+        return provider_router.RouteResult("local-rss", "deterministic", None,
+                                           "FALLBACK", "openrouter:HTTP_429")
+    monkeypatch.setattr(provider_router, "generate_with_failover", route)
+    journal = tmp_path/"journal.json"
+    with pytest.raises(RuntimeError, match="openrouter:HTTP_429"):
+        generate_fiction_cards(date(2026,12,12), [], history_path=journal, emotional_screenplay=True)
+    assert len(calls) == 1
+    assert not journal.exists()
+    assert "openrouter:HTTP_429" in caplog.text
