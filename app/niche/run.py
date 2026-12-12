@@ -528,38 +528,55 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
                                      "fresh_percent":0.0,"veo_percent":100.0}
-                music_pool=sorted(Path("assets/music").glob("*.mp3"))
-                custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
-                item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
-                music_track=custom_music
-                _music_offset=None
-                if directed_preview and not music_pool:
-                    item.setdefault("media_gaps", []).append({"kind":"bg_music","status":"library_empty",
-                        "request":music_style if archetype != "gta_showdown_rank" else "showdown",
-                        "substitute":"generated music bed","blocking":False})
-                if custom_music:
+                drive_music = None
+                if directed_preview and archetype != "gta_showdown_rank":
+                    from .directed_music import prepare_music
                     try:
-                        custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=total_duration)
-                        item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
-                                       "slice_end_seconds":round(float(_music_offset)+total_duration,3),"slice_duration_seconds":round(total_duration,3)}
+                        drive_music, item["music"] = prepare_music(
+                            screenplay, out_dir / "directed-music", total_duration,
+                            out_dir / "drive-music-history.json", learned_weights,
+                            publication=publication)
                     except Exception as exc:
-                        logger.warning("Music slice failed (%s); using the generated bed", exc)
-                        if directed_preview:
-                            item.setdefault("media_gaps", []).append({"kind":"bg_music","status":"asset_rejected",
-                                "asset":music_track.name,"reason":type(exc).__name__,"substitute":"generated music bed","blocking":False})
-                        custom_music=None
-                        music_track=None
-                if archetype == "gta_showdown_rank":
-                    # Rank reveals require the four-section era-switch arrangement even
-                    # when a generic licensed background track is available.
-                    music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),total_duration)
+                        logger.warning("Drive music unavailable (%s); using existing fallback", type(exc).__name__)
+                        item.setdefault("media_gaps", []).append({"kind":"bg_music","status":"drive_music_unavailable",
+                            "reason":type(exc).__name__,"request":"screenplay mood",
+                            "substitute":"existing local or generated music","blocking":False})
+                if drive_music is not None:
+                    music = custom_music = drive_music
+                    item["learning_features"]["music_track"] = item["music"]["track"]
                 else:
-                    music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),total_duration)
-                if "music" not in item:
-                    item["music"]={"track":str(music_track) if music_track else "generated FluidSynth synthwave bed",
-                                   "slice_start_seconds":round(float(_music_offset or 0.0),3),
-                                   "slice_end_seconds":round(float(_music_offset or 0.0)+total_duration,3),
-                                   "slice_duration_seconds":round(total_duration,3)}
+                    music_pool=sorted(Path("assets/music").glob("*.mp3"))
+                    custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
+                    item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
+                    music_track=custom_music
+                    _music_offset=None
+                    if directed_preview and not music_pool:
+                        item.setdefault("media_gaps", []).append({"kind":"bg_music","status":"library_empty",
+                            "request":music_style if archetype != "gta_showdown_rank" else "showdown",
+                            "substitute":"generated music bed","blocking":False})
+                    if custom_music:
+                        try:
+                            custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=total_duration)
+                            item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
+                                           "slice_end_seconds":round(float(_music_offset)+total_duration,3),"slice_duration_seconds":round(total_duration,3)}
+                        except Exception as exc:
+                            logger.warning("Music slice failed (%s); using the generated bed", exc)
+                            if directed_preview:
+                                item.setdefault("media_gaps", []).append({"kind":"bg_music","status":"asset_rejected",
+                                    "asset":music_track.name,"reason":type(exc).__name__,"substitute":"generated music bed","blocking":False})
+                            custom_music=None
+                            music_track=None
+                    if archetype == "gta_showdown_rank":
+                        # Rank reveals require the four-section era-switch arrangement even
+                        # when a generic licensed background track is available.
+                        music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),total_duration)
+                    else:
+                        music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),total_duration)
+                    if "music" not in item:
+                        item["music"]={"track":str(music_track) if music_track else "generated FluidSynth synthwave bed",
+                                       "slice_start_seconds":round(float(_music_offset or 0.0),3),
+                                       "slice_end_seconds":round(float(_music_offset or 0.0)+total_duration,3),
+                                       "slice_duration_seconds":round(total_duration,3)}
                 actual_timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path)
                 timed_words=actual_timed_words or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
@@ -589,7 +606,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":not fiction_preview,
                                    "no_game_footage_or_third_party_music":not drive_preview}}
                 if directed_preview:
-                    rights["audio"] = voice.name + " directed review; existing music and source ambience; Drive SFX review only, rights unapproved"
+                    rights["audio"] = voice.name + " directed review; music and source ambience; Drive music/SFX review only, rights unapproved"
                 if drive_preview:
                     rights.update(rights_approved=False, publication=False, review_only=True)
                 rendered=render_clips(background,[{
@@ -612,7 +629,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "pixel_quality":item["pixel_quality"],
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
                     "voiceover_s":duration,"cta_outro_s":outro,"music_used":True,
-                    "music_source":"owner_supplied" if custom_music else "fluidsynth_general_midi",
+                    "music_source":"drive_review_unverified" if drive_music is not None else "owner_supplied" if custom_music else "fluidsynth_general_midi",
                     "visual_source":visual_source,"cinematic_visuals":True,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
                     
