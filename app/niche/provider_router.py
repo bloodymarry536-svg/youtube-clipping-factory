@@ -143,6 +143,7 @@ def _request(provider: str, model: str, prompt: str, timeout: float, *, max_toke
 def generate_with_failover(prompt: str, *, timeout: float = 12.0,
                            ledger_path: Path = DEFAULT_LEDGER,
                            request_fn: Callable = _request,
+                           openrouter_free_router: bool = False,
                            now: datetime | None = None) -> RouteResult:
     """Try Gemini -> Groq -> OpenRouter free models; never fall back to paid models."""
     now = now or _now()
@@ -167,7 +168,8 @@ def generate_with_failover(prompt: str, *, timeout: float = 12.0,
                     exhaust=True, now=now)
             errors.append(provider + ":CAP")
             continue
-        for model in DEFAULT_MODELS[provider]:
+        models = ("openrouter/free",) if provider == "openrouter" and openrouter_free_router else DEFAULT_MODELS[provider]
+        for model in models:
             _record(provider, ledger_path, status="attempt", now=now)
             try:
                 text = request_fn(provider, model, prompt, timeout)
