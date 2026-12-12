@@ -1,5 +1,6 @@
 name: Directed fiction private audiovisual proof
 on:
+  workflow_dispatch:
   push:
     branches: [experiment/directed-sfx-mix]
     paths: ['.github/workflows/directed-fiction-review.yml']
@@ -34,34 +35,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Retrieve exact accepted screenplay from writer proof 6
+      - name: Restore prior private render history
         uses: actions/download-artifact@v4
         with:
-          name: directed-writer-proof
-          run-id: 48961770072
+          name: directed-fiction-private-proof
+          run-id: 48964641955
           github-token: ${{ github.token }}
-          path: out/accepted-writer
-      - name: Validate and stage accepted screenplay
+          path: out/prior-private-proof
+      - name: Stage verified prior fiction history
         run: |
           python - <<'PY'
-          import hashlib, json, pathlib, re
-          root = pathlib.Path("out/accepted-writer")
-          report = json.loads((root/"report.json").read_text())
-          assert report["status"] == "accepted" and report["review_only"] and not report["publication"]
-          script = report["script"]
-          slug = hashlib.sha256(script.encode()).hexdigest()[:24]
-          history = json.loads((root/"fiction_history.json").read_text())
-          matches = [row for row in history if row.get("id") == slug]
-          assert len(matches) == 1 and matches[0]["script"] == script and matches[0]["screenplay"] == report["screenplay"]
-          assert not matches[0].get("clip_sha256")
-          assert re.fullmatch(r"[a-f0-9]{24}", slug)
+          import json, pathlib, shutil
+          root = pathlib.Path("out/prior-private-proof")
+          source = root / "data/fiction_history.json"
+          assert source.is_file(), "Prior rendered history missing"
+          rows = json.loads(source.read_text())
+          assert isinstance(rows, list) and any(r.get("clip_sha256") and r.get("originality_evidence") for r in rows), "Prior render evidence missing"
           path = pathlib.Path("data/fiction_history.json")
           path.parent.mkdir(parents=True, exist_ok=True)
           if path.exists():
               current = json.loads(path.read_text())
-              assert all(row in history for row in current), "History would be lost"
-          path.write_text(json.dumps(history, indent=2)+"\n")
-          pathlib.Path("out/accepted-writer/story-id.txt").write_text(slug)
+              assert all(any(r.get("id") == old.get("id") and r.get("script") == old.get("script") for r in rows) for old in current), "History would be lost"
+          shutil.copyfile(source, path)
           PY
       - name: Install local rendering and narration dependencies
         run: |
@@ -74,6 +69,66 @@ jobs:
           mkdir -p assets/broll assets/bgm assets/wan21 assets/sfx out/directed-proof
           python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-tiny.en', local_dir='models/whisper-tiny.en')"
           echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
+      - name: Up to two free writer requests against real footage inventory
+        env:
+          FREE_OPENROUTER_DAILY_CAP: "2"
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
+          SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          import logging
+          import shutil
+          from datetime import date
+          from functools import partial
+          from pathlib import Path
+          from app.niche.drive_fiction_preview import inventory_review_media, select_candidates
+          from app.niche.fiction import generate_fiction_cards, reserved_screenplay, recent_drive_ids
+          from app.niche.provider_router import generate_with_failover, _request, provider_state, DEFAULT_LEDGER
+          logging.basicConfig(level=logging.WARNING)
+          root = Path("out/accepted-writer")
+          root.mkdir(parents=True, exist_ok=True)
+          history = root / "fiction_history.json"
+          if Path("data/fiction_history.json").is_file():
+              shutil.copyfile("data/fiction_history.json", history)
+          report = {"review_only": True, "publication": False, "request_cap": 2, "status": "started", "routes": []}
+          def save():
+              (root/"report.json").write_text(json.dumps(report, indent=2)+"\n")
+          def writer(prompt):
+              result = generate_with_failover(prompt, timeout=30, request_fn=partial(_request, max_tokens=900),
+                                              openrouter_free_router=True)
+              report["routes"].append({"provider": result.provider, "model": result.model,
+                  "status": result.status, "detail": result.detail if not result.text else ""})
+              save()
+              if not result.text:
+                  raise RuntimeError("Free writer unavailable: "+result.detail)
+              return result.text
+          try:
+              footage = inventory_review_media()
+              report["footage_count"] = len(footage)
+              save()
+              card = generate_fiction_cards(date.today(), footage, history_path=history,
+                                             provider=writer, emotional_screenplay=True)[0]
+              script, beats, screenplay = reserved_screenplay(card, history_path=history)
+              import hashlib
+              slug = hashlib.sha256(script.encode()).hexdigest()[:24]
+              assert not any(r.get("id") == slug for r in json.loads(Path("data/fiction_history.json").read_text())), "Not a fresh story"
+              shutil.copyfile(history, Path("data/fiction_history.json"))
+              (root/"story-id.txt").write_text(slug)
+              picks = select_candidates(footage, beats, card.id, recent_drive_ids(history))
+              report.update(status="accepted", title=card.title, story_id=card.id,
+                            script=script, screenplay=screenplay,
+                            footage_matches=[{"beat": i, "name": e["name"], "matches": matches}
+                                             for i,(e,matches) in enumerate(picks,1)])
+          except Exception as exc:
+              report.update(status="failed", failure_type=type(exc).__name__)
+              raise
+          finally:
+              state = provider_state("openrouter", DEFAULT_LEDGER)
+              report["quota"] = {k: state[k] for k in ("used","reset_at","exhausted_until","last_status")}
+              save()
+          PY
       - name: Render exactly one private fiction preview
         env:
           DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
