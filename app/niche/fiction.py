@@ -101,7 +101,8 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
         def provider(prompt):
             if emotional_screenplay:
                 from functools import partial
-                result = generate_with_failover(prompt, request_fn=partial(_request, max_tokens=900))
+                result = generate_with_failover(prompt, timeout=30, request_fn=partial(_request, max_tokens=900),
+                                                openrouter_free_router=True)
             else:
                 result = generate_with_failover(prompt)
             if not result.text:
