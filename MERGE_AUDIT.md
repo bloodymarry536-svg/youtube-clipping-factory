@@ -272,3 +272,32 @@ Read live from the GitHub API on 2026-11-30. All listed PRs target `main` unless
 Open PRs: #21, #22, #23, #24 (all conflicting with `main`) and #37. Recommendations are in the Control Tower 2026-11-30 checkpoint. Nothing was closed or merged by this audit.
 
 Anti-rebuild notes: the cinematic renderer, niche pipeline, voice/captions/music, provider routing, season/playlist engine, SEO limits, trend learner, publisher adapter and B-roll studio already exist in `main`. Do not rebuild them from PRs #21–#24 or #37.
+
+
+## 14. Merged engineering changes #65–#80 — 2026-12-01
+
+Verified against the live GitHub pull-request records. This section records changes that actually merged to `main`; it does not treat open, closed-unmerged, or proposed work as shipped.
+
+| PR | Merged change | Recorded outcome |
+|---|---|---|
+| #65 | Pro Retention Editor | Four-beat punch zooms, short xfade transitions, chapter pills, revised music/SFX mix and 70/30 fresh-FLUX/rights-cleared-Veo visual weighting. |
+| #66 | Documentation sync | Reconciled status, risks and PR inventory against main through #64. |
+| #67 | Gemini fallback and run sizing | Updated Gemini model fallback, one Short per run and three scheduled windows/day; cleaner fallback phrasing. |
+| #68 | Narration calibration | Made Edge TTS rate follow calibration and retimed near-boundary narration rather than repeatedly rejecting it. |
+| #69 | Gamer scriptwriter and original music | Added the four-beat GTA gamer-psychology script structure, OpenRouter fallback/provider labels, and seeded original MIDI styles. |
+| #70 | Schedule test windows and music slicing | Added temporary 07/08/09 UTC schedule windows and random music start-offset slicing. The PR explicitly notes the owner must add `assets/music/RIGHTS_CONFIRMED.txt` before owner-supplied tracks are eligible. |
+| #71 | Emotional narration and production telemetry | Added emotion-specific narration, post-edit word-caption alignment, 16 FLUX frames, 70/30 visual allocation checks and production telemetry; music bed changed to -6 dB with the existing outro swell/mastering path. |
+| #72 | Music rotation, fast hooks and learning | Added a persistent ten-track no-repeat cycle, 8–11-word fast hooks, twelve fallback story structures and consumer-learning analytics. |
+| #73 | Render fallback and persistent state | Added procedural Vice City visual fallback during FLUX outages and persistence for the learning-state JSON files. |
+| #74 | faster-whisper/PyAV crash fix | Decode WAV through FFmpeg to mono 16 kHz float32 and pass the array to faster-whisper; pin `av>=12.0.0`. |
+| #75 | Image/script quality gates | Reject low-quality/duplicate imagery and fragmentary scripts; add Gemini → OpenRouter → Pollinations text failover and fail-closed script/video checks before publishing. |
+| #76 | Creator story formats and prosody | Added five rotating creator-story formats and more natural Edge-TTS beat prosody with a 450 ms pre-reveal pause. |
+| #77 | B-roll validation and Gemini 3.1 | Probe B-roll MP4 streams/duration/pixel format, replace invalid footage with procedural frames, log FFmpeg failure details, cap render attempts/time and update Gemini defaults. |
+| #78 | Cinematic render recovery | Log FFmpeg stderr before the command, add procedural MP4 fallback through the standard renderer, and discover available Gemini models dynamically. |
+| #80 | Run #96 visual, script and publishing fixes | Replace flat fallback plates with five distinct Pillow-painted Vice City scenes and Ken Burns motion; add decoded-video visual-complexity gates; generate complete offline fallback sentences; make workflow learning lookup tolerate missing `items`; use public YouTube oEmbed verification when upload-only OAuth blocks `videos.list`. |
+
+PR #79 does not appear in the merged-PR inventory and is intentionally not listed as shipped.
+
+**PR #80 evidence:** [PR #80](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/80), merge commit `98e24a0739bc991a1eee6d35d6cb133fcf485f6e`. The repository reported full CI green before merge (315 passed, 1 warning, plus workflow/Python validation and CLI smoke checks).
+
+**Important boundaries:** these merges prove code is on main, not that every production dependency or external permission is configured. In particular, rights-cleared footage/music, real OAuth/channel readback, successful public verification on a live run, schedule reliability, durable state and the three-Shorts/day streamer lane must remain separately evidenced.
