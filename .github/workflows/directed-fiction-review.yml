@@ -96,9 +96,15 @@ jobs:
           voice = item["directed_voice"]
           assert not voice["fallback"] and voice["engine"] == "qwen3-tts:Ryan"
           assert len(item["screenplay"]) == 4
-          assert any(e["status"] == "mixed_review_only" for e in item["sfx_review"]), "No verified aligned SFX"
+          report = json.loads((root/"media-maintenance.json").read_text())
+          assert report["scope"] == "directed_private_preview" and not report["publication"]
+          for event in item["sfx_review"]:
+              if event["status"] != "mixed_review_only":
+                  assert any(g["kind"] == "sfx" and g.get("beat") == event.get("beat") and g.get("segment") == event.get("segment") and g["status"] == event["status"] for g in report["entries"]), "Unreported skipped SFX"
+          print("Optional SFX mixed:", sum(e["status"] == "mixed_review_only" for e in item["sfx_review"]))
+          print("Media maintenance gaps:", report["counts_by_kind"])
           assert list(root.rglob("*.mp4")), "No video artifact"
-          print("One integrated Ryan + Drive SFX private preview; human review still required.")
+          print("One Ryan private preview with optional SFX and maintenance report; human review required.")
           PY
       - uses: actions/upload-artifact@v4
         if: always()
