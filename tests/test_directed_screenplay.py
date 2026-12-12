@@ -82,7 +82,8 @@ def test_reject_more_than_three_cues():
 def test_directed_writer_has_bounded_larger_response_budget(monkeypatch, tmp_path):
     from app.niche import provider_router
     seen = []
-    def route(prompt, *, request_fn):
+    def route(prompt, *, request_fn, timeout, openrouter_free_router):
+        assert openrouter_free_router and timeout == 30
         seen.append(request_fn.keywords["max_tokens"])
         return provider_router.RouteResult("openrouter", "test:free",
             json.dumps(dict(title="The car that stole names", beats=example())), "OK")
@@ -95,7 +96,8 @@ def test_directed_writer_has_bounded_larger_response_budget(monkeypatch, tmp_pat
 def test_directed_writer_surfaces_provider_failure_without_retry(monkeypatch, tmp_path, caplog):
     from app.niche import provider_router
     calls = []
-    def route(prompt, *, request_fn):
+    def route(prompt, *, request_fn, timeout, openrouter_free_router):
+        assert openrouter_free_router and timeout == 30
         calls.append(prompt)
         return provider_router.RouteResult("local-rss", "deterministic", None,
                                            "FALLBACK", "openrouter:HTTP_429")
