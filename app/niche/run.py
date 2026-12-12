@@ -169,11 +169,17 @@ def _production_narration(card, evidence, *, before_synthesis, allow_provider, s
 
 
 def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dict | None = None,
-                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None, *, before_synthesis=None, evidence=None, allow_provider=True, writer_status=None, local_fact_notes=False, fictional=False) -> tuple[str,float]:
+                   source_text: str | None = None, archetype: str | None = None, story_format: str | None = None, *, before_synthesis=None, evidence=None, allow_provider=True, writer_status=None, local_fact_notes=False, fictional=False, screenplay=None) -> tuple[str,float]:
     """Synthesize narration once and use its measured duration without retiming."""
     if fictional:
         from .fiction import validate_fiction
-        spoken = " ".join(validate_fiction(card.summary))
+        if screenplay is not None:
+            from .screenplay import validate_screenplay
+            spoken, _, screenplay = validate_screenplay(screenplay)
+            if spoken != card.summary:
+                raise VoiceError("Directed screenplay differs from canonical narration")
+        else:
+            spoken = " ".join(validate_fiction(card.summary))
         if before_synthesis is not None:
             before_synthesis(spoken)
         writer_status.update(provider="free_router_fiction" if card.source_name == "Original AI fiction" else "original_fiction_inventory", angle_attempts=1)
@@ -210,7 +216,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
             raise VoiceError(f"Source-backed narration must contain 55-70 words; got {count}.")
         if before_synthesis is not None:
             before_synthesis(spoken)
-    duration=voice.synth(tts_text(spoken),wav)
+    duration=(voice.synth_screenplay(screenplay,wav) if screenplay is not None else voice.synth(tts_text(spoken),wav))
     if isinstance(voice,StudioVoice):
         duration=apply_breath_gap_edit(wav,spoken,pause_seconds=0.0 if getattr(voice,"dramatic_pause_inserted",False) else 0.150)
     if not 11.7 <= float(duration) <= 57.7:
@@ -219,7 +225,9 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
-        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False, drive_preview=False) -> dict:
+        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False, drive_preview=False, directed_preview=False) -> dict:
+    if directed_preview and (not drive_preview or not fiction_preview or publication or not render):
+        raise ValueError("Directed narration is restricted to rendered, non-public Drive fiction previews.")
     if drive_preview and (not fiction_preview or publication):
         raise ValueError("Drive review requires non-public fiction preview.")
     if fiction_preview and publication:
@@ -242,7 +250,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 footage = inventory_review_media()
             else:
                 footage = [{"name": p.name, "category": "local"} for p in _assets(Path("assets/broll"))]
-            cards = generate_fiction_cards(today, footage)
+            cards = generate_fiction_cards(today, footage, emotional_screenplay=True) if directed_preview else generate_fiction_cards(today, footage)
             status = [{"name": "Autonomous fiction writer", "ok": True, "cards": len(cards)}]
         else:
             cards = fiction_cards(today)
@@ -266,6 +274,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     hook_key=choose_weighted("hook_style",list(HOOKS),learned_weights) or hook_key
     hook_text=HOOKS[hook_key]
     voice=voice or StudioVoice()
+    if directed_preview:
+        from .directed_voice import DirectedRyan
+        voice=DirectedRyan(voice)
     # Keep 1.17x as the deterministic default when learned pacing scores are tied.
     pacing_options={"creator_punchy_hook":"+6%"}
     pacing_key="creator_punchy_hook"
@@ -396,8 +407,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["publisher_url"] = publisher_url
                     item["metadata"] = build_metadata(source_card, episode)
                 writer_options = {}
+                directed_beats = None
+                screenplay = None
                 if fiction_preview:
                     writer_options = {"fictional": True, "writer_status": writer_status, "before_synthesis": check_narration}
+                    if directed_preview:
+                        from .fiction import reserved_screenplay
+                        _, directed_beats, screenplay = reserved_screenplay(card)
+                        writer_options["screenplay"] = screenplay
                 if publication:
                     if selection_pass == "evergreen":
                         fingerprint = input_fingerprint(article_text, evergreen_assets)
@@ -436,10 +453,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["evergreen"] = evergreen_entry
                     item["metadata"]["description"] += "\nEvergreen retrospective. Illustrative B-roll. Research: " + evergreen_entry["supporting_url"]
                 item["voice"]=voice.name
+                if directed_preview:
+                    item["directed_voice"] = voice.report
+                    item["screenplay"] = screenplay
                 item["commentary"]=spoken
                 outro = full_cta_seconds(CTA_ASSET, duration)
                 total_duration = duration + outro
-                story_beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
+                story_beats=directed_beats if directed_preview else [part.strip() for part in re.split(r"(?<=[.!?])\s+",spoken.strip()) if part.strip()]
                 if 3 <= len(story_beats) <= 5:
                     item["scene_prompts"]=story_beats if fiction_preview else list(build_scene_prompts(card,story_beats))
                 else:
@@ -516,16 +536,26 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
-                item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
-                item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
-                transition_sfx=generate_contextual_sfx(
-                    base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
+                if directed_preview:
+                    from .compose import _silent_mono
+                    item["emotion_tags"] = [{"beat": i, "emotion": seg["emotion"], "text": seg["text"]}
+                                            for i, beat in enumerate(screenplay, 1) for seg in beat]
+                    item["sfx_timestamps"] = []
+                    item["sfx_status"] = "directed_sfx_pending; no legacy hits in this voice review"
+                    transition_sfx = _silent_mono(base.with_suffix(".contextual-sfx.wav"), duration, 48000)
+                else:
+                    item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
+                    item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
+                    transition_sfx=generate_contextual_sfx(
+                        base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
                 metadata=item["metadata"]
                 rights={"mode":"original_fiction_preview" if fiction_preview else "original_news",
                     "visuals":"Drive footage for private review; rights unverified" if drive_preview else "100% rights-cleared local non-game B-roll from assets/broll",
                     "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":not fiction_preview,
                                    "no_game_footage_or_third_party_music":not drive_preview}}
+                if directed_preview:
+                    rights["audio"] = voice.name + " directed review; existing music and source ambience; directed SFX pending"
                 if drive_preview:
                     rights.update(rights_approved=False, publication=False, review_only=True)
                 rendered=render_clips(background,[{
@@ -556,7 +586,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 ok,why=evaluate(facts,NEWS["requirements"])
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
                             cinematic_visuals=True,story_id=card.id,
-                            music_gain_db=-18.4,voiceover_emotions=["excited","whisper","tense","thrilling"])
+                            music_gain_db=-18.4,voiceover_emotions=([x["emotion"] for x in item["emotion_tags"]] if directed_preview and not voice.report.get("fallback") else [] if directed_preview else ["excited","whisper","tense","thrilling"]))
                 if not ok:
                     reason="; ".join(str(x) for x in why) if why else "production quality gate rejected candidate"
                     item["rejection_reason"]=reason
@@ -664,9 +694,10 @@ def main(argv=None) -> int:
     parser.add_argument("--publication", action="store_true")
     parser.add_argument("--fiction-preview", action="store_true")
     parser.add_argument("--drive-preview", action="store_true")
+    parser.add_argument("--directed-preview", action="store_true")
     args=parser.parse_args(argv)
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
-                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview, drive_preview=args.drive_preview)
+                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview, drive_preview=args.drive_preview, directed_preview=args.directed_preview)
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","candidate_attempted","render_attempted","provider_candidates_attempted","candidate_rejections","selection","sources")},indent=2))
     if manifest["produced"]:
         return 0

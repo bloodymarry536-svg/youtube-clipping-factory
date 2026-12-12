@@ -1,0 +1,79 @@
+import copy
+import json
+from datetime import date
+
+import pytest
+from app.niche.fiction import generate_fiction_cards
+from app.niche.screenplay import validate_screenplay
+
+
+def example():
+    return [
+        [
+            dict(text="In this fictional GTA mystery, a mechanic finds a car that refuses to start.", emotion="curious", direction="Begin with intrigued energy."),
+            dict(text="But listen carefully to what happens next in that garage.", emotion="whisper", direction="Hushed confidential delivery."),
+        ],
+        [
+            dict(text="Every time he turns the key, someone nearby forgets their own name.", emotion="suspenseful", direction="Build tension slowly."),
+        ],
+        [
+            dict(text="Then his brother walks in. Who are you?", emotion="shocked", direction="Stunned disbelief.", sfx=dict(category="impacts", cue="deep cinematic hit", anchor="Who are you", placement="on")),
+        ],
+        [
+            dict(text="He removes the key forever, choosing to remember his brother instead of driving again.", emotion="tender", direction="End softly and sincerely.", sfx=dict(category="emotional", cue="soft chime", anchor="remember his brother", placement="after")),
+        ],
+    ]
+
+
+def test_screenplay_canonical_spoken_text():
+    script, beats, directions = validate_screenplay(example())
+    assert len(beats) == 4
+    assert "Who are you?" in script
+    assert "Stunned disbelief" not in script
+    assert directions[2][0]["sfx"]["anchor"] == "Who are you"
+
+
+def test_writer_one_request_and_persistent_directions(tmp_path):
+    journal = tmp_path / "history.json"
+    requests = []
+    def provider(prompt):
+        requests.append(prompt)
+        return json.dumps(dict(title="The car that stole names", beats=example()))
+    card = generate_fiction_cards(date(2026,12,12), [], history_path=journal,
+                                 provider=provider, emotional_screenplay=True)[0]
+    assert len(requests) == 1
+    assert "optional sfx" in requests[0]
+    assert "Exactly four declarative sentences" not in requests[0]
+    saved = json.loads(journal.read_text())[0]
+    assert saved["script"] == card.summary
+    assert saved["screenplay"][2][0]["emotion"] == "shocked"
+    assert saved["screenplay"][2][0]["sfx"]["category"] == "impacts"
+
+
+@pytest.mark.parametrize("kind", ["anchor", "emotion", "category", "path", "markup", "duplicate_anchor"])
+def test_reject_invalid_direction_contract(kind):
+    beats = copy.deepcopy(example())
+    segment = beats[2][0]
+    if kind == "anchor":
+        segment["sfx"]["anchor"] = "not spoken"
+    elif kind == "emotion":
+        segment["emotion"] = "unknown"
+    elif kind == "category":
+        segment["sfx"]["category"] = "unknown"
+    elif kind == "path":
+        segment["sfx"]["cue"] = "/tmp/file.wav"
+    elif kind == "markup":
+        segment["text"] += " [whisper]"
+    else:
+        segment["text"] += " Who are you?"
+    with pytest.raises(ValueError):
+        validate_screenplay(beats)
+
+
+def test_reject_more_than_three_cues():
+    beats = example()
+    for index in (0,1):
+        segment = beats[index][0]
+        segment["sfx"] = dict(category="suspense", cue="soft riser", anchor=segment["text"], placement="before")
+    with pytest.raises(ValueError, match="Maximum three"):
+        validate_screenplay(beats)
