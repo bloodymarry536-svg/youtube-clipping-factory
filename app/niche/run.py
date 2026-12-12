@@ -225,7 +225,9 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
-        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False, drive_preview=False, directed_preview=False) -> dict:
+        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False, drive_preview=False, directed_preview=False, reserved_story_id=None) -> dict:
+    if reserved_story_id is not None and (not directed_preview or count != 1):
+        raise ValueError("Reserved screenplay replay requires one directed private preview")
     if directed_preview and (not drive_preview or not fiction_preview or publication or not render):
         raise ValueError("Directed narration is restricted to rendered, non-public Drive fiction previews.")
     if drive_preview and (not fiction_preview or publication):
@@ -250,7 +252,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 footage = inventory_review_media()
             else:
                 footage = [{"name": p.name, "category": "local"} for p in _assets(Path("assets/broll"))]
-            cards = generate_fiction_cards(today, footage, emotional_screenplay=True) if directed_preview else generate_fiction_cards(today, footage)
+            if reserved_story_id is not None:
+                from .fiction import replay_reserved_fiction
+                cards = replay_reserved_fiction(today, footage, reserved_story_id)
+            else:
+                cards = generate_fiction_cards(today, footage, emotional_screenplay=True) if directed_preview else generate_fiction_cards(today, footage)
             status = [{"name": "Autonomous fiction writer", "ok": True, "cards": len(cards)}]
         else:
             cards = fiction_cards(today)
@@ -699,9 +705,10 @@ def main(argv=None) -> int:
     parser.add_argument("--fiction-preview", action="store_true")
     parser.add_argument("--drive-preview", action="store_true")
     parser.add_argument("--directed-preview", action="store_true")
+    parser.add_argument("--reserved-story-id")
     args=parser.parse_args(argv)
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
-                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview, drive_preview=args.drive_preview, directed_preview=args.directed_preview)
+                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview, drive_preview=args.drive_preview, directed_preview=args.directed_preview, reserved_story_id=args.reserved_story_id)
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","candidate_attempted","render_attempted","provider_candidates_attempted","candidate_rejections","selection","sources")},indent=2))
     if manifest["produced"]:
         return 0
