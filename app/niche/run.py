@@ -225,7 +225,9 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
-        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False, drive_preview=False, directed_preview=False) -> dict:
+        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False, drive_preview=False, directed_preview=False, reserved_story_id=None) -> dict:
+    if reserved_story_id is not None and (not directed_preview or count != 1):
+        raise ValueError("Reserved screenplay replay requires one directed private preview")
     if directed_preview and (not drive_preview or not fiction_preview or publication or not render):
         raise ValueError("Directed narration is restricted to rendered, non-public Drive fiction previews.")
     if drive_preview and (not fiction_preview or publication):
@@ -250,7 +252,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 footage = inventory_review_media()
             else:
                 footage = [{"name": p.name, "category": "local"} for p in _assets(Path("assets/broll"))]
-            cards = generate_fiction_cards(today, footage, emotional_screenplay=True) if directed_preview else generate_fiction_cards(today, footage)
+            if reserved_story_id is not None:
+                from .fiction import replay_reserved_fiction
+                cards = replay_reserved_fiction(today, footage, reserved_story_id)
+            else:
+                cards = generate_fiction_cards(today, footage, emotional_screenplay=True) if directed_preview else generate_fiction_cards(today, footage)
             status = [{"name": "Autonomous fiction writer", "ok": True, "cards": len(cards)}]
         else:
             cards = fiction_cards(today)
@@ -471,8 +477,19 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 drive_paths = None
                 if drive_preview:
                     from .drive_fiction_preview import prepare_review_media
-                    drive_paths, item["drive_review_media"] = prepare_review_media(
-                        story_beats, card.id, base.with_suffix(".drive-media"))
+                    try:
+                        drive_paths, item["drive_review_media"] = prepare_review_media(
+                            story_beats, card.id, base.with_suffix(".drive-media"))
+                    except Exception as exc:
+                        if directed_preview:
+                            item.setdefault("media_gaps", []).append({"kind":"clip","status":"selection_failed",
+                                "requested_beats":story_beats,"reason":type(exc).__name__,"blocking":True})
+                        raise
+                    if directed_preview:
+                        for beat, entry in zip(story_beats, item["drive_review_media"]):
+                            if not entry.get("filename_matches"):
+                                item.setdefault("media_gaps", []).append({"kind":"clip","status":"weak_filename_match",
+                                    "request":beat,"beat":entry["beat"],"substitute":entry["name"],"blocking":False})
                     item["rights_approved"] = False
                     item["publication"] = False
                 local_broll_clips=drive_paths if drive_preview else _assets(broll_dir)
@@ -483,6 +500,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         valid_broll_clips.append(clip)
                     else:
                         logger.warning("Ignoring invalid local B-roll %s: %s",clip,reason)
+                        if directed_preview:
+                            item.setdefault("media_gaps", []).append({"kind":"clip","status":"invalid_asset","asset":clip.name,
+                                "reason":str(reason)[:160],"blocking":False})
                 logger.info("Local B-roll discovery: directory=%s exists=%s rights_marker=%s valid_clips=%d",
                             broll_dir.resolve(), broll_dir.is_dir(),
                             (broll_dir / "RIGHTS_CONFIRMED.txt").is_file(), len(valid_broll_clips))
@@ -508,41 +528,72 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
                                      "fresh_percent":0.0,"veo_percent":100.0}
-                music_pool=sorted(Path("assets/music").glob("*.mp3"))
-                custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
-                item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
-                music_track=custom_music
-                _music_offset=None
-                if custom_music:
+                drive_music = None
+                if directed_preview and archetype != "gta_showdown_rank":
+                    from .directed_music import prepare_music
                     try:
-                        custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=total_duration)
-                        item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
-                                       "slice_end_seconds":round(float(_music_offset)+total_duration,3),"slice_duration_seconds":round(total_duration,3)}
+                        drive_music, item["music"] = prepare_music(
+                            screenplay, out_dir / "directed-music", total_duration,
+                            out_dir / "drive-music-history.json", learned_weights,
+                            publication=publication)
                     except Exception as exc:
-                        logger.warning("Music slice failed (%s); using the generated bed", exc)
-                        custom_music=None
-                        music_track=None
-                if archetype == "gta_showdown_rank":
-                    # Rank reveals require the four-section era-switch arrangement even
-                    # when a generic licensed background track is available.
-                    music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),total_duration)
+                        logger.warning("Drive music unavailable (%s); using existing fallback", type(exc).__name__)
+                        item.setdefault("media_gaps", []).append({"kind":"bg_music","status":"drive_music_unavailable",
+                            "reason":type(exc).__name__,"request":"screenplay mood",
+                            "substitute":"existing local or generated music","blocking":False})
+                if drive_music is not None:
+                    music = custom_music = drive_music
+                    item["learning_features"]["music_track"] = item["music"]["track"]
                 else:
-                    music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),total_duration)
-                if "music" not in item:
-                    item["music"]={"track":str(music_track) if music_track else "generated FluidSynth synthwave bed",
-                                   "slice_start_seconds":round(float(_music_offset or 0.0),3),
-                                   "slice_end_seconds":round(float(_music_offset or 0.0)+total_duration,3),
-                                   "slice_duration_seconds":round(total_duration,3)}
-                timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
+                    music_pool=sorted(Path("assets/music").glob("*.mp3"))
+                    custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
+                    item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
+                    music_track=custom_music
+                    _music_offset=None
+                    if directed_preview and not music_pool:
+                        item.setdefault("media_gaps", []).append({"kind":"bg_music","status":"library_empty",
+                            "request":music_style if archetype != "gta_showdown_rank" else "showdown",
+                            "substitute":"generated music bed","blocking":False})
+                    if custom_music:
+                        try:
+                            custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=total_duration)
+                            item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
+                                           "slice_end_seconds":round(float(_music_offset)+total_duration,3),"slice_duration_seconds":round(total_duration,3)}
+                        except Exception as exc:
+                            logger.warning("Music slice failed (%s); using the generated bed", exc)
+                            if directed_preview:
+                                item.setdefault("media_gaps", []).append({"kind":"bg_music","status":"asset_rejected",
+                                    "asset":music_track.name,"reason":type(exc).__name__,"substitute":"generated music bed","blocking":False})
+                            custom_music=None
+                            music_track=None
+                    if archetype == "gta_showdown_rank":
+                        # Rank reveals require the four-section era-switch arrangement even
+                        # when a generic licensed background track is available.
+                        music=generate_showdown_music(base.with_suffix(".showdown-era-switch.wav"),total_duration)
+                    else:
+                        music=custom_music or generate_sub_pad(base.with_suffix(".warm-pad.wav"),total_duration)
+                    if "music" not in item:
+                        item["music"]={"track":str(music_track) if music_track else "generated FluidSynth synthwave bed",
+                                       "slice_start_seconds":round(float(_music_offset or 0.0),3),
+                                       "slice_end_seconds":round(float(_music_offset or 0.0)+total_duration,3),
+                                       "slice_duration_seconds":round(total_duration,3)}
+                actual_timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path)
+                timed_words=actual_timed_words or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
                 if directed_preview:
-                    from .compose import _silent_mono
+                    from .directed_sfx import render_review_sfx
                     item["emotion_tags"] = [{"beat": i, "emotion": seg["emotion"], "text": seg["text"]}
                                             for i, beat in enumerate(screenplay, 1) for seg in beat]
-                    item["sfx_timestamps"] = []
-                    item["sfx_status"] = "directed_sfx_pending; no legacy hits in this voice review"
-                    transition_sfx = _silent_mono(base.with_suffix(".contextual-sfx.wav"), duration, 48000)
+                    transition_sfx, item["sfx_review"] = render_review_sfx(
+                        base.with_suffix(".contextual-sfx.wav"), screenplay, voice.report,
+                        actual_timed_words, duration, publication=publication)
+                    item["sfx_timestamps"] = [{"cue": e["cue"], "seconds": e["seconds"]}
+                        for e in item["sfx_review"] if e["status"] == "mixed_review_only"]
+                    item["sfx_status"] = "private_review_only" if item["sfx_timestamps"] else "no_verified_aligned_sfx"
+                    for event in item["sfx_review"]:
+                        if event["status"] != "mixed_review_only":
+                            item.setdefault("media_gaps", []).append({"kind":"sfx","blocking":False,**event})
                 else:
                     item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
                     item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
@@ -555,7 +606,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":not fiction_preview,
                                    "no_game_footage_or_third_party_music":not drive_preview}}
                 if directed_preview:
-                    rights["audio"] = voice.name + " directed review; existing music and source ambience; directed SFX pending"
+                    rights["audio"] = voice.name + " directed review; music and source ambience; Drive music/SFX review only, rights unapproved"
                 if drive_preview:
                     rights.update(rights_approved=False, publication=False, review_only=True)
                 rendered=render_clips(background,[{
@@ -578,7 +629,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "pixel_quality":item["pixel_quality"],
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
                     "voiceover_s":duration,"cta_outro_s":outro,"music_used":True,
-                    "music_source":"owner_supplied" if custom_music else "fluidsynth_general_midi",
+                    "music_source":"drive_review_unverified" if drive_music is not None else "owner_supplied" if custom_music else "fluidsynth_general_midi",
                     "visual_source":visual_source,"cinematic_visuals":True,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
                     
@@ -674,6 +725,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         manifest.update(review_only=True, rights_approved=False, publication=False, visual_source="drive_review_unverified")
     manifest["candidate_rejections"] = dict(Counter(item.get("reason", "execution_error") for item in rejected))
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
+    if directed_preview:
+        from .media_maintenance import write_media_report
+        write_media_report(out_dir, manifest)
     # Publication confirmation owns story history; render acceptance is not published history.
     if not fiction_preview:
         ledger_path.parent.mkdir(parents=True,exist_ok=True)
@@ -695,9 +749,10 @@ def main(argv=None) -> int:
     parser.add_argument("--fiction-preview", action="store_true")
     parser.add_argument("--drive-preview", action="store_true")
     parser.add_argument("--directed-preview", action="store_true")
+    parser.add_argument("--reserved-story-id")
     args=parser.parse_args(argv)
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
-                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview, drive_preview=args.drive_preview, directed_preview=args.directed_preview)
+                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview, drive_preview=args.drive_preview, directed_preview=args.directed_preview, reserved_story_id=args.reserved_story_id)
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","candidate_attempted","render_attempted","provider_candidates_attempted","candidate_rejections","selection","sources")},indent=2))
     if manifest["produced"]:
         return 0

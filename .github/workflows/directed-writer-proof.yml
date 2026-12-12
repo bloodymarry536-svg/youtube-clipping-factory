@@ -1,0 +1,104 @@
+name: Directed fiction writer proof
+on:
+  push:
+    branches: [experiment/directed-sfx-mix]
+    paths: ['.github/workflows/directed-writer-proof.yml']
+permissions:
+  contents: read
+concurrency:
+  group: directed-writer-private-proof
+  cancel-in-progress: false
+jobs:
+  writer:
+    if: github.ref == 'refs/heads/experiment/directed-sfx-mix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      FREE_GEMINI_DAILY_CAP: "2"
+      FREE_GROQ_DAILY_CAP: "0" # Previous proof returned 403.
+      FREE_OPENROUTER_DAILY_CAP: "0" # Prior run returned 429; avoid retry in this proof.
+      # Two-request ceiling; revision targets measured net word deficit.
+      PROVIDER_QUOTA_LEDGER: out/writer-proof/quota.sqlite3
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install --quiet 'httpx>=0.27,<1' 'google-auth[requests]>=2.35,<3' 'Pillow>=10,<13'
+      - name: Up to two free writer requests against real footage inventory
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
+          SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          import logging
+          import shutil
+          from datetime import date
+          from pathlib import Path
+          from app.niche.drive_fiction_preview import inventory_review_media
+          from app.niche.fiction import generate_fiction_cards, reserved_screenplay, recent_drive_ids
+          from app.niche.provider_router import generate_with_failover, _request, provider_state, DEFAULT_LEDGER, DEFAULT_MODELS
+          # Isolate the existing alternate model in this review process only.
+          DEFAULT_MODELS["gemini"] = ("gemini-3.5-flash-lite",)
+          logging.basicConfig(level=logging.WARNING)
+          root = Path("out/writer-proof")
+          root.mkdir(parents=True, exist_ok=True)
+          history = root / "fiction_history.json"
+          if Path("data/fiction_history.json").is_file():
+              shutil.copyfile("data/fiction_history.json", history)
+          report = {"review_only": True, "publication": False, "request_cap": 2, "status": "started", "routes": []}
+          def save():
+              (root/"report.json").write_text(json.dumps(report, indent=2)+"\n")
+          def bounded_request(provider, model, prompt, timeout):
+              attempts = report.setdefault("attempts", [])
+              if len(attempts) >= report["request_cap"]:
+                  raise RuntimeError("Proof request budget exhausted")
+              attempts.append({"provider": provider, "model": model})
+              save()
+              return _request(provider, model, prompt, timeout, max_tokens=900)
+          def writer(prompt):
+              if len(report.get("attempts", [])) >= report["request_cap"]:
+                  raise RuntimeError("Free writer unavailable: proof request budget exhausted")
+              result = generate_with_failover(prompt, timeout=30, request_fn=bounded_request,
+                                              openrouter_free_router=True)
+              report["routes"].append({"provider": result.provider, "model": result.model,
+                  "status": result.status, "detail": result.detail if not result.text else ""})
+              save()
+              if not result.text:
+                  raise RuntimeError("Free writer unavailable: "+result.detail)
+              return result.text
+          try:
+              footage = inventory_review_media()
+              report["footage_count"] = len(footage)
+              save()
+              card = generate_fiction_cards(date.today(), footage, history_path=history,
+                                             provider=writer, emotional_screenplay=True, story_first=True)[0]
+              script, beats, screenplay = reserved_screenplay(card, history_path=history)
+              report.update(status="accepted", title=card.title, story_id=card.id,
+                            script=script, screenplay=screenplay,
+                            editorial_review="pending", footage_review="pending")
+          except Exception as exc:
+              report.update(status="failed", failure_type=type(exc).__name__)
+              raise
+          finally:
+              report["quota"] = {}
+              for provider in ("gemini", "groq", "openrouter"):
+                  state = provider_state(provider, DEFAULT_LEDGER)
+                  report["quota"][provider] = {k: state[k] for k in ("used","reset_at","exhausted_until","last_status")}
+              save()
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: directed-writer-proof
+          path: |
+            out/writer-proof/report.json
+            out/writer-proof/fiction_history.json
+          if-no-files-found: warn
+          retention-days: 7
