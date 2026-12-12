@@ -11,7 +11,7 @@ def example():
     return [
         [
             dict(text="In this fictional GTA mystery, a mechanic finds a car that refuses to start.", emotion="curious", direction="Begin with intrigued energy."),
-            dict(text="But listen.", emotion="whisper", direction="Hushed confidential delivery."),
+            dict(text="But listen carefully to what happens next in that garage.", emotion="whisper", direction="Hushed confidential delivery."),
         ],
         [
             dict(text="Every time he turns the key, someone nearby forgets their own name.", emotion="suspenseful", direction="Build tension slowly."),
