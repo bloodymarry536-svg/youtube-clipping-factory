@@ -40,7 +40,7 @@ jobs:
           from datetime import date
           from functools import partial
           from pathlib import Path
-          from app.niche.drive_fiction_preview import inventory_review_media, select_candidates
+          from app.niche.drive_fiction_preview import inventory_review_media
           from app.niche.fiction import generate_fiction_cards, reserved_screenplay, recent_drive_ids
           from app.niche.provider_router import generate_with_failover, _request, provider_state, DEFAULT_LEDGER
           logging.basicConfig(level=logging.WARNING)
@@ -66,13 +66,11 @@ jobs:
               report["footage_count"] = len(footage)
               save()
               card = generate_fiction_cards(date.today(), footage, history_path=history,
-                                             provider=writer, emotional_screenplay=True)[0]
+                                             provider=writer, emotional_screenplay=True, story_first=True)[0]
               script, beats, screenplay = reserved_screenplay(card, history_path=history)
-              picks = select_candidates(footage, beats, card.id, recent_drive_ids(history))
               report.update(status="accepted", title=card.title, story_id=card.id,
                             script=script, screenplay=screenplay,
-                            footage_matches=[{"beat": i, "name": e["name"], "matches": matches}
-                                             for i,(e,matches) in enumerate(picks,1)])
+                            editorial_review="pending", footage_review="pending")
           except Exception as exc:
               report.update(status="failed", failure_type=type(exc).__name__)
               raise
