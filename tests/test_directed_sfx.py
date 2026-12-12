@@ -57,7 +57,30 @@ def test_publication_rejected_and_no_unaligned_download(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="private review only"):
         render_review_sfx(tmp_path/"out.wav", example(), report, words, 25., publication=True)
     path, events = render_review_sfx(tmp_path/"out.wav", example(), report, [], 25.)
-    assert events == []
+    assert len(events) == 2
+    assert {(e["beat"], e["segment"]) for e in events} == {(3, 1), (4, 1)}
+    assert all(e["status"] == "anchor_unavailable" for e in events)
+    assert all(e["reason"] == "missing_or_ambiguous_word_timing" for e in events)
+    with wave.open(str(path), "rb") as wav:
+        assert wav.getnframes() == 25*48000
+        assert not any(wav.readframes(wav.getnframes()))
+
+
+def test_missing_asset_and_catalogue_failure_are_nonblocking(tmp_path, monkeypatch):
+    import wave
+    from app.niche import directed_sfx
+    report, words = speech()
+    monkeypatch.setattr(directed_sfx, "authenticate_service_account", lambda client: None)
+    monkeypatch.setattr(directed_sfx, "_catalogue", lambda client, work: [])
+    path, events = render_review_sfx(tmp_path/"missing.wav", example(), report, words, 25.)
+    assert {e["status"] for e in events} == {"no_unique_match", "anchor_unavailable"}
+    assert len(events) == 2
+    def unavailable(*args):
+        raise OSError("unavailable")
+    monkeypatch.setattr(directed_sfx, "_catalogue", unavailable)
+    path, events = render_review_sfx(tmp_path/"unavailable.wav", example(), report, words, 25.)
+    assert {e["status"] for e in events} == {"catalogue_unavailable", "anchor_unavailable"}
+    assert len(events) == 2
     with wave.open(str(path), "rb") as wav:
         assert wav.getnframes() == 25*48000
         assert not any(wav.readframes(wav.getnframes()))
