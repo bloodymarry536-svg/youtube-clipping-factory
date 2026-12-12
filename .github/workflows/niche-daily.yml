@@ -135,6 +135,13 @@ jobs:
           key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             niche-state-
+      - name: Restore fiction provider quota state
+        if: env.CONTENT_MODE == 'fiction_preview'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/provider_quota.sqlite3
+          key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: fiction-quota-
       - name: Restore rolling generated B-roll pool
         if: env.CONTENT_MODE == 'news'
         uses: actions/cache/restore@v4
@@ -365,6 +372,12 @@ jobs:
                   suffix = f" (HTTP {http_status})" if http_status else ""
                   print(f"- Active script provider: {provider}{suffix}")
           PY
+      - name: Save fiction provider quota state
+        if: always() && env.CONTENT_MODE == 'fiction_preview'
+        uses: actions/cache/save@v4
+        with:
+          path: data/provider_quota.sqlite3
+          key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Persist fiction story reservations
         if: always() && env.CONTENT_MODE == 'fiction_preview'
         run: |
