@@ -533,16 +533,20 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                    "slice_start_seconds":round(float(_music_offset or 0.0),3),
                                    "slice_end_seconds":round(float(_music_offset or 0.0)+total_duration,3),
                                    "slice_duration_seconds":round(total_duration,3)}
-                timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
+                actual_timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path)
+                timed_words=actual_timed_words or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
                 if directed_preview:
-                    from .compose import _silent_mono
+                    from .directed_sfx import render_review_sfx
                     item["emotion_tags"] = [{"beat": i, "emotion": seg["emotion"], "text": seg["text"]}
                                             for i, beat in enumerate(screenplay, 1) for seg in beat]
-                    item["sfx_timestamps"] = []
-                    item["sfx_status"] = "directed_sfx_pending; no legacy hits in this voice review"
-                    transition_sfx = _silent_mono(base.with_suffix(".contextual-sfx.wav"), duration, 48000)
+                    transition_sfx, item["sfx_review"] = render_review_sfx(
+                        base.with_suffix(".contextual-sfx.wav"), screenplay, voice.report,
+                        actual_timed_words, duration, publication=publication)
+                    item["sfx_timestamps"] = [{"cue": e["cue"], "seconds": e["seconds"]}
+                        for e in item["sfx_review"] if e["status"] == "mixed_review_only"]
+                    item["sfx_status"] = "private_review_only" if item["sfx_timestamps"] else "no_verified_aligned_sfx"
                 else:
                     item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
                     item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
@@ -555,7 +559,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":not fiction_preview,
                                    "no_game_footage_or_third_party_music":not drive_preview}}
                 if directed_preview:
-                    rights["audio"] = voice.name + " directed review; existing music and source ambience; directed SFX pending"
+                    rights["audio"] = voice.name + " directed review; existing music and source ambience; Drive SFX review only, rights unapproved"
                 if drive_preview:
                     rights.update(rights_approved=False, publication=False, review_only=True)
                 rendered=render_clips(background,[{
