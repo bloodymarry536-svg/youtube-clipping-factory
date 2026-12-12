@@ -103,21 +103,21 @@ def _cap(provider: str) -> int:
     return max(0, int(os.environ.get(name, DEFAULT_DAILY_CAPS[provider])))
 
 
-def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
+def _request(provider: str, model: str, prompt: str, timeout: float, *, max_tokens: int = 220) -> str:
     if provider == "free-llm-router":
         key = os.environ.get("FREE_LLM_API_KEY", "").strip()
         base = os.environ.get("FREE_LLM_ROUTER_URL", "http://127.0.0.1:4000/v1").rstrip("/")
         url = base + "/chat/completions"
         body = {"model": os.environ.get("FREE_LLM_MODEL", model),
                 "messages": [{"role": "user", "content": prompt}], "temperature": 0.45,
-                "max_tokens": 220}
+                "max_tokens": max_tokens}
         headers = {"Content-Type": "application/json", "Accept": "application/json",
                    "Authorization": "Bearer " + key}
     elif provider == "gemini":
         key = os.environ.get("GEMINI_API_KEY", "").strip()
         url = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="-._") + ":generateContent?" + urllib.parse.urlencode({"key": key})
         body = {"contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.45, "maxOutputTokens": 220}}
+                "generationConfig": {"temperature": 0.45, "maxOutputTokens": max_tokens}}
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
     else:
         key_name = "GROQ_API_KEY" if provider == "groq" else "OPENROUTER_API_KEY"
@@ -125,7 +125,7 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
         url = ("https://api.groq.com/openai/v1/chat/completions" if provider == "groq"
                else "https://openrouter.ai/api/v1/chat/completions")
         body = {"model": model, "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.45, "max_tokens": 220}
+                "temperature": 0.45, "max_tokens": max_tokens}
         headers = {"Content-Type": "application/json", "Accept": "application/json",
                    "Authorization": "Bearer " + key}
         if provider == "openrouter":
