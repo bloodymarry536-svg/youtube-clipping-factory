@@ -1,6 +1,7 @@
 """GitHub Actions production telemetry summary for daily Shorts runs."""
 from __future__ import annotations
 
+from collections import Counter
 import json
 from pathlib import Path
 
@@ -41,6 +42,11 @@ def build_production_telemetry(manifest_paths, publish_results_path=None) -> str
         if learning:
             lines.append("**Analytics learner:** " + str(learning.get("mode", "unavailable")) + f"; {learning.get('videos_scored', 0)} videos scored")
         lines.append(f"### {Path(manifest_path).name}: {data.get('produced', 0)}/{data.get('requested', 0)} produced")
+        if not data.get("produced"):
+            lines.append("**Publishing skipped:** No eligible Short was produced.")
+            rejections = Counter(item.get("reason") or "other" for item in data.get("rejected", []))
+            for reason, count in sorted(rejections.items()):
+                lines.append(f"- {reason.replace('_', ' ')}: {count}")
         for index, item in enumerate(data.get("items", []), 1):
             status = item.get("script_status") or {}
             provider = status.get("provider", "fallback")
@@ -66,7 +72,13 @@ def build_production_telemetry(manifest_paths, publish_results_path=None) -> str
             lines.append(f"**Visuals:** {mix.get('fresh_flux_or_generated', 0)} fresh FLUX/generated / {mix.get('veo', 0)} Veo clips ({mix.get('fresh_percent', 0)}% / {mix.get('veo_percent', 0)}%)")
             sfx = item.get("sfx_timestamps") or []
             lines.append("**SFX timestamps:** " + (", ".join(f"{cue.get('cue')} @ {cue.get('seconds')}s" for cue in sfx) or "none"))
-            lines.append(f"**YouTube Video ID:** {_video_id(publish)}")
+            result = publish[index - 1] if isinstance(publish, list) and index <= len(publish) else {}
+            if not isinstance(result, dict) or not result:
+                lines.append("**Publishing:** No upload result recorded.")
+                continue
+            if result.get("status") == "uncertain":
+                lines.append("**Publishing:** YouTube processing or channel verification is pending.")
+            lines.append(f"**YouTube Video ID:** {_video_id(result)}")
     return "\n".join(lines) + "\n"
 
 
