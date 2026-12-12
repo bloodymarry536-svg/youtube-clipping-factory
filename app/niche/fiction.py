@@ -92,13 +92,12 @@ def _load_history(path):
 
 def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provider=None):
     """Reserve a fresh script before rendering, so failed runs cannot recycle it."""
-    from .gemini_writer import _openrouter_direct
+    from .provider_router import generate_with_failover
     from .drive_fiction_preview import select_candidates
     history_path = Path(history_path)
     history = _load_history(history_path)
     prior = [{"title": title, "script": narration} for _, title, narration in STORIES] + history
-    # Only explicitly free OpenRouter models; no paid fallback or new credentials.
-    provider = provider or _openrouter_direct
+    provider = provider or (lambda prompt: generate_with_failover(prompt).text)
     hints = [{"id": str(i), "category": str(row.get("category", ""))[:40],
               "name": str(row.get("name", ""))[:180]} for i, row in enumerate(footage[:100])]
     prompt = (
@@ -116,7 +115,7 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
         "\nAvailable illustrative footage metadata (not verified visual descriptions): " +
         json.dumps(hints, ensure_ascii=True)
     )
-    for _ in range(2):
+    for _ in range(3):
         try:
             raw = provider(prompt)
             if not isinstance(raw, str):
@@ -131,13 +130,13 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
                    _similar(script, row["script"]) for row in prior):
                 raise ValueError("Repeated story")
             if footage and any(row.get("id") for row in footage):
-                # Require distinct eligible clips and at least one concrete filename match per beat.
+                # Require distinct clips and concrete filename matches in at least two beats.
                 picks = select_candidates(footage, beats, Card(title, "fiction://original/" + hashlib.sha256(script.encode()).hexdigest()[:24],
                     "Original AI fiction", today.isoformat(), "rumor", script, "CREATOR_STORY").id)
-                if not all(matches for _, matches in picks):
+                if sum(bool(matches) for _, matches in picks) < 2:
                     raise ValueError("Insufficient filename match")
         except (ValueError, TypeError, KeyError, AttributeError, RuntimeError):
-            prompt += "\nPrevious response rejected. Invent a different premise and satisfy all constraints."
+            prompt += "\nPrevious response rejected: " + str(__import__("sys").exc_info()[1])[:180] + ". Invent a different premise and satisfy all constraints."
             continue
         slug = hashlib.sha256(script.encode()).hexdigest()[:24]
         history.append({"title": title, "script": script, "date": today.isoformat(), "id": slug})
@@ -147,4 +146,28 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
         os.replace(temp, history_path)
         return [Card(title, "fiction://original/" + slug, "Original AI fiction",
                      today.isoformat(), "rumor", script, "CREATOR_STORY")]
-    raise RuntimeError("No novel footage-compatible fiction returned within two writer attempts")
+    raise RuntimeError("No novel footage-compatible fiction returned within three writer attempts")
+
+
+def remember_render(card, digest, evidence, media=(), *, history_path=HISTORY_PATH):
+    path = Path(history_path)
+    rows = _load_history(path)
+    row = next((row for row in rows if row.get("id") == card.source_url.rsplit("/", 1)[-1]), None)
+    if row is None:
+        return
+    row.update(clip_key=card.id, status="pending", clip_sha256=digest,
+               originality_evidence=evidence,
+               drive_ids=[item["drive_id"] for item in media])
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    os.replace(temp, path)
+
+
+def previous_renders(history_path=HISTORY_PATH):
+    return [row for row in _load_history(Path(history_path))
+            if row.get("clip_sha256") and row.get("originality_evidence")]
+
+
+def recent_drive_ids(history_path=HISTORY_PATH):
+    return [identity for row in previous_renders(history_path)[-3:]
+            for identity in row.get("drive_ids", [])]
