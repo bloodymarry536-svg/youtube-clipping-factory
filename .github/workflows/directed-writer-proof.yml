@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 8
     env:
       FREE_GEMINI_DAILY_CAP: "2"
-      FREE_GROQ_DAILY_CAP: "2"
+      FREE_GROQ_DAILY_CAP: "0" # Previous proof returned 403.
       FREE_OPENROUTER_DAILY_CAP: "0" # Prior run returned 429; avoid retry in this proof.
       # Two-request ceiling; revision targets measured net word deficit.
       PROVIDER_QUOTA_LEDGER: out/writer-proof/quota.sqlite3
@@ -32,7 +32,6 @@ jobs:
       - name: Up to two free writer requests against real footage inventory
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
           SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
         run: |
@@ -44,7 +43,9 @@ jobs:
           from pathlib import Path
           from app.niche.drive_fiction_preview import inventory_review_media
           from app.niche.fiction import generate_fiction_cards, reserved_screenplay, recent_drive_ids
-          from app.niche.provider_router import generate_with_failover, _request, provider_state, DEFAULT_LEDGER
+          from app.niche.provider_router import generate_with_failover, _request, provider_state, DEFAULT_LEDGER, DEFAULT_MODELS
+          # Isolate the existing alternate model in this review process only.
+          DEFAULT_MODELS["gemini"] = ("gemini-3.5-flash-lite",)
           logging.basicConfig(level=logging.WARNING)
           root = Path("out/writer-proof")
           root.mkdir(parents=True, exist_ok=True)
