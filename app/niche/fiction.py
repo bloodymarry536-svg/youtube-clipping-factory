@@ -98,7 +98,8 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
     history = _load_history(history_path)
     prior = [{"title": title, "script": narration} for _, title, narration in STORIES] + history
     provider = provider or (lambda prompt: generate_with_failover(prompt).text)
-    hints = [{"id": str(i), "category": str(row.get("category", ""))[:40],
+    recent = recent_drive_ids(history_path)
+    hints = [{"recent_uses": recent.count(row.get("id")), "id": str(i), "category": str(row.get("category", ""))[:40],
               "name": str(row.get("name", ""))[:180]} for i, row in enumerate(footage[:100])]
     prompt = (
         "Write ONE original GTA-inspired fictional micro-story for a gaming Short. "
@@ -132,11 +133,11 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
             if footage and any(row.get("id") for row in footage):
                 # Require distinct clips and concrete filename matches in at least two beats.
                 picks = select_candidates(footage, beats, Card(title, "fiction://original/" + hashlib.sha256(script.encode()).hexdigest()[:24],
-                    "Original AI fiction", today.isoformat(), "rumor", script, "CREATOR_STORY").id)
+                    "Original AI fiction", today.isoformat(), "rumor", script, "CREATOR_STORY").id, recent_drive_ids(history_path))
                 if sum(bool(matches) for _, matches in picks) < 2:
                     raise ValueError("Insufficient filename match")
-        except (ValueError, TypeError, KeyError, AttributeError, RuntimeError):
-            prompt += "\nPrevious response rejected: " + str(__import__("sys").exc_info()[1])[:180] + ". Invent a different premise and satisfy all constraints."
+        except (ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
+            prompt += "\nPrevious response rejected: " + str(exc)[:180] + ". Invent a different premise and satisfy all constraints."
             continue
         slug = hashlib.sha256(script.encode()).hexdigest()[:24]
         history.append({"title": title, "script": script, "date": today.isoformat(), "id": slug})
