@@ -14,8 +14,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 8
     env:
-      FREE_OPENROUTER_DAILY_CAP: "1"
-      # One bounded diagnostic of the clarified screenplay contract; no paid fallback.
+      FREE_OPENROUTER_DAILY_CAP: "2"
+      # One initial request plus at most one targeted revision; no paid fallback.
       PROVIDER_QUOTA_LEDGER: out/writer-proof/quota.sqlite3
       YOUTUBE_UPLOAD_ENABLED: "false"
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
@@ -27,7 +27,7 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install --quiet 'httpx>=0.27,<1' 'google-auth[requests]>=2.35,<3' 'Pillow>=10,<13'
-      - name: One free writer request against real footage inventory
+      - name: Up to two free writer requests against real footage inventory
         env:
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
@@ -49,7 +49,7 @@ jobs:
           history = root / "fiction_history.json"
           if Path("data/fiction_history.json").is_file():
               shutil.copyfile("data/fiction_history.json", history)
-          report = {"review_only": True, "publication": False, "request_cap": 1, "status": "started", "routes": []}
+          report = {"review_only": True, "publication": False, "request_cap": 2, "status": "started", "routes": []}
           def save():
               (root/"report.json").write_text(json.dumps(report, indent=2)+"\n")
           def writer(prompt):
