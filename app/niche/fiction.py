@@ -92,12 +92,21 @@ def _load_history(path):
 
 def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provider=None, emotional_screenplay=False):
     """Reserve a fresh script before rendering, so failed runs cannot recycle it."""
-    from .provider_router import generate_with_failover
+    from .provider_router import generate_with_failover, _request
     from .drive_fiction_preview import select_candidates
     history_path = Path(history_path)
     history = _load_history(history_path)
     prior = [{"title": title, "script": narration} for _, title, narration in STORIES] + history
-    provider = provider or (lambda prompt: generate_with_failover(prompt).text)
+    if provider is None:
+        def provider(prompt):
+            if emotional_screenplay:
+                from functools import partial
+                result = generate_with_failover(prompt, request_fn=partial(_request, max_tokens=900))
+            else:
+                result = generate_with_failover(prompt)
+            if not result.text:
+                raise RuntimeError("Free writer unavailable: " + result.detail)
+            return result.text
     recent = recent_drive_ids(history_path)
     hints = [{"recent_uses": recent.count(row.get("id")), "id": str(i), "category": str(row.get("category", ""))[:40],
               "name": str(row.get("name", ""))[:180]} for i, row in enumerate(footage[:100])]
@@ -152,6 +161,12 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
                 if sum(bool(matches) for _, matches in picks) < 2:
                     raise ValueError("Insufficient filename match")
         except (ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
+            import logging
+            # Do not log raw model output, response bodies or credentials.
+            if isinstance(exc, RuntimeError) and str(exc).startswith("Free writer unavailable: "):
+                logging.getLogger(__name__).warning("%s", str(exc))
+                raise
+            logging.getLogger(__name__).warning("Fiction writer attempt %d rejected: %s", _ + 1, type(exc).__name__)
             prompt += "\nPrevious response rejected: " + str(exc)[:180] + ". Invent a different premise and satisfy all constraints."
             continue
         slug = hashlib.sha256(script.encode()).hexdigest()[:24]
