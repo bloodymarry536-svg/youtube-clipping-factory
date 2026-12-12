@@ -411,3 +411,20 @@ At 496b605, [music proof #1](https://github.com/bloodymarry536-svg/youtube-clipp
 | 4 | Same tank neatly parked in a reserved office parking bay; mechanic in navy coveralls faces an unimpressed office manager. Static wide-to-medium comic reveal. Leave clear space for captions added later. |
 
 Hold private render until owner approves the story and suitable footage is verified. Do not substitute unrelated car footage. No Flow credits spent, no production merge or upload.
+
+### F-series priority revision — device-independent media acquisition (2026-12-12)
+
+Owner requires operation with phone and personal PC switched off; repeated manual generation/download/upload is not an acceptable production dependency. Owner reports tank clips 1 and 2 downloaded locally; their bytes, quality, rights and Drive transfer are not verified. Do not generate replacements or clips 3/4 merely to finish a demo. Reuse existing verified footage first.
+
+Research shortlist (documentation-level only, not security-audited or live-tested): official Google video API with eligible included developer credits; native Flow Tools (external trigger unverified); ffroliva/gflow-cli (unofficial, persistent authenticated browser); Liuhaizhu996/haizhuflow2api (Docker challenger, authentication and permitted access unverified); ByteLandTechnology/flow-mcp (persistent jobs); OpenX-Inc/flow (independent GPU alternative, hosting cost/quota unresolved). No absolute winner. No reliance on CAPTCHA solvers, unofficial security-token bypass, exported browser credentials in CI, or meter-based browser services without separate approval.
+
+| Gate | Required evidence before advancement |
+| --- | --- |
+| F01a | Verify account-specific developer benefit, eligible API model, supported pricing, billing arrangement and whether redemption requires additional payment. Public benefit advertising is not account entitlement. |
+| F02a | Confirm enforceable zero-additional-spend boundary; budget alerts are not hard limits. No billing activation, deposits, top-ups or paid calls without explicit owner approval. If no hard boundary, keep generation disabled. |
+| F03a | Inspect existing Drive inventory for two tank clips; retrieve existing Flow media only via permitted authorized route, validate MP4 and SHA-256, upload with explicitly authorized write access, retain provenance and pending rights status. No new generation. |
+| F04a | Only after F01a/F02a: single owner-approved missing scene, bounded request, no automatic retry after uncertain submission, durable request/job ID, actual cost and validated MP4. |
+| F05a | Test device-independent retrieval and transfer across separate cloud runs; resume jobs safely, prevent duplicate charges, stop on auth failure or quota exhaustion. |
+| F06a | Integrate the existing missing-media report, catalogue and private renderer; no parallel replacement pipeline. Missing assets cause queue/skip, not misleading substitution. |
+
+Official API is provisional reliability preference, not a verified free provider. Keep existing F01–F08 safeguards. No provider install, login, API request, credit expenditure or upload authorized by this documentation change. PR remains draft; no production merge/publication.
