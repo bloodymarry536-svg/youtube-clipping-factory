@@ -1,0 +1,89 @@
+name: Ryan story emotion switching (review only)
+on:
+  push:
+    branches: [experiment/fresh-voice-audition]
+    paths: ['.github/workflows/ryan-story-emotions.yml']
+permissions:
+  contents: read
+env:
+  STORY_JSON: '[["neutral","In this fictional GTA mystery, Leo finds a phone on the beach.","Natural conversational narration."],["curious","Wait. Why is it ringing underwater?","Inquisitive, genuinely intrigued."],["playful","Well, that''s one expensive waterproof case.","Mischievous, light teasing."],["amused","Even the crabs look impressed.","Amused, smiling, subtle suppressed chuckle."],["sarcastic","Yeah, answering that seems perfectly safe.","Dry irony; clearly means the opposite."],["surprised","Oh! It''s his own number!","Startled surprise."],["whisper","But here''s the part nobody knows.","Genuine confidential whisper, not just quiet normal speech."],["suspenseful","The caller knows exactly where he''s standing.","Quiet, mounting tension."],["nervous","Okay... this is getting weird.","Anxious, uncertain."],["shocked","That voice... it''s Leo himself!","Stunned disbelief, clear emphasis."],["scared","And he says something is coming.","Genuine fear, restrained trembling."],["panicked","No, no, no! The water''s rising!","Alarmed, panicked, quick."],["urgent","He has seconds to reach the pier.","Focused urgency."],["shout","HEY! OVER HERE!","Loud clear call to someone distant; no harsh screaming."],["angry","Who locked the gate?!","Forceful anger."],["annoyed","Of course. Now the key won''t turn.","Impatient irritation."],["disgusted","Ugh! Something slimy is on it.","Repulsed, disgusted."],["confident","Right. He''s jumping the fence.","Firm, determined confidence."],["excited","He''s over! He actually made it!","Thrilled, energetic excitement."],["happy","And his sister''s waiting for him!","Genuine joy, smiling voice."],["relieved","Thank goodness. They''re both safe.","Audible relief."],["embarrassed","Except... he lost his trousers.","Sheepish embarrassment."],["bored","She just rolls her eyes. Typical Leo.","Dry, bored understatement."],["exhausted","He can barely catch his breath.","Physically tired, weary."],["disappointed","Then the phone goes silent. No answers.","Resigned disappointment."],["sad","His sister looks down at the screen.","Soft, heavy sadness."],["tearful","Their dad''s name. He''s been gone for years.","On the verge of tears, restrained."],["tender","One last message: I''m proud of you.","Gentle affectionate warmth."],["reassuring","And for once... Leo knows he''ll be okay.","Warm, calm, comforting closure."]]'
+jobs:
+  performance:
+    strategy:
+      fail-fast: false
+      matrix:
+        mode: [continuous, directed]
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      AUDITION_MODE: ${{ matrix.mode }}
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends sox libsox-fmt-all
+      - run: |
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install qwen-tts soundfile
+      - name: Synthesize fresh emotional story
+        run: |
+          python - <<'PY'
+          import json, time, os
+          from pathlib import Path
+          import numpy as np
+          import soundfile as sf
+          import torch
+          from qwen_tts import Qwen3TTSModel
+          torch.set_num_threads(min(4, os.cpu_count() or 1))
+          model_id = 'Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice'
+          mode = os.environ['AUDITION_MODE']
+          lines = json.loads(os.environ['STORY_JSON'])
+          out = Path('audition')
+          out.mkdir()
+          script = '\n'.join(row[1] for row in lines)
+          (out / 'script.txt').write_text(script, encoding='utf-8')
+          (out / 'directions.json').write_text(json.dumps(lines, indent=2), encoding='utf-8')
+          model = Qwen3TTSModel.from_pretrained(model_id, device_map='cpu', dtype=torch.float32, attn_implementation='sdpa')
+          base = 'Perform as one consistent Ryan narrator. Speak exactly the supplied text. Do not speak emotional directions or add words. Keep natural transitions and clear diction.'
+          def synth(text, direction, filename, seed):
+              torch.manual_seed(seed)
+              start = time.monotonic()
+              wavs, sr = model.generate_custom_voice(text=text, language='English', speaker='Ryan', instruct=direction)
+              a = np.asarray(wavs[0], dtype=np.float32).reshape(-1)
+              if not np.isfinite(a).all() or len(a)/sr < .4 or np.max(np.abs(a)) < .0001:
+                  raise RuntimeError('Invalid waveform: ' + filename)
+              sf.write(out / filename, a, sr, subtype='FLOAT')
+              return a, sr, dict(file=filename, seconds=len(a)/sr, peak=float(np.max(np.abs(a))), generation_seconds=round(time.monotonic()-start,2), text=text)
+          report = dict(model=model_id, speaker='Ryan', mode=mode, cases=[])
+          if mode == 'continuous':
+              # A single model call, with explicit line-by-line directions separate from spoken words.
+              direction = base + '\n' + '\n'.join(f'Line {i}: {row[2]}' for i,row in enumerate(lines,1))
+              a, sr, entry = synth(script, direction, '01_continuous_story.wav', 42)
+              report['cases'].append(entry)
+          else:
+              pieces = []
+              rate = None
+              offset = 0.0
+              for i,(emotion,text,direction) in enumerate(lines,1):
+                  a, sr, entry = synth(text, base + ' ' + direction, f'{i:02d}_{emotion}.wav', 42+i)
+                  if rate is not None and sr != rate:
+                      raise RuntimeError('Inconsistent sample rates')
+                  rate = sr
+                  entry.update(emotion=emotion,start_seconds=round(offset,3),instruction=direction)
+                  report['cases'].append(entry)
+                  pieces.extend([a,np.zeros(int(sr*.18),dtype=np.float32)])
+                  offset += len(a)/sr + int(sr*.18)/sr
+                  print(json.dumps(entry), flush=True)
+                  (out / 'report.json').write_text(json.dumps(report,indent=2))
+              sf.write(out / '00_directed_story.wav', np.concatenate(pieces[:-1]), rate, subtype='FLOAT')
+              report['total_seconds'] = (sum(len(p) for p in pieces[:-1]))/rate
+          (out / 'report.json').write_text(json.dumps(report, indent=2))
+          print(json.dumps(report,indent=2), flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ryan-story-${{ matrix.mode }}
+          path: audition/
+          if-no-files-found: warn
+          retention-days: 7
