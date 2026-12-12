@@ -1,0 +1,83 @@
+name: Directed fiction private audiovisual proof
+on:
+  push:
+    branches: [experiment/directed-sfx-mix]
+    paths: ['.github/workflows/directed-fiction-review.yml']
+permissions:
+  contents: read
+concurrency:
+  group: directed-fiction-private-proof
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/experiment/directed-sfx-mix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PROJECT_PROFILE: gta_story_short
+      AUTONOMOUS_FICTION: "true"
+      FREE_TIER_APIS_ENABLED: "false"
+      FREE_AUTORUN_ENABLED: "false"
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+      YOUTUBE_DEFAULT_VISIBILITY: private
+      FREE_OPENROUTER_DAILY_CAP: "3"
+      PROVIDER_QUOTA_LEDGER: data/provider_quota.sqlite3
+      MAX_RENDER_ATTEMPTS: "1"
+      KOKORO_VOICE: am_fenrir
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install local rendering and narration dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm sox libsox-fmt-all
+          pip install --quiet -r requirements.txt
+          pip install --quiet torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet qwen-tts kokoro soundfile edge-tts faster-whisper huggingface_hub 'google-auth[requests]>=2.35,<3'
+          pip install --quiet "spacy>=3.8,<4" "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+          mkdir -p assets/broll assets/bgm assets/wan21 assets/sfx out/directed-proof
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-tiny.en', local_dir='models/whisper-tiny.en')"
+          echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
+      - name: Render exactly one private fiction preview
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
+          SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
+        run: |
+          test -n "$OPENROUTER_API_KEY"
+          test -n "$DRIVE_SERVICE_ACCOUNT_JSON"
+          python -m app.niche.run --out out/directed-proof --count 1 --fiction-preview --drive-preview --directed-preview
+      - name: Verify integrated proof, not fallback
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("out/directed-proof")
+          files = list(root.glob("manifest_*.json"))
+          assert len(files) == 1, "Missing unique manifest"
+          manifest = json.loads(files[0].read_text())
+          assert manifest["review_only"] and not manifest["publication"] and not manifest["rights_approved"]
+          assert manifest["produced"] == 1
+          item = manifest["items"][0]
+          voice = item["directed_voice"]
+          assert not voice["fallback"] and voice["engine"] == "qwen3-tts:Ryan"
+          assert len(item["screenplay"]) == 4
+          assert any(e["status"] == "mixed_review_only" for e in item["sfx_review"]), "No verified aligned SFX"
+          assert list(root.rglob("*.mp4")), "No video artifact"
+          print("One integrated Ryan + Drive SFX private preview; human review still required.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: directed-fiction-private-proof
+          path: |
+            out/directed-proof/
+            data/fiction_history.json
+          if-no-files-found: warn
+          retention-days: 7
