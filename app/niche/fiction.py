@@ -246,3 +246,27 @@ def reserved_screenplay(card, *, history_path=HISTORY_PATH):
     if script != card.summary or script != rows[0]["script"]:
         raise ValueError("Reserved screenplay does not match narration")
     return script, beats, clean
+
+
+def replay_reserved_fiction(today, footage, story_id, *, history_path=HISTORY_PATH):
+    """Replay one accepted, not-yet-rendered screenplay without another provider call."""
+    from .drive_fiction_preview import select_candidates
+    rows = _load_history(Path(history_path))
+    matches = [row for row in rows if row.get("id") == story_id]
+    if len(matches) != 1 or matches[0].get("clip_sha256"):
+        raise ValueError("Missing, ambiguous or already rendered reservation")
+    row = matches[0]
+    if hashlib.sha256(row["script"].encode()).hexdigest()[:24] != story_id:
+        raise ValueError("Reserved story identity mismatch")
+    if not 8 <= len(row["title"]) <= 43:
+        raise ValueError("Invalid reserved title")
+    prior = [{"title": t, "script": n} for _, t, n in STORIES] + [r for r in rows if r is not row]
+    if any(row["title"].casefold() == r["title"].casefold() or _similar(row["script"], r["script"]) for r in prior):
+        raise ValueError("Reserved story duplicates history")
+    card = Card(row["title"], "fiction://original/" + story_id, "Original AI fiction",
+                today.isoformat(), "rumor", row["script"], "CREATOR_STORY")
+    _, beats, _ = reserved_screenplay(card, history_path=history_path)
+    picks = select_candidates(footage, beats, card.id, recent_drive_ids(history_path))
+    if sum(bool(words) for _, words in picks) < 2:
+        raise ValueError("Reserved story no longer matches available footage")
+    return [card]
