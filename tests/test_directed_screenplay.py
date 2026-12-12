@@ -167,7 +167,7 @@ def test_word_count_repair_keeps_draft_and_measured_counts(tmp_path, caplog, too
     from app.niche.screenplay import ScreenplayWordCountError
     bad = example()
     if too_long:
-        bad[0][0]["text"] += " The mysterious car rattles loudly whenever anyone approaches the abandoned garage."
+        bad[0][0]["text"] += " The mysterious car rattles loudly whenever anyone approaches the abandoned garage. Every passing stranger hears the same strange noise echoing across the street."
     else:
         bad[0][1]["text"] = "Listen."
         bad[1][0]["text"] = "The key erases names."
