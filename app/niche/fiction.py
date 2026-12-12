@@ -167,8 +167,21 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
             if isinstance(exc, RuntimeError) and str(exc).startswith("Free writer unavailable: "):
                 logging.getLogger(__name__).warning("%s", str(exc))
                 raise
-            logging.getLogger(__name__).warning("Fiction writer attempt %d rejected: %s", _ + 1, type(exc).__name__)
-            prompt += "\nPrevious response rejected: " + str(exc)[:180] + ". Invent a different premise and satisfy all constraints."
+            # Log only known validator messages, never provider-supplied content.
+            known = {
+                "Invalid title length", "Screenplay needs exactly four narrative beats",
+                "Each beat requires one to three segments", "Invalid screenplay segment",
+                "Unknown emotion", "Invalid SFX cue", "Unknown SFX category or placement",
+                "SFX descriptions cannot be paths or commands",
+                "SFX anchor must occur exactly once in its segment",
+                "Fiction disclosure required", "Screenplay requires 55-70 spoken words",
+                "Maximum three SFX cues", "Rejected fallback phrasing", "Repeated story",
+                "Insufficient filename match", "Repeated previous four-clip set",
+                "No free provider response",
+            }
+            reason = str(exc) if str(exc) in known else type(exc).__name__
+            logging.getLogger(__name__).warning("Fiction writer attempt %d rejected: %s", _ + 1, reason)
+            prompt += "\nPrevious response rejected: " + reason + ". Invent a different premise and satisfy all constraints."
             continue
         slug = hashlib.sha256(script.encode()).hexdigest()[:24]
         row = {"title": title, "script": script, "date": today.isoformat(), "id": slug}
