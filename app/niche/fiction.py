@@ -115,8 +115,16 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
         from .screenplay import SCREENPLAY_INSTRUCTION, ScreenplayWordCountError, validate_screenplay
     prompt = (
         "Write ONE original GTA-inspired fictional micro-story for a gaming Short. "
-        "Invent a world with one impossible rule, immediate consequences, escalating stakes, "
-        "and a surprising logical payoff. Vary the setting, main object, conflict and twist. "
+        "Choose any compelling original premise: action, comedy, horror, emotional drama, mystery, "
+        "fictional streamer or viewer-challenge experiences, or occasional fourth-wall breaks. "
+        "Mix formats freely or invent another; no fixed rotation or mandatory supernatural rule. "
+        "Optional Hollywood, Bollywood, gaming and internet-culture references (for example Avengers, "
+        "Doctor Doom, Dhoom or Krrish) may inspire a joke, clue or comparison, but must not imply "
+        "an official crossover, a real streamer experience, or a factual game feature. "
+        "Prefer original characters and scenes; never copy dialogue, movie plots or require copyrighted footage. "
+        "Do not claim a reference is currently trending without evidence. "
+        "Give the audience a concrete hook, meaningful consequences and a satisfying payoff. "
+        "Vary the setting, protagonist, conflict, narrative perspective and ending. "
         "No real-person allegations, factual game claims, copied stories or forced question. "
         "Exactly four declarative sentences, total 55-70 words. Begin exactly "
         "'In this fictional GTA story,' or 'In this fictional GTA mystery,'. "
@@ -195,7 +203,14 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
                            + json.dumps({"title": title, "beats": exc.draft}, ensure_ascii=True))
             else:
                 logging.getLogger(__name__).warning("Fiction writer attempt %d rejected: %s", _ + 1, reason)
-                prompt += "\nPrevious response rejected: " + reason + ". Invent a different premise and satisfy all constraints."
+                if reason == "Repeated story":
+                    prompt += ("\nOriginality rejection: abandon the previous premise entirely. "
+                               "Choose a different genre, protagonist, setting, conflict and resolution from "
+                               "the prior stories. Consider a grounded comedy, action or invented streamer "
+                               "experience rather than another supernatural object mystery. "
+                               "Do not paraphrase prior titles or narration. Keep the footage and screenplay requirements.")
+                else:
+                    prompt += "\nPrevious response rejected: " + reason + ". Invent a different premise and satisfy all constraints."
             continue
         slug = hashlib.sha256(script.encode()).hexdigest()[:24]
         row = {"title": title, "script": script, "date": today.isoformat(), "id": slug}
