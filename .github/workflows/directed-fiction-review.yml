@@ -4,6 +4,7 @@ on:
   push:
     branches: [experiment/directed-sfx-mix]
     paths: ['.github/workflows/directed-fiction-review.yml']
+    # One fresh private proof of the expanded writer prompt; no paid routes or uploads.
 permissions:
   contents: read
   actions: read
