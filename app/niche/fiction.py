@@ -190,3 +190,16 @@ def previous_renders(history_path=HISTORY_PATH):
 def recent_drive_ids(history_path=HISTORY_PATH):
     return [identity for row in previous_renders(history_path)[-3:]
             for identity in row.get("drive_ids", [])]
+
+
+def reserved_screenplay(card, *, history_path=HISTORY_PATH):
+    """Read validated directions for the exact reserved spoken script, never a different story."""
+    from .screenplay import validate_screenplay
+    rows = [row for row in _load_history(Path(history_path))
+            if row.get("id") == card.source_url.rsplit("/", 1)[-1]]
+    if len(rows) != 1 or "screenplay" not in rows[0]:
+        raise ValueError("Missing or ambiguous reserved screenplay")
+    script, beats, clean = validate_screenplay(rows[0]["screenplay"])
+    if script != card.summary or script != rows[0]["script"]:
+        raise ValueError("Reserved screenplay does not match narration")
+    return script, beats, clean
