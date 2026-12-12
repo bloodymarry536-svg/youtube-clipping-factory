@@ -52,7 +52,8 @@ jobs:
           def save():
               (root/"report.json").write_text(json.dumps(report, indent=2)+"\n")
           def writer(prompt):
-              result = generate_with_failover(prompt, timeout=30, request_fn=partial(_request, max_tokens=900))
+              result = generate_with_failover(prompt, timeout=30, request_fn=partial(_request, max_tokens=900),
+                                              openrouter_free_router=True)
               report["routes"].append({"provider": result.provider, "model": result.model,
                   "status": result.status, "detail": result.detail if not result.text else ""})
               save()
