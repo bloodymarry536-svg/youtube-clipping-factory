@@ -48,6 +48,15 @@ def _field(value, label, maximum):
     return result
 
 
+class ScreenplayWordCountError(ValueError):
+    """Measured counts for targeted revision; never logs narration."""
+    def __init__(self, counts, draft):
+        self.counts = tuple(counts)
+        self.total = sum(counts)
+        self.draft = draft
+        super().__init__("Screenplay requires 55-70 spoken words")
+
+
 def validate_screenplay(beats):
     """Return canonical spoken text, four beat texts, and validated direction metadata."""
     if not isinstance(beats, list) or len(beats) != 4:
@@ -85,8 +94,9 @@ def validate_screenplay(beats):
     script = " ".join(texts)
     if not re.match(r"In this fictional GTA (?:story|mystery),", script):
         raise ValueError("Fiction disclosure required")
-    if not 55 <= len(re.findall(r"\b[\w'-]+\b", script)) <= 70:
-        raise ValueError("Screenplay requires 55-70 spoken words")
+    counts = [len(re.findall(r"\b[\w'-]+\b", text)) for text in texts]
+    if not 55 <= sum(counts) <= 70:
+        raise ScreenplayWordCountError(counts, clean)
     if cues > MAX_CUES:
         raise ValueError("Maximum three SFX cues")
     if re.search(r"your next escape may depend on|the reveal loops to|the source detail about|could\s+\w+\s+matter more than|alone\s+could", script, re.I):
