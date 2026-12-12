@@ -176,7 +176,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
         spoken = " ".join(validate_fiction(card.summary))
         if before_synthesis is not None:
             before_synthesis(spoken)
-        writer_status.update(provider="openrouter_free_fiction" if card.source_name == "Original AI fiction" else "original_fiction_inventory", angle_attempts=1)
+        writer_status.update(provider="free_router_fiction" if card.source_name == "Original AI fiction" else "original_fiction_inventory", angle_attempts=1)
     elif evidence is not None:
         spoken = _production_narration(card, evidence, before_synthesis=before_synthesis,
                                       allow_provider=allow_provider, story_format=story_format,
@@ -224,7 +224,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         raise ValueError("Drive review requires non-public fiction preview.")
     if fiction_preview and publication:
         raise ValueError("Fiction preview cannot use public publication mode.")
-    from .fiction import fiction_cards, fiction_metadata, fiction_visual_script, generate_fiction_cards
+    from .fiction import fiction_cards, fiction_metadata, fiction_visual_script, generate_fiction_cards, previous_renders, remember_render
     profile, route_scorecard = route_stages()
     if profile.name != DEFAULT_PROFILE:
         raise RuntimeError(f"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.")
@@ -274,6 +274,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         voice.story_rate="+0%"
     items,accepted,rejected=[],[],[]
     batch_evidence = {"entries": list(publication_history["entries"])}
+    if fiction_preview and (drive_preview or os.environ.get("AUTONOMOUS_FICTION") == "true"):
+        batch_evidence["entries"].extend(previous_renders())
     historical_events = publication_event_cards(publication_history)
     if fiction_preview:
         strict, relaxed = cards, []
@@ -573,6 +575,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                             logger.warning("Editorial visual overlap for %s: %s", card.id, flags)
                     except (KeyError, TypeError, ValueError):
                         logger.warning("Editorial overlap report unavailable for %s", card.id)
+                    if fiction_preview and card.source_name == "Original AI fiction":
+                        remember_render(card, digest, evidence, item.get("drive_review_media", []))
                     batch_evidence["entries"].append({
                         "clip_key": card.id, "status": "pending",
                         "clip_sha256": digest, "originality_evidence": evidence,
