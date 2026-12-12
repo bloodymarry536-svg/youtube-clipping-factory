@@ -160,3 +160,29 @@ def test_directed_writer_retry_reports_safe_exact_gate(monkeypatch, tmp_path, ca
     assert "SFX anchor must occur exactly once in its segment" in calls[1]
     assert "SFX anchor must occur exactly once in its segment" in caplog.text
     assert "missing spoken anchor" not in caplog.text
+
+
+@pytest.mark.parametrize("too_long", [True, False])
+def test_word_count_repair_keeps_draft_and_measured_counts(tmp_path, caplog, too_long):
+    from app.niche.screenplay import ScreenplayWordCountError
+    bad = example()
+    if too_long:
+        bad[0][0]["text"] += " The mysterious car rattles loudly whenever anyone approaches the abandoned garage."
+    else:
+        bad[0][1]["text"] = "Listen."
+        bad[1][0]["text"] = "The key erases names."
+        bad[3][0]["text"] = "He decides to remember his brother."
+    with pytest.raises(ScreenplayWordCountError) as info:
+        validate_screenplay(bad)
+    measured = info.value.total
+    calls = []
+    def provider(prompt):
+        calls.append(prompt)
+        return json.dumps(dict(title="The car that stole names", beats=bad if len(calls) == 1 else example()))
+    result = generate_fiction_cards(date(2026,12,12), [], history_path=tmp_path/"journal.json",
+                                    provider=provider, emotional_screenplay=True)
+    assert result and len(calls) == 2
+    assert f"measured {measured} words" in calls[1]
+    assert "Preserve the premise" in calls[1]
+    assert ("Shorten" if too_long else "Expand") in calls[1]
+    assert f"measured {measured} words" in caplog.text
