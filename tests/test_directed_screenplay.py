@@ -143,3 +143,20 @@ def test_free_router_requests_json_and_returns_only_final_text(monkeypatch):
         return Response()
     monkeypatch.setattr(provider_router.urllib.request, "urlopen", urlopen)
     assert provider_router._request("openrouter", "openrouter/free", "Write JSON", 30, max_tokens=900) == '{"title":"example"}'
+
+
+def test_directed_writer_retry_reports_safe_exact_gate(monkeypatch, tmp_path, caplog):
+    calls = []
+    bad = example()
+    bad[2][0]["sfx"]["anchor"] = "missing spoken anchor"
+    def provider(prompt):
+        calls.append(prompt)
+        beats = bad if len(calls) == 1 else example()
+        return json.dumps(dict(title="The car that stole names", beats=beats))
+    result = generate_fiction_cards(date(2026,12,12), [], history_path=tmp_path/"journal.json",
+                                    provider=provider, emotional_screenplay=True)
+    assert result and len(calls) == 2
+    assert "Shape example" in calls[0]
+    assert "SFX anchor must occur exactly once in its segment" in calls[1]
+    assert "SFX anchor must occur exactly once in its segment" in caplog.text
+    assert "missing spoken anchor" not in caplog.text
