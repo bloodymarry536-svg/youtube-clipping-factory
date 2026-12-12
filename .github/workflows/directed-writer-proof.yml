@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 8
     env:
       FREE_OPENROUTER_DAILY_CAP: "1"
-      # One bounded diagnostic of the structured-output route; no paid fallback.
+      # One bounded diagnostic of the clarified screenplay contract; no paid fallback.
       PROVIDER_QUOTA_LEDGER: out/writer-proof/quota.sqlite3
       YOUTUBE_UPLOAD_ENABLED: "false"
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
