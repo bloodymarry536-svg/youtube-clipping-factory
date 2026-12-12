@@ -31,7 +31,7 @@ def test_new_story_each_run(tmp_path):
 def test_legacy_story_cannot_be_recycled(tmp_path):
     _, title, script = STORIES[0]
     journal = tmp_path / "history.json"
-    with pytest.raises(RuntimeError, match="two writer attempts"):
+    with pytest.raises(RuntimeError, match="three writer attempts"):
         generate_fiction_cards(TODAY, [], history_path=journal, provider=lambda _: answer(title, script))
     assert not journal.exists()
 
@@ -46,6 +46,26 @@ def test_corrupt_memory_fails_closed(tmp_path):
 def test_drive_requires_filename_matches(tmp_path):
     footage = [{"id": str(i), "category": c, "name": "unrelated.mp4", "size": "100", "mimeType": "video/mp4"}
                for i, c in enumerate(("openers", "investigation", "suspense", "reveals"))]
-    with pytest.raises(RuntimeError, match="two writer attempts"):
+    with pytest.raises(RuntimeError, match="three writer attempts"):
         generate_fiction_cards(TODAY, footage, history_path=tmp_path / "history.json",
                                provider=lambda _: answer("The invisible garage", FIRST))
+
+
+def test_render_memory_roundtrip(tmp_path):
+    from app.niche.fiction import remember_render, previous_renders, recent_drive_ids
+    journal = tmp_path / "history.json"
+    card = generate_fiction_cards(TODAY, [], history_path=journal, provider=lambda _: answer("The invisible garage", FIRST))[0]
+    evidence = {"script_key": ["test"], "timeline_key": []}
+    remember_render(card, "digest", evidence, [{"drive_id": "one"}], history_path=journal)
+    assert previous_renders(journal)[0]["originality_evidence"] == evidence
+    assert recent_drive_ids(journal) == ["one"]
+
+
+def test_recent_footage_rotates():
+    from app.niche.drive_fiction_preview import select_candidates
+    entries = [{"id": str(i), "category": c, "name": "dark_city.mp4", "size": "100", "mimeType": "video/mp4"}
+               for i, c in enumerate(("openers", "investigation", "suspense", "reveals") * 2)]
+    beats = ["dark city"] * 4
+    first = [e["id"] for e, _ in select_candidates(entries, beats, "first")]
+    second = [e["id"] for e, _ in select_candidates(entries, beats, "second", first)]
+    assert not set(first) & set(second)
