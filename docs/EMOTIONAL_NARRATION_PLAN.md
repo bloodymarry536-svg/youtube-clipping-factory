@@ -9,7 +9,7 @@ Create natural, context-aware storytelling with a consistent voice artist, expre
 - [x] Fresh A/B Kokoro Fenrir auditions: old paragraph vs furnished screenplay. Both generated successfully; user reported no meaningful improvement.
 - [x] Ryan (Qwen3-TTS 1.7B CustomVoice) fresh furnished-story audition: successful CPU run, 27.76 seconds of speech, 186.39 seconds measured model load plus generation. User reported progress. This is a candidate, not production approval.
 - [x] 29 emotional directions using identical words "HEY, I AM OK": workflow successful; combined audio received and user responded positively. Individual emotion fidelity remains subject to listening review.
-- [ ] Continuous versus individually directed narration of the same new 179-word story: both jobs in progress at last check; no artifacts yet. Deliberate stress test, not a production duration target.
+- [ ] Continuous versus individually directed narration of the same new 179-word story: latest verified status: performance (directed): success; performance (continuous): success; artifacts: [ryan-story-directed](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/48950286564/artifacts/16607510241), [ryan-story-continuous](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/48950286564/artifacts/16606677963). Deliberate stress test, not a production duration target.
 - [ ] Select the synthesis strategy based on naturalness, emotional accuracy, word fidelity, narrator identity, transitions and runtime.
 
 ### Evidence
@@ -40,5 +40,56 @@ Preserve existing story originality history, footage selection and rotation, Dri
 - New scripts and footage sequences are demonstrably distinct across consecutive previews.
 - No extra paid service, no new publishing risk, and legacy behavior remains available.
 
+## Phase 2 — context-aware sound design and Drive SFX library
+Approved planning direction: divide responsibilities and reuse ready-to-use sound effects rather than making the voice engine generate them. Implementation is pending. Keep this work optional, review-only initially, and separate from production.
+
+### Responsibilities
+| Component | Responsibility |
+| --- | --- |
+| Existing AI writer | One response containing the original screenplay, emotional direction and optional sound cues. |
+| Ryan / legacy narrator | Speak only the canonical narration. Never read SFX instructions or generate separate effects. |
+| Google Drive | Store reusable rights-cleared SFX separately from video B-roll. |
+| Existing SFX scheduler/editor | Resolve cue to approved audio, synchronize to final narration timing, mix and validate. |
+| User | Supply a small curated collection of quality sounds with commercial-use evidence. |
+
+### Current verified baseline
+Main's app/niche/compose.py already implements contextual_sfx_schedule and generate_contextual_sfx; app/niche/run.py calls them with spoken-word timings. Current scheduler selects up to three cues (bass_boom, slap_hit, cash_ching), with at least 4.5 seconds between starts. Existing local assets/sfx CC0 overrides, plinkfx/FluidSynth fallback and rendering interfaces should be preserved. This is not an existing Drive SFX integration; do not claim audio downloads or intelligent cue selection are already implemented.
+
+### SFX storage (user task)
+- [ ] Create a new My Drive folder named sfx, alongside the existing spooky B-roll folder, not inside it.
+- [ ] Create eight subfolders: impacts, whooshes, suspense, horror, comedy, emotional, surprise, ambient.
+- [ ] Start with 5–10 distinct, high-quality sounds per category (40–80 total as a suggested starter collection, not a required minimum). Prefer short WAV or MP3 files; ambient beds may be longer. Prioritize usable accents over sheer quantity.
+- [ ] Use descriptive filenames such as impacts/deep_cinematic_hit_01.wav, comedy/record_scratch_01.wav, suspense/soft_riser_01.wav. Avoid misleading filenames and duplicate copies.
+- [ ] Keep source URL, author, license/version, attribution requirements and explicit commercial-use/redistribution or synchronization permission where applicable, plus file name/ID, in a manifest. Do not use ripped copyrighted game/movie sounds or assets with unknown rights. Prefer CC0 or self-created audio; honor any other verified license conditions.
+- [ ] Share the sfx root with the existing Drive service account as Viewer, confirm read-only access and supply the root folder ID. Do not share credentials publicly. No folder has been created or shared by this plan update.
+
+### System implementation sequence
+1. [ ] Finish Ryan's voice-only auditions and select a synthesis strategy. Preserve the existing originality PR and rollback baseline. Do not allow SFX to conceal poor voice performance.
+2. [ ] Create an isolated, read-only audio inventory using the existing Drive authentication/download utilities where compatible. Use a separate SFX_DRIVE_ROOT_ID; keep video and audio inventories separate. Allow only supported audio formats, enforce bounded listing/download size/count, deduplicate by ID and content hash, validate streams/duration via ffprobe, verify manifest rights before selection. Never write to Drive or read arbitrary folders. Treat filenames and metadata as untrusted.
+3. [ ] Extend the optional screenplay schema in the same writer request (no additional AI calls). Supply only allowed SFX categories and a bounded catalogue of eligible cue descriptors. Each cue identifies a segment, exact spoken anchor, category, short description and placement (before/on/after). Cues are optional, not mandatory per emotion. Validate anchor belongs to its segment; reject ambiguous matches or skip invalid cues. Never accept arbitrary URL, shell command, path or unverified asset ID from model output.
+4. [ ] Reuse the current SFX scheduler and mixing interfaces in app/niche/compose.py and app/niche/run.py. Add a feature-gated resolver: prefer relevant approved Drive assets, then appropriate rights-cleared local/procedural cues, otherwise omit the effect. Do not substitute cash ching or other unrelated sounds for a dramatic moment. Use deterministic rotation among equally suitable sounds to reduce repetition. Download only selected assets into a temporary/cache area; do not mix them into B-roll folders.
+5. [ ] Schedule effects only after final narration is generated and timed. Resolve exact phrase against actual spoken-word timestamps, including repeated phrases by segment/order. Allow a small bounded lead/lag for risers and hits; clamp to narration/video timeline. If timing is uncertain, skip the cue rather than guess. Initially retain the existing cap of three accents per Short and 4.5-second minimum spacing; adjust only after listening review. Do not force an effect into every beat.
+6. [ ] Preserve voice as foreground and existing music, source ambience, CTA and audio gates. Use bounded cue gain, fades and overlap handling; reject clipping, excessive loudness, masked speech or effects outside the timeline. Use no artificial emotional pitch shifting. Keep final transcription/captions based on narration, not SFX. Record selected asset, license reference, anchor, timestamp, gain, fallback and skip reason in review manifest.
+7. [ ] Implement independently disabled switches: EMOTIONAL_SCREENPLAY=false, VOICE_ENGINE=legacy, CONTEXTUAL_SFX_MODE=legacy by default. Experimental preview may select CONTEXTUAL_SFX_MODE=directed and a valid SFX_DRIVE_ROOT_ID. When disabled, preserve exact legacy behavior; if the new Drive library is unavailable, use appropriate existing approved/procedural cues or omit optional sounds, without blocking narration. No new paid service.
+8. [ ] Test with mocked Drive and one real review-only download: separation of video/audio roots, missing credentials/root, pagination, corrupt or oversized audio, rights rejection, duplicate files, invalid/ambiguous anchors, timestamp bounds, cue cap/spacing, no speech leakage, missing-cue fallback, no publishing, and unchanged legacy output. Run full regression suite and CI.
+9. [ ] Compare the same private Short with voice-only versus directed SFX while keeping script, voice, footage and music unchanged. Review naturalness, timing, intelligibility and effect suitability; reject clutter. Then validate five consecutive unique review-only previews with the approved combined strategy. Record actual runtime, costs and originality evidence.
+10. [ ] Request explicit approval before activation or merge. Rollback by restoring CONTEXTUAL_SFX_MODE=legacy, EMOTIONAL_SCREENPLAY=false and VOICE_ENGINE=legacy as needed. Do not modify RIGHTS_CONFIRMED.txt or publishing safeguards.
+
+### Example optional screenplay segment
+```json
+{
+  "text": "That was his own voice!",
+  "emotion": "shocked",
+  "direction": "Restrained disbelief, emphasis on own voice.",
+  "sfx": {
+    "category": "impacts",
+    "cue": "deep cinematic hit",
+    "anchor": "own voice",
+    "placement": "on"
+  }
+}
+```
+The canonical script contains only text; emotion/direction/SFX are metadata. A null or absent sfx is valid. The resolver, not the writer, chooses an actual verified asset and its bounded gain.
+
 ## Next decision
-Review continuous versus directed narration first. Implementation steps remain pending until the audition establishes the appropriate synthesis strategy. Update this document with actual evidence rather than speculative completion claims.
+Review continuous versus directed narration first. In parallel, the user may curate the independent Drive SFX folder. Keep the existing writer/originality, voice, audio, video and publishing safeguards intact. Implementation steps remain pending until audio auditions and permissions are verified. Update this document with actual evidence rather than speculative completion claims.
