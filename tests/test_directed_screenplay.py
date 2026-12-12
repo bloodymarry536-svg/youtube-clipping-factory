@@ -108,3 +108,38 @@ def test_directed_writer_surfaces_provider_failure_without_retry(monkeypatch, tm
     assert len(calls) == 1
     assert not journal.exists()
     assert "openrouter:HTTP_429" in caplog.text
+
+
+@pytest.mark.parametrize("payload,code", [
+    ({}, "MissingCompletion"),
+    ({"choices": [{"message": {"content": None}}]}, "EmptyCompletion"),
+    ({"choices": [{"message": {"content": "  "}}]}, "EmptyCompletion"),
+    ({"choices": [{"finish_reason": "length", "message": {"content": "partial"}}]}, "TruncatedCompletion"),
+    ({"choices": [{"finish_reason": "content_filter", "message": {"content": None}}]}, "RefusedCompletion"),
+])
+def test_chat_completion_missing_text_has_safe_diagnostic(payload, code):
+    from app.niche.provider_router import _completion_text
+    with pytest.raises(ValueError, match=code):
+        _completion_text(payload)
+
+
+def test_free_router_requests_json_and_returns_only_final_text(monkeypatch):
+    from app.niche import provider_router
+    class Response:
+        def __enter__(self):
+            return self
+        def __exit__(self, *args):
+            return False
+        def read(self, size):
+            return json.dumps({"choices": [{"finish_reason": "stop", "message": {
+                "content": '{"title":"example"}', "reasoning": "not narration"}}]}).encode()
+    def urlopen(request, timeout):
+        body = json.loads(request.data)
+        assert body["model"] == "openrouter/free"
+        assert body["max_tokens"] == 900
+        assert body["response_format"] == {"type": "json_object"}
+        assert body["provider"]["require_parameters"] is True
+        assert body["reasoning"]["enabled"] is False
+        return Response()
+    monkeypatch.setattr(provider_router.urllib.request, "urlopen", urlopen)
+    assert provider_router._request("openrouter", "openrouter/free", "Write JSON", 30, max_tokens=900) == '{"title":"example"}'
