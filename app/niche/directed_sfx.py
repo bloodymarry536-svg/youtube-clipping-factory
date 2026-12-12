@@ -150,6 +150,15 @@ def render_review_sfx(path, screenplay, report, timed_words, duration, *, public
     bed = np.zeros(round(duration*RATE), dtype=np.float32)
     events = []
     cues = anchored_cues(screenplay, report, timed_words, duration)
+    _, _, beats = validate_screenplay(screenplay)
+    anchored = {(c["beat"], c["segment"]) for c in cues}
+    for i, beat in enumerate(beats, 1):
+        for j, segment in enumerate(beat, 1):
+            cue = segment.get("sfx")
+            if cue and (i, j) not in anchored:
+                events.append(dict(cue, beat=i, segment=j, status="anchor_unavailable",
+                                   reason="fallback_narration" if report.get("fallback") else
+                                   "missing_or_ambiguous_word_timing"))
     used = set()
     if cues:
         try:
@@ -186,7 +195,10 @@ def render_review_sfx(path, screenplay, report, timed_words, duration, *, public
                     except Exception as exc:
                         events.append(dict(cue, status="asset_rejected", reason=type(exc).__name__))
         except Exception as exc:
-            events.append(dict(status="catalogue_unavailable", reason=type(exc).__name__))
+            recorded = {(e.get("beat"), e.get("segment")) for e in events}
+            for cue in cues:
+                if (cue["beat"], cue["segment"]) not in recorded:
+                    events.append(dict(cue, status="catalogue_unavailable", reason=type(exc).__name__))
     peak = float(np.max(np.abs(bed)))
     if peak > .5:
         bed *= .5 / peak
