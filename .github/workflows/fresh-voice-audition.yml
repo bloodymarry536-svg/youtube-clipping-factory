@@ -1,0 +1,102 @@
+name: Fresh voice audition (review only)
+on:
+  push:
+    branches: [experiment/fresh-voice-audition]
+    paths: ['.github/workflows/fresh-voice-audition.yml']
+permissions:
+  contents: read
+env:
+  OLD_SCRIPT: "In this fictional GTA mystery, a taxi driver hears tomorrow's traffic report at midnight. The neighborhood gossip says an abandoned radio tower is sending messages from the future. He follows the signal and finds recordings made in his own voice, including a warning he has never spoken. The final broadcast reveals that the tower is not predicting tomorrow, but replaying a day he forgot."
+  FURNISHED_SCRIPT: "In this fictional GTA mystery, a taxi driver hears tomorrow's traffic report. At midnight! But here's what the locals won't tell you... That abandoned radio tower? It's still broadcasting. So he follows the signal. And what does he find? Recordings... in his own voice! Even a warning he's never spoken. The tower wasn't predicting tomorrow. It was replaying a day he'd forgotten."
+  DIRECTION: "A charismatic conversational storyteller. Open with lively curiosity, emphasize At midnight with surprise. Say But here's what the locals won't tell you in a genuinely hushed confidential voice. Build suspense around the tower and the signal. Pause before in his own voice and react with restrained shock. Finish with a measured, haunting revelation. Natural transitions, clear diction, one consistent speaker, no shouting."
+jobs:
+  current-narrator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends espeak-ng
+      - run: |
+          pip install torch --index-url https://download.pytorch.org/whl/cpu
+          pip install kokoro soundfile
+      - name: Synthesize A and B from scratch
+        run: |
+          python - <<'PY'
+          import os, json
+          from pathlib import Path
+          from app.niche.voice import KokoroVoice
+          import soundfile as sf
+          import numpy as np
+          out = Path('audition')
+          out.mkdir()
+          voice = KokoroVoice(voice='am_fenrir', speed=1.06)
+          results = []
+          for name, key in [('A_old_script', 'OLD_SCRIPT'), ('B_furnished_script', 'FURNISHED_SCRIPT')]:
+              path = out / (name + '.wav')
+              text = os.environ[key]
+              duration = voice.synth(text, path)
+              if voice.name != 'kokoro:am_fenrir':
+                  raise RuntimeError('Unexpected narrator: ' + voice.name)
+              audio, sr = sf.read(path)
+              if not np.isfinite(audio).all() or duration < 5 or np.max(np.abs(audio)) < .001:
+                  raise RuntimeError('Invalid audio')
+              results.append(dict(file=path.name, narrator=voice.name, seconds=duration, text=text, peak=float(np.max(np.abs(audio)))))
+          (out / 'report.json').write_text(json.dumps(results, indent=2))
+          print(json.dumps(results, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: A-B-kokoro-fresh-audio
+          path: audition/
+          if-no-files-found: error
+          retention-days: 7
+  ryan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends sox libsox-fmt-all
+      - run: |
+          pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install qwen-tts soundfile
+      - name: Synthesize C with native emotional instruction
+        run: |
+          python - <<'PY'
+          import os, json, time
+          from pathlib import Path
+          import numpy as np
+          import soundfile as sf
+          import torch
+          from qwen_tts import Qwen3TTSModel
+          torch.set_num_threads(min(4, os.cpu_count() or 1))
+          torch.manual_seed(42)
+          out = Path('audition')
+          out.mkdir()
+          start = time.monotonic()
+          model_id = 'Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice'
+          model = Qwen3TTSModel.from_pretrained(model_id, device_map='cpu', dtype=torch.float32, attn_implementation='sdpa')
+          text = os.environ['FURNISHED_SCRIPT']
+          direction = os.environ['DIRECTION']
+          wavs, sr = model.generate_custom_voice(text=text, language='English', speaker='Ryan', instruct=direction)
+          audio = np.asarray(wavs[0], dtype=np.float32).reshape(-1)
+          if not np.isfinite(audio).all() or len(audio)/sr < 5 or np.max(np.abs(audio)) < .001:
+              raise RuntimeError('Invalid audio')
+          path = out / 'C_ryan_furnished.wav'
+          sf.write(path, audio, sr, subtype='FLOAT')
+          result = dict(file=path.name, model=model_id, narrator='Ryan', seconds=len(audio)/sr, elapsed_seconds=time.monotonic()-start, peak=float(np.max(np.abs(audio))), text=text, direction=direction)
+          (out / 'report.json').write_text(json.dumps(result, indent=2))
+          print(json.dumps(result, indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: C-ryan-fresh-audio
+          path: audition/
+          if-no-files-found: error
+          retention-days: 7
