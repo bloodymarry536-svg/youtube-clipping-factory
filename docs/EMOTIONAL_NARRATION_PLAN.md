@@ -93,3 +93,9 @@ The canonical script contains only text; emotion/direction/SFX are metadata. A n
 
 ## Next decision
 Review continuous versus directed narration first. In parallel, the user may curate the independent Drive SFX folder. Keep the existing writer/originality, voice, audio, video and publishing safeguards intact. Implementation steps remain pending until audio auditions and permissions are verified. Update this document with actual evidence rather than speculative completion claims.
+
+## Implementation update — directed performance and starter SFX
+- User selected the individually directed story performance as the target reference on 2026-12-12. Uploaded audio measured 103.92 seconds at 24 kHz, mono; peak 0.6666 full scale, no digital clipping. This does not establish every emotion's fidelity or production readiness.
+- Created a separate starter pack of 32 original procedural WAVs (four per category, 48 kHz mono PCM16), with descriptions, SHA-256 hashes and provenance manifest. ZIP integrity verified. User listening/rights approval, Drive upload and read-only sharing remain pending. The environmental effects are synthetic textures, not real recordings.
+- [Draft PR #135](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/135), stacked on PR #134: optional screenplay schema and writer integration with canonical spoken text, four beats, 55–70 words, validated emotion/direction metadata, and up to three optional sound cues with unique anchors. Metadata persisted in fiction history. Existing default prompt retained. Regression tests added. Latest head 9020a4b881a6b44c15f17adbabfe574b3efdf29d. CI not yet confirmed green. No merge.
+- Pending: integrate directed Ryan synthesis into run.py/voice.py, handle four beats independently from sentence count downstream, read and validate Drive SFX catalogue, resolve and synchronize cues, run full regression/preview tests. Do not activate until those steps and user approval are complete.
