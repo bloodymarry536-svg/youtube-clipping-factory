@@ -20,6 +20,22 @@ SCREENPLAY_INSTRUCTION = (
     "Cue describes the desired sound, never an asset path, URL or command. Maximum three cues "
     "per story; use only where they improve the moment. Use a consistent narrator, no forced "
     "emotions, no directions in spoken text. Do not invent sound asset availability. "
+    "For reliability, prefer ONE segment per beat unless a change of delivery truly needs a second. "
+    "Aim for 60-64 spoken words: about 15 words per beat, counting the disclosure. "
+    "Beat 1: immediate concrete anomaly; beat 2: character tests the rule; "
+    "beat 3: consequence changes the stakes; beat 4: earned twist or meaningful resolution. "
+    "Choose a fresh cause and consequence, not merely another object in an old premise. "
+    "Use the exact lowercase emotion and category values above. Prefer one or two specific, "
+    "audible SFX cues, with a short exact anchor copied from that segment's text. "
+    "Shape example (placeholders only; replace every value with actual original writing): "
+    '{"title":"original title","beats":[[{"text":"opening narration","emotion":"curious",'
+    '"direction":"brief performance instruction","sfx":null}],[{"text":"escalation",'
+    '"emotion":"suspenseful","direction":"brief instruction","sfx":null}],'
+    '[{"text":"consequence","emotion":"shocked","direction":"brief instruction",'
+    '"sfx":{"category":"impacts","cue":"deep hit","anchor":"consequence","placement":"on"}}],'
+    '[{"text":"resolution","emotion":"relieved","direction":"brief instruction","sfx":null}]]}. '
+    "Before returning, silently check the four nested arrays, exact opening, word count, "
+    "unique anchors, and footage filename relevance. Do not include analysis or markdown. "
 )
 
 
