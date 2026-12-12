@@ -131,13 +131,38 @@ def _request(provider: str, model: str, prompt: str, timeout: float, *, max_toke
         if provider == "openrouter":
             headers["HTTP-Referer"] = "https://github.com/bloodymarry536-svg/youtube-clipping-factory"
             headers["X-Title"] = "GTA NEXT free-tier Shorts Studio"
+            if model == "openrouter/free":
+                body["response_format"] = {"type": "json_object"}
+                body["provider"] = {"require_parameters": True}
+                body["reasoning"] = {"enabled": False, "exclude": True}
     request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
                                      headers=headers, method="POST")
     with urllib.request.urlopen(request, timeout=timeout) as response:
         data = json.loads(response.read(256000).decode("utf-8"))
     if provider == "gemini":
         return data["candidates"][0]["content"]["parts"][0]["text"].strip()
-    return data["choices"][0]["message"]["content"].strip()
+    return _completion_text(data)
+
+
+def _completion_text(data: dict) -> str:
+    """Reject incomplete or malformed replies without logging their private content."""
+    if not isinstance(data, dict):
+        raise ValueError("InvalidCompletion")
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        raise ValueError("MissingCompletion")
+    choice = choices[0]
+    message = choice.get("message")
+    if not isinstance(message, dict):
+        raise ValueError("MissingMessage")
+    if choice.get("finish_reason") == "content_filter" or message.get("refusal"):
+        raise ValueError("RefusedCompletion")
+    if choice.get("finish_reason") == "length":
+        raise ValueError("TruncatedCompletion")
+    content = message.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("EmptyCompletion")
+    return content.strip()
 
 
 def generate_with_failover(prompt: str, *, timeout: float = 12.0,
@@ -193,7 +218,10 @@ def generate_with_failover(prompt: str, *, timeout: float = 12.0,
             except Exception as exc:
                 _record(provider, ledger_path, status="ERROR",
                         error=type(exc).__name__ + ": " + str(exc), now=now)
-                errors.append(provider + ":" + type(exc).__name__)
+                safe_codes = {"InvalidCompletion", "MissingCompletion", "MissingMessage",
+                              "RefusedCompletion", "TruncatedCompletion", "EmptyCompletion"}
+                code = str(exc) if isinstance(exc, ValueError) and str(exc) in safe_codes else type(exc).__name__
+                errors.append(provider + ":" + code)
                 break
     # Local deterministic fallback deliberately does not invent a script. The RSS
     # card remains the source of truth; the caller can retain it and skip generation.
