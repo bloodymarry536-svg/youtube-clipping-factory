@@ -477,8 +477,19 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 drive_paths = None
                 if drive_preview:
                     from .drive_fiction_preview import prepare_review_media
-                    drive_paths, item["drive_review_media"] = prepare_review_media(
-                        story_beats, card.id, base.with_suffix(".drive-media"))
+                    try:
+                        drive_paths, item["drive_review_media"] = prepare_review_media(
+                            story_beats, card.id, base.with_suffix(".drive-media"))
+                    except Exception as exc:
+                        if directed_preview:
+                            item.setdefault("media_gaps", []).append({"kind":"clip","status":"selection_failed",
+                                "requested_beats":story_beats,"reason":type(exc).__name__,"blocking":True})
+                        raise
+                    if directed_preview:
+                        for beat, entry in zip(story_beats, item["drive_review_media"]):
+                            if not entry.get("filename_matches"):
+                                item.setdefault("media_gaps", []).append({"kind":"clip","status":"weak_filename_match",
+                                    "request":beat,"beat":entry["beat"],"substitute":entry["name"],"blocking":False})
                     item["rights_approved"] = False
                     item["publication"] = False
                 local_broll_clips=drive_paths if drive_preview else _assets(broll_dir)
@@ -489,6 +500,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         valid_broll_clips.append(clip)
                     else:
                         logger.warning("Ignoring invalid local B-roll %s: %s",clip,reason)
+                        if directed_preview:
+                            item.setdefault("media_gaps", []).append({"kind":"clip","status":"invalid_asset","asset":clip.name,
+                                "reason":str(reason)[:160],"blocking":False})
                 logger.info("Local B-roll discovery: directory=%s exists=%s rights_marker=%s valid_clips=%d",
                             broll_dir.resolve(), broll_dir.is_dir(),
                             (broll_dir / "RIGHTS_CONFIRMED.txt").is_file(), len(valid_broll_clips))
@@ -519,6 +533,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
                 music_track=custom_music
                 _music_offset=None
+                if directed_preview and not music_pool:
+                    item.setdefault("media_gaps", []).append({"kind":"bg_music","status":"library_empty",
+                        "request":music_style if archetype != "gta_showdown_rank" else "showdown",
+                        "substitute":"generated music bed","blocking":False})
                 if custom_music:
                     try:
                         custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=total_duration)
@@ -526,6 +544,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                        "slice_end_seconds":round(float(_music_offset)+total_duration,3),"slice_duration_seconds":round(total_duration,3)}
                     except Exception as exc:
                         logger.warning("Music slice failed (%s); using the generated bed", exc)
+                        if directed_preview:
+                            item.setdefault("media_gaps", []).append({"kind":"bg_music","status":"asset_rejected",
+                                "asset":music_track.name,"reason":type(exc).__name__,"substitute":"generated music bed","blocking":False})
                         custom_music=None
                         music_track=None
                 if archetype == "gta_showdown_rank":
@@ -553,6 +574,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["sfx_timestamps"] = [{"cue": e["cue"], "seconds": e["seconds"]}
                         for e in item["sfx_review"] if e["status"] == "mixed_review_only"]
                     item["sfx_status"] = "private_review_only" if item["sfx_timestamps"] else "no_verified_aligned_sfx"
+                    for event in item["sfx_review"]:
+                        if event["status"] != "mixed_review_only":
+                            item.setdefault("media_gaps", []).append({"kind":"sfx","blocking":False,**event})
                 else:
                     item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
                     item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
@@ -684,6 +708,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         manifest.update(review_only=True, rights_approved=False, publication=False, visual_source="drive_review_unverified")
     manifest["candidate_rejections"] = dict(Counter(item.get("reason", "execution_error") for item in rejected))
     (out_dir/f"manifest_{today}.json").write_text(json.dumps(manifest,indent=2),encoding="utf-8")
+    if directed_preview:
+        from .media_maintenance import write_media_report
+        write_media_report(out_dir, manifest)
     # Publication confirmation owns story history; render acceptance is not published history.
     if not fiction_preview:
         ledger_path.parent.mkdir(parents=True,exist_ok=True)
