@@ -1,10 +1,16 @@
 name: Directed fiction private audiovisual proof
 on:
   workflow_dispatch:
+    inputs:
+      writer_mode:
+        description: 'Autonomous free writer or zero-request authored rendering proof'
+        type: choice
+        options: [autonomous, authored_proof]
+        default: autonomous
   push:
     branches: [experiment/directed-sfx-mix]
     paths: ['.github/workflows/directed-fiction-review.yml']
-    # One fresh private proof of the expanded writer prompt; no paid routes or uploads.
+    # Push proof uses a fresh authored script without additional API calls.
 permissions:
   contents: read
   actions: read
@@ -70,9 +76,10 @@ jobs:
           mkdir -p assets/broll assets/bgm assets/wan21 assets/sfx out/directed-proof
           python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-tiny.en', local_dir='models/whisper-tiny.en')"
           echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
-      - name: Up to two free writer requests against real footage inventory
+      - name: Stage fresh screenplay against real footage inventory
         env:
-          FREE_OPENROUTER_DAILY_CAP: "2"
+          REVIEW_WRITER_MODE: ${{ github.event_name == 'push' && 'authored_proof' || inputs.writer_mode }}
+          FREE_OPENROUTER_DAILY_CAP: ${{ github.event_name == 'push' && '0' || inputs.writer_mode == 'authored_proof' && '0' || '2' }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
           SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
@@ -80,6 +87,7 @@ jobs:
           python - <<'PY'
           import json
           import logging
+          import os
           import shutil
           from datetime import date
           from functools import partial
@@ -93,10 +101,14 @@ jobs:
           history = root / "fiction_history.json"
           if Path("data/fiction_history.json").is_file():
               shutil.copyfile("data/fiction_history.json", history)
-          report = {"review_only": True, "publication": False, "request_cap": 2, "status": "started", "routes": []}
+          authored = os.environ["REVIEW_WRITER_MODE"] == "authored_proof"
+          report = {"review_only": True, "publication": False, "writer_mode": "authored_proof" if authored else "autonomous", "request_cap": 0 if authored else 2, "status": "started", "routes": []}
+          authored_draft = "{\"title\":\"The stunt double's paycheck\",\"beats\":[[{\"text\":\"In this fictional GTA story, a streamer hires a muscle car for a ridiculous Bollywood audition.\",\"emotion\":\"playful\",\"direction\":\"Tell this like a friend setting up a joke.\"}],[{\"text\":\"An investigator exploring an abandoned garage mistakes his rehearsal for a secret police operation.\",\"emotion\":\"amused\",\"direction\":\"Build the absurd misunderstanding with dry humor.\"}],[{\"text\":\"The sports car spins on the street, and his chat votes to fire the director.\",\"emotion\":\"excited\",\"direction\":\"Quick energetic delivery with comic disbelief.\"}],[{\"text\":\"Then a creature crouching on the ceiling drops into frame. The stunt double finally demands his paycheck.\",\"emotion\":\"sarcastic\",\"direction\":\"Pause before delivering the final deadpan punchline.\",\"sfx\":{\"category\":\"comedy\",\"cue\":\"comic sting\",\"anchor\":\"demands his paycheck\",\"placement\":\"after\"}}]]}"
           def save():
               (root/"report.json").write_text(json.dumps(report, indent=2)+"\n")
           def writer(prompt):
+              if authored:
+                  return authored_draft
               result = generate_with_failover(prompt, timeout=30, request_fn=partial(_request, max_tokens=900),
                                               openrouter_free_router=True)
               report["routes"].append({"provider": result.provider, "model": result.model,
