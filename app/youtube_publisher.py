@@ -301,6 +301,28 @@ def _new_publication_entry(
     }
 
 
+def _verified_audio_revision(clip: dict, original_sha256: str) -> bool:
+    """Validate provenance and video-stream identity of a locally mastered revision."""
+    import subprocess
+    revision = clip.get("audio_master_revision")
+    if not isinstance(revision, dict) or revision.get("original_sha256") != original_sha256:
+        return False
+    try:
+        original = Path(revision["original_path"]).resolve(strict=True)
+        candidate = Path(clip["path"]).resolve(strict=True)
+        if original == candidate or original.parent != candidate.parent or _sha256(original) != original_sha256:
+            return False
+        def video_digest(path):
+            return subprocess.run(
+                ["ffmpeg", "-v", "error", "-i", str(path), "-map", "0:v:0",
+                 "-c:v", "copy", "-f", "hash", "-hash", "sha256", "-"],
+                check=True, capture_output=True, text=True, timeout=120,
+            ).stdout.strip()
+        return video_digest(original) == video_digest(candidate)
+    except (KeyError, OSError, ValueError, subprocess.SubprocessError):
+        return False
+
+
 def prepare_manifest_clip(
     manifest_path: str | Path,
     clip_index: int,
@@ -326,13 +348,14 @@ def prepare_manifest_clip(
         recovering = recovery_run_id is not None or recovery_sha256 is not None
         if recovering:
             if (type(recovery_run_id) is not int or recovery_run_id <= 0
-                    or not isinstance(recovery_sha256, str) or recovery_sha256 != clip["sha256"]
+                    or not isinstance(recovery_sha256, str)
+                    or (recovery_sha256 != clip["sha256"] and not _verified_audio_revision(clip, recovery_sha256))
                     or manifest.get("rights", {}).get("mode") != "original_news"
                     or previous is None or previous["status"] != "failed"
                     or previous.get("error_kind") != "pre_upload_checkpoint_push_failed"
                     or previous.get("video_id") is not None or previous.get("uploads")
                     or previous.get("recovery_run_id") != recovery_run_id
-                    or previous.get("clip_sha256") != clip["sha256"]
+                    or previous.get("clip_sha256") != recovery_sha256
                     or previous.get("source_sha256") != manifest["source_sha256"]
                     or previous.get("source_url") != clip.get("source_url")
                     or previous.get("title") != clip["title"]
@@ -362,6 +385,8 @@ def prepare_manifest_clip(
                 "previous_error_kind": previous["error_kind"],
                 "previous_error": previous.get("error"),
                 "previous_quota_day": previous["quota_day"],
+                "original_clip_sha256": recovery_sha256,
+                "recovered_clip_sha256": clip["sha256"],
             }
             entry.update(error_kind=None, error=None)
         upsert_publication(history, entry)
@@ -737,8 +762,10 @@ def publish_manifest_clip(
     except Exception as exc:
         if not _is_scope_error(exc):
             raise
-        # youtube.upload is sufficient for videos.insert but not channel discovery.
-        # Continue transparently; the upload response cannot prove channel identity.
+        # Recovery is opt-in and must verify ownership before sending bytes.
+        # Preserve the existing non-recovery behaviour until its OAuth migration.
+        if history_entry.get("preupload_recovery"):
+            raise ValueError("Recovery requires OAuth channel read permission before uploading.") from exc
         channel_verified = False
 
     if media_upload_factory is None:
