@@ -479,7 +479,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     from .drive_fiction_preview import prepare_review_media
                     try:
                         drive_paths, item["drive_review_media"] = prepare_review_media(
-                            story_beats, card.id, base.with_suffix(".drive-media"))
+                            story_beats, card.id, base.with_suffix(".drive-media"),
+                            **({"require_meaningful_match": True} if directed_preview else {}))
                     except Exception as exc:
                         if directed_preview:
                             item.setdefault("media_gaps", []).append({"kind":"clip","status":"selection_failed",
