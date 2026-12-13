@@ -53,3 +53,17 @@ def test_directed_selection_rejects_unrelated_and_generic_word_only():
     entries.append(entry(5, "chase", "tank_chase.mp4"))
     picks = select_candidates(entries, beats, "story", require_meaningful_match=True)
     assert [e["id"] for e, _ in picks] == ["1", "2", "5", "4"]
+
+
+def test_gap_report_checks_all_beats_and_does_not_authorize_generation():
+    from app.niche.drive_fiction_preview import footage_gap_report
+    entries = [entry(1, "openers", "unrelated_car.mp4"),
+               entry(2, "investigation", "delivery_trucks.mp4"),
+               entry(3, "chase", "hurricane_through_coastal.mp4"),
+               entry(4, "reveals", "ceiling_creature.mp4")]
+    beats = ["mechanic tank", "delivery trucks", "tank chase through expressway", "office parking"]
+    report = footage_gap_report(entries, beats)
+    assert [row["beat"] for row in report] == [1, 2, 3, 4]
+    assert [row["blocking"] for row in report] == [True, False, True, True]
+    assert report[1]["leads"][0]["drive_id"] == "2"
+    assert all(not row["visual_match_verified"] and not row["generation_authorized"] for row in report)
