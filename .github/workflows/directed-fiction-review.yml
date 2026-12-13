@@ -1,0 +1,186 @@
+name: Directed fiction private audiovisual proof
+on:
+  workflow_dispatch:
+    inputs:
+      writer_mode:
+        description: 'Autonomous free writer or zero-request authored rendering proof'
+        type: choice
+        options: [autonomous, authored_proof]
+        default: autonomous
+  push:
+    branches: [experiment/directed-sfx-mix]
+    paths: ['.github/workflows/directed-fiction-review.yml']
+    # Push proof uses a fresh authored script without additional API calls.
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: directed-fiction-private-proof
+  cancel-in-progress: false
+jobs:
+  preview:
+    if: github.ref == 'refs/heads/experiment/directed-sfx-mix'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PROJECT_PROFILE: gta_story_short
+      AUTONOMOUS_FICTION: "true"
+      FREE_TIER_APIS_ENABLED: "false"
+      FREE_AUTORUN_ENABLED: "false"
+      YOUTUBE_UPLOAD_ENABLED: "false"
+      YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "false"
+      YOUTUBE_DEFAULT_VISIBILITY: private
+      FREE_OPENROUTER_DAILY_CAP: "0"
+      PROVIDER_QUOTA_LEDGER: data/provider_quota.sqlite3
+      MAX_RENDER_ATTEMPTS: "1"
+      KOKORO_VOICE: am_fenrir
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          submodules: true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Restore prior private render history
+        uses: actions/download-artifact@v4
+        with:
+          name: directed-fiction-private-proof
+          run-id: 48964641955
+          github-token: ${{ github.token }}
+          path: out/prior-private-proof
+      - name: Stage verified prior fiction history
+        run: |
+          python - <<'PY'
+          import json, pathlib, shutil
+          root = pathlib.Path("out/prior-private-proof")
+          source = root / "data/fiction_history.json"
+          assert source.is_file(), "Prior rendered history missing"
+          rows = json.loads(source.read_text())
+          assert isinstance(rows, list) and any(r.get("clip_sha256") and r.get("originality_evidence") for r in rows), "Prior render evidence missing"
+          path = pathlib.Path("data/fiction_history.json")
+          path.parent.mkdir(parents=True, exist_ok=True)
+          if path.exists():
+              current = json.loads(path.read_text())
+              assert all(any(r.get("id") == old.get("id") and r.get("script") == old.get("script") for r in rows) for old in current), "History would be lost"
+          shutil.copyfile(source, path)
+          PY
+      - name: Install local rendering and narration dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm sox libsox-fmt-all
+          pip install --quiet -r requirements.txt
+          pip install --quiet torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          pip install --quiet qwen-tts kokoro soundfile edge-tts faster-whisper huggingface_hub 'google-auth[requests]>=2.35,<3'
+          pip install --quiet "spacy>=3.8,<4" "https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl"
+          mkdir -p assets/broll assets/bgm assets/wan21 assets/sfx out/directed-proof
+          python -c "from huggingface_hub import snapshot_download; snapshot_download('Systran/faster-whisper-tiny.en', local_dir='models/whisper-tiny.en')"
+          echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
+      - name: Stage fresh screenplay against real footage inventory
+        env:
+          REVIEW_WRITER_MODE: ${{ github.event_name == 'push' && 'authored_proof' || inputs.writer_mode }}
+          FREE_OPENROUTER_DAILY_CAP: ${{ github.event_name == 'push' && '0' || inputs.writer_mode == 'authored_proof' && '0' || '2' }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
+          SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          import logging
+          import os
+          import shutil
+          from datetime import date
+          from functools import partial
+          from pathlib import Path
+          from app.niche.drive_fiction_preview import inventory_review_media, select_candidates
+          from app.niche.fiction import generate_fiction_cards, reserved_screenplay, recent_drive_ids
+          from app.niche.provider_router import generate_with_failover, _request, provider_state, DEFAULT_LEDGER
+          logging.basicConfig(level=logging.WARNING)
+          root = Path("out/accepted-writer")
+          root.mkdir(parents=True, exist_ok=True)
+          history = root / "fiction_history.json"
+          if Path("data/fiction_history.json").is_file():
+              shutil.copyfile("data/fiction_history.json", history)
+          authored = os.environ["REVIEW_WRITER_MODE"] == "authored_proof"
+          report = {"review_only": True, "publication": False, "writer_mode": "authored_proof" if authored else "autonomous", "request_cap": 0 if authored else 2, "status": "started", "routes": []}
+          authored_draft = "{\"title\":\"The stunt double's paycheck\",\"beats\":[[{\"text\":\"In this fictional GTA story, a streamer hires a muscle car for a ridiculous Bollywood audition.\",\"emotion\":\"playful\",\"direction\":\"Tell this like a friend setting up a joke.\"}],[{\"text\":\"An investigator exploring an abandoned garage mistakes his rehearsal for a secret police operation.\",\"emotion\":\"amused\",\"direction\":\"Build the absurd misunderstanding with dry humor.\"}],[{\"text\":\"The sports car spins on the street, and his chat votes to fire the director.\",\"emotion\":\"excited\",\"direction\":\"Quick energetic delivery with comic disbelief.\"}],[{\"text\":\"Then a creature crouching on the ceiling drops into frame. The stunt double finally demands his paycheck.\",\"emotion\":\"sarcastic\",\"direction\":\"Pause before delivering the final deadpan punchline.\",\"sfx\":{\"category\":\"comedy\",\"cue\":\"comic sting\",\"anchor\":\"demands his paycheck\",\"placement\":\"after\"}}]]}"
+          def save():
+              (root/"report.json").write_text(json.dumps(report, indent=2)+"\n")
+          def writer(prompt):
+              if authored:
+                  return authored_draft
+              result = generate_with_failover(prompt, timeout=30, request_fn=partial(_request, max_tokens=900),
+                                              openrouter_free_router=True)
+              report["routes"].append({"provider": result.provider, "model": result.model,
+                  "status": result.status, "detail": result.detail if not result.text else ""})
+              save()
+              if not result.text:
+                  raise RuntimeError("Free writer unavailable: "+result.detail)
+              return result.text
+          try:
+              footage = inventory_review_media()
+              report["footage_count"] = len(footage)
+              save()
+              card = generate_fiction_cards(date.today(), footage, history_path=history,
+                                             provider=writer, emotional_screenplay=True)[0]
+              script, beats, screenplay = reserved_screenplay(card, history_path=history)
+              import hashlib
+              slug = hashlib.sha256(script.encode()).hexdigest()[:24]
+              assert not any(r.get("id") == slug for r in json.loads(Path("data/fiction_history.json").read_text())), "Not a fresh story"
+              shutil.copyfile(history, Path("data/fiction_history.json"))
+              (root/"story-id.txt").write_text(slug)
+              picks = select_candidates(footage, beats, card.id, recent_drive_ids(history))
+              report.update(status="accepted", title=card.title, story_id=card.id,
+                            script=script, screenplay=screenplay,
+                            footage_matches=[{"beat": i, "name": e["name"], "matches": matches}
+                                             for i,(e,matches) in enumerate(picks,1)])
+          except Exception as exc:
+              report.update(status="failed", failure_type=type(exc).__name__)
+              raise
+          finally:
+              state = provider_state("openrouter", DEFAULT_LEDGER)
+              report["quota"] = {k: state[k] for k in ("used","reset_at","exhausted_until","last_status")}
+              save()
+          PY
+      - name: Render exactly one private fiction preview
+        env:
+          DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
+          SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
+        run: |
+          test -n "$DRIVE_SERVICE_ACCOUNT_JSON"
+          python -m app.niche.run --out out/directed-proof --count 1 --fiction-preview --drive-preview --directed-preview --reserved-story-id "$(cat out/accepted-writer/story-id.txt)"
+      - name: Verify integrated proof, not fallback
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          root = Path("out/directed-proof")
+          files = list(root.glob("manifest_*.json"))
+          assert len(files) == 1, "Missing unique manifest"
+          manifest = json.loads(files[0].read_text())
+          assert manifest["review_only"] and not manifest["publication"] and not manifest["rights_approved"]
+          assert manifest["produced"] == 1
+          item = manifest["items"][0]
+          voice = item["directed_voice"]
+          assert not voice["fallback"] and voice["engine"] == "qwen3-tts:Ryan"
+          assert len(item["screenplay"]) == 4
+          report = json.loads((root/"media-maintenance.json").read_text())
+          assert report["scope"] == "directed_private_preview" and not report["publication"]
+          for event in item["sfx_review"]:
+              if event["status"] != "mixed_review_only":
+                  assert any(g["kind"] == "sfx" and g.get("beat") == event.get("beat") and g.get("segment") == event.get("segment") and g["status"] == event["status"] for g in report["entries"]), "Unreported skipped SFX"
+          print("Optional SFX mixed:", sum(e["status"] == "mixed_review_only" for e in item["sfx_review"]))
+          print("Media maintenance gaps:", report["counts_by_kind"])
+          assert list(root.rglob("*.mp4")), "No video artifact"
+          print("One Ryan private preview with optional SFX and maintenance report; human review required.")
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: directed-fiction-private-proof
+          path: |
+            out/directed-proof/
+            out/accepted-writer/
+            data/fiction_history.json
+          if-no-files-found: warn
+          retention-days: 7

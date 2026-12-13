@@ -103,21 +103,21 @@ def _cap(provider: str) -> int:
     return max(0, int(os.environ.get(name, DEFAULT_DAILY_CAPS[provider])))
 
 
-def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
+def _request(provider: str, model: str, prompt: str, timeout: float, *, max_tokens: int = 220) -> str:
     if provider == "free-llm-router":
         key = os.environ.get("FREE_LLM_API_KEY", "").strip()
         base = os.environ.get("FREE_LLM_ROUTER_URL", "http://127.0.0.1:4000/v1").rstrip("/")
         url = base + "/chat/completions"
         body = {"model": os.environ.get("FREE_LLM_MODEL", model),
                 "messages": [{"role": "user", "content": prompt}], "temperature": 0.45,
-                "max_tokens": 220}
+                "max_tokens": max_tokens}
         headers = {"Content-Type": "application/json", "Accept": "application/json",
                    "Authorization": "Bearer " + key}
     elif provider == "gemini":
         key = os.environ.get("GEMINI_API_KEY", "").strip()
         url = "https://generativelanguage.googleapis.com/v1beta/models/" + urllib.parse.quote(model, safe="-._") + ":generateContent?" + urllib.parse.urlencode({"key": key})
         body = {"contents": [{"parts": [{"text": prompt}]}],
-                "generationConfig": {"temperature": 0.45, "maxOutputTokens": 220}}
+                "generationConfig": {"temperature": 0.45, "maxOutputTokens": max_tokens}}
         headers = {"Content-Type": "application/json", "Accept": "application/json"}
     else:
         key_name = "GROQ_API_KEY" if provider == "groq" else "OPENROUTER_API_KEY"
@@ -125,24 +125,50 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
         url = ("https://api.groq.com/openai/v1/chat/completions" if provider == "groq"
                else "https://openrouter.ai/api/v1/chat/completions")
         body = {"model": model, "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.45, "max_tokens": 220}
+                "temperature": 0.45, "max_tokens": max_tokens}
         headers = {"Content-Type": "application/json", "Accept": "application/json",
                    "Authorization": "Bearer " + key}
         if provider == "openrouter":
             headers["HTTP-Referer"] = "https://github.com/bloodymarry536-svg/youtube-clipping-factory"
             headers["X-Title"] = "GTA NEXT free-tier Shorts Studio"
+            if model == "openrouter/free":
+                body["response_format"] = {"type": "json_object"}
+                body["provider"] = {"require_parameters": True}
+                body["reasoning"] = {"enabled": False, "exclude": True}
     request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
                                      headers=headers, method="POST")
     with urllib.request.urlopen(request, timeout=timeout) as response:
         data = json.loads(response.read(256000).decode("utf-8"))
     if provider == "gemini":
         return data["candidates"][0]["content"]["parts"][0]["text"].strip()
-    return data["choices"][0]["message"]["content"].strip()
+    return _completion_text(data)
+
+
+def _completion_text(data: dict) -> str:
+    """Reject incomplete or malformed replies without logging their private content."""
+    if not isinstance(data, dict):
+        raise ValueError("InvalidCompletion")
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        raise ValueError("MissingCompletion")
+    choice = choices[0]
+    message = choice.get("message")
+    if not isinstance(message, dict):
+        raise ValueError("MissingMessage")
+    if choice.get("finish_reason") == "content_filter" or message.get("refusal"):
+        raise ValueError("RefusedCompletion")
+    if choice.get("finish_reason") == "length":
+        raise ValueError("TruncatedCompletion")
+    content = message.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("EmptyCompletion")
+    return content.strip()
 
 
 def generate_with_failover(prompt: str, *, timeout: float = 12.0,
                            ledger_path: Path = DEFAULT_LEDGER,
                            request_fn: Callable = _request,
+                           openrouter_free_router: bool = False,
                            now: datetime | None = None) -> RouteResult:
     """Try Gemini -> Groq -> OpenRouter free models; never fall back to paid models."""
     now = now or _now()
@@ -167,7 +193,8 @@ def generate_with_failover(prompt: str, *, timeout: float = 12.0,
                     exhaust=True, now=now)
             errors.append(provider + ":CAP")
             continue
-        for model in DEFAULT_MODELS[provider]:
+        models = ("openrouter/free",) if provider == "openrouter" and openrouter_free_router else DEFAULT_MODELS[provider]
+        for model in models:
             _record(provider, ledger_path, status="attempt", now=now)
             try:
                 text = request_fn(provider, model, prompt, timeout)
@@ -191,7 +218,10 @@ def generate_with_failover(prompt: str, *, timeout: float = 12.0,
             except Exception as exc:
                 _record(provider, ledger_path, status="ERROR",
                         error=type(exc).__name__ + ": " + str(exc), now=now)
-                errors.append(provider + ":" + type(exc).__name__)
+                safe_codes = {"InvalidCompletion", "MissingCompletion", "MissingMessage",
+                              "RefusedCompletion", "TruncatedCompletion", "EmptyCompletion"}
+                code = str(exc) if isinstance(exc, ValueError) and str(exc) in safe_codes else type(exc).__name__
+                errors.append(provider + ":" + code)
                 break
     # Local deterministic fallback deliberately does not invent a script. The RSS
     # card remains the source of truth; the caller can retain it and skip generation.

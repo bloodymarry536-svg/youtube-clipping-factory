@@ -24,7 +24,73 @@ def words(value):
     return {w for w in re.findall(r"[a-z]{3,}", value.lower()) if w not in STOP}
 
 
-def select_candidates(entries, beats, story_key, recent_ids=()):
+GENERIC_MATCH_WORDS = {"through", "before", "after", "while", "into", "over", "under",
+                       "then", "still", "just", "him", "his", "her", "they", "their",
+                       "were", "been", "being", "have", "gets", "gone", "completely",
+                       "local", "live", "finally", "video", "clip", "mp4"}
+
+
+def eligible_filename_matches(entry, beat, index, *, require_meaningful_match=False):
+    """Return filename evidence, or None for an ineligible entry."""
+    if entry.get("mimeType") != "video/mp4":
+        return None
+    try:
+        size = int(entry.get("size") or 0)
+    except (ValueError, TypeError):
+        return None
+    if not 0 < size <= MAX_BYTES or entry.get("capabilities", {}).get("canDownload") is False:
+        return None
+    if not require_meaningful_match and entry.get("category", "").lower() not in PREFERENCES[index]:
+        return None
+    matches = words(beat) & words(entry.get("name", ""))
+    if require_meaningful_match:
+        matches -= GENERIC_MATCH_WORDS
+        if not matches:
+            return None
+    return sorted(matches)
+
+
+def folder_advisory(entry, index):
+    """A story-specific folder preference, never proof of misfiling."""
+    category = entry.get("category", "")
+    if category.lower() in PREFERENCES[index]:
+        return None
+    return {"kind": "clip", "status": "folder_preference_mismatch",
+            "drive_id": entry["id"], "name": entry["name"], "beat": index + 1,
+            "current_category": category, "preferred_categories": list(PREFERENCES[index]),
+            "blocking": False, "visual_match_verified": False,
+            "action": "Review placement; retain if useful across categories.",
+            "move_authorized": False}
+
+
+def footage_gap_report(entries, beats):
+    """Inspect each beat independently; no downloads or generation.
+
+    A filename match is a review lead, not verified visual relevance.
+    Distinct assignment remains a separate requirement in select_candidates.
+    """
+    if len(beats) != 4:
+        raise ValueError("Drive preview requires four story beats")
+    entries = list(entries)
+    report = []
+    for index, beat in enumerate(beats):
+        leads = []
+        for entry in entries:
+            matches = eligible_filename_matches(entry, beat, index, require_meaningful_match=True)
+            if matches is not None:
+                leads.append({"drive_id": entry["id"], "name": entry["name"],
+                              "matched_words": matches, "folder_advisory": folder_advisory(entry, index)})
+        leads.sort(key=lambda lead: (-len(lead["matched_words"]), lead["drive_id"]))
+        report.append({"beat": index + 1, "request": beat, "kind": "clip",
+                       "status": "filename_leads_unverified" if leads else "no_meaningful_filename_match",
+                       "blocking": not bool(leads), "leads": leads[:5],
+                       "lead_count": len(leads), "visual_match_verified": False,
+                       "folder_advisories": [lead["folder_advisory"] for lead in leads if lead["folder_advisory"]],
+                       "generation_authorized": False})
+    return report
+
+
+def select_candidates(entries, beats, story_key, recent_ids=(), *, require_meaningful_match=False):
     """Category and filename hints only: no claim of actual visual recognition."""
     if len(beats) != 4:
         raise ValueError("Drive preview requires four story beats")
@@ -35,19 +101,14 @@ def select_candidates(entries, beats, story_key, recent_ids=()):
     for i, beat in enumerate(beats):
         options = []
         for e in entries:
-            if e["id"] in used or e.get("mimeType") != "video/mp4":
+            if e["id"] in used:
                 continue
-            try:
-                size = int(e.get("size") or 0)
-            except (ValueError, TypeError):
-                continue
-            if not 0 < size <= MAX_BYTES or e.get("capabilities", {}).get("canDownload") is False:
+            matches = eligible_filename_matches(e, beat, i, require_meaningful_match=require_meaningful_match)
+            if matches is None:
                 continue
             category = e.get("category", "").lower()
-            if category not in PREFERENCES[i]:
-                continue
-            matches = sorted(words(beat) & words(e.get("name", "")))
-            score = len(matches) * 4 + 3 - PREFERENCES[i].index(category) - 6 * recent[e["id"]]
+            category_bonus = 3 - PREFERENCES[i].index(category) if category in PREFERENCES[i] else 0
+            score = len(matches) * 4 + category_bonus - 6 * recent[e["id"]]
             tie = hashlib.sha256(f"{story_key}:{i}:{e['id']}".encode()).hexdigest()
             options.append((score, tie, e, matches))
         if not options:
@@ -60,7 +121,7 @@ def select_candidates(entries, beats, story_key, recent_ids=()):
     return selected
 
 
-def prepare_review_media(beats, story_key, directory):
+def prepare_review_media(beats, story_key, directory, *, require_meaningful_match=False):
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     root = os.environ.get("SPOOKY_DRIVE_ROOT_ID") or ROOT_ID
@@ -68,7 +129,8 @@ def prepare_review_media(beats, story_key, directory):
     with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
         authenticate_service_account(client)
         from .fiction import recent_drive_ids
-        selected = select_candidates(list(folder_media(client, root)), beats, story_key, recent_drive_ids())
+        selected = select_candidates(list(folder_media(client, root)), beats, story_key, recent_drive_ids(),
+                                     require_meaningful_match=require_meaningful_match)
         for i, (entry, matches) in enumerate(selected):
             path = directory / f"beat-{i+1}.mp4"
             digest = download(client, entry, path)
@@ -82,7 +144,7 @@ def prepare_review_media(beats, story_key, directory):
             report.append({"beat": i+1, "drive_id": entry["id"], "name": entry["name"],
                            "category": entry["category"], "sha256": digest,
                            "filename_matches": matches, "visual_match_verified": False,
-                           "rights_approved": False, **details})
+                           "rights_approved": False, "folder_advisory": folder_advisory(entry, i), **details})
     return paths, report
 
 

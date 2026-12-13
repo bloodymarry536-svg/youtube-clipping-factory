@@ -20,6 +20,30 @@ SCREENPLAY_INSTRUCTION = (
     "Cue describes the desired sound, never an asset path, URL or command. Maximum three cues "
     "per story; use only where they improve the moment. Use a consistent narrator, no forced "
     "emotions, no directions in spoken text. Do not invent sound asset availability. "
+    "For reliability, prefer ONE segment per beat unless a change of delivery truly needs a second. "
+    "Target 64 spoken words: first beat about 18 words including the disclosure, "
+    "second and third beats about 16 words each, and final beat about 14 words. "
+    "Each beat should contain two short clauses or sentences conveying different information "
+    "(action plus consequence, observation plus reaction, or discovery plus decision). "
+    "Do not return four ten-word sentences. Count ONLY words inside text fields; "
+    "title, emotion, direction and SFX do not count. Add concrete story information, not filler. "
+    "Beat 1: immediate concrete hook; beat 2: meaningful action or discovery; "
+    "beat 3: consequence, complication or comic escalation; beat 4: earned payoff or resolution. "
+    "An impossible rule is optional, not required. Choose a genuinely different premise, "
+    "not merely another object in an old mystery. Before writing, pick concrete subjects "
+    "from the provided footage filename hints for at least two different beats and naturally "
+    "name those subjects in the spoken text. Do not invent footage or force a reference. "
+    "Use the exact lowercase emotion and category values above. Prefer one or two specific, "
+    "audible SFX cues, with a short exact anchor copied from that segment's text. "
+    "Shape example (placeholders only; replace every value with actual original writing): "
+    '{"title":"original title","beats":[[{"text":"opening narration","emotion":"curious",'
+    '"direction":"brief performance instruction","sfx":null}],[{"text":"escalation",'
+    '"emotion":"suspenseful","direction":"brief instruction","sfx":null}],'
+    '[{"text":"consequence","emotion":"shocked","direction":"brief instruction",'
+    '"sfx":{"category":"impacts","cue":"deep hit","anchor":"consequence","placement":"on"}}],'
+    '[{"text":"resolution","emotion":"relieved","direction":"brief instruction","sfx":null}]]}. '
+    "Before returning, silently check the four nested arrays, exact opening, word count, "
+    "unique anchors, and footage filename relevance. Do not include analysis or markdown. "
 )
 
 
@@ -30,6 +54,15 @@ def _field(value, label, maximum):
     if not result or len(result) > maximum or re.search(r"[<>\[\]{}]", result):
         raise ValueError(f"Invalid {label}")
     return result
+
+
+class ScreenplayWordCountError(ValueError):
+    """Measured counts for targeted revision; never logs narration."""
+    def __init__(self, counts, draft):
+        self.counts = tuple(counts)
+        self.total = sum(counts)
+        self.draft = draft
+        super().__init__("Screenplay requires 55-70 spoken words")
 
 
 def validate_screenplay(beats):
@@ -69,8 +102,9 @@ def validate_screenplay(beats):
     script = " ".join(texts)
     if not re.match(r"In this fictional GTA (?:story|mystery),", script):
         raise ValueError("Fiction disclosure required")
-    if not 55 <= len(re.findall(r"\b[\w'-]+\b", script)) <= 70:
-        raise ValueError("Screenplay requires 55-70 spoken words")
+    counts = [len(re.findall(r"\b[\w'-]+\b", text)) for text in texts]
+    if not 55 <= sum(counts) <= 70:
+        raise ScreenplayWordCountError(counts, clean)
     if cues > MAX_CUES:
         raise ValueError("Maximum three SFX cues")
     if re.search(r"your next escape may depend on|the reveal loops to|the source detail about|could\s+\w+\s+matter more than|alone\s+could", script, re.I):
