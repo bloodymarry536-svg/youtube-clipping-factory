@@ -40,7 +40,7 @@ def eligible_filename_matches(entry, beat, index, *, require_meaningful_match=Fa
         return None
     if not 0 < size <= MAX_BYTES or entry.get("capabilities", {}).get("canDownload") is False:
         return None
-    if entry.get("category", "").lower() not in PREFERENCES[index]:
+    if not require_meaningful_match and entry.get("category", "").lower() not in PREFERENCES[index]:
         return None
     matches = words(beat) & words(entry.get("name", ""))
     if require_meaningful_match:
@@ -93,7 +93,8 @@ def select_candidates(entries, beats, story_key, recent_ids=(), *, require_meani
             if matches is None:
                 continue
             category = e.get("category", "").lower()
-            score = len(matches) * 4 + 3 - PREFERENCES[i].index(category) - 6 * recent[e["id"]]
+            category_bonus = 3 - PREFERENCES[i].index(category) if category in PREFERENCES[i] else 0
+            score = len(matches) * 4 + category_bonus - 6 * recent[e["id"]]
             tie = hashlib.sha256(f"{story_key}:{i}:{e['id']}".encode()).hexdigest()
             options.append((score, tie, e, matches))
         if not options:
