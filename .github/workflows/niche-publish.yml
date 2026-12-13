@@ -12,6 +12,19 @@ on:
         type: string
         required: false
         default: ""
+      recovery_sha256:
+        description: "Exact MP4 SHA-256 for an audited pre-upload failure (blank for normal publishing)"
+        type: string
+        required: false
+        default: ""
+      recovery_master_audio:
+        description: "Master recovered audio locally; preserve video stream and story"
+        type: boolean
+        default: false
+      publish_public:
+        description: "Explicitly publish publicly instead of configured default visibility"
+        type: boolean
+        default: false
       upload_enabled:
         description: "Upload the reviewed Shorts using AUTO_PUBLISH_VISIBILITY (unlisted by default)"
         type: boolean
@@ -37,7 +50,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
-      YOUTUBE_DEFAULT_VISIBILITY: ${{ vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
+      YOUTUBE_DEFAULT_VISIBILITY: ${{ inputs.publish_public && 'public' || vars.AUTO_PUBLISH_VISIBILITY || 'unlisted' }}
       YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: "true"
       YOUTUBE_UPLOAD_ENABLED: ${{ inputs.upload_enabled }}
       YOUTUBE_DAILY_UPLOAD_LIMIT: "5"
@@ -51,10 +64,15 @@ jobs:
           QUALITY_APPROVED: ${{ inputs.quality_approved }}
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
           RESERVE_SHA256: ${{ inputs.reviewed_reserve_sha256 }}
+          RECOVERY_SHA256: ${{ inputs.recovery_sha256 }}
+          MASTER_AUDIO: ${{ inputs.recovery_master_audio }}
           UPLOADS_ENABLED: ${{ vars.YOUTUBE_UPLOAD_ENABLED || 'true' }}
         run: |
           [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::source_run_id must be numeric"; exit 1; }
           [[ -z "$RESERVE_SHA256" || "$RESERVE_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Reserve hash must be a lowercase SHA-256."; exit 1; }
+          [[ -z "$RECOVERY_SHA256" || "$RECOVERY_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
+          [[ -z "$RECOVERY_SHA256" || -z "$RESERVE_SHA256" ]] || exit 1
+          [[ "$MASTER_AUDIO" != "true" || -n "$RECOVERY_SHA256" ]] || exit 1
           [[ "$QUALITY_APPROVED" == "true" ]] || { echo "::error::Set quality_approved=true only after watching the selected cinematic artifact."; exit 1; }
           [[ "$UPLOADS_ENABLED" == "true" ]] || { echo "::error::YouTube uploads are disabled by the YOUTUBE_UPLOAD_ENABLED repository variable."; exit 1; }
           case "$YOUTUBE_DEFAULT_VISIBILITY" in
@@ -62,6 +80,9 @@ jobs:
             *) echo "::error::AUTO_PUBLISH_VISIBILITY must be unlisted, public, or private."; exit 1 ;;
           esac
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -92,15 +113,26 @@ jobs:
           print(json.dumps({"reconciled": reconcile_publication_state()}, sort_keys=True))
           PY
       - name: Download the reviewed cinematic build artifact
+        if: inputs.recovery_sha256 == ''
         uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.reviewed_reserve_sha256 != '' && 'vice-city-reviewed-reserve' || 'vice-city-cinematic-shorts' }}
           run-id: ${{ inputs.source_run_id }}
           github-token: ${{ github.token }}
           path: out/niche
+      - name: Download exact previously rendered publication package
+        if: inputs.recovery_sha256 != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: vice-city-public-shorts-studio
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: out/recovery-source
       - name: Prepare reviewed Short for the publisher
         env:
           RESERVE_SHA256: ${{ inputs.reviewed_reserve_sha256 }}
+          RECOVERY_SHA256: ${{ inputs.recovery_sha256 }}
+          MASTER_AUDIO: ${{ inputs.recovery_master_audio }}
         run: |
           python - <<'PY'
           import glob, json, os, shutil
@@ -108,6 +140,44 @@ jobs:
           from app.niche.publisher_adapter import adapt_news_manifest
           visibility = os.environ["YOUTUBE_DEFAULT_VISIBILITY"]
           reserve_hash = os.environ["RESERVE_SHA256"]
+          recovery_hash = os.environ["RECOVERY_SHA256"]
+          if recovery_hash:
+              import hashlib
+              from app.youtube_publisher import publish_manifest_clip
+              source = Path("out/recovery-source/publisher")
+              payload = json.loads((source / "render_manifest.json").read_text())
+              if payload.get("rights", {}).get("mode") != "original_news" or len(payload["clips"]) != 1:
+                  raise SystemExit("Recovery requires one original-news publisher clip.")
+              clip, = payload["clips"]
+              media = source / "clip-01.mp4"
+              if (media.is_symlink() or not media.is_file()
+                      or Path(clip["path"]).name != media.name
+                      or clip.get("sha256") != recovery_hash
+                      or hashlib.sha256(media.read_bytes()).hexdigest() != recovery_hash
+                      or clip.get("quality_approved") is not True):
+                  raise SystemExit("Recovery clip does not match the reviewed render.")
+              target = Path("out/niche/publisher")
+              target.mkdir(parents=True, exist_ok=False)
+              destination = target / media.name
+              shutil.copyfile(media, destination)
+              if os.environ["MASTER_AUDIO"] == "true":
+                  from app.niche.recovery_audio import master_recovered_audio
+                  original = target / "original.mp4"
+                  destination.rename(original)
+                  report = master_recovered_audio(original, destination)
+                  clip["audio_master_revision"] = {
+                      "original_path": str(original.resolve()),
+                      "original_sha256": recovery_hash,
+                      "mastering": report,
+                  }
+                  clip["sha256"] = hashlib.sha256(destination.read_bytes()).hexdigest()
+              clip["path"] = str(destination.resolve())
+              clip["public_publish_approved"] = visibility == "public"
+              result = target / "render_manifest.json"
+              result.write_text(json.dumps(payload))
+              publish_manifest_clip(result, 1, dry_run=True)
+              print("Recovered existing render; no generation or rendering performed.")
+              raise SystemExit(0)
           if reserve_hash:
               from app.youtube_publisher import publish_manifest_clip
               source = Path("out/niche")
@@ -135,15 +205,41 @@ jobs:
               quality_approved=True, public_publish_approved=(visibility == "public"))
           print(f"Prepared reviewed cinematic publisher manifest: {result}")
           PY
-      - name: Reserve upload identities in durable publication history
+      - name: Verify recovery channel before creating a new reservation
+        if: inputs.recovery_sha256 != ''
         run: |
           python - <<'PY'
-          import json
+          from app.config import settings
+          from app.youtube_publisher import _new_youtube_service
+          service = _new_youtube_service()
+          channels = service.channels().list(part="id", mine=True).execute().get("items", [])
+          if settings.youtube_expected_channel_id not in {item.get("id") for item in channels}:
+              raise SystemExit("OAuth channel does not match configured channel.")
+          print("Recovery channel verified.")
+          PY
+      - name: Save exact recovery revision for future retries
+        if: inputs.recovery_sha256 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovered-reviewed-publication
+          path: out/niche/publisher/
+          retention-days: 30
+          if-no-files-found: error
+      - name: Reserve upload identities in durable publication history
+        env:
+          RECOVERY_SHA256: ${{ inputs.recovery_sha256 }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+        run: |
+          python - <<'PY'
+          import json, os
           from pathlib import Path
           from app.youtube_publisher import prepare_manifest_clip
           manifest = Path("out/niche/publisher/render_manifest.json")
           count = len(json.loads(manifest.read_text(encoding="utf-8"))["clips"])
-          prepared = [prepare_manifest_clip(manifest, index) for index in range(1, count + 1)]
+          recovery = os.environ["RECOVERY_SHA256"]
+          kwargs = {"recovery_run_id": int(os.environ["SOURCE_RUN_ID"]),
+                    "recovery_sha256": recovery} if recovery else {}
+          prepared = [prepare_manifest_clip(manifest, index, **kwargs) for index in range(1, count + 1)]
           print(json.dumps({"pre_upload_reservations": prepared}, sort_keys=True))
           PY
       - name: Commit pre-upload publication checkpoint
@@ -154,6 +250,7 @@ jobs:
           if ! git diff --cached --quiet; then
             git commit -m "Checkpoint pending YouTube publication"
             git push origin HEAD:main
+            test "$(git rev-parse HEAD)" = "$(git ls-remote origin refs/heads/main | cut -f1)"
           else
             echo "::error::No durable pre-upload publication checkpoint was created."
             exit 1

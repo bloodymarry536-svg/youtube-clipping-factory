@@ -421,3 +421,81 @@ def test_public_oembed_verification_uses_shorts_url(monkeypatch):
     assert result["provider_name"] == "YouTube"
     assert "youtube.com/oembed?" in captured["url"]
     assert "shorts%2Fabc123" in captured["url"]
+
+
+def _recovery_fixture(monkeypatch, tmp_path):
+    from app import youtube_publisher as pub
+    from app.db import recover_publication_history
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    monkeypatch.setattr(settings, "youtube_default_visibility", "private")
+    monkeypatch.setattr(settings, "youtube_upload_enabled", True)
+    monkeypatch.setattr(settings, "youtube_daily_upload_limit", 5)
+    manifest = write_review_bundle(tmp_path)
+    payload = json.loads(manifest.read_text())
+    payload["rights"] = {"mode": "original_news", "voice_engine": "kokoro",
+                         "permissions": dict.fromkeys(("original_commentary", "synthetic_voice",
+                              "source_cited", "no_game_footage_or_third_party_music"), True)}
+    clip = payload["clips"][0]
+    clip.update(source_url="https://example.com/original", story_id="recovered",
+                description="Source: https://example.com/original")
+    manifest.write_text(json.dumps(payload))
+    # Only substitute expensive media fingerprinting; the real database, journal,
+    # identity, hash and recovery validation are exercised.
+    monkeypatch.setattr(pub, "publication_evidence", lambda clip: {"script_key": ["original"]})
+    key = pub._publication_clip_key(payload, clip)
+    entry = pub._new_publication_entry(payload, clip, key, "2026-12-10", "private")
+    entry.update(status="failed", error_kind="pre_upload_checkpoint_push_failed",
+                 recovery_run_id=123, recovery_artifact_id=456, error="Upload step skipped")
+    history_path = empty_publication_history(tmp_path)
+    history = {"version": 1, "entries": [entry]}
+    history_path.write_text(json.dumps(history))
+    recover_publication_history(history)
+    return manifest, history_path, clip["sha256"], key
+
+
+def test_exact_preupload_failure_reopens_once(monkeypatch, tmp_path):
+    from app.db import get_youtube_upload
+    manifest, history, digest, key = _recovery_fixture(monkeypatch, tmp_path)
+    with pytest.raises(ValueError, match="already reserved/uploaded"):
+        prepare_manifest_clip(manifest, 1, history_path=history)
+    result = prepare_manifest_clip(manifest, 1, history_path=history,
+                                   recovery_run_id=123, recovery_sha256=digest)
+    assert result["clip_key"] == key
+    row = get_youtube_upload(key)
+    assert row["status"] == "pending" and row["attempt_count"] == 2
+    entry, = json.loads(history.read_text())["entries"]
+    assert entry["preupload_recovery"]["artifact_id"] == 456
+    assert entry["preupload_recovery"]["previous_error_kind"] == "pre_upload_checkpoint_push_failed"
+    with pytest.raises(ValueError, match="exact journal evidence"):
+        prepare_manifest_clip(manifest, 1, history_path=history,
+                              recovery_run_id=123, recovery_sha256=digest)
+
+
+@pytest.mark.parametrize("change,value", [
+    ("status", "uncertain"), ("status", "succeeded"),
+    ("video_id", "existing-video"), ("error_kind", "network_or_api_before_video_id"),
+    ("recovery_run_id", 999), ("source_sha256", "b" * 64),
+    ("clip_sha256", "b" * 64), ("preupload_recovery", {"already_retried": True}),
+])
+def test_recovery_refuses_unproven_or_changed_reservation(monkeypatch, tmp_path, change, value):
+    from app.db import get_youtube_upload
+    manifest, history, digest, key = _recovery_fixture(monkeypatch, tmp_path)
+    data = json.loads(history.read_text())
+    data["entries"][0][change] = value
+    if value == "succeeded":
+        data["entries"][0].update(upload_status="processed", video_id="existing-video")
+    history.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="exact journal evidence"):
+        prepare_manifest_clip(manifest, 1, history_path=history,
+                              recovery_run_id=123, recovery_sha256=digest)
+    assert get_youtube_upload(key)["status"] == "failed"
+
+
+def test_recovery_refuses_conflicting_cache(monkeypatch, tmp_path):
+    from app.db import connect
+    manifest, history, digest, key = _recovery_fixture(monkeypatch, tmp_path)
+    with connect() as db:
+        db.execute("UPDATE youtube_uploads SET status='uncertain' WHERE clip_key=?", (key,))
+    with pytest.raises(ValueError, match="cached reservation state"):
+        prepare_manifest_clip(manifest, 1, history_path=history,
+                              recovery_run_id=123, recovery_sha256=digest)
