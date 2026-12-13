@@ -80,13 +80,23 @@ jobs:
             *) echo "::error::AUTO_PUBLISH_VISIBILITY must be unlisted, public, or private."; exit 1 ;;
           esac
       - uses: actions/checkout@v4
+        id: checkout
         with:
           ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Verify media runtime dependencies
+        run: |
+          if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends ffmpeg
+          fi
+          ffmpeg -version | head -n 1
+          ffprobe -version | head -n 1
       - name: Restore story and upload deduplication state
+        id: restore_state
         uses: actions/cache/restore@v4
         with:
           path: |
@@ -278,7 +288,7 @@ jobs:
             python -c "import sqlite3; db=sqlite3.connect('data/factory.sqlite3'); db.execute('PRAGMA wal_checkpoint(TRUNCATE)'); db.close()"
           fi
       - name: Commit publication outcomes to durable history
-        if: always() && github.ref == 'refs/heads/main'
+        if: always() && steps.checkout.outcome == 'success' && github.ref == 'refs/heads/main'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -290,7 +300,7 @@ jobs:
             echo "No publication outcome changes to persist."
           fi
       - name: Save story and upload deduplication state
-        if: always()
+        if: always() && steps.restore_state.outcome == 'success'
         uses: actions/cache/save@v4
         with:
           path: |
