@@ -50,6 +50,19 @@ def eligible_filename_matches(entry, beat, index, *, require_meaningful_match=Fa
     return sorted(matches)
 
 
+def folder_advisory(entry, index):
+    """A story-specific folder preference, never proof of misfiling."""
+    category = entry.get("category", "")
+    if category.lower() in PREFERENCES[index]:
+        return None
+    return {"kind": "clip", "status": "folder_preference_mismatch",
+            "drive_id": entry["id"], "name": entry["name"], "beat": index + 1,
+            "current_category": category, "preferred_categories": list(PREFERENCES[index]),
+            "blocking": False, "visual_match_verified": False,
+            "action": "Review placement; retain if useful across categories.",
+            "move_authorized": False}
+
+
 def footage_gap_report(entries, beats):
     """Inspect each beat independently; no downloads or generation.
 
@@ -66,12 +79,13 @@ def footage_gap_report(entries, beats):
             matches = eligible_filename_matches(entry, beat, index, require_meaningful_match=True)
             if matches is not None:
                 leads.append({"drive_id": entry["id"], "name": entry["name"],
-                              "matched_words": matches})
+                              "matched_words": matches, "folder_advisory": folder_advisory(entry, index)})
         leads.sort(key=lambda lead: (-len(lead["matched_words"]), lead["drive_id"]))
         report.append({"beat": index + 1, "request": beat, "kind": "clip",
                        "status": "filename_leads_unverified" if leads else "no_meaningful_filename_match",
                        "blocking": not bool(leads), "leads": leads[:5],
                        "lead_count": len(leads), "visual_match_verified": False,
+                       "folder_advisories": [lead["folder_advisory"] for lead in leads if lead["folder_advisory"]],
                        "generation_authorized": False})
     return report
 
@@ -130,7 +144,7 @@ def prepare_review_media(beats, story_key, directory, *, require_meaningful_matc
             report.append({"beat": i+1, "drive_id": entry["id"], "name": entry["name"],
                            "category": entry["category"], "sha256": digest,
                            "filename_matches": matches, "visual_match_verified": False,
-                           "rights_approved": False, **details})
+                           "rights_approved": False, "folder_advisory": folder_advisory(entry, i), **details})
     return paths, report
 
 
