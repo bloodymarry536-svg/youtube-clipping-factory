@@ -57,7 +57,7 @@ jobs:
                     "visual_match_verified": False,
                     "status": "human_visual_review_required"}
           try:
-              picks = select_candidates(entries, beats, writer["story_id"])
+              picks = select_candidates(entries, beats, writer["story_id"], require_meaningful_match=True)
               report["filename_only_candidates"] = [
                   {"beat": i, "name": e["name"], "matched_words": matches}
                   for i, (e, matches) in enumerate(picks, 1)]
