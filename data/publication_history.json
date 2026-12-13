@@ -1383,6 +1383,8 @@
       "clip_key": "news-url:7aa20ba106886f09a710a99bed14df3c8c6af32ffd795f56e999838c781f0f33",
       "clip_sha256": "9736b92861e3c44baacb5e9d3642e7531e939f491bf5e8bd5236af2767bd2122",
       "discovery_source_url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE1USi1ydXZRd2k2SUFycmRPR2NPNmVxenp2X0ZMdXJ1YjhLRHdjdFdBcHo4allNakRycjZramdlRVBxU0UxbE9aNENhLWNIZWdOeVlz?oc=5",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "learning_features": {
         "hook_style": "urgency",
         "music_track": "yevhenastafiev-heist-crime-robbery-638883.mp3",
@@ -1596,11 +1598,12 @@
       "source_headline": "I Know Who GTA VI's Jason Sounds Like - Aftermath",
       "source_sha256": "9082223f08eb622b0a57c68cdc50370db4ebe6702c7b833c4f88052c355af2e3",
       "source_url": "https://aftermath.site/gta-6-jason-voice/",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "I Know Who GTA VI's Jason Sounds Like Aftermath",
       "title": "GTA 6: I Know Who GTA VI's Jason Sounds Like #Shorts",
-      "updated_at": "2026-12-13T09:27:46.332376+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-13T09:27:54.935514+00:00",
+      "upload_status": "uploaded",
+      "video_id": "OTFQxwih69A",
       "visibility": "public"
     }
   ],
