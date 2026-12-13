@@ -488,6 +488,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         raise
                     if directed_preview:
                         for beat, entry in zip(story_beats, item["drive_review_media"]):
+                            if entry.get("folder_advisory"):
+                                item.setdefault("media_gaps", []).append(entry["folder_advisory"])
                             if not entry.get("filename_matches"):
                                 item.setdefault("media_gaps", []).append({"kind":"clip","status":"weak_filename_match",
                                     "request":beat,"beat":entry["beat"],"substitute":entry["name"],"blocking":False})
