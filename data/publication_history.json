@@ -1162,7 +1162,7 @@
       "clip_sha256": "4b3dfa64e52ccbd3b888fe77aacefcb85695b78714dec69a2717f6c1e3568410",
       "discovery_source_url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9Zc1hMZUg5XzFFMEszVHJObUI1OWpBYjBqY2xObDUtcHVUZUZoR1kzZ3FULTFnekx1ZFNLdjhPaU1pSXNJNmVCbllJVEVYLUoxbTlodUJUUHBYREJjdzBLY05Zc1FnQ2lsOTI4WnJqUkNaNEE0S21ZWg?oc=5",
       "error": null,
-      "error_kind": null,
+      "error_kind": "confirmed_publication",
       "learning_features": {
         "hook_style": "reveal",
         "music_track": "generated_fluidsynth",
@@ -1371,11 +1371,12 @@
       "source_headline": "How Michael McDonald Became a Major Part of \u2018Grand Theft Auto VI\u2019 - Ultimate Classic Rock",
       "source_sha256": "9ed0c21b8d19a28e03ceaafd97889284241e3a7bf061cbd5fa78b06bea3a2052",
       "source_url": "https://ultimateclassicrock.com/michael-mcdonald-grand-theft-auto-vi/",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "How Michael McDonald Became a Major Part of \u2018Grand Theft Auto VI\u2019 Ultimate Classic Rock",
       "title": "GTA 6: How Michael McDonald Became a Major Part of\u2026 #Shorts",
-      "updated_at": "2026-12-13T09:08:51.564191+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-13T09:08:59.962476+00:00",
+      "upload_status": "uploaded",
+      "video_id": "3ypYTfEHiuA",
       "visibility": "public"
     }
   ],
