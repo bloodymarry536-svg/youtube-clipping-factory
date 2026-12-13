@@ -40,3 +40,16 @@ def test_workflow_drive_secret_is_scoped_to_review_step():
     assert "--fiction-preview --drive-preview" in review
     assert "secrets.DRIVE_SERVICE_ACCOUNT_JSON" in review
     assert "default: false" in workflow
+
+
+def test_directed_selection_rejects_unrelated_and_generic_word_only():
+    entries = [entry(1, "openers", "tank_mechanic.mp4"),
+               entry(2, "investigation", "delivery_trucks.mp4"),
+               entry(3, "chase", "hurricane_through_coastal.mp4"),
+               entry(4, "reveals", "office_parking.mp4")]
+    beats = ["mechanic tank", "delivery trucks", "tank chase through expressway", "office parking"]
+    with pytest.raises(RuntimeError, match="No distinct eligible Drive candidate for beat 3"):
+        select_candidates(entries, beats, "story", require_meaningful_match=True)
+    entries.append(entry(5, "chase", "tank_chase.mp4"))
+    picks = select_candidates(entries, beats, "story", require_meaningful_match=True)
+    assert [e["id"] for e, _ in picks] == ["1", "2", "5", "4"]
