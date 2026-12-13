@@ -24,6 +24,58 @@ def words(value):
     return {w for w in re.findall(r"[a-z]{3,}", value.lower()) if w not in STOP}
 
 
+GENERIC_MATCH_WORDS = {"through", "before", "after", "while", "into", "over", "under",
+                       "then", "still", "just", "him", "his", "her", "they", "their",
+                       "were", "been", "being", "have", "gets", "gone", "completely",
+                       "local", "live", "finally", "video", "clip", "mp4"}
+
+
+def eligible_filename_matches(entry, beat, index, *, require_meaningful_match=False):
+    """Return filename evidence, or None for an ineligible entry."""
+    if entry.get("mimeType") != "video/mp4":
+        return None
+    try:
+        size = int(entry.get("size") or 0)
+    except (ValueError, TypeError):
+        return None
+    if not 0 < size <= MAX_BYTES or entry.get("capabilities", {}).get("canDownload") is False:
+        return None
+    if entry.get("category", "").lower() not in PREFERENCES[index]:
+        return None
+    matches = words(beat) & words(entry.get("name", ""))
+    if require_meaningful_match:
+        matches -= GENERIC_MATCH_WORDS
+        if not matches:
+            return None
+    return sorted(matches)
+
+
+def footage_gap_report(entries, beats):
+    """Inspect each beat independently; no downloads or generation.
+
+    A filename match is a review lead, not verified visual relevance.
+    Distinct assignment remains a separate requirement in select_candidates.
+    """
+    if len(beats) != 4:
+        raise ValueError("Drive preview requires four story beats")
+    entries = list(entries)
+    report = []
+    for index, beat in enumerate(beats):
+        leads = []
+        for entry in entries:
+            matches = eligible_filename_matches(entry, beat, index, require_meaningful_match=True)
+            if matches is not None:
+                leads.append({"drive_id": entry["id"], "name": entry["name"],
+                              "matched_words": matches})
+        leads.sort(key=lambda lead: (-len(lead["matched_words"]), lead["drive_id"]))
+        report.append({"beat": index + 1, "request": beat, "kind": "clip",
+                       "status": "filename_leads_unverified" if leads else "no_meaningful_filename_match",
+                       "blocking": not bool(leads), "leads": leads[:5],
+                       "lead_count": len(leads), "visual_match_verified": False,
+                       "generation_authorized": False})
+    return report
+
+
 def select_candidates(entries, beats, story_key, recent_ids=(), *, require_meaningful_match=False):
     """Category and filename hints only: no claim of actual visual recognition."""
     if len(beats) != 4:
@@ -35,26 +87,12 @@ def select_candidates(entries, beats, story_key, recent_ids=(), *, require_meani
     for i, beat in enumerate(beats):
         options = []
         for e in entries:
-            if e["id"] in used or e.get("mimeType") != "video/mp4":
+            if e["id"] in used:
                 continue
-            try:
-                size = int(e.get("size") or 0)
-            except (ValueError, TypeError):
-                continue
-            if not 0 < size <= MAX_BYTES or e.get("capabilities", {}).get("canDownload") is False:
+            matches = eligible_filename_matches(e, beat, i, require_meaningful_match=require_meaningful_match)
+            if matches is None:
                 continue
             category = e.get("category", "").lower()
-            if category not in PREFERENCES[i]:
-                continue
-            matches = sorted(words(beat) & words(e.get("name", "")))
-            if require_meaningful_match:
-                generic = {"through", "before", "after", "while", "into", "over", "under",
-                           "then", "still", "just", "him", "his", "her", "they", "their",
-                           "were", "been", "being", "have", "gets", "gone", "completely",
-                           "local", "live", "finally", "video", "clip", "mp4"}
-                matches = [word for word in matches if word not in generic]
-                if not matches:
-                    continue
             score = len(matches) * 4 + 3 - PREFERENCES[i].index(category) - 6 * recent[e["id"]]
             tie = hashlib.sha256(f"{story_key}:{i}:{e['id']}".encode()).hexdigest()
             options.append((score, tie, e, matches))
