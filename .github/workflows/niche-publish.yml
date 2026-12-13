@@ -17,6 +17,10 @@ on:
         type: string
         required: false
         default: ""
+      recovery_master_audio:
+        description: "Master recovered audio locally; preserve video stream and story"
+        type: boolean
+        default: false
       publish_public:
         description: "Explicitly publish publicly instead of configured default visibility"
         type: boolean
@@ -61,12 +65,14 @@ jobs:
           SOURCE_RUN_ID: ${{ inputs.source_run_id }}
           RESERVE_SHA256: ${{ inputs.reviewed_reserve_sha256 }}
           RECOVERY_SHA256: ${{ inputs.recovery_sha256 }}
+          MASTER_AUDIO: ${{ inputs.recovery_master_audio }}
           UPLOADS_ENABLED: ${{ vars.YOUTUBE_UPLOAD_ENABLED || 'true' }}
         run: |
           [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::source_run_id must be numeric"; exit 1; }
           [[ -z "$RESERVE_SHA256" || "$RESERVE_SHA256" =~ ^[a-f0-9]{64}$ ]] || { echo "::error::Reserve hash must be a lowercase SHA-256."; exit 1; }
           [[ -z "$RECOVERY_SHA256" || "$RECOVERY_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
           [[ -z "$RECOVERY_SHA256" || -z "$RESERVE_SHA256" ]] || exit 1
+          [[ "$MASTER_AUDIO" != "true" || -n "$RECOVERY_SHA256" ]] || exit 1
           [[ "$QUALITY_APPROVED" == "true" ]] || { echo "::error::Set quality_approved=true only after watching the selected cinematic artifact."; exit 1; }
           [[ "$UPLOADS_ENABLED" == "true" ]] || { echo "::error::YouTube uploads are disabled by the YOUTUBE_UPLOAD_ENABLED repository variable."; exit 1; }
           case "$YOUTUBE_DEFAULT_VISIBILITY" in
@@ -126,6 +132,7 @@ jobs:
         env:
           RESERVE_SHA256: ${{ inputs.reviewed_reserve_sha256 }}
           RECOVERY_SHA256: ${{ inputs.recovery_sha256 }}
+          MASTER_AUDIO: ${{ inputs.recovery_master_audio }}
         run: |
           python - <<'PY'
           import glob, json, os, shutil
@@ -153,6 +160,17 @@ jobs:
               target.mkdir(parents=True, exist_ok=False)
               destination = target / media.name
               shutil.copyfile(media, destination)
+              if os.environ["MASTER_AUDIO"] == "true":
+                  from app.niche.recovery_audio import master_recovered_audio
+                  original = target / "original.mp4"
+                  destination.rename(original)
+                  report = master_recovered_audio(original, destination)
+                  clip["audio_master_revision"] = {
+                      "original_path": str(original.resolve()),
+                      "original_sha256": recovery_hash,
+                      "mastering": report,
+                  }
+                  clip["sha256"] = hashlib.sha256(destination.read_bytes()).hexdigest()
               clip["path"] = str(destination.resolve())
               clip["public_publish_approved"] = visibility == "public"
               result = target / "render_manifest.json"
@@ -187,6 +205,26 @@ jobs:
               quality_approved=True, public_publish_approved=(visibility == "public"))
           print(f"Prepared reviewed cinematic publisher manifest: {result}")
           PY
+      - name: Verify recovery channel before creating a new reservation
+        if: inputs.recovery_sha256 != ''
+        run: |
+          python - <<'PY'
+          from app.config import settings
+          from app.youtube_publisher import _new_youtube_service
+          service = _new_youtube_service()
+          channels = service.channels().list(part="id", mine=True).execute().get("items", [])
+          if settings.youtube_expected_channel_id not in {item.get("id") for item in channels}:
+              raise SystemExit("OAuth channel does not match configured channel.")
+          print("Recovery channel verified.")
+          PY
+      - name: Save exact recovery revision for future retries
+        if: inputs.recovery_sha256 != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: recovered-reviewed-publication
+          path: out/niche/publisher/
+          retention-days: 30
+          if-no-files-found: error
       - name: Reserve upload identities in durable publication history
         env:
           RECOVERY_SHA256: ${{ inputs.recovery_sha256 }}
