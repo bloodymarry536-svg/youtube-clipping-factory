@@ -280,6 +280,34 @@ def reserve_youtube_upload(clip_key: str, quota_day: str, daily_limit: int, titl
         db.execute("COMMIT")
         return True
 
+def reopen_preupload_reservation(clip_key: str, quota_day: str, daily_limit: int) -> bool:
+    """Reopen only a journal-verified pre-upload failure; caller holds journal lock."""
+    init_db()
+    with connect() as db:
+        db.execute("BEGIN IMMEDIATE")
+        row = db.execute("SELECT * FROM youtube_uploads WHERE clip_key=?", (clip_key,)).fetchone()
+        if (not row or row["status"] != "failed" or row["video_id"] is not None
+                or row["error_kind"] not in ("pre_upload_checkpoint_push_failed", "recovered_from_publication_history")):
+            db.execute("ROLLBACK")
+            return False
+        used = db.execute("SELECT COUNT(*) FROM youtube_uploads WHERE quota_day=? AND clip_key!=?",
+                          (quota_day, clip_key)).fetchone()[0]
+        if used >= daily_limit:
+            db.execute("ROLLBACK")
+            return False
+        if row["title_key"] and db.execute("SELECT 1 FROM youtube_uploads WHERE title_key=? AND clip_key!=?",
+                                          (row["title_key"], clip_key)).fetchone():
+            db.execute("ROLLBACK")
+            return False
+        now = utc_now()
+        db.execute("""UPDATE youtube_uploads SET quota_day=?, status='pending',
+                    attempted_at=?, updated_at=?, completed_at=NULL, attempt_count=attempt_count+1,
+                    retryable=0, error_kind=NULL, error=NULL WHERE clip_key=?""",
+                   (quota_day, now, now, clip_key))
+        db.execute("COMMIT")
+        return True
+
+
 def get_youtube_upload(clip_key: str) -> dict[str, Any] | None:
     init_db()
     with connect() as db:
