@@ -67,3 +67,28 @@ def test_gap_report_checks_all_beats_and_does_not_authorize_generation():
     assert [row["blocking"] for row in report] == [True, False, True, True]
     assert report[1]["leads"][0]["drive_id"] == "2"
     assert all(not row["visual_match_verified"] and not row["generation_authorized"] for row in report)
+
+
+def test_directed_selection_can_use_relevant_clip_outside_preferred_category():
+    from app.niche.drive_fiction_preview import footage_gap_report
+    entries = [entry(1, "chase", "mechanic_tank.mp4"),
+               entry(2, "reveals", "delivery_trucks.mp4"),
+               entry(3, "openers", "expressway_pursuit.mp4"),
+               entry(4, "investigation", "office_parking.mp4"),
+               entry(5, "openers", "unrelated_car.mp4")]
+    beats = ["mechanic tank", "delivery trucks", "expressway pursuit", "office parking"]
+    picks = select_candidates(entries, beats, "story", require_meaningful_match=True)
+    assert [e["id"] for e, _ in picks] == ["1", "2", "3", "4"]
+    assert all(not row["blocking"] for row in footage_gap_report(entries, beats))
+    assert all(not row["visual_match_verified"] for row in footage_gap_report(entries, beats))
+
+
+def test_directed_selection_prefers_category_when_evidence_equal():
+    entries = [entry(1, "chase", "mechanic_tank.mp4"),
+               entry(2, "openers", "mechanic_tank.mp4"),
+               entry(3, "investigation", "delivery_trucks.mp4"),
+               entry(4, "chase", "expressway_pursuit.mp4"),
+               entry(5, "reveals", "office_parking.mp4")]
+    beats = ["mechanic tank", "delivery trucks", "expressway pursuit", "office parking"]
+    picks = select_candidates(entries, beats, "story", require_meaningful_match=True)
+    assert picks[0][0]["id"] == "2"
