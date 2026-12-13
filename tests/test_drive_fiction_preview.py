@@ -92,3 +92,17 @@ def test_directed_selection_prefers_category_when_evidence_equal():
     beats = ["mechanic tank", "delivery trucks", "expressway pursuit", "office parking"]
     picks = select_candidates(entries, beats, "story", require_meaningful_match=True)
     assert picks[0][0]["id"] == "2"
+
+
+def test_folder_advisory_does_not_block_cross_category_use():
+    from app.niche.drive_fiction_preview import footage_gap_report
+    entries = [entry(1, "chase", "mechanic_tank.mp4")]
+    report = footage_gap_report(entries, ["mechanic tank", "delivery trucks", "expressway pursuit", "office parking"])
+    assert not report[0]["blocking"]
+    warning = report[0]["folder_advisories"][0]
+    assert warning["current_category"] == "chase"
+    assert "openers" in warning["preferred_categories"]
+    assert warning["status"] == "folder_preference_mismatch"
+    assert not warning["blocking"] and not warning["move_authorized"]
+    assert not warning["visual_match_verified"]
+    assert report[1]["folder_advisories"] == []
