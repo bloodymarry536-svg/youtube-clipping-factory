@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-13T09:08:40.771986+00:00",
+      "updated_at": "2026-12-13T09:24:19.545662+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-13T09:08:40.772843+00:00",
+      "updated_at": "2026-12-13T09:24:19.546843+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-13T09:08:40.773683+00:00",
+      "updated_at": "2026-12-13T09:24:19.547970+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-13T09:08:40.774493+00:00",
+      "updated_at": "2026-12-13T09:24:19.549008+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -1377,6 +1377,230 @@
       "updated_at": "2026-12-13T09:08:59.962476+00:00",
       "upload_status": "uploaded",
       "video_id": "3ypYTfEHiuA",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "news-url:7aa20ba106886f09a710a99bed14df3c8c6af32ffd795f56e999838c781f0f33",
+      "clip_sha256": "9736b92861e3c44baacb5e9d3642e7531e939f491bf5e8bd5236af2767bd2122",
+      "discovery_source_url": "https://news.google.com/rss/articles/CBMiU0FVX3lxTE1USi1ydXZRd2k2SUFycmRPR2NPNmVxenp2X0ZMdXJ1YjhLRHdjdFdBcHo4allNakRycjZramdlRVBxU0UxbE9aNENhLWNIZWdOeVlz?oc=5",
+      "learning_features": {
+        "hook_style": "urgency",
+        "music_track": "yevhenastafiev-heist-crime-robbery-638883.mp3",
+        "pacing": "creator_punchy_hook",
+        "topic_angle": "OFFICIAL_NEWS"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "many",
+          "players",
+          "assume",
+          "that",
+          "the",
+          "voice",
+          "acting",
+          "for",
+          "jason",
+          "in",
+          "grand",
+          "theft",
+          "auto",
+          "vi",
+          "is",
+          "objectively",
+          "inferior",
+          "to",
+          "lucia",
+          "s",
+          "performance",
+          "this",
+          "perception",
+          "gained",
+          "traction",
+          "after",
+          "rockstar",
+          "premiered",
+          "an",
+          "extended",
+          "look",
+          "of",
+          "the",
+          "game",
+          "on",
+          "netflix",
+          "leading",
+          "to",
+          "widespread",
+          "online",
+          "debate",
+          "however",
+          "the",
+          "available",
+          "evidence",
+          "indicates",
+          "that",
+          "these",
+          "vocal",
+          "performances",
+          "are",
+          "simply",
+          "examples",
+          "of",
+          "the",
+          "developer",
+          "s",
+          "obsessive",
+          "attention",
+          "to",
+          "detail",
+          "and",
+          "pursuit",
+          "of",
+          "verisimilitude",
+          "within",
+          "the",
+          "game",
+          "s",
+          "world"
+        ],
+        "sentence_key": [
+          [
+            "many",
+            "players",
+            "assume",
+            "that",
+            "the",
+            "voice",
+            "acting",
+            "for",
+            "jason",
+            "in",
+            "grand",
+            "theft",
+            "auto",
+            "vi",
+            "is",
+            "objectively",
+            "inferior",
+            "to",
+            "lucia",
+            "s",
+            "performance"
+          ],
+          [
+            "this",
+            "perception",
+            "gained",
+            "traction",
+            "after",
+            "rockstar",
+            "premiered",
+            "an",
+            "extended",
+            "look",
+            "of",
+            "the",
+            "game",
+            "on",
+            "netflix",
+            "leading",
+            "to",
+            "widespread",
+            "online",
+            "debate"
+          ],
+          [
+            "however",
+            "the",
+            "available",
+            "evidence",
+            "indicates",
+            "that",
+            "these",
+            "vocal",
+            "performances",
+            "are",
+            "simply",
+            "examples",
+            "of",
+            "the",
+            "developer",
+            "s",
+            "obsessive",
+            "attention",
+            "to",
+            "detail",
+            "and",
+            "pursuit",
+            "of",
+            "verisimilitude",
+            "within",
+            "the",
+            "game",
+            "s",
+            "world"
+          ]
+        ],
+        "timeline_key": [
+          [
+            7166124418563838176,
+            "12001e1b002834033936073a2f193c5b3b73987da85979a1372447685c8b706d943e5883211c482d284a4d4f662f2a59"
+          ],
+          [
+            109424259575172812,
+            "5452583c2d3b4e3b446c57506c4d429e795bc09e76c8aa77714e42ad8962b89a6aac90634e2438572223573a3a6e463f"
+          ],
+          [
+            4629913579096436946,
+            "13002215002214002b100027221335230d351f043718063734333a3b3a373f4647263345312f37383e38445a4f3d5a5d"
+          ],
+          [
+            13373889526469735010,
+            "1205230e00240f00260d00205c2e48271b431d15402f2147626078677e8f4d5772556d823643575269742f2847556c7a"
+          ],
+          [
+            16493559280220470904,
+            "1b0c2319153014092d0f012026082b1a043818054017063a411725422b303843613e32512f102532383e2050632e2e4b"
+          ],
+          [
+            4538319009935836364,
+            "1b364a25354c333a4e303243595864897d86736a6b70585a574f509b8c84867061a08171565c54583a425d1a2a600d1b"
+          ],
+          [
+            16335929004830872112,
+            "1b143c201a412220431a1b3d475b746d879e7b98ac506980394a6c617a917398a93d5f7b38305d3647602b53651a3d63"
+          ],
+          [
+            12813486624090878688,
+            "0906340d06370d07360b0634092f53112d5013486525445e44707c38627042717f4c6e763144615c818b527682283c5a"
+          ],
+          [
+            16984115482923947742,
+            "4d455f51446156415d4d3653443c5b472a567152737a546b280a392a02323011443e194b2e01352d07322e06341f0034"
+          ],
+          [
+            1285477144469238004,
+            "411d2a5b38434f38453c32408148339c61589e6c6e755258c98e61a263468d554d6a47476227355e20384f153a5b0c2b"
+          ],
+          [
+            16568337294147116284,
+            "82623a7c573e6b493c593c31a98b49d19e53ac76496e4433c69d63af835d684f433d3a47987a55665a4d444e502a3346"
+          ],
+          [
+            17352627642011594848,
+            "1600231505311306330f022e331f36293447172942142041524a534b534b405952223349392a378a66476b716323334b"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-13",
+      "source_headline": "I Know Who GTA VI's Jason Sounds Like - Aftermath",
+      "source_sha256": "9082223f08eb622b0a57c68cdc50370db4ebe6702c7b833c4f88052c355af2e3",
+      "source_url": "https://aftermath.site/gta-6-jason-voice/",
+      "status": "pending",
+      "summary": "I Know Who GTA VI's Jason Sounds Like Aftermath",
+      "title": "GTA 6: I Know Who GTA VI's Jason Sounds Like #Shorts",
+      "updated_at": "2026-12-13T09:27:46.332376+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
