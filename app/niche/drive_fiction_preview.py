@@ -24,7 +24,7 @@ def words(value):
     return {w for w in re.findall(r"[a-z]{3,}", value.lower()) if w not in STOP}
 
 
-def select_candidates(entries, beats, story_key, recent_ids=()):
+def select_candidates(entries, beats, story_key, recent_ids=(), *, require_meaningful_match=False):
     """Category and filename hints only: no claim of actual visual recognition."""
     if len(beats) != 4:
         raise ValueError("Drive preview requires four story beats")
@@ -47,6 +47,14 @@ def select_candidates(entries, beats, story_key, recent_ids=()):
             if category not in PREFERENCES[i]:
                 continue
             matches = sorted(words(beat) & words(e.get("name", "")))
+            if require_meaningful_match:
+                generic = {"through", "before", "after", "while", "into", "over", "under",
+                           "then", "still", "just", "him", "his", "her", "they", "their",
+                           "were", "been", "being", "have", "gets", "gone", "completely",
+                           "local", "live", "finally", "video", "clip", "mp4"}
+                matches = [word for word in matches if word not in generic]
+                if not matches:
+                    continue
             score = len(matches) * 4 + 3 - PREFERENCES[i].index(category) - 6 * recent[e["id"]]
             tie = hashlib.sha256(f"{story_key}:{i}:{e['id']}".encode()).hexdigest()
             options.append((score, tie, e, matches))
@@ -60,7 +68,7 @@ def select_candidates(entries, beats, story_key, recent_ids=()):
     return selected
 
 
-def prepare_review_media(beats, story_key, directory):
+def prepare_review_media(beats, story_key, directory, *, require_meaningful_match=False):
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     root = os.environ.get("SPOOKY_DRIVE_ROOT_ID") or ROOT_ID
@@ -68,7 +76,8 @@ def prepare_review_media(beats, story_key, directory):
     with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
         authenticate_service_account(client)
         from .fiction import recent_drive_ids
-        selected = select_candidates(list(folder_media(client, root)), beats, story_key, recent_drive_ids())
+        selected = select_candidates(list(folder_media(client, root)), beats, story_key, recent_drive_ids(),
+                                     require_meaningful_match=require_meaningful_match)
         for i, (entry, matches) in enumerate(selected):
             path = directory / f"beat-{i+1}.mp4"
             digest = download(client, entry, path)
