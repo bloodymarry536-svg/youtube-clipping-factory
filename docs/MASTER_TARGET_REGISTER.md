@@ -428,3 +428,7 @@ Research shortlist (documentation-level only, not security-audited or live-teste
 | F06a | Integrate the existing missing-media report, catalogue and private renderer; no parallel replacement pipeline. Missing assets cause queue/skip, not misleading substitution. |
 
 Official API is provisional reliability preference, not a verified free provider. Keep existing F01–F08 safeguards. No provider install, login, API request, credit expenditure or upload authorized by this documentation change. PR remains draft; no production merge/publication.
+
+### F03a preflight evidence and directed selection guard
+
+Preflight run 49022619942 and CI #1194 passed at e8b57a2. Actual job logs confirm story 88779a0d5210c28da923, 29 inventory entries, and old picks: supernatural muscle car, accelerating muscle car, hurricane (only match "through"), ceiling creature. Zero model requests or media downloads. No verified tank media. Commits fb0db49, bdc59e8, 3971f3c, 02d2973 add opt-in meaningful filename-match requirement, wire directed private rendering, regression test and repeat preflight. Legacy default unchanged. This is conservative metadata filtering, not visual recognition; even a non-generic match is not proof of visual relevance. CI and repeat live preflight must be verified before claiming validation. Atlas on hold ($0), Sarvam API key owner reports saved, API credit balance unverified; Google developer benefit visible but unredeemed, support contacted. No production merge/publication or new paid requests.
