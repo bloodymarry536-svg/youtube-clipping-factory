@@ -2,7 +2,7 @@ name: Directed footage read-only preflight
 on:
   push:
     branches: [experiment/directed-sfx-mix]
-    paths: ['.github/workflows/directed-footage-preflight.yml']
+    paths: ['.github/workflows/directed-footage-preflight.yml', 'app/niche/drive_fiction_preview.py']
   workflow_dispatch:
 permissions:
   contents: read
