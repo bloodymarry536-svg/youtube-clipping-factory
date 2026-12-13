@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-13T09:03:44.587729+00:00",
+      "updated_at": "2026-12-13T09:08:40.771986+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-13T09:03:44.589005+00:00",
+      "updated_at": "2026-12-13T09:08:40.772843+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-13T09:03:44.590145+00:00",
+      "updated_at": "2026-12-13T09:08:40.773683+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-13T09:03:44.591423+00:00",
+      "updated_at": "2026-12-13T09:08:40.774493+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -1159,26 +1159,222 @@
     },
     {
       "clip_key": "news-url:e83f41e660db70f0ffbd86c4103d2db87cac51bfbc23801f8c306cb2169b1cea",
-      "clip_sha256": "3f81cd4ad0077ccb2475fb6d54867acda6d3c98ab508c253d78c7a425ef4bc77",
+      "clip_sha256": "4b3dfa64e52ccbd3b888fe77aacefcb85695b78714dec69a2717f6c1e3568410",
       "discovery_source_url": "https://news.google.com/rss/articles/CBMieEFVX3lxTE9Zc1hMZUg5XzFFMEszVHJObUI1OWpBYjBqY2xObDUtcHVUZUZoR1kzZ3FULTFnekx1ZFNLdjhPaU1pSXNJNmVCbllJVEVYLUoxbTlodUJUUHBYREJjdzBLY05Zc1FnQ2lsOTI4WnJqUkNaNEE0S21ZWg?oc=5",
-      "error": "Recovered from run 48728928841 artifact 16493563753. Reservation succeeded locally; Git push failed and Publish quality-passed Shorts to YouTube was skipped. No upload ID for this reservation. Reconciliation must reject any conflicting cached video ID or terminal success.",
-      "error_kind": "pre_upload_checkpoint_push_failed",
+      "error": null,
+      "error_kind": null,
       "learning_features": {
         "hook_style": "reveal",
         "music_track": "generated_fluidsynth",
         "pacing": "creator_punchy_hook",
         "topic_angle": "OFFICIAL_NEWS"
       },
-      "quota_day": "2026-12-10",
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "how",
+          "did",
+          "michael",
+          "mcdonald",
+          "become",
+          "an",
+          "official",
+          "part",
+          "of",
+          "grand",
+          "theft",
+          "auto",
+          "vi",
+          "in",
+          "december",
+          "2026",
+          "the",
+          "acclaimed",
+          "singer",
+          "revealed",
+          "he",
+          "contributed",
+          "a",
+          "brand",
+          "new",
+          "original",
+          "song",
+          "and",
+          "served",
+          "as",
+          "a",
+          "fictitious",
+          "radio",
+          "dj",
+          "mcdonald",
+          "collaborated",
+          "with",
+          "the",
+          "french",
+          "electronic",
+          "duo",
+          "justice",
+          "on",
+          "the",
+          "track",
+          "straight",
+          "from",
+          "zero",
+          "which",
+          "plays",
+          "during",
+          "the",
+          "opening",
+          "credits",
+          "sequence",
+          "for",
+          "the",
+          "main",
+          "characters",
+          "lucia",
+          "and",
+          "jason"
+        ],
+        "sentence_key": [
+          [
+            "how",
+            "did",
+            "michael",
+            "mcdonald",
+            "become",
+            "an",
+            "official",
+            "part",
+            "of",
+            "grand",
+            "theft",
+            "auto",
+            "vi"
+          ],
+          [
+            "in",
+            "december",
+            "2026",
+            "the",
+            "acclaimed",
+            "singer",
+            "revealed",
+            "he",
+            "contributed",
+            "a",
+            "brand",
+            "new",
+            "original",
+            "song",
+            "and",
+            "served",
+            "as",
+            "a",
+            "fictitious",
+            "radio",
+            "dj"
+          ],
+          [
+            "mcdonald",
+            "collaborated",
+            "with",
+            "the",
+            "french",
+            "electronic",
+            "duo",
+            "justice",
+            "on",
+            "the",
+            "track",
+            "straight",
+            "from",
+            "zero",
+            "which",
+            "plays",
+            "during",
+            "the",
+            "opening",
+            "credits",
+            "sequence",
+            "for",
+            "the",
+            "main",
+            "characters",
+            "lucia",
+            "and",
+            "jason"
+          ]
+        ],
+        "timeline_key": [
+          [
+            127421237284772412,
+            "535158554c5535192a4e34366a4c45a07e64bc9a75b7976b7d5742bf9667c8a670b599685223345b2524654741815848"
+          ],
+          [
+            17334569263041213112,
+            "19002315052f1207330f032e3421382b3749182b44142041514954494f4842584d263d4d372736805b3c716f56314b59"
+          ],
+          [
+            16493488881140973176,
+            "1e0b2319123013062c0f00202809291b05371a063f16053a411824422a2f3542623f33532f10242f343e1a4e672d2e4b"
+          ],
+          [
+            4538371169766655172,
+            "1d364a28354c343a4e2b283d6b636d8c7f876a5d60735158655c5b9a8a7c87715bae8e7c5556505a34395c1f275f0e1b"
+          ],
+          [
+            6472481281832186356,
+            "401d285936415338463e32408148309b5f52a16d6d7e585bce9672a9694a8d534b6e49496d305664253a54173c5f0a26"
+          ],
+          [
+            11009313923774478960,
+            "1206351809361705330e032d39456620254c20264f3445665b789460768c667c945576932f26562f5868346571214669"
+          ],
+          [
+            18255579377431149820,
+            "1e4c641a4864143c5d0b284b4d595484877168726363615f4e585fb6a78374614e6c49495842668f637e482e48230f37"
+          ],
+          [
+            4356675171884916912,
+            "12001f130029160124110023272141291f402313361e022e585870564b5833363735333b3d273c3f373e342e38313237"
+          ],
+          [
+            12094332083406778528,
+            "13001e15012914002d1201272210321f0d3719123d1d13363b3a3f3c404a282d47200d363024442a0a3627043120002f"
+          ],
+          [
+            10635771388336157410,
+            "1609260f00250f002710002061314b2f204519113e2f2147636179687f924f5b775571863946584d5d723533545e7785"
+          ],
+          [
+            13743504605004217404,
+            "5041445f4849321c332f2537946151804e4c3715392e1c3f714d4a482a3422042f2b082e4f3c45411e3425082a21012b"
+          ],
+          [
+            14742427406689941564,
+            "4c43495947503922373b2839906a6273474d300e37371c407f595e3a1f40220333300d2e4e3d463b244023043029042c"
+          ]
+        ]
+      },
+      "preupload_recovery": {
+        "artifact_id": 16493563753,
+        "original_clip_sha256": "3f81cd4ad0077ccb2475fb6d54867acda6d3c98ab508c253d78c7a425ef4bc77",
+        "previous_error": "Recovered from run 48728928841 artifact 16493563753. Reservation succeeded locally; Git push failed and Publish quality-passed Shorts to YouTube was skipped. No upload ID for this reservation. Reconciliation must reject any conflicting cached video ID or terminal success.",
+        "previous_error_kind": "pre_upload_checkpoint_push_failed",
+        "previous_quota_day": "2026-12-10",
+        "recovered_clip_sha256": "4b3dfa64e52ccbd3b888fe77aacefcb85695b78714dec69a2717f6c1e3568410",
+        "source_run_id": 48728928841
+      },
+      "quota_day": "2026-12-13",
       "recovery_artifact_id": 16493563753,
       "recovery_run_id": 48728928841,
       "source_headline": "How Michael McDonald Became a Major Part of \u2018Grand Theft Auto VI\u2019 - Ultimate Classic Rock",
       "source_sha256": "9ed0c21b8d19a28e03ceaafd97889284241e3a7bf061cbd5fa78b06bea3a2052",
       "source_url": "https://ultimateclassicrock.com/michael-mcdonald-grand-theft-auto-vi/",
-      "status": "failed",
+      "status": "pending",
       "summary": "How Michael McDonald Became a Major Part of \u2018Grand Theft Auto VI\u2019 Ultimate Classic Rock",
       "title": "GTA 6: How Michael McDonald Became a Major Part of\u2026 #Shorts",
-      "updated_at": "2026-12-11T06:40:30Z",
+      "updated_at": "2026-12-13T09:08:51.564191+00:00",
       "video_id": null,
       "visibility": "public"
     }
