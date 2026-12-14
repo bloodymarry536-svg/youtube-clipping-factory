@@ -1,11 +1,11 @@
 {
   "mode": "original_fiction",
   "drive_root_id": "1HOwLf9dvXQ9OxybI76cgfwHpL8Uf1cae",
-  "evidence_reference": "Owner statement, 2026-12-14: All the videos in drive belongs to me. Public fiction publishing authorized; embedded audio, music and other asset rights not separately confirmed.",
+  "evidence_reference": "Owner statement, 2026-12-14: All the videos in drive belongs to me. Public fiction publishing authorized; embedded audio, music and other asset rights not separately confirmed. Existing repository assets/music/RIGHTS_CONFIRMED.txt explicitly attests Pixabay commercial-use rights for uploaded MP3 tracks; procedural FluidSynth bed is the existing fallback. Embedded Drive audio and other assets remain unconfirmed.",
   "permissions": {
     "drive_commercial_use": true,
     "embedded_audio_cleared": false,
-    "music_cleared": false,
+    "music_cleared": true,
     "other_assets_cleared": false
   }
 }
