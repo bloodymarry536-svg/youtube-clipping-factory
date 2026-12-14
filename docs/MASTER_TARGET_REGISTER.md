@@ -379,7 +379,7 @@ Current blocker: available metadata matches repeatedly fail to yield action-rele
 PR #140 merged at `0955cc0`; post-merge CI #1226 green. Standalone FIFO refill and Drive-default private review deployed. First independent writer run [49311987739](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/49311987739) failed with OpenRouter HTTP 404; waiting/active/used all zero. Replace retired fixed model with documented `openrouter/free` and zero prompt/completion price ceiling. No paid fallback. Preserve five accepted scripts/day, 40 reserve, 20 fiction requests/UTC day, FIFO reservation, originality history, review-only publication boundary. Quota cache remains evictable; it is not a hard account-wide quota. Validate live refill before rendering, and validate output before public fiction release. Target remains three fiction Shorts/day; not yet enabled. Owner intervention only for genuine permissions, access or financial blockers; batch work toward verified outcomes, not intermediate status-only reports. No live inference verified by this patch.
 
 
-### 2026-12-14 — Owner-approved engagement plan: Flow-first footage supply (deferred implementation)
+### 2026-12-14 — Owner-approved enhancement plan: Flow-first footage supply (deferred implementation)
 
 **Status: approved architecture; not implemented or live verified.** Google Flow is the preferred primary supplier of fresh story-specific clips once legitimate, authorized, zero-additional-cost generation and automation are demonstrated. Google Drive remains the permanent media library and the existing Drive-backed provider remains the immediate production fallback. This supersedes Drive-first preference for future fresh footage supply, not the current deployed execution path.
 
