@@ -117,3 +117,32 @@ def test_scorecard_includes_persisted_free_llm_provider_counters_and_cooldowns(t
         tmp_path / "quota.sqlite3", now=NOW, free_llm_state_path=state_path)
     assert "| Free-LLM/groq-cloud | 4 tracked | COOLDOWN | upstream state.json |" in scorecard
     assert "$0.00 Cost Scorecard" in scorecard
+
+
+def test_openrouter_free_request_has_zero_price_ceiling(monkeypatch):
+    import json
+    import io
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    def fake(request, timeout):
+        body = json.loads(request.data)
+        assert body["model"] == "openrouter/free"
+        assert body["provider"]["max_price"] == {"prompt": 0, "completion": 0}
+        return io.BytesIO(b'{"choices":[{"message":{"content":"original story"}}]}')
+    monkeypatch.setattr(router.urllib.request, "urlopen", fake)
+    assert router.DEFAULT_MODELS["openrouter"] == ("openrouter/free",)
+    assert router._request("openrouter", "openrouter/free", "prompt", 12) == "original story"
+
+
+def test_free_fiction_route_does_not_fall_back_to_other_providers(tmp_path, monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setenv("GEMINI_API_KEY", "not-for-fiction")
+    monkeypatch.setenv("GROQ_API_KEY", "not-for-fiction")
+    calls = []
+    def unavailable(provider, model, prompt, timeout):
+        calls.append((provider, model))
+        raise urllib.error.HTTPError("https://provider.invalid", 404, "unavailable", {}, __import__("io").BytesIO(b""))
+    result = router.generate_with_failover("prompt", ledger_path=tmp_path / "quota.sqlite3",
+        request_fn=unavailable, now=NOW, allowed_providers=("openrouter",))
+    assert calls == [("openrouter", "openrouter/free")]
+    assert result.text is None
+    assert result.detail == "openrouter:HTTP_404"

@@ -22,7 +22,7 @@ DEFAULT_MODELS = {
     "free-llm-router": ("auto:spread",),
     "gemini": ("gemini-3.8-flash", "gemini-3.5-flash-lite"),
     "groq": ("llama-3.3-70b-versatile",),
-    "openrouter": ("meta-llama/llama-3.3-70b-instruct:free",),
+    "openrouter": ("openrouter/free",),
 }
 DEFAULT_DAILY_CAPS = {"free-llm-router": 20, "gemini": 20, "groq": 20, "openrouter": 20}
 
@@ -129,6 +129,8 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
         headers = {"Content-Type": "application/json", "Accept": "application/json",
                    "Authorization": "Bearer " + key}
         if provider == "openrouter":
+            if model == "openrouter/free":
+                body["provider"] = {"max_price": {"prompt": 0, "completion": 0}}
             headers["HTTP-Referer"] = "https://github.com/bloodymarry536-svg/youtube-clipping-factory"
             headers["X-Title"] = "GTA NEXT free-tier Shorts Studio"
     request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
