@@ -21,6 +21,8 @@ def verify_fiction_rights(rights):
         raise AdapterError("Expected original fiction rights")
     if not isinstance(rights.get("evidence_reference"), str) or not rights["evidence_reference"].strip():
         raise AdapterError("Missing owner rights evidence")
+    if not re.fullmatch(r"[A-Za-z0-9_-]+", rights.get("drive_root_id", "")):
+        raise AdapterError("Missing approved Drive root")
     permissions = rights.get("permissions", {})
     for key in ("drive_commercial_use", "embedded_audio_cleared", "music_cleared", "other_assets_cleared"):
         if permissions.get(key) is not True:
@@ -101,6 +103,12 @@ def adapt_fiction_manifest(source_manifest, output_dir, *, rights_path=RIGHTS_PA
         raise AdapterError("Expected four distinct owner Drive assets")
     if any(not re.fullmatch(r"[0-9a-f]{64}", m.get("sha256", "")) for m in media):
         raise AdapterError("Missing Drive asset hashes")
+    if any(m.get("drive_root_id") != rights["drive_root_id"] for m in media):
+        raise AdapterError("Media outside owner-approved Drive root")
+    if row.get("drive_ids") != [m["drive_id"] for m in media]:
+        raise AdapterError("Drive identities differ from FIFO render record")
+    if len({m["sha256"] for m in media}) != 4:
+        raise AdapterError("Repeated Drive content")
     audio = verify_audio_track(video)
     out = Path(output_dir).resolve()
     out.mkdir(parents=True, exist_ok=True)
