@@ -100,3 +100,19 @@ def test_used_fiction_is_protected_by_originality_gate(tmp_path):
     remember_render(card, "digest", {"script_key": script_key(FIRST)}, history_path=journal)
     with pytest.raises(RepeatedPublication):
         assert_script_originality({"entries": previous_renders(journal)}, FIRST)
+
+
+def test_visual_retry_preserves_story_and_then_advances_fifo(tmp_path):
+    from app.niche.fiction import remember_visual_rejection, rejected_drive_ids
+    journal = tmp_path / "history.json"
+    first = generate_fiction_cards(TODAY, [], history_path=journal,
+        provider=lambda _: answer("The invisible garage", FIRST))[0]
+    second = generate_fiction_cards(TODAY, [], history_path=journal,
+        provider=lambda _: answer("The missing elevator floor", SECOND))[0]
+    reserve_oldest(TODAY, history_path=journal)
+    remember_visual_rejection(first, [{"drive_id": str(i)} for i in range(4)], history_path=journal)
+    assert rejected_drive_ids(first, history_path=journal) == ["0", "1", "2", "3"]
+    assert reserve_oldest(TODAY, history_path=journal)[0].id == first.id
+    remember_visual_rejection(first, [{"drive_id": str(i)} for i in range(4, 8)], history_path=journal)
+    assert reserve_oldest(TODAY, history_path=journal)[0].id == second.id
+    assert json.loads(journal.read_text())[-1]["status"] == "visual_rejected"
