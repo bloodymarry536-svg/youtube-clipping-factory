@@ -4,7 +4,15 @@
     "script": "In this fictional GTA story, a delivery driver steals a glowing neon llama statue for a desperate client. A rival crew ambushes him, smashing the statue and scattering its liquid core across the street. He chases the thieves through traffic, hoping to recover the valuable fluid before it evaporates. The final splash reveals the liquid was actually his missing daughter's medicine, not paint.",
     "date": "2026-12-14",
     "id": "c2c091613244cd79fb161276",
-    "status": "active"
+    "status": "active",
+    "rejected_drive_sets": [
+      [
+        "1DEnO9muffKAH-9_54M9GseK5VH4LoT9P",
+        "1B84T3aPp_cx4LNqFmP1e6nlpRJnebOkT",
+        "1mPU9gdNHTF60sjvP6YBVrO3DQFHH3bQ5",
+        "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
+      ]
+    ]
   },
   {
     "title": "The vanishing paintball",
