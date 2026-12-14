@@ -107,7 +107,7 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
                 return _request(name, model, prompt, timeout)
             if not os.environ.get("OPENROUTER_API_KEY"):
                 raise RuntimeError("Free fiction writer not configured")
-            result = generate_with_failover(prompt, request_fn=free_request)
+            result = generate_with_failover(prompt, request_fn=free_request, allowed_providers=("openrouter",))
             if not result.text:
                 raise RuntimeError("Free fiction writer unavailable")
             return result.text
