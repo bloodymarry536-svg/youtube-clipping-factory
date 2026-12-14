@@ -296,6 +296,8 @@ def _new_publication_entry(
         "clip_key": clip_key,
         "quota_day": quota_day,
         "content_lane": clip.get("content_lane", "news"),
+        **({"fiction_reserved_at": datetime.now(ZoneInfo("Asia/Kolkata")).isoformat()}
+           if clip_key.startswith("fiction:") else {}),
         "status": "pending",
         "video_id": None,
         "source_url": source_url,
@@ -929,11 +931,12 @@ def publish_manifest_clip(
     )
 
     if manifest.get("rights", {}).get("mode") != "original_fiction":
+        if manifest.get("rights", {}).get("mode") != "original_fiction":
         confirmed_ledger_path = Path(ledger_path or "data/niche_ledger.json")
-        confirmed_ledger = load_ledger(confirmed_ledger_path)
-        record_confirmed_publication(confirmed_ledger, clip, date.today())
-        confirmed_ledger_path.parent.mkdir(parents=True, exist_ok=True)
-        confirmed_ledger_path.write_text(json.dumps(confirmed_ledger, indent=2), encoding="utf-8")
+            confirmed_ledger = load_ledger(confirmed_ledger_path)
+            record_confirmed_publication(confirmed_ledger, clip, date.today())
+            confirmed_ledger_path.parent.mkdir(parents=True, exist_ok=True)
+            confirmed_ledger_path.write_text(json.dumps(confirmed_ledger, indent=2), encoding="utf-8")
     playlist_result = _add_to_routed_playlist(
         service, video_id, clip, Path(season_ledger_path or __import__("os").environ.get(
             "VICE_CITY_SEASON_LEDGER", str(DEFAULT_SEASON_LEDGER)))
