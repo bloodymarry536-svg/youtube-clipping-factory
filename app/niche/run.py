@@ -572,7 +572,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     except (KeyError, TypeError, ValueError):
                         logger.warning("Editorial overlap report unavailable for %s", card.id)
                     if autonomous_fiction:
-                        remember_render(card, digest, evidence)
+                        remember_render(card, digest, evidence, item.get("drive_review_media", []))
                     batch_evidence["entries"].append({
                         "clip_key": card.id, "status": "pending",
                         "clip_sha256": digest, "originality_evidence": evidence,
