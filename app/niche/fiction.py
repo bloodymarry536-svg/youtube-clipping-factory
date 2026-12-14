@@ -183,6 +183,32 @@ def remember_render(card, digest, evidence, media=(), *, history_path=HISTORY_PA
     os.replace(temp, path)
 
 
+def remember_visual_rejection(card, media, *, history_path=HISTORY_PATH):
+    """Keep a rejected set out of the next retry without discarding its story."""
+    path = Path(history_path)
+    rows = _load_history(path)
+    row = next((r for r in rows if r.get("id") == card.source_url.rsplit("/", 1)[-1]), None)
+    if row is None or row.get("status") != "active":
+        raise ValueError("Visual rejection requires active reserved story")
+    ids = [m["drive_id"] for m in media]
+    if len(ids) != 4 or len(set(ids)) != 4:
+        raise ValueError("Expected four distinct rejected Drive clips")
+    row["rejected_drive_sets"] = (row.get("rejected_drive_sets", []) + [ids])[-2:]
+    # Two disjoint failed attempts are enough. Preserve the rejected script for
+    # originality checks, but let FIFO progress instead of retrying indefinitely.
+    if len(row["rejected_drive_sets"]) >= 2:
+        row["status"] = "visual_rejected"
+    temp = path.with_suffix(".tmp")
+    temp.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
+    os.replace(temp, path)
+
+
+def rejected_drive_ids(card, *, history_path=HISTORY_PATH):
+    row = next((r for r in _load_history(Path(history_path))
+                if r.get("id") == card.source_url.rsplit("/", 1)[-1]), {})
+    return [i for group in row.get("rejected_drive_sets", []) for i in group]
+
+
 def previous_renders(history_path=HISTORY_PATH):
     return [dict(row, status="succeeded") for row in _load_history(Path(history_path))
             if row.get("status") == "used" and row.get("clip_sha256") and row.get("originality_evidence")]
