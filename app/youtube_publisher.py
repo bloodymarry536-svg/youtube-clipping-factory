@@ -568,7 +568,7 @@ def reconcile_publication_state(
         entry["updated_at"] = datetime.now().astimezone().isoformat()
         entry["error_kind"] = upload.get("error_kind")
         entry["error"] = upload.get("error")
-        if row["status"] == "succeeded":
+        if row["status"] == "succeeded" and not row["clip_key"].startswith("fiction:"):
             ledger_path = Path("data/niche_ledger.json")
             ledger = load_ledger(ledger_path)
             record_confirmed_publication(
