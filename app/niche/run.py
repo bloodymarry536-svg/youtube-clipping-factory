@@ -534,8 +534,16 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["caption_alignment"]="post_cut_waveform_locked"
                 item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
                 item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
+                sfx_options = {}
+                if drive_preview:
+                    from .drive_fiction_sfx import prepare_drive_sfx
+                    assets, item["drive_sfx"] = prepare_drive_sfx(
+                        base.with_suffix(".drive-sfx"),
+                        [event["cue"] for event in item["sfx_timestamps"]], card.id)
+                    sfx_options = {"preferred_assets": assets, "skip_missing": True}
                 transition_sfx=generate_contextual_sfx(
-                    base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
+                    base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words,
+                    **sfx_options)
                 metadata=item["metadata"]
                 if item.get("drive_music", {}).get("status") == "verified" and custom_music:
                     metadata["description"] += "\n" + item["drive_music"]["attribution"]
