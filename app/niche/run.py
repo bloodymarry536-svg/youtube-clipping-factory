@@ -486,6 +486,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                      "fresh_percent":0.0,"veo_percent":100.0}
                 music_pool=sorted(Path("assets/music").glob("*.mp3"))
                 custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
+                if drive_preview and archetype != "gta_showdown_rank":
+                    from .drive_fiction_music import prepare_drive_music
+                    drive_music, item["drive_music"] = prepare_drive_music(base.with_suffix(".drive-music"))
+                    if drive_music:
+                        custom_music = drive_music
                 item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
                 music_track=custom_music
                 _music_offset=None
@@ -496,8 +501,17 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                        "slice_end_seconds":round(float(_music_offset)+total_duration,3),"slice_duration_seconds":round(total_duration,3)}
                     except Exception as exc:
                         logger.warning("Music slice failed (%s); using the generated bed", exc)
-                        custom_music=None
-                        music_track=None
+                        if item.get("drive_music", {}).get("status") == "verified":
+                            item["drive_music"]["status"] = "slice_failed"
+                            custom_music = choose_track(music_pool,music_history_path,learned_weights)
+                            music_track = custom_music
+                            if custom_music:
+                                try:
+                                    custom_music,_music_offset = slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=total_duration)
+                                except Exception:
+                                    custom_music = music_track = None
+                        else:
+                            custom_music = music_track = None
                 if archetype == "gta_showdown_rank":
                     # Rank reveals require the four-section era-switch arrangement even
                     # when a generic licensed background track is available.
@@ -517,6 +531,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 transition_sfx=generate_contextual_sfx(
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words)
                 metadata=item["metadata"]
+                if item.get("drive_music", {}).get("status") == "verified" and custom_music:
+                    metadata["description"] += "\n" + item["drive_music"]["attribution"]
+                    item["drive_music"]["status"] = "used"
+                item["learning_features"]["music_track"] = music_track.name if music_track else "generated_fluidsynth"
                 rights={"mode":"original_fiction_preview" if fiction_preview else "original_news",
                     "visuals":"Drive footage for private review; rights unverified" if drive_preview else "100% rights-cleared local non-game B-roll from assets/broll",
                     "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
@@ -544,7 +562,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "pixel_quality":item["pixel_quality"],
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
                     "voiceover_s":duration,"cta_outro_s":outro,"music_used":True,
-                    "music_source":"owner_supplied" if custom_music else "fluidsynth_general_midi",
+                    "music_source":"drive_catalogue" if item.get("drive_music", {}).get("status") == "used" else "owner_supplied" if custom_music else "fluidsynth_general_midi",
                     "visual_source":visual_source,"cinematic_visuals":True,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,
                     
