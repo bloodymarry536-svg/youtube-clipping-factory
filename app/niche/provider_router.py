@@ -143,7 +143,7 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
 def generate_with_failover(prompt: str, *, timeout: float = 12.0,
                            ledger_path: Path = DEFAULT_LEDGER,
                            request_fn: Callable = _request,
-                           now: datetime | None = None) -> RouteResult:
+                           now: datetime | None = None, allowed_providers: tuple[str, ...] | None = None) -> RouteResult:
     """Try Gemini -> Groq -> OpenRouter free models; never fall back to paid models."""
     now = now or _now()
     configured = {
@@ -155,6 +155,8 @@ def generate_with_failover(prompt: str, *, timeout: float = 12.0,
     }
     errors = []
     for provider in PROVIDER_ORDER:
+        if allowed_providers is not None and provider not in allowed_providers:
+            continue
         if not configured[provider]:
             continue
         state = provider_state(provider, ledger_path, now)
