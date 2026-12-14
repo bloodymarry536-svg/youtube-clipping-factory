@@ -1,11 +1,11 @@
 {
   "mode": "original_fiction",
   "drive_root_id": "1HOwLf9dvXQ9OxybI76cgfwHpL8Uf1cae",
-  "evidence_reference": "Owner statement, 2026-12-14: All the videos in drive belongs to me. Public fiction publishing authorized; embedded audio, music and other asset rights not separately confirmed. Existing repository assets/music/RIGHTS_CONFIRMED.txt explicitly attests Pixabay commercial-use rights for uploaded MP3 tracks; procedural FluidSynth bed is the existing fallback. Embedded Drive audio and other assets remain unconfirmed.",
+  "evidence_reference": "Owner statements, 2026-12-14: all videos in Drive belong to the owner; public fiction publishing authorized. Owner explicitly confirmed commercial-use permission for embedded audio in Drive videos and all other assets, including Like/Subscribe outro and SFX. Existing assets/music/RIGHTS_CONFIRMED.txt attests Pixabay commercial-use rights for uploaded MP3 tracks; procedural FluidSynth bed remains the existing fallback. Clearance recorded from owner attestation, not independent license inspection.",
   "permissions": {
     "drive_commercial_use": true,
-    "embedded_audio_cleared": false,
+    "embedded_audio_cleared": true,
     "music_cleared": true,
-    "other_assets_cleared": false
+    "other_assets_cleared": true
   }
 }
