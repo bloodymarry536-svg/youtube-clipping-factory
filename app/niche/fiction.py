@@ -182,12 +182,12 @@ def remember_render(card, digest, evidence, media=(), *, history_path=HISTORY_PA
 
 
 def previous_renders(history_path=HISTORY_PATH):
-    return [row for row in _load_history(Path(history_path))
-            if row.get("clip_sha256") and row.get("originality_evidence")]
+    return [dict(row, status="succeeded") for row in _load_history(Path(history_path))
+            if row.get("status") == "used" and row.get("clip_sha256") and row.get("originality_evidence")]
 
 
 def recent_drive_ids(history_path=HISTORY_PATH):
-    return [identity for row in previous_renders(history_path)[-3:]
+    return [identity for row in previous_renders(history_path)[:3]
             for identity in row.get("drive_ids", [])]
 
 
