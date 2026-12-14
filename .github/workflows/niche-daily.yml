@@ -15,7 +15,7 @@ on:
       drive_footage:
         description: Use Drive footage for fiction preview (private review only)
         type: boolean
-        default: false
+        default: true
 
 concurrency:
   group: niche-daily-autopublish
