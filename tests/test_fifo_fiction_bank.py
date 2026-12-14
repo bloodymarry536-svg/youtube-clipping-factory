@@ -57,7 +57,8 @@ def test_fifo_resumes_active_and_archives_used(tmp_path):
     assert reserve_oldest(TODAY, history_path=journal)[0].source_url == first.source_url
     assert reserve_oldest(TODAY, history_path=journal)[0].source_url == first.source_url
     remember_render(first, "digest", {"script_key": ["test"]}, history_path=journal)
-    assert previous_renders(journal)[0]["status"] == "used"
+    assert json.loads(journal.read_text())[-1]["status"] == "used"
+    assert previous_renders(journal)[0]["status"] == "succeeded"
     assert reserve_oldest(TODAY, history_path=journal)[0].source_url == second.source_url
     remember_render(second, "digest2", {"script_key": ["other"]}, history_path=journal)
     assert reserve_oldest(TODAY, history_path=journal) == []
@@ -88,3 +89,14 @@ def test_failed_refill_keeps_existing_story(tmp_path):
 
 def test_empty_bank_does_not_recycle_fixtures(tmp_path):
     assert reserve_oldest(TODAY, history_path=tmp_path / "missing.json") == []
+
+
+def test_used_fiction_is_protected_by_originality_gate(tmp_path):
+    from app.niche.publication_originality import assert_script_originality, script_key, RepeatedPublication
+    journal = tmp_path / "history.json"
+    card = generate_fiction_cards(TODAY, [], history_path=journal,
+        provider=lambda _: answer("The invisible garage", FIRST))[0]
+    reserve_oldest(TODAY, history_path=journal)
+    remember_render(card, "digest", {"script_key": script_key(FIRST)}, history_path=journal)
+    with pytest.raises(RepeatedPublication):
+        assert_script_originality({"entries": previous_renders(journal)}, FIRST)
