@@ -4,7 +4,7 @@
     "script": "In this fictional GTA story, a delivery driver steals a glowing neon llama statue for a desperate client. A rival crew ambushes him, smashing the statue and scattering its liquid core across the street. He chases the thieves through traffic, hoping to recover the valuable fluid before it evaporates. The final splash reveals the liquid was actually his missing daughter's medicine, not paint.",
     "date": "2026-12-14",
     "id": "c2c091613244cd79fb161276",
-    "status": "active",
+    "status": "used",
     "rejected_drive_sets": [
       [
         "1DEnO9muffKAH-9_54M9GseK5VH4LoT9P",
@@ -12,6 +12,207 @@
         "1mPU9gdNHTF60sjvP6YBVrO3DQFHH3bQ5",
         "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
       ]
+    ],
+    "clip_key": "d8174085b0e6a381b4c6",
+    "clip_sha256": "95f89a29094fa1e55c6a1a0284a1da23c2e248ddb27e8c72f2e583ff835c9b02",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "a",
+        "delivery",
+        "driver",
+        "steals",
+        "a",
+        "glowing",
+        "neon",
+        "llama",
+        "statue",
+        "for",
+        "a",
+        "desperate",
+        "client",
+        "a",
+        "rival",
+        "crew",
+        "ambushes",
+        "him",
+        "smashing",
+        "the",
+        "statue",
+        "and",
+        "scattering",
+        "its",
+        "liquid",
+        "core",
+        "across",
+        "the",
+        "street",
+        "he",
+        "chases",
+        "the",
+        "thieves",
+        "through",
+        "traffic",
+        "hoping",
+        "to",
+        "recover",
+        "the",
+        "valuable",
+        "fluid",
+        "before",
+        "it",
+        "evaporates",
+        "the",
+        "final",
+        "splash",
+        "reveals",
+        "the",
+        "liquid",
+        "was",
+        "actually",
+        "his",
+        "missing",
+        "daughter",
+        "s",
+        "medicine",
+        "not",
+        "paint"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "delivery",
+          "driver",
+          "steals",
+          "a",
+          "glowing",
+          "neon",
+          "llama",
+          "statue",
+          "for",
+          "a",
+          "desperate",
+          "client"
+        ],
+        [
+          "a",
+          "rival",
+          "crew",
+          "ambushes",
+          "him",
+          "smashing",
+          "the",
+          "statue",
+          "and",
+          "scattering",
+          "its",
+          "liquid",
+          "core",
+          "across",
+          "the",
+          "street"
+        ],
+        [
+          "he",
+          "chases",
+          "the",
+          "thieves",
+          "through",
+          "traffic",
+          "hoping",
+          "to",
+          "recover",
+          "the",
+          "valuable",
+          "fluid",
+          "before",
+          "it",
+          "evaporates"
+        ],
+        [
+          "the",
+          "final",
+          "splash",
+          "reveals",
+          "the",
+          "liquid",
+          "was",
+          "actually",
+          "his",
+          "missing",
+          "daughter",
+          "s",
+          "medicine",
+          "not",
+          "paint"
+        ]
+      ],
+      "timeline_key": [
+        [
+          892201830659453840,
+          "0c00190e021d0f021d0d001816002a1901301a012e1801291c173d22133a2407361d01311e153723132f2208291a082b"
+        ],
+        [
+          14761947219862551806,
+          "1e344f213a55121f410c0a322e536d61889b3157741a385423556a4c748d32536f19405723415a485e6d333d52233d53"
+        ],
+        [
+          14191098374973612272,
+          "10002714032b1302280e0021150734160a3016072c160532190c3b1b17371b13351909381b073822123b230d391b0336"
+        ],
+        [
+          17428983819560613088,
+          "05133b033662023d6c03154b070940031d60021e620908450e003a090550080a5311013f0e013e273b57385456161039"
+        ],
+        [
+          17573574407701459056,
+          "050f39033867033365040f48080336060f54040f5708043e0f00360d0a4f151e5711043e140a442635524f6f611e1936"
+        ],
+        [
+          16462036426092757128,
+          "0706210b2a4d08496b05497004235802548d00588f03356f0c09430d1a5e0c1f5f0b03450d1b551c2b562f3c52120840"
+        ],
+        [
+          11085005583099859608,
+          "170f2a21253a2a434e27424a2f384d3945584c707846686d5b838e6e9798526d6b536c6b4d6970678580627a71667165"
+        ],
+        [
+          15192581323201102956,
+          "17233b1a2e3e2337472034463456623c636d314857304d596e9aa07fa7a66382854961657094966f857799a99a75847a"
+        ],
+        [
+          14325934404920709656,
+          "19273f1d30412339473c505033465d6782915f7c85303640648f9883a7ae81a3a94d646b334e5c2e283a5f6465738f88"
+        ],
+        [
+          8086274811175027392,
+          "331e1834221f544f385850303d2a253720243527255e54332002233d3b323438295a5432190121372d2b3b3f273f3925"
+        ],
+        [
+          10401177999090344384,
+          "210416270d1e372927341e1c2e13222b0e282e1824412b222a13293d45344244324f4b2e230a2a39302e3c382b403c2b"
+        ],
+        [
+          8320532709879374064,
+          "19001523081e250b1e1c00142e021d2d091f31112229051d411a26695254401c2d300d1f382428766b5a593f3c300f1e"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "19gljOvDY-_Rp2jdpuWUyDnsKHfeHh90k",
+      "1MRwWC-OuLeUsJvG119iQUJiOKq_v5246",
+      "1xHnDS-UI8KbLaomK0bFl73z3i2BUsl6t",
+      "1clDzYHsd8zKA02Evtm5hadrnaW1xtnlr"
     ]
   },
   {
