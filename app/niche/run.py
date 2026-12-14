@@ -485,12 +485,13 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
                                      "fresh_percent":0.0,"veo_percent":100.0}
                 music_pool=sorted(Path("assets/music").glob("*.mp3"))
-                custom_music=None if archetype == "gta_showdown_rank" else choose_track(music_pool,music_history_path,learned_weights)
+                custom_music=None
+                if not drive_preview and archetype != "gta_showdown_rank":
+                    custom_music=choose_track(music_pool,music_history_path,learned_weights)
                 if drive_preview and archetype != "gta_showdown_rank":
                     from .drive_fiction_music import prepare_drive_music
                     drive_music, item["drive_music"] = prepare_drive_music(base.with_suffix(".drive-music"))
-                    if drive_music:
-                        custom_music = drive_music
+                    custom_music = drive_music or choose_track(music_pool,music_history_path,learned_weights)
                 item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
                 music_track=custom_music
                 _music_offset=None
@@ -512,6 +513,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                     custom_music = music_track = None
                         else:
                             custom_music = music_track = None
+                if custom_music and "music" not in item:
+                    item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
+                                   "slice_end_seconds":round(float(_music_offset)+total_duration,3),"slice_duration_seconds":round(total_duration,3)}
                 if archetype == "gta_showdown_rank":
                     # Rank reveals require the four-section era-switch arrangement even
                     # when a generic licensed background track is available.
