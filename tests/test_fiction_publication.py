@@ -62,7 +62,7 @@ def test_adapter_binds_render_and_drive_evidence(tmp_path, monkeypatch):
     media = [{"drive_id": str(i), "drive_root_id": "owner-folder",
               "sha256": hashlib.sha256(str(i).encode()).hexdigest()} for i in range(4)]
     history = tmp_path / "history.json"
-    history.write_text(json.dumps([{"id": ID, "status": "used", "script": SCRIPT,
+    history.write_text(json.dumps([{"id": ID, "title": "Test", "status": "used", "script": SCRIPT,
                                   "clip_sha256": digest, "drive_ids": [m["drive_id"] for m in media]}]))
     rights = tmp_path / "rights.json"
     rights.write_text(json.dumps(RIGHTS))
