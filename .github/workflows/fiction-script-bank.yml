@@ -27,7 +27,15 @@ jobs:
           python-version: "3.12"
       - name: Install lightweight writer dependencies
         run: pip install --quiet Pillow
-      - name: Refill and persist fiction bank
+      - name: Restore writer request budget
+        uses: actions/cache/restore@v4
+        with:
+          path: data/fiction_provider_quota.sqlite3
+          key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            fiction-quota-
+      - name: Refill fiction bank
+        id: refill
         run: |
           python - <<'PY'
           from datetime import datetime
@@ -44,6 +52,18 @@ jobs:
           if not any(row.get("status") in ("waiting", "active") for row in rows):
               raise SystemExit("No available fiction scripts")
           PY
+      - name: Save writer request budget even on failure
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/fiction_provider_quota.sqlite3
+          key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Persist accepted scripts
+        if: always() && steps.refill.outcome != 'skipped'
+        run: |
+          if [ ! -f data/fiction_history.json ]; then
+            exit 0
+          fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f data/fiction_history.json
