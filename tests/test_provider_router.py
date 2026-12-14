@@ -146,3 +146,21 @@ def test_free_fiction_route_does_not_fall_back_to_other_providers(tmp_path, monk
     assert calls == [("openrouter", "openrouter/free")]
     assert result.text is None
     assert result.detail == "openrouter:HTTP_404"
+
+
+def test_free_router_handles_structured_content(monkeypatch):
+    import io
+    monkeypatch.setattr(router.urllib.request, "urlopen", lambda *_a, **_k: io.BytesIO(
+        b'{"choices":[{"message":{"content":[{"type":"text","text":"story"}]}}]}'))
+    assert router._request("openrouter", "openrouter/free", "prompt", 12) == "story"
+
+
+def test_free_router_null_content_reports_finish_reason(tmp_path, monkeypatch):
+    import io
+    monkeypatch.setenv("OPENROUTER_API_KEY", "test-key")
+    monkeypatch.setattr(router.urllib.request, "urlopen", lambda *_a, **_k: io.BytesIO(
+        b'{"choices":[{"finish_reason":"length","message":{"content":null}}]}'))
+    result = router.generate_with_failover("prompt", ledger_path=tmp_path / "quota.sqlite3",
+        now=NOW, allowed_providers=("openrouter",))
+    assert result.text is None
+    assert result.detail == "openrouter:ValueError:length"
