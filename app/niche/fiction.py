@@ -109,7 +109,7 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
                 raise RuntimeError("Free fiction writer not configured")
             result = generate_with_failover(prompt, request_fn=free_request, allowed_providers=("openrouter",))
             if not result.text:
-                raise RuntimeError("Free fiction writer unavailable")
+                raise RuntimeError("Free fiction writer unavailable: " + result.detail)
             return result.text
     recent = recent_drive_ids(history_path)
     hints = [{"recent_uses": recent.count(row.get("id")), "id": str(i), "category": str(row.get("category", ""))[:40],
@@ -154,6 +154,8 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
         except (ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
             if isinstance(exc, RuntimeError) and str(exc).startswith("Free fiction writer"):
                 raise
+            import logging
+            logging.getLogger(__name__).warning("Fiction draft rejected: %s", type(exc).__name__)
             prompt += "\nPrevious response rejected: " + type(exc).__name__ + ". Invent a different premise and satisfy all constraints."
             continue
         slug = hashlib.sha256(script.encode()).hexdigest()[:24]
