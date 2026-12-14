@@ -75,7 +75,7 @@ def prepare_review_media(beats, story_key, directory):
                 raise RuntimeError("Drive review clip is too short")
             paths.append(path)
             report.append({"beat": i+1, "drive_id": entry["id"], "name": entry["name"],
-                           "category": entry["category"], "sha256": digest,
+                           "category": entry["category"], "sha256": digest, "drive_root_id": root,
                            "filename_matches": matches, "visual_match_verified": False,
                            "rights_approved": False, **details})
     return paths, report

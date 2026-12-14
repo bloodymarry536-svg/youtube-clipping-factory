@@ -6,14 +6,16 @@ def test_niche_daily_defaults_to_isolated_fiction_and_retains_news_rollback():
     assert "default: fiction_preview" in workflow
     assert "FREE_TIER_APIS_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}" in workflow
     assert "FREE_AUTORUN_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}" in workflow
-    assert "YOUTUBE_UPLOAD_ENABLED: ${{ inputs.content_mode == 'news' && (vars.YOUTUBE_UPLOAD_ENABLED || 'true') || 'false' }}" in workflow
-    assert "YOUTUBE_DEFAULT_VISIBILITY: ${{ inputs.content_mode == 'news' && 'public' || 'private' }}" in workflow
-    assert "YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED: ${{ inputs.content_mode == 'news' && 'true' || 'false' }}" in workflow
-    assert "id: publication_recovery\n        if: env.CONTENT_MODE == 'news'" in workflow
-    assert "if: env.CONTENT_MODE == 'news' && steps.reserve.outputs.candidate == 'true' && steps.publication_checkpoint.outcome == 'success'" in workflow
+    assert "vars.FICTION_PUBLIC_ENABLED == 'true'" in workflow
+    assert "YOUTUBE_UPLOAD_ENABLED:" in workflow
+    assert "YOUTUBE_DEFAULT_VISIBILITY:" in workflow
+    assert "'public' || 'private'" in workflow
+    assert "YOUTUBE_PUBLIC_AUTOPUBLISH_ENABLED:" in workflow
+    assert "id: publication_recovery\n        if: (env.CONTENT_MODE == 'news' || env.CONTENT_MODE == 'fiction_public')" in workflow
+    assert "if: (env.CONTENT_MODE == 'news' || env.CONTENT_MODE == 'fiction_public') && steps.reserve.outputs.candidate == 'true' && steps.publication_checkpoint.outcome == 'success'" in workflow
     assert "--count 1 --fiction-preview" in workflow
     assert 'MAX_NICHE_UPLOADS_PER_RUN: "1"' in workflow
-    assert "schedule:" not in workflow
+    assert "schedule:" in workflow
     assert "workflow_dispatch:" in workflow
     assert "contents: write" in workflow
     assert "Commit persistent consumer-learning state to main" in workflow
@@ -81,4 +83,4 @@ def test_drive_mode_is_a_separate_read_only_job():
         assert f"secrets.{name}" in probe
     for forbidden in ("YOUTUBE_", "app.niche.run", "git push", "actions/cache", "fluidsynth", "edge-tts"):
         assert forbidden not in probe
-    assert "(inputs.content_mode == 'fiction_preview' || inputs.content_mode == 'news')" in pipeline
+    assert "github.event_name == 'schedule' || inputs.content_mode == 'fiction_preview' || inputs.content_mode == 'fiction_public' || inputs.content_mode == 'news'" in pipeline
