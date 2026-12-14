@@ -1,7 +1,5 @@
 name: Weekly ₹0 Repo Scout
 on:
-  schedule:
-    - cron: "30 4 * * 0"
   workflow_dispatch:
 permissions:
   contents: read

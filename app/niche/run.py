@@ -224,7 +224,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         raise ValueError("Drive review requires non-public fiction preview.")
     if fiction_preview and publication:
         raise ValueError("Fiction preview cannot use public publication mode.")
-    from .fiction import fiction_cards, fiction_metadata, fiction_visual_script, reserve_oldest, previous_renders, remember_render
+    from .fiction import fiction_cards, fiction_metadata, fiction_visual_script, reserve_oldest, previous_renders, remember_render, recent_drive_ids, rejected_drive_ids, remember_visual_rejection
     if autonomous_fiction and (not fiction_preview or publication):
         raise ValueError("Autonomous fiction requires review-only fiction mode")
     profile, route_scorecard = route_stages()
@@ -448,7 +448,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if drive_preview:
                     from .drive_fiction_preview import prepare_review_media
                     drive_paths, item["drive_review_media"] = prepare_review_media(
-                        story_beats, card.id, base.with_suffix(".drive-media"))
+                        story_beats, card.id, base.with_suffix(".drive-media"),
+                        **({"recent_ids": recent_drive_ids(), "excluded_ids": rejected_drive_ids(card)}
+                           if autonomous_fiction else {}))
                     item["rights_approved"] = False
                     item["publication"] = False
                 local_broll_clips=drive_paths if drive_preview else _assets(broll_dir)
@@ -622,6 +624,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         script_status=writer_status)
             if fingerprint is not None:
                 recovery_state[card.id].update(status="rejected", reason=str(exc))
+            if autonomous_fiction and drive_preview and "repeated visual timeline" in str(exc) and item.get("drive_review_media"):
+                remember_visual_rejection(card, item["drive_review_media"])
             logger.warning("Originality hold for %r (%s): %s", card.title,
                            item["script_status"].get("provider", "unknown"), exc)
             rejected.append(item)

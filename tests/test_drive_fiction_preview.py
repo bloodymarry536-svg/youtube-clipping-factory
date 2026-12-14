@@ -62,3 +62,12 @@ def test_scheduled_fiction_requires_public_opt_in():
     gate = next(s for s in job["steps"] if s.get("name") == "Require explicit fiction publication configuration")
     assert "test -s data/fiction_publication_rights.json" in gate["run"]
     assert job["steps"].index(gate) < job["steps"].index(adapter)
+
+
+def test_rejected_drive_ids_excluded_and_recent_ids_penalized():
+    entries = [entry(1,"openers","taxi.mp4"), entry(2,"openers","taxi.mp4"),
+               entry(3,"openers","taxi.mp4"), entry(4,"investigation","radio.mp4"),
+               entry(5,"suspense","warning.mp4"), entry(6,"reveals","broadcast.mp4")]
+    picks = select_candidates(entries, ["taxi","radio","warning","broadcast"],
+                              "story", recent_ids=["2"], excluded_ids=["1"])
+    assert [e["id"] for e, _ in picks] == ["3","4","5","6"]

@@ -1,7 +1,5 @@
 name: Daily private creator Short trial
 on:
-  schedule:
-    - cron: '30 0 * * *'
   workflow_dispatch:
   push:
     branches: [main]
