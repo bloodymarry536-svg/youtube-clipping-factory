@@ -175,9 +175,25 @@ jobs:
           restore-keys: |
             daily-broll-
       - name: Install system tools
+        timeout-minutes: 8
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm
+          set -euo pipefail
+          # Hosted runner images may already provide some of these packages.
+          # Do not refresh or reinstall them unnecessarily.
+          packages=()
+          for package in ffmpeg fonts-dejavu-core espeak-ng fluidsynth fluid-soundfont-gm; do
+            if ! dpkg-query -W -f='${Status}' "$package" 2>/dev/null | grep -qx 'install ok installed'; then
+              packages+=("$package")
+            fi
+          done
+          if (( ${#packages[@]} )); then
+            apt_options=(-o Acquire::Retries=1 -o Acquire::http::Timeout=20 -o Acquire::https::Timeout=20)
+            sudo timeout 180s apt-get "${apt_options[@]}" update -qq
+            sudo timeout 240s apt-get "${apt_options[@]}" install -y -qq --no-install-recommends "${packages[@]}"
+          fi
+          ffmpeg -version
+          ffprobe -version
+          espeak-ng --version
           fluidsynth --version
           test -s /usr/share/sounds/sf2/FluidR3_GM.sf2
       - name: Install MIT/CC0 plinkfx contextual SFX renderer
