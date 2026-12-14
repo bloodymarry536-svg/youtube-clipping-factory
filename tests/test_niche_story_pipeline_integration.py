@@ -2,7 +2,8 @@
 import pathlib
 import json
 import re
-from datetime import date
+from datetime import date, datetime, time, timezone
+from email.utils import format_datetime
 from types import SimpleNamespace
 from app.niche import run as pipeline
 from app.niche.voice import build_narration_ssml, _ssml_segments
@@ -78,7 +79,7 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     voice = FixedDurationVoice()
     real_run = pipeline.run
     monkeypatch.setattr(pipeline, "run", lambda *a, **k: real_run(
-        *a, fetcher=lambda _url: RSS, voice=voice, **k))
+        *a, fetcher=lambda _url: RSS.replace('Sun, 29 Nov 2026 10:00:00 GMT', format_datetime(datetime.combine(a[3], time(10), tzinfo=timezone.utc), usegmt=True)), voice=voice, **k))
     exit_code = pipeline.main(["--sources",str(source_file),"--out",str(tmp_path/"out"),
         "--ledger",str(tmp_path/"ledger.json"),"--season-ledger",str(tmp_path/"season.json"),"--count","1"])
     manifests=list((tmp_path/"out").glob("manifest_*.json"))
