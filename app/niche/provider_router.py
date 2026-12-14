@@ -139,7 +139,19 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
         data = json.loads(response.read(256000).decode("utf-8"))
     if provider == "gemini":
         return data["candidates"][0]["content"]["parts"][0]["text"].strip()
-    return data["choices"][0]["message"]["content"].strip()
+    choices = data.get("choices")
+    if not isinstance(choices, list) or not choices or not isinstance(choices[0], dict):
+        raise ValueError("Provider returned no completion choices")
+    message = choices[0].get("message")
+    if not isinstance(message, dict):
+        raise ValueError("Provider returned no completion message")
+    content = message.get("content")
+    if isinstance(content, list):
+        content = " ".join(part.get("text", "") for part in content
+                           if isinstance(part, dict) and isinstance(part.get("text"), str))
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("Provider returned empty or non-text completion")
+    return content.strip()
 
 
 def generate_with_failover(prompt: str, *, timeout: float = 12.0,
