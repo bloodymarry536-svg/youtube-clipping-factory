@@ -221,7 +221,7 @@ jobs:
           try:
               refill_bank(date.today())
           except RuntimeError as exc:
-              print("Free writer unavailable or no novel script accepted:", type(exc).__name__)
+              print("Free writer unavailable or no novel script accepted:", str(exc))
           if not reserve_oldest(date.today()):
               raise SystemExit("No eligible fiction script; rendering stopped")
           PY
