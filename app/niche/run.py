@@ -291,7 +291,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
         # Consumer-learning bias nudges topic selection without defeating URL deduplication.
         topic_options=sorted({str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")) for pair in candidates})
-        topic_choice=choose_weighted("topic_angle",topic_options,learned_weights)
+        topic_choice=choose_weighted("topic_angle",topic_options,learned_weights) if topic_options else None
         candidates.sort(key=lambda pair: (pair[1]=="strict",
             str(getattr(pair[0],"story_tag","OFFICIAL_NEWS"))==topic_choice,
             float(learned_weights.get("weights",{}).get("topic_angle",{}).get(str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")),1.0))), reverse=True)
