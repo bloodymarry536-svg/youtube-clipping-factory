@@ -210,19 +210,41 @@ jobs:
           echo "WHISPER_MODEL_PATH=$GITHUB_WORKSPACE/models/whisper-tiny.en" >> "$GITHUB_ENV"
       - name: Prepare optional media folders
         run: mkdir -p assets/broll assets/bgm assets/wan21 assets/sfx
+      - name: Refill fiction script bank and reserve oldest story
+        if: env.CONTENT_MODE == 'fiction_preview'
+        id: fiction_reserve
+        run: |
+          python - <<'PY'
+          from datetime import date
+          from app.niche.fiction import refill_bank, reserve_oldest
+          # An existing reserve remains usable when the free writer is unavailable.
+          try:
+              refill_bank(date.today())
+          except RuntimeError as exc:
+              print("Free writer unavailable or no novel script accepted:", type(exc).__name__)
+          if not reserve_oldest(date.today()):
+              raise SystemExit("No eligible fiction script; rendering stopped")
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/fiction_history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Reserve oldest fiction script before rendering"
+          fi
+          git push origin HEAD:main
       - name: Build Drive-backed fiction review
         if: env.CONTENT_MODE == 'fiction_preview' && inputs.drive_footage
         env:
           DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
           SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
-        run: python -m app.niche.run --out out/niche --count 1 --fiction-preview --drive-preview
+        run: python -m app.niche.run --out out/niche --count 1 --fiction-preview --autonomous-fiction --drive-preview
       - name: Build quality-gated 1080p60 Shorts
         if: env.CONTENT_MODE != 'fiction_preview' || !inputs.drive_footage
         id: build
         run: |
           if [[ "$CONTENT_MODE" == "fiction_preview" ]]; then
-            python -m app.niche.run --out out/niche --count 1 --fiction-preview
-            echo "Fiction preview only: no upload or publication-state changes." >> "$GITHUB_STEP_SUMMARY"
+            python -m app.niche.run --out out/niche --count 1 --fiction-preview --autonomous-fiction
+            echo "Fiction preview only: no public upload; fiction ledger is persisted." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           result=0
@@ -408,11 +430,20 @@ jobs:
           print('Upload cache identities are present in durable remote history.')
           PY
       - uses: actions/upload-artifact@v4
+        id: fiction_artifact
         if: always()
         with:
           name: vice-city-public-shorts-studio
           path: out/niche
           if-no-files-found: warn
+      - name: Persist used fiction story after artifact upload
+        if: always() && env.CONTENT_MODE == 'fiction_preview' && steps.fiction_reserve.outcome == 'success' && steps.fiction_artifact.outcome == 'success'
+        run: |
+          git add -f data/fiction_history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Archive rendered fiction script"
+          fi
+          git push origin HEAD:main
       - name: Save rolling generated B-roll pool
         if: always() && env.CONTENT_MODE == 'news'
         uses: actions/cache/save@v4
