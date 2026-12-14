@@ -98,11 +98,11 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
     prior = [{"title": title, "script": narration} for _, title, narration in STORIES] + history
     if provider is None:
         def provider(prompt):
-            # Only the existing explicitly free OpenRouter model is allowed here.
+            # Only the documented free OpenRouter router is allowed here.
             # Gemini/Groq billing configuration is not verified by the writer.
             from .provider_router import DEFAULT_MODELS, _request
             def free_request(name, model, prompt, timeout):
-                if name != "openrouter" or model not in DEFAULT_MODELS["openrouter"] or not model.endswith(":free"):
+                if name != "openrouter" or model != "openrouter/free" or model not in DEFAULT_MODELS["openrouter"]:
                     raise RuntimeError("Non-approved fiction provider")
                 return _request(name, model, prompt, timeout)
             if not os.environ.get("OPENROUTER_API_KEY"):
