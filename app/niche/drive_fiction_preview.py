@@ -24,12 +24,13 @@ def words(value):
     return {w for w in re.findall(r"[a-z]{3,}", value.lower()) if w not in STOP}
 
 
-def select_candidates(entries, beats, story_key):
+def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=()):
     """Category and filename hints only: no claim of actual visual recognition."""
     if len(beats) != 4:
         raise ValueError("Drive preview requires four story beats")
     selected = []
-    used = set()
+    used = set(excluded_ids)
+    recent_ids = list(recent_ids)
     for i, beat in enumerate(beats):
         options = []
         for e in entries:
@@ -47,7 +48,7 @@ def select_candidates(entries, beats, story_key):
             matches = sorted(words(beat) & words(e.get("name", "")))
             score = len(matches) * 4 + 3 - PREFERENCES[i].index(category)
             tie = hashlib.sha256(f"{story_key}:{i}:{e['id']}".encode()).hexdigest()
-            options.append((score, tie, e, matches))
+            options.append((score - 4 * recent_ids.count(e['id']), tie, e, matches))
         if not options:
             raise RuntimeError(f"No distinct eligible Drive candidate for beat {i+1}")
         _, _, entry, matches = max(options, key=lambda x: (x[0], x[1]))
@@ -56,14 +57,14 @@ def select_candidates(entries, beats, story_key):
     return selected
 
 
-def prepare_review_media(beats, story_key, directory):
+def prepare_review_media(beats, story_key, directory, *, recent_ids=(), excluded_ids=()):
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     root = os.environ.get("SPOOKY_DRIVE_ROOT_ID") or ROOT_ID
     paths, report, hashes = [], [], set()
     with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
         authenticate_service_account(client)
-        selected = select_candidates(list(folder_media(client, root)), beats, story_key)
+        selected = select_candidates(list(folder_media(client, root)), beats, story_key, recent_ids, excluded_ids)
         for i, (entry, matches) in enumerate(selected):
             path = directory / f"beat-{i+1}.mp4"
             digest = download(client, entry, path)
