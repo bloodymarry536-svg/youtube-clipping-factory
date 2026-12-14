@@ -24,10 +24,12 @@ def words(value):
     return {w for w in re.findall(r"[a-z]{3,}", value.lower()) if w not in STOP}
 
 
-def select_candidates(entries, beats, story_key):
+def select_candidates(entries, beats, story_key, recent_ids=()):
     """Category and filename hints only: no claim of actual visual recognition."""
     if len(beats) != 4:
         raise ValueError("Drive preview requires four story beats")
+    from collections import Counter
+    recent = Counter(recent_ids)
     selected = []
     used = set()
     for i, beat in enumerate(beats):
@@ -45,7 +47,7 @@ def select_candidates(entries, beats, story_key):
             if category not in PREFERENCES[i]:
                 continue
             matches = sorted(words(beat) & words(e.get("name", "")))
-            score = len(matches) * 4 + 3 - PREFERENCES[i].index(category)
+            score = len(matches) * 4 + 3 - PREFERENCES[i].index(category) - 6 * recent[e["id"]]
             tie = hashlib.sha256(f"{story_key}:{i}:{e['id']}".encode()).hexdigest()
             options.append((score, tie, e, matches))
         if not options:
@@ -53,6 +55,8 @@ def select_candidates(entries, beats, story_key):
         _, _, entry, matches = max(options, key=lambda x: (x[0], x[1]))
         used.add(entry["id"])
         selected.append((entry, matches))
+    if len(set(recent_ids) & used) == 4 and recent_ids and set(recent_ids[-4:]) == used:
+        raise RuntimeError("Repeated previous four-clip set")
     return selected
 
 
@@ -63,7 +67,8 @@ def prepare_review_media(beats, story_key, directory):
     paths, report, hashes = [], [], set()
     with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
         authenticate_service_account(client)
-        selected = select_candidates(list(folder_media(client, root)), beats, story_key)
+        from .fiction import recent_drive_ids
+        selected = select_candidates(list(folder_media(client, root)), beats, story_key, recent_drive_ids())
         for i, (entry, matches) in enumerate(selected):
             path = directory / f"beat-{i+1}.mp4"
             digest = download(client, entry, path)
@@ -79,3 +84,10 @@ def prepare_review_media(beats, story_key, directory):
                            "filename_matches": matches, "visual_match_verified": False,
                            "rights_approved": False, **details})
     return paths, report
+
+
+def inventory_review_media():
+    root = os.environ.get("SPOOKY_DRIVE_ROOT_ID") or ROOT_ID
+    with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
+        authenticate_service_account(client)
+        return list(folder_media(client, root))
