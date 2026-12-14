@@ -1,0 +1,90 @@
+import json
+from datetime import date
+
+import pytest
+from app.niche.fiction import generate_fiction_cards, STORIES
+
+TODAY = date(2026, 12, 12)
+FIRST = ("In this fictional GTA story, every parked car turns invisible whenever its owner tells a lie. "
+         "A mechanic discovers the rule after a customer denies owing money for repairs. "
+         "The mechanic watches an entire parking garage disappear as frightened customers invent excuses. "
+         "He finally restores every vehicle by announcing the truth over the garage speakers.")
+SECOND = ("In this fictional GTA mystery, every elevator stops at a floor that does not exist on Sundays. "
+          "A curious janitor steps inside and discovers a crowded station full of silent commuters. "
+          "The departure board displays the names of people who missed their appointments during the week. "
+          "The janitor escapes by deliberately arriving late for his own shift.")
+
+
+def answer(title, script):
+    return json.dumps({"title": title, "script": script})
+
+
+def test_new_story_each_run(tmp_path):
+    journal = tmp_path / "history.json"
+    first = generate_fiction_cards(TODAY, [], history_path=journal, provider=lambda _: answer("The invisible garage", FIRST))[0]
+    replies = iter([answer("Same premise again", FIRST), answer("The missing elevator floor", SECOND)])
+    second = generate_fiction_cards(TODAY, [], history_path=journal, provider=lambda _: next(replies))[0]
+    assert first.id != second.id
+    assert len(json.loads(journal.read_text())) == 2
+
+
+def test_legacy_story_cannot_be_recycled(tmp_path):
+    _, title, script = STORIES[0]
+    journal = tmp_path / "history.json"
+    with pytest.raises(RuntimeError, match="two writer attempts"):
+        generate_fiction_cards(TODAY, [], history_path=journal, provider=lambda _: answer(title, script))
+    assert not journal.exists()
+
+
+def test_corrupt_memory_fails_closed(tmp_path):
+    journal = tmp_path / "history.json"
+    journal.write_text("{}")
+    with pytest.raises(ValueError, match="Invalid fiction history"):
+        generate_fiction_cards(TODAY, [], history_path=journal, provider=lambda _: None)
+
+
+
+from app.niche.fiction import reserve_oldest, remember_render, refill_bank, previous_renders
+
+
+def test_fifo_resumes_active_and_archives_used(tmp_path):
+    journal = tmp_path / "history.json"
+    first = generate_fiction_cards(TODAY, [], history_path=journal,
+        provider=lambda _: answer("The invisible garage", FIRST))[0]
+    second = generate_fiction_cards(TODAY, [], history_path=journal,
+        provider=lambda _: answer("The missing elevator floor", SECOND))[0]
+    assert [r["title"] for r in json.loads(journal.read_text())] == [second.title, first.title]
+    assert reserve_oldest(TODAY, history_path=journal)[0].source_url == first.source_url
+    assert reserve_oldest(TODAY, history_path=journal)[0].source_url == first.source_url
+    remember_render(first, "digest", {"script_key": ["test"]}, history_path=journal)
+    assert previous_renders(journal)[0]["status"] == "used"
+    assert reserve_oldest(TODAY, history_path=journal)[0].source_url == second.source_url
+    remember_render(second, "digest2", {"script_key": ["other"]}, history_path=journal)
+    assert reserve_oldest(TODAY, history_path=journal) == []
+    assert len(json.loads(journal.read_text())) == 2
+    with pytest.raises(RuntimeError):
+        generate_fiction_cards(TODAY, [], history_path=journal,
+            provider=lambda _: answer("Another garage title", FIRST))
+
+
+def test_no_render_without_active_reservation(tmp_path):
+    journal = tmp_path / "history.json"
+    card = generate_fiction_cards(TODAY, [], history_path=journal,
+        provider=lambda _: answer("The invisible garage", FIRST))[0]
+    with pytest.raises(ValueError, match="active reserved"):
+        remember_render(card, "digest", {}, history_path=journal)
+
+
+def test_failed_refill_keeps_existing_story(tmp_path):
+    journal = tmp_path / "history.json"
+    card = generate_fiction_cards(TODAY, [], history_path=journal,
+        provider=lambda _: answer("The invisible garage", FIRST))[0]
+    def unavailable(_):
+        raise RuntimeError("Free fiction writer unavailable")
+    with pytest.raises(RuntimeError, match="unavailable"):
+        refill_bank(TODAY, history_path=journal, provider=unavailable)
+    assert reserve_oldest(TODAY, history_path=journal)[0].source_url == card.source_url
+
+
+def test_empty_bank_does_not_recycle_fixtures(tmp_path):
+    assert reserve_oldest(TODAY, history_path=tmp_path / "missing.json") == []
