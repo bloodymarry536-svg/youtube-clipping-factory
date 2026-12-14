@@ -237,7 +237,7 @@ jobs:
         env:
           DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
           SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
-        run: python -m app.niche.run --out out/niche --count 1 --fiction-preview --autonomous-fiction --drive-preview
+        run: python -m app.niche.run --out out/niche --count 1 --fiction-preview --drive-preview --autonomous-fiction
       - name: Build quality-gated 1080p60 Shorts
         if: env.CONTENT_MODE != 'fiction_preview' || !inputs.drive_footage
         id: build
