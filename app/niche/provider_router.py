@@ -131,6 +131,9 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
         if provider == "openrouter":
             if model == "openrouter/free":
                 body["provider"] = {"max_price": {"prompt": 0, "completion": 0}}
+                # Reasoning tokens can consume a small output budget before any narration.
+                body["max_tokens"] = 1024
+                body["reasoning"] = {"enabled": False}
             headers["HTTP-Referer"] = "https://github.com/bloodymarry536-svg/youtube-clipping-factory"
             headers["X-Title"] = "GTA NEXT free-tier Shorts Studio"
     request = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"),
@@ -150,7 +153,9 @@ def _request(provider: str, model: str, prompt: str, timeout: float) -> str:
         content = " ".join(part.get("text", "") for part in content
                            if isinstance(part, dict) and isinstance(part.get("text"), str))
     if not isinstance(content, str) or not content.strip():
-        raise ValueError("Provider returned empty or non-text completion")
+        finish = choices[0].get("finish_reason")
+        reason = finish if finish in ("length", "stop", "content_filter", "tool_calls", "error") else "unknown"
+        raise ValueError("Empty completion; finish_reason=" + reason)
     return content.strip()
 
 
@@ -208,6 +213,8 @@ def generate_with_failover(prompt: str, *, timeout: float = 12.0,
                 _record(provider, ledger_path, status="ERROR",
                         error=type(exc).__name__ + ": " + str(exc), now=now)
                 errors.append(provider + ":" + type(exc).__name__)
+                if isinstance(exc, ValueError) and str(exc).startswith("Empty completion; finish_reason="):
+                    errors[-1] += ":" + str(exc).split("=", 1)[1]
                 break
     # Local deterministic fallback deliberately does not invent a script. The RSS
     # card remains the source of truth; the caller can retain it and skip generation.
