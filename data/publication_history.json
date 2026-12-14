@@ -1610,6 +1610,8 @@
       "clip_key": "fiction:c2c091613244cd79fb161276",
       "clip_sha256": "95f89a29094fa1e55c6a1a0284a1da23c2e248ddb27e8c72f2e583ff835c9b02",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-15T01:52:01.723744+05:30",
       "learning_features": {},
       "originality_evidence": {
@@ -1809,11 +1811,12 @@
       "source_headline": "The Stolen Neon Llama",
       "source_sha256": "c2c091613244cd79fb161276e8473eccd84f5ab2e1d22c8d2483daa50bc6d3c8",
       "source_url": "fiction://original/c2c091613244cd79fb161276",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a delivery driver steals a glowing neon llama statue for a desperate client. A rival crew ambushes him, smashing the statue and scattering its liquid core across the street. He chases the thieves through traffic, hoping to recover the valuable fluid before it evaporates. The final splash reveals the liquid was actually his missing daughter's medicine, not paint.",
       "title": "FICTIONAL STORY: The Stolen Neon Llama",
-      "updated_at": "2026-12-14T20:22:01.723730+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-14T20:22:08.942803+00:00",
+      "upload_status": "uploaded",
+      "video_id": "BgkxZZRnUk0",
       "visibility": "public"
     }
   ],
