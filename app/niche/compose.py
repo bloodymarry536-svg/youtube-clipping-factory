@@ -252,7 +252,8 @@ def contextual_sfx_schedule(text: str, duration: float,
 
 def generate_contextual_sfx(path: Path, text: str, duration: float,
                              word_timings: list[dict] | None = None,
-                             sfx_dir: Path = Path("assets/sfx")) -> Path:
+                             sfx_dir: Path = Path("assets/sfx"), *, preferred_assets=None,
+                             skip_missing=False) -> Path:
     """Mix timestamped creator cues; licensed CC0 assets override FluidSynth GM one-shots."""
     from .synthwave import _midi_file, _note, render_midi, build_transition_midis
     path=Path(path)
@@ -265,9 +266,11 @@ def generate_contextual_sfx(path: Path, text: str, duration: float,
         work=Path(tmp)
         stems={}
         for cue in {name for name,_ in schedule}:
-            supplied=asset_for(cue)
+            supplied=(preferred_assets or {}).get(cue) or asset_for(cue)
             if supplied:
                 stems[cue]=supplied
+                continue
+            if skip_missing:
                 continue
             # plinkfx ships MIT code and CC0 generated sounds; use its named cues
             # when installed, retaining the local FluidSynth GM fallback below.
