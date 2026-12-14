@@ -176,7 +176,7 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
         spoken = " ".join(validate_fiction(card.summary))
         if before_synthesis is not None:
             before_synthesis(spoken)
-        writer_status.update(provider="original_fiction_inventory", angle_attempts=1)
+        writer_status.update(provider="reserved_autonomous_fiction" if card.source_name == "Original AI fiction" else "original_fiction_inventory", angle_attempts=1)
     elif evidence is not None:
         spoken = _production_narration(card, evidence, before_synthesis=before_synthesis,
                                       allow_provider=allow_provider, story_format=story_format,
@@ -219,12 +219,14 @@ def _fit_voiceover(card, voice, wav: Path, hook: str | None = None, episode: dic
 
 def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         count: int=NEWS["daily_count"], render: bool=True, fetcher=None, voice=None,
-        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False, drive_preview=False) -> dict:
+        season_ledger_path: Path=DEFAULT_SEASON_LEDGER, *, publication=False, fiction_preview=False, drive_preview=False, autonomous_fiction=False) -> dict:
     if drive_preview and (not fiction_preview or publication):
         raise ValueError("Drive review requires non-public fiction preview.")
     if fiction_preview and publication:
         raise ValueError("Fiction preview cannot use public publication mode.")
-    from .fiction import fiction_cards, fiction_metadata, fiction_visual_script
+    from .fiction import fiction_cards, fiction_metadata, fiction_visual_script, reserve_oldest, previous_renders, remember_render
+    if autonomous_fiction and (not fiction_preview or publication):
+        raise ValueError("Autonomous fiction requires review-only fiction mode")
     profile, route_scorecard = route_stages()
     if profile.name != DEFAULT_PROFILE:
         raise RuntimeError(f"PROJECT_PROFILE={profile.name} is declarative-only until its dedicated production adapter is enabled; refusing to run the GTA story pipeline under a different profile.")
@@ -235,8 +237,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         from app.db import recover_publication_history
         recover_publication_history(publication_history)
         write_publication_history(publication_history,DEFAULT_HISTORY_PATH)
-    if fiction_preview:
-        cards, status = fiction_cards(today), [{"name": "Original fiction inventory", "ok": True, "cards": len(fiction_cards(today))}]
+    if autonomous_fiction:
+        cards = reserve_oldest(today)
+        status = [{"name": "FIFO fiction bank", "ok": bool(cards), "cards": len(cards)}]
+    elif fiction_preview:
+        cards = fiction_cards(today)
+        status = [{"name": "Legacy test fixtures", "ok": True, "cards": len(cards)}]
     else:
         cards,status=collect(sources,**({"fetcher":fetcher} if fetcher else {}))
     ledger=load_ledger(ledger_path)
@@ -264,6 +270,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         voice.story_rate="+0%"
     items,accepted,rejected=[],[],[]
     batch_evidence = {"entries": list(publication_history["entries"])}
+    if autonomous_fiction:
+        batch_evidence["entries"].extend(previous_renders())
     historical_events = publication_event_cards(publication_history)
     if fiction_preview:
         strict, relaxed = cards, []
@@ -283,7 +291,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         candidates=[(c,"strict") for c in strict]+[(c,"relaxed") for c in relaxed]
         # Consumer-learning bias nudges topic selection without defeating URL deduplication.
         topic_options=sorted({str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")) for pair in candidates})
-        topic_choice=choose_weighted("topic_angle",topic_options,learned_weights)
+        topic_choice=choose_weighted("topic_angle",topic_options,learned_weights) if topic_options else None
         candidates.sort(key=lambda pair: (pair[1]=="strict",
             str(getattr(pair[0],"story_tag","OFFICIAL_NEWS"))==topic_choice,
             float(learned_weights.get("weights",{}).get("topic_angle",{}).get(str(getattr(pair[0],"story_tag","OFFICIAL_NEWS")),1.0))), reverse=True)
@@ -563,6 +571,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                             logger.warning("Editorial visual overlap for %s: %s", card.id, flags)
                     except (KeyError, TypeError, ValueError):
                         logger.warning("Editorial overlap report unavailable for %s", card.id)
+                    if autonomous_fiction:
+                        remember_render(card, digest, evidence)
                     batch_evidence["entries"].append({
                         "clip_key": card.id, "status": "pending",
                         "clip_sha256": digest, "originality_evidence": evidence,
@@ -650,9 +660,15 @@ def main(argv=None) -> int:
     parser.add_argument("--publication", action="store_true")
     parser.add_argument("--fiction-preview", action="store_true")
     parser.add_argument("--drive-preview", action="store_true")
+    parser.add_argument("--autonomous-fiction", action="store_true")
+    parser.add_argument("--legacy-fiction-fixture", action="store_true", help="Explicit local test fixture only")
     args=parser.parse_args(argv)
+    if args.fiction_preview and not args.autonomous_fiction and not args.legacy_fiction_fixture:
+        parser.error("Legacy fiction inventory is test-only; select --autonomous-fiction")
+    if args.legacy_fiction_fixture and (args.autonomous_fiction or os.environ.get("GITHUB_ACTIONS") == "true"):
+        parser.error("Legacy fiction fixtures cannot run in automation")
     manifest=run(Path(args.sources),Path(args.out),Path(args.ledger),date.today(),args.count,
-                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview, drive_preview=args.drive_preview)
+                 season_ledger_path=Path(args.season_ledger), publication=args.publication, fiction_preview=args.fiction_preview, drive_preview=args.drive_preview, autonomous_fiction=args.autonomous_fiction)
     print(json.dumps({k:manifest[k] for k in ("date","requested","produced","candidate_attempted","render_attempted","provider_candidates_attempted","candidate_rejections","selection","sources")},indent=2))
     if manifest["produced"]:
         return 0
