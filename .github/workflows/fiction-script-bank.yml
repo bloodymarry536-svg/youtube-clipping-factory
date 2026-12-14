@@ -1,0 +1,73 @@
+name: Fiction script bank
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 0 * * *'
+concurrency:
+  group: niche-daily-autopublish
+  cancel-in-progress: false
+permissions:
+  contents: write
+jobs:
+  refill:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+      FREE_OPENROUTER_DAILY_CAP: "20"
+      PROVIDER_QUOTA_LEDGER: data/fiction_provider_quota.sqlite3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install lightweight writer dependencies
+        run: pip install --quiet Pillow
+      - name: Restore writer request budget
+        uses: actions/cache/restore@v4
+        with:
+          path: data/fiction_provider_quota.sqlite3
+          key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            fiction-quota-
+      - name: Refill fiction bank
+        id: refill
+        run: |
+          python - <<'PY'
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          from app.niche.fiction import refill_bank, _load_history, HISTORY_PATH
+          today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
+          try:
+              refill_bank(today)
+          except RuntimeError as exc:
+              print("Writer hold:", str(exc))
+          rows = _load_history(HISTORY_PATH)
+          for status in ("waiting", "active", "used"):
+              print(f"{status}: {sum(row.get('status') == status for row in rows)}")
+          if not any(row.get("status") in ("waiting", "active") for row in rows):
+              raise SystemExit("No available fiction scripts")
+          PY
+      - name: Save writer request budget even on failure
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: data/fiction_provider_quota.sqlite3
+          key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Persist accepted scripts
+        if: always() && steps.refill.outcome != 'skipped'
+        run: |
+          if [ ! -f data/fiction_history.json ]; then
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f data/fiction_history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Replenish FIFO fiction script bank"
+            git push origin HEAD:main
+          fi

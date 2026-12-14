@@ -39,4 +39,8 @@ def test_workflow_drive_secret_is_scoped_to_review_step():
     assert "env.CONTENT_MODE == 'fiction_preview' && inputs.drive_footage" in review
     assert "--fiction-preview --drive-preview" in review
     assert "secrets.DRIVE_SERVICE_ACCOUNT_JSON" in review
-    assert "default: false" in workflow
+    import yaml
+    config = yaml.safe_load(workflow)
+    inputs = config[True]["workflow_dispatch"]["inputs"]
+    assert inputs["drive_footage"]["default"] is True
+    assert inputs["content_mode"]["default"] == "fiction_preview"
