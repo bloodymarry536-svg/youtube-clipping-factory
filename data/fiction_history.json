@@ -1,5 +1,245 @@
 [
   {
+    "title": "The last ticket home",
+    "script": "In this fictional GTA story, a station attendant finds a ticket that remains valid even after every scheduled train has departed. A worried passenger insists she must reach a distant family celebration before morning. The attendant calls nearby transport workers and organizes a chain of ordinary rides. The mysterious ticket was written by her grandfather, reminding everyone that kindness can finish a journey.",
+    "date": "2026-12-15",
+    "id": "38746025d0ca039d4b0e1159",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The streetlamp collector",
+    "script": "In this fictional GTA mystery, a night patrol worker notices one streetlamp switches off whenever a stranger approaches it. He follows a pattern of darkened lamps toward an isolated maintenance shed. Inside, he discovers a technician testing sensors intended to reduce wasted electricity. The technician fixes the faulty settings, and the patrol worker helps design a safer lighting route for late night pedestrians.",
+    "date": "2026-12-15",
+    "id": "3a1115767e217c63503f1147",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The postcard from tomorrow",
+    "script": "In this fictional GTA story, a florist receives a postcard showing her shop decorated for an unfamiliar celebration. She follows clues hidden in the picture while customers secretly carry boxes into a nearby building. The decorations match a festival her late grandmother once organized. Her neighbors have recreated the tradition to thank the florist for keeping their community together through difficult years.",
+    "date": "2026-12-15",
+    "id": "4517be95f29eab9271c7c68e",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The tunnel of applause",
+    "script": "In this fictional GTA mystery, a skateboarder hears applause echo through an empty pedestrian tunnel whenever she lands a trick. Friends arrive with cameras but hear nothing when they attempt the same moves. She discovers an old sound installation reacts to a particular rhythm of wheels. The forgotten artwork becomes a neighborhood attraction when local skaters learn to compose their own performances.",
+    "date": "2026-12-15",
+    "id": "b96474d897b8e9dc885c3d9a",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The race against the rain",
+    "script": "In this fictional GTA story, a delivery rider accepts a challenge to cross downtown before a rainstorm arrives. His route becomes blocked by a street market struggling to protect hundreds of handmade goods. He abandons the race and helps the vendors move everything under shelter. The organizer awards him the prize anyway, because the challenge was secretly sponsored by the market's grateful owners.",
+    "date": "2026-12-15",
+    "id": "feef5ce8b364699c4c1af63c",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The key beneath the bench",
+    "script": "In this fictional GTA story, a street sweeper finds a key beneath a bench that opens every public locker except one. A curious locksmith joins his search, expecting the final locker to contain something valuable. Inside they find a collection of old competition medals and handwritten encouragement. The sweepers discover a retired coach left them for children who cannot afford sports equipment.",
+    "date": "2026-12-15",
+    "id": "74abd9cacf6e2e08b34b7d6d",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The midnight food truck",
+    "script": "In this fictional GTA mystery, a food truck appears outside closed shops only when somebody nearby has missed dinner. A skeptical reporter follows its route and finds no customer ever pays for a meal. She discovers several restaurant owners quietly share their leftover ingredients with the driver. Her story helps them recruit more volunteers instead of exposing the truck as a supernatural hoax.",
+    "date": "2026-12-15",
+    "id": "90a9abef78d6656dcdf4e075",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The invisible parking space",
+    "script": "In this fictional GTA story, drivers fight over a parking space that disappears from every camera recording. A parking inspector suspects a clever trick and spends an evening watching the busy lot. He notices the painted lines reflect light differently after sunset. The supposed mystery was a demonstration by a young artist, whose reflective paint later helps improve road markings across town.",
+    "date": "2026-12-15",
+    "id": "3fc8b32f11868a7c11f8033a",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The suitcase of wrong addresses",
+    "script": "In this fictional GTA mystery, a lost property clerk opens a suitcase filled with maps pointing to impossible addresses. A visitor insists one map leads to a childhood home demolished long ago. They follow the markings and discover a model city inside a retired architect's workshop. The suitcase contains a forgotten community archive, and every map helps someone locate a cherished memory.",
+    "date": "2026-12-15",
+    "id": "458cbaeec43a9035c44ac148",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The pigeon at the crosswalk",
+    "script": "In this fictional GTA story, a traffic officer notices a pigeon waiting at the same crosswalk every morning. The bird repeatedly leads pedestrians toward a quiet side street during the busiest rush hour. Curious residents follow it and discover a hidden courtyard filled with injured birds. Their daily detour becomes a volunteer rescue effort after the officer finds the caretaker has fallen ill.",
+    "date": "2026-12-15",
+    "id": "1a962604b0c49e34788f9bfe",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The broken trophy",
+    "script": "In this fictional GTA story, a championship trophy breaks apart just before a young racer receives it. Inside the hollow base, she discovers handwritten notes from previous winners describing their biggest failures. Her rival laughs until she reads a message from his own father. Instead of fighting over the damaged prize, both racers start a workshop teaching beginners everything they once struggled to learn.",
+    "date": "2026-12-15",
+    "id": "b3de61822179d1529bd2a998",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The street with two names",
+    "script": "In this fictional GTA mystery, a navigation app sends a food delivery rider to a street that seems to exist in two places. Every wrong turn brings him closer to a neighborhood missing from modern maps. He finds elderly residents waiting beside a restaurant that closed years earlier. Their reunion dinner succeeds after he persuades the original cook to return for one evening.",
+    "date": "2026-12-15",
+    "id": "b077a0200ce631066c942e87",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The runaway parade float",
+    "script": "In this fictional GTA story, a parade float rolls away before its performers can climb aboard. A costume designer follows it through downtown, terrified that weeks of work will be destroyed. She discovers the steering controller is receiving signals from a nearby model car competition. The competitors help guide the float safely back, earning themselves an unexpected place in the parade.",
+    "date": "2026-12-15",
+    "id": "77578ae79aac8f0d70c77593",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The empty cinema seat",
+    "script": "In this fictional GTA mystery, a cinema manager notices one empty seat appears occupied in every security recording. She searches the projection booth and discovers a dusty film showing the theater before its renovation. The same seat belonged to a projectionist who secretly recorded neighborhood celebrations. She restores his forgotten footage and dedicates the seat to the city's ordinary unsung heroes.",
+    "date": "2026-12-15",
+    "id": "a84529e9cc10623e0702b1c8",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The clock inside the arcade",
+    "script": "In this fictional GTA story, an arcade repairman discovers a game cabinet that rewards players with extra minutes of real time. A competitive teenager tries to win enough time to finish a difficult school project. When the cabinet breaks, the repairman reveals its clever trick. Every bonus minute came from volunteers quietly completing small chores while the teenager focused on studying.",
+    "date": "2026-12-15",
+    "id": "be634eda935beab85df1acec",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The blue bicycle bell",
+    "script": "In this fictional GTA mystery, a bicycle courier hears a second bell ring whenever she takes a wrong turn. She follows its advice through crowded streets while a competing courier repeatedly overtakes her. The mysterious bell guides her toward a stranded passenger who urgently needs help. Her delivery arrives late, but the passenger turns out to be the customer who ordered it.",
+    "date": "2026-12-15",
+    "id": "823d2e5d5c23b44efc8ce329",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The bus that refused to stop",
+    "script": "In this fictional GTA story, a commuter boards a bus whose automated announcements refuse to recognize any modern street names. Passengers panic when it heads toward an old industrial district instead of downtown. A retired driver recognizes the route and guides everyone toward the original terminal. They discover the bus is testing a forgotten historical tour, not taking them somewhere dangerous.",
+    "date": "2026-12-15",
+    "id": "742a873f9b7b80c399a0fc09",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The fountain of coins",
+    "script": "In this fictional GTA story, a fountain begins throwing coins back at everyone who makes a selfish wish. A boastful tourist keeps returning with bigger handfuls, attracting a crowd of amused spectators. A child wishes for the broken playground nearby to be repaired and nothing flies back. The crowd follows her example, pooling their money until the playground can finally reopen.",
+    "date": "2026-12-15",
+    "id": "49da3c7fdd590c6de69f5681",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The mirror in the garage",
+    "script": "In this fictional GTA mystery, a garage owner finds a mirror showing vehicles exactly as they looked decades earlier. Customers arrive hoping to uncover the forgotten histories of their battered cars. One reflection reveals a hidden signature belonging to the owner's late mother. He discovers she built his favorite racing car long before anyone knew her name as a mechanic.",
+    "date": "2026-12-15",
+    "id": "884b704f30ae4afc6f88c131",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The red traffic light concert",
+    "script": "In this fictional GTA story, a street musician notices traffic lights change colors whenever she plays a certain melody. Drivers gather around her corner, expecting a magical performance that will end their delays. She discovers a technician accidentally connected the lights to a nearby concert controller. Together they repair the mistake, and the relieved drivers stay for an impromptu street concert.",
+    "date": "2026-12-15",
+    "id": "75e87bc013febe9525e78fbd",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The taxi fare of kindness",
+    "script": "In this fictional GTA story, a taxi driver discovers his fare meter runs backward whenever a passenger performs a kind act. His greedy manager orders him to stop accepting anyone who needs help. Instead, the driver carries stranded workers through a night of heavy rain without demanding payment. By sunrise, grateful passengers organize a fundraiser that buys him his own independent taxi.",
+    "date": "2026-12-15",
+    "id": "a0f5e8dd25eaf16364c0fbb9",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The midnight vending machine",
+    "script": "In this fictional GTA mystery, a vending machine returns unusual objects instead of snacks whenever the clock strikes twelve. A student receives an old compass and follows it through deserted shopping streets. The needle leads her toward a locked community hall filled with forgotten belongings. Every mysterious object was a clue helping residents recover possessions lost during a neighborhood evacuation.",
+    "date": "2026-12-15",
+    "id": "02db063ea54785a81afbee4b",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The billboard with no words",
+    "script": "In this fictional GTA story, a billboard painter wakes to discover his newest advertisement has erased every word he wrote. Instead of letters, the giant screen displays tiny drawings of people crossing the road below. He notices the drawings warn pedestrians just before dangerous traffic approaches. He abandons the advertisement and turns the mysterious billboard into the city's most popular safety mural.",
+    "date": "2026-12-15",
+    "id": "9fa3eb5c77391dc578d48737",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The elevator without buttons",
+    "script": "In this fictional GTA mystery, a cleaner enters an office elevator that travels according to the music passengers hum. An impatient executive starts singing loudly and sends everyone into an abandoned basement. The cleaner remembers a gentle tune from the building's opening ceremony and brings them back upstairs. The strange elevator was an unfinished accessibility prototype left running by its inventor.",
+    "date": "2026-12-15",
+    "id": "40a3ae8fae89a701ac9ddb4c",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The rooftop umbrella race",
+    "script": "In this fictional GTA story, a rooftop festival offers a prize to whoever catches a runaway golden umbrella. A hungry food vendor joins the chase after watching it carry away his entire day's earnings. The umbrella lands beside a rooftop garden where volunteers are struggling to raise money. He discovers the prize is a matching donation and shares his unexpected winnings with them.",
+    "date": "2026-12-15",
+    "id": "87fc6ec502212d15b143dcaf",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The ghost delivery receipt",
+    "script": "In this fictional GTA story, a courier receives a receipt for a parcel delivered to an empty warehouse twenty years earlier. The same address keeps appearing on his route despite every attempt to delete it. Inside the warehouse, he finds shelves of unopened letters belonging to displaced families. His mysterious delivery becomes a reunion when he returns the letters to their original recipients.",
+    "date": "2026-12-15",
+    "id": "6c4ac5081e3510536b170c0e",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The silent car horn",
+    "script": "In this fictional GTA mystery, a mechanic repairs a car whose horn makes every nearby vehicle suddenly fall silent. A confused taxi fleet follows him across town, hoping to learn why their engines keep stopping. He discovers a small transmitter hidden inside the dashboard by a previous owner. The device was designed to clear traffic for emergency vehicles, but nobody finished its testing.",
+    "date": "2026-12-15",
+    "id": "8e655fc8850fe0b2c09b0095",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The suitcase full of sunsets",
+    "script": "In this fictional GTA story, a street photographer buys a battered suitcase containing photographs of sunsets that have not happened yet. A developer offers a fortune for the collection and follows her through the city. She notices each picture contains a building about to disappear from the skyline. Her final exhibition saves the neighborhood by revealing what its residents stand to lose.",
+    "date": "2026-12-15",
+    "id": "11f3044ce526354b36a09359",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The bridge that moved",
+    "script": "In this fictional GTA mystery, a cyclist watches a familiar bridge slide sideways during a foggy morning. Traffic keeps following the old route while a maintenance worker desperately waves everyone away. Together they trace the strange movement to a forgotten control room beneath the river. The bridge was moving to protect a crowded neighborhood from a collapsing underground tunnel.",
+    "date": "2026-12-15",
+    "id": "569dc105cd9e2cf97a901997",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+  {
+    "title": "The runaway parking meter",
+    "script": "In this fictional GTA story, a parking attendant discovers a meter that charges drivers for their worst memories. A furious businessman smashes the machine, releasing years of embarrassing secrets across the city screens. The attendant races to disconnect the display before his own family sees his biggest mistake. Instead, he broadcasts an apology and the meter finally stops counting.",
+    "date": "2026-12-15",
+    "id": "1494f153e5773dc5bebd6eac",
+    "status": "waiting",
+    "source": "owner_requested_manual_seed"
+  },
+{
     "title": "The Stolen Neon Llama",
     "script": "In this fictional GTA story, a delivery driver steals a glowing neon llama statue for a desperate client. A rival crew ambushes him, smashing the statue and scattering its liquid core across the street. He chases the thieves through traffic, hoping to recover the valuable fluid before it evaporates. The final splash reveals the liquid was actually his missing daughter's medicine, not paint.",
     "date": "2026-12-14",
