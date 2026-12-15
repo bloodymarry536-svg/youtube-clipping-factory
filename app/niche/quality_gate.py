@@ -30,7 +30,7 @@ def assert_distinct_static_images(paths):
   seen[h]=p
 def validate_story_script(text):
  value=re.sub(r"\s+"," ",str(text or "")).strip()
- if re.search(r"your next escape may depend on|the reveal loops to|the source detail about|could\s+\w+\s+matter more than|\{\s*(?:subject|object)\s*\}|alone\s+could",value,re.I):
+ if re.search(r"your next escape may depend on|before players trust the headline|the bigger question remains unresolved|the reveal loops to|the source detail about|could\s+\w+\s+matter more than|\{\s*(?:subject|object)\s*\}|alone\s+could",value,re.I):
   raise ValueError("script contains a rejected headline-fragment/fallback phrase")
  parts=[x.strip() for x in re.split(r"(?<=[.!?])\s+",value) if x.strip()]
  if not 3 <= len(parts) <= 5:raise ValueError(f"script must contain 3-5 complete sentences; got {len(parts)}")
