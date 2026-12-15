@@ -228,7 +228,7 @@
     "script": "In this fictional GTA mystery, a cyclist watches a familiar bridge slide sideways during a foggy morning. Traffic keeps following the old route while a maintenance worker desperately waves everyone away. Together they trace the strange movement to a forgotten control room beneath the river. The bridge was moving to protect a crowded neighborhood from a collapsing underground tunnel.",
     "date": "2026-12-15",
     "id": "569dc105cd9e2cf97a901997",
-    "status": "active",
+    "status": "used",
     "source": "owner_requested_manual_seed",
     "rejected_drive_sets": [
       [
@@ -237,6 +237,197 @@
         "1B84T3aPp_cx4LNqFmP1e6nlpRJnebOkT",
         "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
       ]
+    ],
+    "clip_key": "3fafaced212def81b381",
+    "clip_sha256": "d468d1ff31639a1bdbcdd76d1918852b3202f93e6751304b8c34bd7aa77a9d72",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "mystery",
+        "a",
+        "cyclist",
+        "watches",
+        "a",
+        "familiar",
+        "bridge",
+        "slide",
+        "sideways",
+        "during",
+        "a",
+        "foggy",
+        "morning",
+        "traffic",
+        "keeps",
+        "following",
+        "the",
+        "old",
+        "route",
+        "while",
+        "a",
+        "maintenance",
+        "worker",
+        "desperately",
+        "waves",
+        "everyone",
+        "away",
+        "together",
+        "they",
+        "trace",
+        "the",
+        "strange",
+        "movement",
+        "to",
+        "a",
+        "forgotten",
+        "control",
+        "room",
+        "beneath",
+        "the",
+        "river",
+        "the",
+        "bridge",
+        "was",
+        "moving",
+        "to",
+        "protect",
+        "a",
+        "crowded",
+        "neighborhood",
+        "from",
+        "a",
+        "collapsing",
+        "underground",
+        "tunnel"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "mystery",
+          "a",
+          "cyclist",
+          "watches",
+          "a",
+          "familiar",
+          "bridge",
+          "slide",
+          "sideways",
+          "during",
+          "a",
+          "foggy",
+          "morning"
+        ],
+        [
+          "traffic",
+          "keeps",
+          "following",
+          "the",
+          "old",
+          "route",
+          "while",
+          "a",
+          "maintenance",
+          "worker",
+          "desperately",
+          "waves",
+          "everyone",
+          "away"
+        ],
+        [
+          "together",
+          "they",
+          "trace",
+          "the",
+          "strange",
+          "movement",
+          "to",
+          "a",
+          "forgotten",
+          "control",
+          "room",
+          "beneath",
+          "the",
+          "river"
+        ],
+        [
+          "the",
+          "bridge",
+          "was",
+          "moving",
+          "to",
+          "protect",
+          "a",
+          "crowded",
+          "neighborhood",
+          "from",
+          "a",
+          "collapsing",
+          "underground",
+          "tunnel"
+        ]
+      ],
+      "timeline_key": [
+        [
+          1036317018735309200,
+          "0b00190e021d0f021c0d001816002a19003019012e1701291c163d23143a2608351e01311f153724142e250a281b072b"
+        ],
+        [
+          15914851132283354366,
+          "243c5428445b1527470b10373860777095a43d68811e445e2a61755780963b617a1e4c62284b624f6371384256264759"
+        ],
+        [
+          14758552065461252826,
+          "0f082f130d3512062f0e01281821431b26441d2648181c431728482a385831456419244718184025264a23224517123c"
+        ],
+        [
+          14757417420998627705,
+          "381a206c4722734b1e44201c6f4225c78c2cca922f906729702711d17f20dc9a3c974f165e2b237450317c5736823c17"
+        ],
+        [
+          15605965303775785441,
+          "14021f2a09192f0d1821041727223259260f7e562e8372555f564a7c522bc19156e0cf912c28452723422f152c502b32"
+        ],
+        [
+          2428254871605424889,
+          "140a2a27051e1a0323170624282439421f274b1f2125314039202d60452d73542c3229371f09322913343a2a3c2c1e3b"
+        ],
+        [
+          109424259554184588,
+          "5250563e313e3f2b35715e556a473ca78362bc9b73c8aa78785646af8b65b7976bb29567502034572227583e42785249"
+        ],
+        [
+          1376891649011191500,
+          "595252382b375745477a6758684539855e41bc9869c3a36d573d3c72564d81644d7d675560484a5d1c22482d304e4449"
+        ],
+        [
+          1049000655404433857,
+          "321d2a44353f5e575a6f60575c36336845398e684db892656c4437715344765a527a635676553e5f383b44313c6b514b"
+        ],
+        [
+          17429054119316876512,
+          "05143c023964013f6e03154b070a41021d61011e630908440e003b0b074e0a0b5210013f0e013e2b3d533c5552161039"
+        ],
+        [
+          17577796124329177328,
+          "04103a033966033161050d43070234040c52030d5509023a120133161348181e4d130639191444374046536b511e1831"
+        ],
+        [
+          16498076183868262552,
+          "070b26083459044d7004436c04225800528e004f8a032b670e043e111655101d580e034211164d2737523b475015093b"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "19gljOvDY-_Rp2jdpuWUyDnsKHfeHh90k",
+      "1G1NqigvCbGLyUicuGUnIBrTAqIcV9ZX7",
+      "1ANUUq7NrtXu8DeFcEgxbLXBlZk_Ae9tO",
+      "1MRwWC-OuLeUsJvG119iQUJiOKq_v5246"
     ]
   },
   {
