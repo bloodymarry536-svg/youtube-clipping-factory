@@ -80,22 +80,3 @@ def prepare_review_media(beats, story_key, directory, *, recent_ids=(), excluded
                            "filename_matches": matches, "visual_match_verified": False,
                            "rights_approved": False, **details})
     return paths, report
-
-
-def inventory_review_media():
-    """Read-only filename/category hints; no downloads or rights approval."""
-    root = os.environ.get("SPOOKY_DRIVE_ROOT_ID") or ROOT_ID
-    with httpx.Client(timeout=httpx.Timeout(20, connect=10)) as client:
-        authenticate_service_account(client)
-        return list(folder_media(client, root))
-
-
-def writer_inventory():
-    """Optional inventory; unavailable hints must not disable the FIFO refill."""
-    try:
-        entries = inventory_review_media()
-    except (RuntimeError, ValueError, httpx.HTTPError, ImportError):
-        print("Writer footage inventory unavailable; existing script-only refill")
-        return []
-    print(f"Writer footage inventory: {len(entries)} metadata entries; not visual or rights verification")
-    return entries
