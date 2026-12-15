@@ -2,7 +2,7 @@
 
 This repository contains the engineering foundation for the user's GTA NEXT 6 YouTube Shorts operation. The target is five Shorts per day (2 GTA 6 news/update + 3 viral streamer highlights) for a primarily US audience, with cloud execution, no daily manual intervention, and a strict ₹0 budget.
 
-**Status as of 2026-11-30 (verified against GitHub, see [Control Tower](GTA_NEXT_CONTROL_TOWER.md)):** `main` now contains a scheduled GitHub Actions pipeline (`niche-daily`) that builds GTA news Shorts in the cloud and uploads them to the channel as **public** videos through the YouTube Data API. Two public uploads were returned by run [46287818670](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/46287818670) (video IDs `rRAxdlIozLg`, `3tsvY8EyEMY`). The pipeline is real, but several things are **not** proven: see "What is not yet proven" below. The 3-a-day streamer-highlight lane is **not built**.
+**Status as of 2026-12-01 (verified against GitHub, see [Control Tower](GTA_NEXT_CONTROL_TOWER.md)):** `main` now contains a scheduled GitHub Actions pipeline (`niche-daily`) that builds GTA news Shorts in the cloud and uploads them to the channel as **public** videos through the YouTube Data API. Two public uploads were returned by run [46287818670](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/46287818670) (video IDs `rRAxdlIozLg`, `3tsvY8EyEMY`). The pipeline is real, but several things are **not** proven: see "What is not yet proven" below. The 3-a-day streamer-highlight lane is **not built**.
 
 ## Operating requirements
 
@@ -57,3 +57,12 @@ A publicly viewable YouTube URL or a “no copyright” label is not permission.
 The repository includes Python/FFmpeg and Docker packaging for engineering and controlled deployment work. These are not user setup instructions and must not be used to shift production processing onto the owner's laptop. Do not enable billing or run the OAuth helper in Actions (it prints the refresh token). Publishing is already enabled in `niche-daily.yml`; changes to it need the owner's approval.
 
 No feature should be described as deployed, running, legally cleared, or production-ready unless there is current evidence for that exact claim.
+
+
+## Recent merged upgrades (PRs #65–#80, 2026-11-29 to 2026-12-01)
+
+The current main branch includes the Pro Retention Editor; improved Gemini/OpenRouter fallback and narration calibration; four-beat gamer-psychology scripts; original MIDI music; emotional Edge-TTS delivery and post-cut caption alignment; no-repeat soundtrack rotation and faster hooks; consumer-learning analytics; FLUX-outage procedural visuals; FFmpeg/PyAV and B-roll recovery; stricter image/script/video quality gates; five creator-story formats; and the PR #80 five-scene Vice City fallback plus public oEmbed verification fallback for upload-only OAuth.
+
+See [MERGE_AUDIT.md](MERGE_AUDIT.md) for the exact PR-by-PR record and [GTA_NEXT_CONTROL_TOWER.md](GTA_NEXT_CONTROL_TOWER.md) for current operational boundaries.
+
+**Verification caveat:** PR #80 implements public oEmbed verification as a fallback when `videos.list` is unavailable; this code change alone does not prove that a subsequent live production run successfully verified a public video. Likewise, merged renderer, analytics and fallback code does not establish third-party media rights or a functioning streamer-highlight lane.
