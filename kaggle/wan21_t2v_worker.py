@@ -21,6 +21,20 @@ MODEL_ID = os.environ.get("WAN21_MODEL_ID", "Wan-AI/Wan2.1-T2V-1.3B-Diffusers")
 RESERVED_MINUTES = 90
 PORTRAIT_HEIGHT, PORTRAIT_WIDTH = 832, 480
 SEED = 20261215
+RAW_FPS = 16
+NUM_FRAMES = 49  # 4*k+1; exceeds the existing Drive 2.5-second minimum.
+MIN_REVIEW_SECONDS = 2.5
+
+
+def validate_review_duration(raw, final):
+    """Prevent benchmark exports too short for the existing Drive review path."""
+    if any(not MIN_REVIEW_SECONDS <= info['duration'] <= 4.0 for info in (raw, final)):
+        raise ValueError('Benchmark clip duration is outside the 2.5–4 second review window')
+    if (raw['width'], raw['height']) != (PORTRAIT_WIDTH, PORTRAIT_HEIGHT):
+        raise ValueError('Unexpected native portrait dimensions')
+    if (final['width'], final['height']) != (1080, 1920) or final['fps'] != '60/1':
+        raise ValueError('Unexpected final export dimensions or frame rate')
+
 
 
 def benchmark_revision(value: str) -> str:
@@ -100,13 +114,13 @@ def main() -> int:
     if hasattr(pipe, "enable_vae_slicing"):
         pipe.enable_vae_slicing()
     result = pipe(
-        prompt=prompt, height=PORTRAIT_HEIGHT, width=PORTRAIT_WIDTH, num_frames=33,
+        prompt=prompt, height=PORTRAIT_HEIGHT, width=PORTRAIT_WIDTH, num_frames=NUM_FRAMES,
         generator=torch.Generator(device="cpu").manual_seed(SEED),
         num_inference_steps=20, guidance_scale=5.0,
     )
     frames = result.frames[0]
     raw = output / "wan21_raw_16fps.mp4"
-    export_to_video(frames, str(raw), fps=16)
+    export_to_video(frames, str(raw), fps=RAW_FPS)
     final = output / "wan21_scene_1080x1920_60fps.mp4"
     subprocess.run([
         "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
@@ -115,17 +129,20 @@ def main() -> int:
         "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
         "-pix_fmt", "yuv420p", "-r", "60", str(final)
     ], check=True, timeout=3600)
+    raw_info, final_info = probe_video(raw), probe_video(final)
+    validate_review_duration(raw_info, final_info)
     (output / "worker_status.json").write_text(json.dumps({
         "status": "complete_pending_review", "model": MODEL_ID, "model_revision": revision, "video": str(final),
         "prompt": prompt, "seed": SEED, "gpu": torch.cuda.get_device_name(0),
         "elapsed_seconds": round(time.monotonic() - started, 3),
         "peak_cuda_allocated_bytes": torch.cuda.max_memory_allocated(),
-        "raw_probe": probe_video(raw), "final_probe": probe_video(final),
+        "raw_probe": raw_info, "final_probe": final_info,
+        "requested_frames": NUM_FRAMES, "native_fps": RAW_FPS,
         "native_dimensions_requested": [PORTRAIT_WIDTH, PORTRAIT_HEIGHT],
         "source_type": "synthetic_fiction_illustration", "rights_review": "pending", "visual_review": "pending",
         "production_eligible": False, "fps_conversion": "frame duplication, not native 60fps",
         "reserved_gpu_minutes": RESERVED_MINUTES, "weekly_gpu_cap_minutes": 1500,
-        "resolution": "1080x1920", "fps": 60, "clip_duration_target_seconds": "1.8-2.2"
+        "resolution": "1080x1920", "fps": 60, "clip_duration_target_seconds": "2.5-4.0"
     }, indent=2))
     signal.alarm(0)
     return 0
