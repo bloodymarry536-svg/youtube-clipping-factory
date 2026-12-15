@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install lightweight writer dependencies
-        run: pip install --quiet Pillow
+        run: pip install --quiet Pillow httpx google-auth requests
       - name: Restore writer request budget
         uses: actions/cache/restore@v4
         with:
@@ -36,14 +36,18 @@ jobs:
             fiction-quota-
       - name: Refill fiction bank
         id: refill
+        env:
+          DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
+          SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
         run: |
           python - <<'PY'
           from datetime import datetime
           from zoneinfo import ZoneInfo
           from app.niche.fiction import refill_bank, _load_history, HISTORY_PATH
+          from app.niche.drive_fiction_preview import writer_inventory
           today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
           try:
-              refill_bank(today)
+              refill_bank(today, footage=writer_inventory())
           except RuntimeError as exc:
               print("Writer hold:", str(exc))
           rows = _load_history(HISTORY_PATH)
