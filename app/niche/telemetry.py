@@ -28,7 +28,8 @@ def _video_id(value):
 def _matching_result(item, publish):
     """Match the publisher's stable source identity, never an unrelated cached result."""
     card = item.get("card") or {}
-    url = card.get("source_url")
+    # Match the same resolved source used by the news publisher adapter.
+    url = item.get("publisher_url", card.get("source_url"))
     if not isinstance(url, str):
         return None
     if url.startswith("fiction://original/"):
