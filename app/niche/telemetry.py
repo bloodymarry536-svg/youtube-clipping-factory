@@ -1,6 +1,8 @@
 """GitHub Actions production telemetry summary for daily Shorts runs."""
 from __future__ import annotations
 
+from collections import Counter
+import hashlib
 import json
 from pathlib import Path
 
@@ -20,7 +22,26 @@ def _video_id(value):
             found = _video_id(child)
             if found:
                 return found
-    return "not reported"
+    return None
+
+
+def _matching_result(item, publish):
+    """Match the publisher's stable source identity, never an unrelated cached result."""
+    card = item.get("card") or {}
+    url = card.get("source_url")
+    if not isinstance(url, str):
+        return None
+    if url.startswith("fiction://original/"):
+        key = "fiction:" + url.rsplit("/", 1)[-1]
+    elif url.startswith("https://"):
+        canonical = url.split("#", 1)[0].split("?", 1)[0].rstrip("/")
+        key = "news-url:" + hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    else:
+        return None
+    if not isinstance(publish, list):
+        return None
+    matches = [row for row in publish if isinstance(row, dict) and row.get("clip_key") == key]
+    return matches[0] if len(matches) == 1 else None
 
 
 def build_production_telemetry(manifest_paths, publish_results_path=None) -> str:
@@ -41,6 +62,11 @@ def build_production_telemetry(manifest_paths, publish_results_path=None) -> str
         if learning:
             lines.append("**Analytics learner:** " + str(learning.get("mode", "unavailable")) + f"; {learning.get('videos_scored', 0)} videos scored")
         lines.append(f"### {Path(manifest_path).name}: {data.get('produced', 0)}/{data.get('requested', 0)} produced")
+        if not data.get("produced"):
+            lines.append("**Publishing skipped:** No eligible Short was produced.")
+            for reason, count in sorted(Counter(str(item.get("reason") or "execution_error")
+                                                for item in data.get("rejected", [])).items()):
+                lines.append(f"- {reason.replace('_', ' ')}: {count}")
         for index, item in enumerate(data.get("items", []), 1):
             status = item.get("script_status") or {}
             provider = status.get("provider", "fallback")
@@ -66,7 +92,13 @@ def build_production_telemetry(manifest_paths, publish_results_path=None) -> str
             lines.append(f"**Visuals:** {mix.get('fresh_flux_or_generated', 0)} fresh FLUX/generated / {mix.get('veo', 0)} Veo clips ({mix.get('fresh_percent', 0)}% / {mix.get('veo_percent', 0)}%)")
             sfx = item.get("sfx_timestamps") or []
             lines.append("**SFX timestamps:** " + (", ".join(f"{cue.get('cue')} @ {cue.get('seconds')}s" for cue in sfx) or "none"))
-            lines.append(f"**YouTube Video ID:** {_video_id(publish)}")
+            result = _matching_result(item, publish)
+            if result is None:
+                lines.append("**Publishing:** No matching upload result recorded.")
+                continue
+            if result.get("status") == "uncertain":
+                lines.append("**Publishing:** YouTube processing or channel verification is pending.")
+            lines.append(f"**Recorded YouTube Video ID:** {_video_id(result) or 'not reported'}")
     return "\n".join(lines) + "\n"
 
 
