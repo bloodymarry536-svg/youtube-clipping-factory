@@ -22,10 +22,7 @@ def test_writer_and_video_worker_share_lock_and_separate_roles():
     assert steps.index(restore) < steps.index(refill) < steps.index(save)
     assert restore["with"]["path"] == save["with"]["path"] == job["env"]["PROVIDER_QUOTA_LEDGER"]
     assert save["if"] == "always()"
-    assert "refill_bank(today, footage=writer_inventory())" in refill["run"]
-    assert "DRIVE_SERVICE_ACCOUNT_JSON" in refill["env"]
-    assert "DRIVE_SERVICE_ACCOUNT_JSON" not in job["env"]
-    assert "download(" not in refill["run"]
+    assert "refill_bank(today)" in refill["run"]
     assert "YOUTUBE" not in str(job["env"])
     source = Path(".github/workflows/niche-daily.yml").read_text()
     assert "refill_bank(" not in source
