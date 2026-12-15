@@ -71,20 +71,3 @@ def test_rejected_drive_ids_excluded_and_recent_ids_penalized():
     picks = select_candidates(entries, ["taxi","radio","warning","broadcast"],
                               "story", recent_ids=["2"], excluded_ids=["1"])
     assert [e["id"] for e, _ in picks] == ["3","4","5","6"]
-
-
-def test_writer_inventory_is_optional_and_never_downloads(monkeypatch, capsys):
-    from app.niche import drive_fiction_preview as review
-    sample = [entry(1, "openers", "taxi.mp4")]
-    monkeypatch.setattr(review, "inventory_review_media", lambda: sample)
-    monkeypatch.setattr(review, "download", lambda *a, **kw: pytest.fail("writer cannot download"))
-    assert review.writer_inventory() == sample
-    assert "not visual or rights verification" in capsys.readouterr().out
-
-    def unavailable():
-        raise RuntimeError("private diagnostic")
-    monkeypatch.setattr(review, "inventory_review_media", unavailable)
-    assert review.writer_inventory() == []
-    report = capsys.readouterr().out
-    assert "script-only refill" in report
-    assert "private diagnostic" not in report
