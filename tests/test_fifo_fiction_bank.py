@@ -116,3 +116,26 @@ def test_visual_retry_preserves_story_and_then_advances_fifo(tmp_path):
     remember_visual_rejection(first, [{"drive_id": str(i)} for i in range(4, 8)], history_path=journal)
     assert reserve_oldest(TODAY, history_path=journal)[0].id == second.id
     assert json.loads(journal.read_text())[-1]["status"] == "visual_rejected"
+
+
+def test_writer_rejects_unrelated_filename_inventory(tmp_path):
+    footage = [{"id": str(i), "category": c, "name": "unrelated.mp4",
+                "size": "100", "mimeType": "video/mp4"}
+               for i, c in enumerate(("openers", "investigation", "suspense", "reveals"))]
+    journal = tmp_path / "history.json"
+    with pytest.raises(RuntimeError, match="two writer attempts"):
+        generate_fiction_cards(TODAY, footage, history_path=journal,
+                               provider=lambda _: answer("The invisible garage", FIRST))
+    assert not journal.exists()
+
+
+def test_render_memory_preserves_drive_identity_after_reservation(tmp_path):
+    from app.niche.fiction import recent_drive_ids
+    journal = tmp_path / "history.json"
+    card = generate_fiction_cards(TODAY, [], history_path=journal,
+        provider=lambda _: answer("The invisible garage", FIRST))[0]
+    reserve_oldest(TODAY, history_path=journal)
+    evidence = {"script_key": ["test"], "timeline_key": []}
+    remember_render(card, "digest", evidence, [{"drive_id": "one"}], history_path=journal)
+    assert previous_renders(journal)[0]["originality_evidence"] == evidence
+    assert recent_drive_ids(journal) == ["one"]
