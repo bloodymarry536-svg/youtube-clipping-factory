@@ -71,3 +71,19 @@ def test_rejected_drive_ids_excluded_and_recent_ids_penalized():
     picks = select_candidates(entries, ["taxi","radio","warning","broadcast"],
                               "story", recent_ids=["2"], excluded_ids=["1"])
     assert [e["id"] for e, _ in picks] == ["3","4","5","6"]
+
+
+def test_subject_hint_beats_unrelated_fresh_footage():
+    entries = [entry(1, "openers", "watch.mp4"),
+               entry(2, "openers", "sports_car.mp4"),
+               entry(3, "investigation", "radio.mp4"),
+               entry(4, "suspense", "warning.mp4"),
+               entry(5, "reveals", "broadcast.mp4")]
+    beats = ["watch", "radio", "warning", "broadcast"]
+    picks = select_candidates(entries, beats, "story", recent_ids=["1", "1"])
+    assert picks[0][0]["id"] == "1"
+    assert picks[0][1] == ["watch"]
+    # Previous rejected clips remain excluded; no false relevance claim.
+    picks = select_candidates(entries, beats, "story", excluded_ids=["1"])
+    assert picks[0][0]["id"] == "2"
+    assert picks[0][1] == []
