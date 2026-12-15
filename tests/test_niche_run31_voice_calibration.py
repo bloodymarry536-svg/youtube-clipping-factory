@@ -26,7 +26,14 @@ CARD = Card("GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida", "
 
 @pytest.fixture(autouse=True)
 def fixed_script(monkeypatch):
-    monkeypatch.setattr(pipeline, "gemini_script", lambda *a, **k: None)  # 404/429 -> deterministic fallback
+    # Timing tests use a valid synthetic narration, not the rejected legacy fallback.
+    beats = [
+        "This fixture describes a hidden tunnel beneath a Leonida station.",
+        "A maintenance door opens beside the platform after players finish the delivery mission.",
+        "The passage leads to a garage containing a parked taxi and a spare key.",
+        "The guide explains that the key unlocks a storage room, not a new vehicle or a separate mission.",
+    ]
+    monkeypatch.setattr(pipeline, "gemini_script", lambda *a, **k: beats)
 
 def test_edge_rate_follows_calibrated_speed():
     assert edge_rate(1.06) == "+7%"
