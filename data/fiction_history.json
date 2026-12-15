@@ -237,7 +237,15 @@
     "date": "2026-12-15",
     "id": "1494f153e5773dc5bebd6eac",
     "status": "active",
-    "source": "owner_requested_manual_seed"
+    "source": "owner_requested_manual_seed",
+    "rejected_drive_sets": [
+      [
+        "1B84T3aPp_cx4LNqFmP1e6nlpRJnebOkT",
+        "1DEnO9muffKAH-9_54M9GseK5VH4LoT9P",
+        "1mPU9gdNHTF60sjvP6YBVrO3DQFHH3bQ5",
+        "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
+      ]
+    ]
   },
   {
     "title": "The Stolen Neon Llama",
