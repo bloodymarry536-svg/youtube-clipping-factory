@@ -236,7 +236,7 @@
     "script": "In this fictional GTA story, a parking attendant discovers a meter that charges drivers for their worst memories. A furious businessman smashes the machine, releasing years of embarrassing secrets across the city screens. The attendant races to disconnect the display before his own family sees his biggest mistake. Instead, he broadcasts an apology and the meter finally stops counting.",
     "date": "2026-12-15",
     "id": "1494f153e5773dc5bebd6eac",
-    "status": "active",
+    "status": "used",
     "source": "owner_requested_manual_seed",
     "rejected_drive_sets": [
       [
@@ -245,6 +245,197 @@
         "1mPU9gdNHTF60sjvP6YBVrO3DQFHH3bQ5",
         "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
       ]
+    ],
+    "clip_key": "fcf2ebdc07b9237f5e11",
+    "clip_sha256": "51caeea771ee7b7b3619c0b828264fe222acba804ab24ef8116dfcec8cc7879b",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "a",
+        "parking",
+        "attendant",
+        "discovers",
+        "a",
+        "meter",
+        "that",
+        "charges",
+        "drivers",
+        "for",
+        "their",
+        "worst",
+        "memories",
+        "a",
+        "furious",
+        "businessman",
+        "smashes",
+        "the",
+        "machine",
+        "releasing",
+        "years",
+        "of",
+        "embarrassing",
+        "secrets",
+        "across",
+        "the",
+        "city",
+        "screens",
+        "the",
+        "attendant",
+        "races",
+        "to",
+        "disconnect",
+        "the",
+        "display",
+        "before",
+        "his",
+        "own",
+        "family",
+        "sees",
+        "his",
+        "biggest",
+        "mistake",
+        "instead",
+        "he",
+        "broadcasts",
+        "an",
+        "apology",
+        "and",
+        "the",
+        "meter",
+        "finally",
+        "stops",
+        "counting"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "parking",
+          "attendant",
+          "discovers",
+          "a",
+          "meter",
+          "that",
+          "charges",
+          "drivers",
+          "for",
+          "their",
+          "worst",
+          "memories"
+        ],
+        [
+          "a",
+          "furious",
+          "businessman",
+          "smashes",
+          "the",
+          "machine",
+          "releasing",
+          "years",
+          "of",
+          "embarrassing",
+          "secrets",
+          "across",
+          "the",
+          "city",
+          "screens"
+        ],
+        [
+          "the",
+          "attendant",
+          "races",
+          "to",
+          "disconnect",
+          "the",
+          "display",
+          "before",
+          "his",
+          "own",
+          "family",
+          "sees",
+          "his",
+          "biggest",
+          "mistake"
+        ],
+        [
+          "instead",
+          "he",
+          "broadcasts",
+          "an",
+          "apology",
+          "and",
+          "the",
+          "meter",
+          "finally",
+          "stops",
+          "counting"
+        ]
+      ],
+      "timeline_key": [
+        [
+          14757296338021429793,
+          "3b181f4d272156312346221f815a36ccba72cbb871907645884213d59432e4ad46b3772b7c3b1b8e602d8e5f2f9c4509"
+        ],
+        [
+          5376038751241810144,
+          "16001c2b09172d0b171f03182b1f2e5b260e89663a8e7a546058497f5026c69c5fdcc77f342e472617342e0f27472431"
+        ],
+        [
+          4639818964985723803,
+          "10072b1b042114032413042421203a2f102d2b153124364534303d4b3d345448332a213a1c0c34240c2f33233a261539"
+        ],
+        [
+          17429054186157309168,
+          "04143e023a67023b6b04124907073e03185c02175d0906410e00390907500a0e5311023e0f023f2a3f57405c58181137"
+        ],
+        [
+          16498641203729566928,
+          "052044064a6f03527401467105255e0244820243800425630e03450c0e550c16560e0345101a581e2e57324557130a41"
+        ],
+        [
+          17433681208112364720,
+          "042752034c74043f68012f6005154f013071012b6e05125113073d15154c131a4b130940170d3d3448514a5c4f1c1235"
+        ],
+        [
+          36452988600564390,
+          "0e001712011c11001f0d001a291341331d462a2539281c303e215552305b5560645e6a6b1a012e270834402a4c6b757e"
+        ],
+        [
+          5497565709879918800,
+          "0c00190f00220c0f370910351d082f21143a24506b314d764e585b373c4e434e70462c563e575d2d43594051753d2b53"
+        ],
+        [
+          13966775085288153248,
+          "0b00190b082e0d153e1404231a052f1d395a37678c442a5d4a49613c607e616496542e562d2744292d4a435870483252"
+        ],
+        [
+          8086274811175027392,
+          "321d1734221e554f375750303d2b253820233628255f57342003233b3c3631362b5c5632190121332c30363e2a3f3925"
+        ],
+        [
+          10387666928983556544,
+          "2204152d171e41392c3b2b1e321a1f2b0b262d15224d38272b10273c3f33404230585230210629382f2f3d382b433e2b"
+        ],
+        [
+          3616452530314178672,
+          "18001520071d20081d1900142d021f2f0a20310f232c0a1d3d14235d42463f192a351820361f2767584a53343536181f"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "1G1NqigvCbGLyUicuGUnIBrTAqIcV9ZX7",
+      "1MRwWC-OuLeUsJvG119iQUJiOKq_v5246",
+      "1WPPdACmrPMYDF4S02k9XgZAfXPGsQxAk",
+      "1clDzYHsd8zKA02Evtm5hadrnaW1xtnlr"
     ]
   },
   {
