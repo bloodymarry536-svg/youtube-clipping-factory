@@ -4,3 +4,5 @@ transformers>=4.45,<5
 accelerate>=1,<2
 imageio-ffmpeg>=0.5,<1
 safetensors>=0.4,<1
+# Wan prompt normalization dependency documented by Diffusers.
+ftfy>=6,<7
