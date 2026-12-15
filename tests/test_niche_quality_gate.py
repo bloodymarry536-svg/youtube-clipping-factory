@@ -66,3 +66,21 @@ def test_video_pixel_gate_decodes_real_distinct_frames(tmp_path):
 # Trigger CI after hard-gate fixture alignment.
 
 # Assert every generated procedural shot remains visually distinct across a full Short.
+
+
+@pytest.mark.parametrize("filler", [
+    "Which clue matters most before players trust the headline?",
+    "But the bigger question remains unresolved for players.",
+    "The BIGGER question remains unresolved.",
+])
+def test_observed_empty_suspense_is_rejected_before_synthesis(filler):
+    script = "A watch appears on the counter. " + filler + " The shopkeeper locks the door. The customer leaves."
+    with pytest.raises(ValueError, match="fallback phrase"):
+        validate_story_script(script)
+
+
+def test_specific_uncertainty_is_not_blanket_rejected():
+    script = ("The footage shows a watch on a counter. "
+              "The source does not establish whether the shop accepts watches for resale. "
+              "The price and interaction menu are not visible.")
+    assert len(validate_story_script(script)) == 3
