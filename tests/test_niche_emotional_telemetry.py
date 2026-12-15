@@ -185,3 +185,20 @@ def test_summary_matches_news_source_url_ignoring_query(tmp_path):
         {"card": {"source_url": url + "/?source=rss"}}]}))
     results.write_text(json.dumps([{"clip_key": key, "video_id": "matched-news"}]))
     assert "matched-news" in build_production_telemetry([manifest], results)
+
+
+def test_summary_uses_resolved_publisher_url_not_discovery_url(tmp_path):
+    import hashlib
+    from app.niche.telemetry import build_production_telemetry
+    discovery = "https://example.test/rss/redirect"
+    resolved = "https://publisher.test/story"
+    def key(url):
+        return "news-url:" + hashlib.sha256(url.encode()).hexdigest()
+    manifest = tmp_path / "manifest.json"
+    results = tmp_path / "results.json"
+    manifest.write_text(json.dumps({"produced": 1, "requested": 1, "items": [
+        {"card": {"source_url": discovery}, "publisher_url": resolved + "?ref=rss"}]}))
+    results.write_text(json.dumps([{"clip_key": key(discovery), "video_id": "wrong-id"},
+                                  {"clip_key": key(resolved), "video_id": "correct-id"}]))
+    summary = build_production_telemetry([manifest], results)
+    assert "correct-id" in summary and "wrong-id" not in summary
