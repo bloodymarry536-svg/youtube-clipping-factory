@@ -1823,6 +1823,8 @@
       "clip_key": "fiction:1494f153e5773dc5bebd6eac",
       "clip_sha256": "51caeea771ee7b7b3619c0b828264fe222acba804ab24ef8116dfcec8cc7879b",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-15T09:56:55.169074+05:30",
       "learning_features": {},
       "originality_evidence": {
@@ -2012,11 +2014,12 @@
       "source_headline": "The runaway parking meter",
       "source_sha256": "1494f153e5773dc5bebd6eacebc484b54543875f49eac15c79c3a6c17e53cb3d",
       "source_url": "fiction://original/1494f153e5773dc5bebd6eac",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a parking attendant discovers a meter that charges drivers for their worst memories. A furious businessman smashes the machine, releasing years of embarrassing secrets across the city screens. The attendant races to disconnect the display before his own family sees his biggest mistake. Instead, he broadcasts an apology and the meter finally stops counting.",
       "title": "FICTIONAL STORY: The runaway parking meter",
-      "updated_at": "2026-12-15T04:26:55.169054+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-15T04:27:03.397961+00:00",
+      "upload_status": "uploaded",
+      "video_id": "GXYHUDAu_-0",
       "visibility": "public"
     }
   ],
