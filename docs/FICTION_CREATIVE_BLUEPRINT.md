@@ -12,6 +12,12 @@
 8. Verify actual MP4 playback, continuity, story clarity, hook/payoff, timing, audio and rights. Compare against publication history for premise, script, shot and cut similarity. Preserve existing full CTA and upload approval. No quota-driven publishing.
 9. Record analytics at matched ages (e.g. 24h, 72h, 7d when available), feed exposure, stayed-to-watch, engaged views, retention, geography, subscriber conversion and costs. Record sample size and unknown metrics. Test one principal variation, retain failures and scale evidence-backed formats.
 
+## GTA audience identity — all genres
+- A story must be recognizably GTA-related in substance, not just keyword decoration. Establish an appropriate in-world anchor (location, character, NPC behavior, or game-related premise); avoid unsupported game mechanics or official claims.
+- Lead title with the specific hook and meaningful GTA anchor, not a boilerplate FICTIONAL STORY prefix. Retain clear fan-fiction/POV/What If labeling in title or visible opening and description; use relevant genre-specific metadata and hashtags.
+- First 1–2 seconds: communicate the specific premise and GTA context with a relevant opening shot plus readable text and/or voice. Do not mislabel AI imagery as actual gameplay or use uncleared footage. Fiction disclosure remains mandatory; changes to required narration prefix need coordinated validator tests and approval.
+- Review actual final title, description, tags and opening playback before release. Compare viewer choice and matched-age audience outcomes; packaging is a hypothesis, not a viral guarantee. See ../hurdles.md H15.
+
 ## Genre cards
 | Genre | Hook mechanism | Four beats (H/E/C/P) | Main + supporting emotions | Voice and edit | Sound and payoff |
 |---|---|---|---|---|---|
