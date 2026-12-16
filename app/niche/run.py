@@ -544,14 +544,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
                 item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
-                item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
+                sfx_schedule = contextual_sfx_schedule(spoken,duration,timed_words, **({"genre": context.get("genre", "")} if autonomous_fiction else {}))
+                item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in sfx_schedule]
                 sfx_options = {}
                 if drive_preview:
                     from .drive_fiction_sfx import prepare_drive_sfx
                     assets, item["drive_sfx"] = prepare_drive_sfx(
                         base.with_suffix(".drive-sfx"),
                         [event["cue"] for event in item["sfx_timestamps"]], card.id)
-                    sfx_options = {"preferred_assets": assets, "skip_missing": True}
+                    sfx_options = {"preferred_assets": assets, "skip_missing": True, "schedule_override": sfx_schedule}
                 transition_sfx=generate_contextual_sfx(
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words,
                     **sfx_options)
