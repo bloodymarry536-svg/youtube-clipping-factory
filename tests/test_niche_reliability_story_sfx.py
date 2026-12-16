@@ -143,3 +143,14 @@ def test_deterministic_gamer_phrasing_is_complete_and_not_robotic():
     assert "the source's detail about" not in story.casefold()
     assert "Everyone assumes" not in story and any(p in story.casefold() for p in ("however","yet","but","instead","the catch"))
     assert "The reveal" in story
+
+
+def test_fiction_sfx_are_optional_and_context_specific():
+    from app.niche.compose import contextual_sfx_schedule
+    assert contextual_sfx_schedule("A funny car arrives.", 20, genre="comedy") == []
+    assert all(cue != "cash_ching" for cue, _ in
+               contextual_sfx_schedule("A ghost appears.", 20, genre="horror"))
+    assert ("whoosh", 2.0) in contextual_sfx_schedule(
+        "The car speeds away.", 20, [{"word":"speeds","start":2}], genre="action")
+    assert ("cash_ching", 6.0) in contextual_sfx_schedule(
+        "He pays.", 20, [{"word":"pays","start":6}], genre="comedy")
