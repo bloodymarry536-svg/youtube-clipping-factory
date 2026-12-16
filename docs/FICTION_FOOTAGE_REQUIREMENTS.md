@@ -46,3 +46,29 @@ Per beat: exact story ID, required subject/action, matched Drive ID or missing r
 
 ## Current queue reconciliation — 2026-12-16
 The table above is a historical 28-story snapshot, not the live queue. Row 1 (motel nightmare) is now used and has a public publication journal entry PDubOIg3HOU. Do not generate it again as a new story. The next waiting row is row 2, The runaway supercar (98fbf406dc6c7aebbf851aae); current 27 waiting. Its four requirements are unchanged: prototype at stunt exhibition; runaway car approaching beachfront festival; rival guides vehicle into empty arena; two racers safe and spectators applaud. Coverage remains unknown, pending actual inventory/visual inspection. Keep scene prompts as sourcing requirements, not proof of available footage or authorization to render. 
+
+## Gemini-informed replacement cohort — 2026-12-16 (current at commit 7c56afc)
+Previous table is historical. Owner requested replacing waiting scripts; 26 waiting rows archived as superseded, five used rows and one active reservation preserved. Active story The runaway supercar remains ahead of the new waiting cohort. New 20 waiting stories / 80 beat requirements below. Retrieved Gemini report themes were hidden discoveries, vehicles/physics, NPC comedy, police, comparisons, real estate, hidden loot, and endings. These scripts are original fictional premises, not verified GTA 6 features or evidence that any format is viral. The 55–70 word/four declarative beat/opening disclosure contract remains; all new scripts have 60–64 words. Coverage is UNKNOWN, not confirmed missing. Each planned scene must match actual approved media and pass playback/continuity review; the new visual_requirements field is planning metadata, not wired into the selector. No automatic generation or upload authorized by this change.
+
+| FIFO | Story | Theme | Beat 1 | Beat 2 | Beat 3 | Beat 4 |
+|---:|---|---|---|---|---|---|
+| 1 | The taxi that charged backwards | NPC comedy | Taxi meter dispensing coins | Passenger points around block; fuel gauge falls | Taxi rolls to petrol station | Coins pay for fuel at pump |
+| 2 | The supercar with shopping wheels | vehicle mechanics | Supercar with miniature cart wheels | Other cars navigating cones | Tiny-wheeled car completes tight turns | Owner pushes car like trolley |
+| 3 | The train that carried a garden | train and physics | Freight train carrying garden | Trees pass station clock | Gardener exits with watering can | Passengers lunch in garden carriage |
+| 4 | The hidden garage under a ramp | hidden cars | Skateboard falls under ramp | Stairs into model car garage | Caretaker hands controller | Model racing club in action |
+| 5 | The six-star ice cream van | police encounters | Six cruisers follow ice cream van | Vendor stops at park | Officer points at offer board | Officers holding ice cream |
+| 6 | The suitcase full of sunlight | hidden loot | Glowing suitcase beneath pier | Open case reveals lamp | Volunteers searching beach | Lamp guides hatchlings safely |
+| 7 | The car wash time machine | glitches and mechanics | Dusty vintage coupe enters wash | Clean coupe and scratched watch | Toy coupe emerges | Toy beside real parked car |
+| 8 | The limousine versus the bicycle | vehicle comparison | Limousine and bicycle at start | Limousine stuck behind parade | Cyclist reaches cafe | Two drivers share coffee |
+| 9 | The apartment with a fake ocean | real estate | Penthouse with ocean backdrop | Renter examines static view | Worker reveals painted backdrop | Rooftop garden payoff |
+| 10 | The pigeon that stole the trophy | NPC comedy | Pigeon grabs medal | Racer follows across plaza | Nest with shiny caps and chicks | Racer gives ribbon and smiles |
+| 11 | The truck that bounced like rubber | vehicle physics | Truck hits inflatable barrier at stunt show | Cushions visible in cargo | Cushions arranged around play area | Truck completes smooth run |
+| 12 | The parking ticket treasure hunt | hidden loot | Ticket with landmark icons | Fountain and mural trail | Volunteer opens noticeboard | Concert tickets revealed |
+| 13 | The police robot on lunch break | NPC police encounters | Traffic robot leaves intersection | Robot inspects tacos | Vendor adds paper hat | Robot directs traffic in hat |
+| 14 | The bridge made of floating boats | water physics | Boats aligned as crossing | Crowd waits at marina | Workers guide cyclists safely | Boats separate into festival stage |
+| 15 | The two identical car keys | hidden vehicles | Two identical keys on valet counter | Station wagon and display coupe | Owner with toolbox shows model | Wagon opens to reveal racing display |
+| 16 | The rooftop basketball ending | unexpected endings | Rooftop ball sails over railing | Ball lands on delivery cart | Courier hands ball to child | Player joins playground game |
+| 17 | The arcade car versus real car | gameplay comparison | Arcade and electric cart challenge | Champion handles arcade wheel | Fan parks cart neatly | Both swap challenges |
+| 18 | The treasure behind the mural | hidden discoveries | Loose mural panel | Old street photographs | Neighbors view gallery | Resident recognizes childhood bicycle |
+| 19 | The invisible parade driver | glitches and NPC humor | Float with apparently empty seat | Announcer points at wheel | Costumed driver pops up | Crowd and illusion prize |
+| 20 | The cargo crate with a tiny city | hidden loot and comparisons | Crate opens to miniature city | Miniature streetlights and train | Architect adds missing model tower | Miniature skyline matches city lights |
