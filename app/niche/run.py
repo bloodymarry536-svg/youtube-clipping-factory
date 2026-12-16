@@ -492,8 +492,17 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     custom_music=choose_track(music_pool,music_history_path,learned_weights)
                 if drive_preview and archetype != "gta_showdown_rank":
                     from .drive_fiction_music import prepare_drive_music
-                    drive_music, item["drive_music"] = prepare_drive_music(base.with_suffix(".drive-music"))
-                    custom_music = drive_music or choose_track(music_pool,music_history_path,learned_weights)
+                    from .fiction import _load_history, HISTORY_PATH
+                    rows = _load_history(HISTORY_PATH)
+                    context = next((row for row in rows if row.get("id") == card.source_url.rsplit("/", 1)[-1]), {})
+                    recent_music = [row["music_drive_id"] for row in rows if row.get("status") == "used" and row.get("music_drive_id")][:20]
+                    drive_music, item["drive_music"] = prepare_drive_music(
+                        base.with_suffix(".drive-music"), genre=context.get("genre", ""),
+                        primary_emotion=context.get("primary_emotion", ""), story_key=card.id,
+                        recent_ids=recent_music)
+                    custom_music = drive_music
+                    if not custom_music:
+                        item["drive_music"]["fallback"] = "generated_neutral_bed"
                 item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
                 music_track=custom_music
                 _music_offset=None
@@ -506,13 +515,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         logger.warning("Music slice failed (%s); using the generated bed", exc)
                         if item.get("drive_music", {}).get("status") == "verified":
                             item["drive_music"]["status"] = "slice_failed"
-                            custom_music = choose_track(music_pool,music_history_path,learned_weights)
-                            music_track = custom_music
-                            if custom_music:
-                                try:
-                                    custom_music,_music_offset = slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=total_duration)
-                                except Exception:
-                                    custom_music = music_track = None
+                            item["drive_music"]["fallback"] = "generated_neutral_bed"
+                            custom_music = music_track = None
                         else:
                             custom_music = music_track = None
                 if custom_music and "music" not in item:
@@ -604,7 +608,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     except (KeyError, TypeError, ValueError):
                         logger.warning("Editorial overlap report unavailable for %s", card.id)
                     if autonomous_fiction:
-                        remember_render(card, digest, evidence, item.get("drive_review_media", []))
+                        remember_render(card, digest, evidence, item.get("drive_review_media", []),
+                                        music_drive_id=item.get("drive_music", {}).get("drive_id") if item.get("drive_music", {}).get("status") == "used" else None)
                     batch_evidence["entries"].append({
                         "clip_key": card.id, "status": "pending",
                         "clip_sha256": digest, "originality_evidence": evidence,
