@@ -2026,6 +2026,8 @@
       "clip_key": "fiction:fe549d8dacf19230f3da095b",
       "clip_sha256": "9fd68de4cf94d07d883c317c41d474aa743565ba66824de0a93b02975869774f",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-16T07:21:57.513141+05:30",
       "learning_features": {},
       "originality_evidence": {
@@ -2227,11 +2229,12 @@
       "source_headline": "The Vice City motel nightmare",
       "source_sha256": "fe549d8dacf19230f3da095bb6994afa18068e0d966b8baca622b44b86ce494b",
       "source_url": "fiction://original/fe549d8dacf19230f3da095b",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a getaway driver hides inside a deserted Vice City motel while sirens fade outside. Every television suddenly shows his car parked beside a different room, although he arrived alone. He follows the flickering screens toward reception and discovers his own face on the missing guests board. Outside, the car starts by itself with somebody wearing his jacket behind the wheel.",
       "title": "FICTIONAL STORY: The Vice City motel nightmare",
-      "updated_at": "2026-12-16T01:51:57.513128+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-16T01:52:03.808803+00:00",
+      "upload_status": "uploaded",
+      "video_id": "PDubOIg3HOU",
       "visibility": "public"
     }
   ],
