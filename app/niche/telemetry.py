@@ -89,8 +89,24 @@ def build_production_telemetry(manifest_paths, publish_results_path=None) -> str
                 lines.append("**Learned dimensions:** " + ", ".join(f"{k}={v}" for k,v in feature.items()))
             if music.get("slice_start_seconds") is not None:
                 lines.append(f"- Slice: {music['slice_start_seconds']:.3f}s–{music.get('slice_end_seconds', 0):.3f}s")
-            mix = item.get("visual_mix") or {}
-            lines.append(f"**Visuals:** {mix.get('fresh_flux_or_generated', 0)} fresh FLUX/generated / {mix.get('veo', 0)} Veo clips ({mix.get('fresh_percent', 0)}% / {mix.get('veo_percent', 0)}%)")
+            drive_media = item.get("drive_review_media")
+            if isinstance(drive_media, list):
+                lines.append(f"**Visuals:** {len(drive_media)} selected Drive assets (not a verified generation-source count).")
+                if not drive_media:
+                    lines.append("- No Drive footage evidence recorded.")
+                for asset in drive_media:
+                    if not isinstance(asset, dict):
+                        continue
+                    hints = asset.get("filename_matches") or []
+                    hint_text = ", ".join(str(hint) for hint in hints) if isinstance(hints, list) else "not recorded"
+                    if not hint_text:
+                        hint_text = "none"
+                    verdict = "verified" if asset.get("visual_match_verified") is True else "unverified"
+                    name = " ".join(str(asset.get("name", "not recorded")).split())
+                    lines.append(f"- Beat {asset.get('beat', '?')}: {name} | filename hints: {hint_text} | visual relevance: {verdict}")
+            else:
+                mix = item.get("visual_mix") or {}
+                lines.append(f"**Visuals:** {mix.get('fresh_flux_or_generated', 0)} fresh FLUX/generated / {mix.get('veo', 0)} Veo clips ({mix.get('fresh_percent', 0)}% / {mix.get('veo_percent', 0)}%)")
             sfx = item.get("sfx_timestamps") or []
             lines.append("**SFX timestamps:** " + (", ".join(f"{cue.get('cue')} @ {cue.get('seconds')}s" for cue in sfx) or "none"))
             result = _matching_result(item, publish)
