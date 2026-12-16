@@ -71,3 +71,32 @@ def test_rejected_drive_ids_excluded_and_recent_ids_penalized():
     picks = select_candidates(entries, ["taxi","radio","warning","broadcast"],
                               "story", recent_ids=["2"], excluded_ids=["1"])
     assert [e["id"] for e, _ in picks] == ["3","4","5","6"]
+
+
+def test_context_opener_rejects_generic_unrelated_footage():
+    entries = [entry(1,"openers","dark.mp4"), entry(2,"investigation","radio.mp4"),
+               entry(3,"suspense","warning.mp4"), entry(4,"reveals","broadcast.mp4")]
+    with pytest.raises(RuntimeError, match="beat 1"):
+        select_candidates(entries, ["taxi","radio","warning","broadcast"], "story",
+                          genre="comedy", require_opener_match=True)
+    entries.append(entry(5,"chase","taxi.mp4"))
+    picks = select_candidates(entries, ["taxi","radio","warning","broadcast"], "story",
+                              require_opener_match=True)
+    assert picks[0][0]["id"] == "5"
+
+
+def test_historical_overlap_requires_two_different_assets():
+    entries = [entry(1,"openers","taxi.mp4"), entry(2,"investigation","radio.mp4"),
+               entry(3,"suspense","warning.mp4"), entry(4,"reveals","broadcast.mp4"),
+               entry(5,"openers","taxi.mp4"), entry(6,"investigation","radio.mp4")]
+    picks = select_candidates(entries, ["taxi","radio","warning","broadcast"], "story",
+                              prior_sets=[["1","2","3","4"]])
+    assert len({e["id"] for e,_ in picks} & {"1","2","3","4"}) <= 2
+
+
+def test_historical_overlap_does_not_relax_on_insufficient_inventory():
+    entries = [entry(1,"openers","taxi.mp4"), entry(2,"investigation","radio.mp4"),
+               entry(3,"suspense","warning.mp4"), entry(4,"reveals","broadcast.mp4")]
+    with pytest.raises(RuntimeError, match="historical overlap"):
+        select_candidates(entries, ["taxi","radio","warning","broadcast"], "story",
+                          prior_sets=[["1","2","3","4"]])

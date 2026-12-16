@@ -251,7 +251,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     music_history_path=out_dir / "preview-music-history.json" if fiction_preview else Path("data/music_history.json")
     learned_weights=load_weights(weights_path)
     restore_publication_features(learned_weights, publication_history)
-    analytics_status = {"enabled": False, "reason": "fiction preview"} if fiction_preview else refresh_consumer_learning(learned_weights)
+    public_fiction_learning = autonomous_fiction and os.environ.get("CONTENT_MODE") == "fiction_public"
+    analytics_status = {"enabled": False, "reason": "fiction preview"} if fiction_preview and not public_fiction_learning else refresh_consumer_learning(learned_weights)
+    if public_fiction_learning:
+        save_weights(learned_weights, weights_path)
     season_state=load_season_state(season_ledger_path)
     try:
         radar_status = {"enabled": False, "reason": "fiction preview"} if fiction_preview else refresh_learning(ledger)
@@ -373,6 +376,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         story_format=choose_story_format(card,rotation=len(items),learned_weights=learned_weights)
         if fiction_preview:
             archetype, story_format = "character_lore_mystery", "cold_reveal"
+        context = {}
+        rows = []
+        if autonomous_fiction:
+            from .fiction import _load_history, HISTORY_PATH
+            rows = _load_history(HISTORY_PATH)
+            context = next((row for row in rows if row.get("id") == card.source_url.rsplit("/", 1)[-1]), {})
         item={"card":card.to_dict(),"lane":"fiction_preview" if fiction_preview else "news","story_tag":card.story_tag,"archetype":archetype,"story_format":story_format,"voice":voice.name,
               "learning_features":{"hook_style":hook_key,"topic_angle":str(card.story_tag),"pacing":pacing_key},
               "metadata":fiction_metadata(card) if fiction_preview else build_metadata(card,episode),"playlist_lane":"mystery" if fiction_preview else classify_playlist_lane(card),
@@ -449,7 +458,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     from .drive_fiction_preview import prepare_review_media
                     drive_paths, item["drive_review_media"] = prepare_review_media(
                         story_beats, card.id, base.with_suffix(".drive-media"),
-                        **({"recent_ids": recent_drive_ids(), "excluded_ids": rejected_drive_ids(card)}
+                        **({"recent_ids": recent_drive_ids(), "excluded_ids": rejected_drive_ids(card),
+                            "genre": context.get("genre", ""),
+                            "prior_sets": [group for row in rows for group in
+                                           ([row.get("drive_ids", [])] + row.get("rejected_drive_sets", []))],
+                            "require_opener_match": True}
                            if autonomous_fiction else {}))
                     item["rights_approved"] = False
                     item["publication"] = False
@@ -492,9 +505,6 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     custom_music=choose_track(music_pool,music_history_path,learned_weights)
                 if drive_preview and archetype != "gta_showdown_rank":
                     from .drive_fiction_music import prepare_drive_music
-                    from .fiction import _load_history, HISTORY_PATH
-                    rows = _load_history(HISTORY_PATH)
-                    context = next((row for row in rows if row.get("id") == card.source_url.rsplit("/", 1)[-1]), {})
                     recent_music = [row["music_drive_id"] for row in rows if row.get("status") == "used" and row.get("music_drive_id")][:20]
                     drive_music, item["drive_music"] = prepare_drive_music(
                         base.with_suffix(".drive-music"), genre=context.get("genre", ""),
@@ -537,14 +547,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
                 item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
-                item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in contextual_sfx_schedule(spoken,duration,timed_words)]
+                sfx_schedule = contextual_sfx_schedule(spoken,duration,timed_words, **({"genre": context.get("genre", "")} if autonomous_fiction else {}))
+                item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in sfx_schedule]
                 sfx_options = {}
                 if drive_preview:
                     from .drive_fiction_sfx import prepare_drive_sfx
                     assets, item["drive_sfx"] = prepare_drive_sfx(
                         base.with_suffix(".drive-sfx"),
                         [event["cue"] for event in item["sfx_timestamps"]], card.id)
-                    sfx_options = {"preferred_assets": assets, "skip_missing": True}
+                    sfx_options = {"preferred_assets": assets, "skip_missing": True, "schedule_override": sfx_schedule}
                 transition_sfx=generate_contextual_sfx(
                     base.with_suffix(".contextual-sfx.wav"),spoken,duration,timed_words,
                     **sfx_options)

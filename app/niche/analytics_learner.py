@@ -61,9 +61,12 @@ def refresh_consumer_learning(weights, *, youtube=None, analytics=None, today=No
                       "subscribers": subs if "subscribersGained" in row else None}
             if observations.get(video, {}).get("sample") == sample:
                 continue
+            if views < 100:
+                observations[video] = {"sample": sample, "observed_on": today.isoformat(), "eligible_for_learning": False}
+                continue
             score=(retention*0.45 + (likes/max(1,views))*100*0.20 +
                    (comments/max(1,views))*100*0.10 + (subs/max(1,views))*100*0.25)
-            for dimension in ("hook_style","music_track","topic_angle","pacing"):
+            for dimension in ("hook_style","music_track","topic_angle","pacing","genre","primary_emotion","voice"):
                 if not feature.get(dimension):
                     continue
                 key=str(feature[dimension])
