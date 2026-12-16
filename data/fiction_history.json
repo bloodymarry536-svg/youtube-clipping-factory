@@ -409,7 +409,7 @@
     ],
     "date": "2026-12-16",
     "id": "23338d802fc3ca3e4b22c6d9",
-    "status": "active",
+    "status": "visual_rejected",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "NPC comedy",
     "visual_requirements": [
@@ -424,6 +424,12 @@
         "1mPU9gdNHTF60sjvP6YBVrO3DQFHH3bQ5",
         "16ODJHr_Dqrx30lJa6KyMXvbF_-3BuWI7",
         "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
+      ],
+      [
+        "1B84T3aPp_cx4LNqFmP1e6nlpRJnebOkT",
+        "1MRwWC-OuLeUsJvG119iQUJiOKq_v5246",
+        "1_PZjKuHv5-1CN5Zr4TybzI_eHTT3noTP",
+        "1clDzYHsd8zKA02Evtm5hadrnaW1xtnlr"
       ]
     ]
   },
