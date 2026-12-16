@@ -139,3 +139,67 @@ def test_render_memory_preserves_drive_identity_after_reservation(tmp_path):
     remember_render(card, "digest", evidence, [{"drive_id": "one"}], history_path=journal)
     assert previous_renders(journal)[0]["originality_evidence"] == evidence
     assert recent_drive_ids(journal) == ["one"]
+
+
+def test_current_writer_consumes_reviewed_gemini_guidance(tmp_path):
+    from app.niche.fiction import load_writer_rulebook
+    version, digest, rules = load_writer_rulebook()
+    prompts = []
+    journal = tmp_path / "history.json"
+    def provider(prompt):
+        prompts.append(prompt)
+        return answer("The invisible garage", FIRST)
+    generate_fiction_cards(TODAY, [], history_path=journal, provider=provider)
+    assert version in prompts[0]
+    assert rules in prompts[0]
+    assert "unusual NPC interactions" in prompts[0]
+    assert "55-70 words" in prompts[0]
+    assert "## Evidence and limits" not in prompts[0]
+    assert "## Update protocol" not in prompts[0]
+    row = json.loads(journal.read_text())[0]
+    assert row["writer_rulebook_version"] == version
+    assert row["writer_rulebook_sha256"] == digest
+
+
+def test_future_reviewed_rulebook_update_is_loaded_without_writer_code_change(tmp_path, monkeypatch):
+    from app.niche import fiction
+    rulebook = tmp_path / "rules.md"
+    journal = tmp_path / "history.json"
+    monkeypatch.setattr(fiction, "WRITER_RULEBOOK_PATH", rulebook)
+    def write(version, rule):
+        rulebook.write_text(f"# Rules\nVersion: {version}\n\n## Active writer instructions\n{rule}\n\n## Evidence and limits\nExternal report data must not enter the prompt.\n")
+    captured = []
+    def first_provider(prompt):
+        captured.append(prompt)
+        return answer("The invisible garage", FIRST)
+    def second_provider(prompt):
+        captured.append(prompt)
+        return answer("The missing elevator floor", SECOND)
+    write("2026-12-16.1", "Explore fictional NPC behavior.")
+    generate_fiction_cards(TODAY, [], history_path=journal, provider=first_provider)
+    write("2026-12-17.1", "Explore fictional transport discoveries.")
+    generate_fiction_cards(TODAY, [], history_path=journal, provider=second_provider)
+    assert "Explore fictional NPC behavior." in captured[0]
+    assert "Explore fictional NPC behavior." not in captured[1]
+    assert "Explore fictional transport discoveries." in captured[1]
+    assert all("External report data must not enter the prompt." not in p for p in captured)
+    newer, older = json.loads(journal.read_text())
+    assert newer["writer_rulebook_version"] == "2026-12-17.1"
+    assert older["writer_rulebook_version"] == "2026-12-16.1"
+    assert newer["writer_rulebook_sha256"] != older["writer_rulebook_sha256"]
+
+
+@pytest.mark.parametrize("body", [None, "Version: invalid\n## Active writer instructions\nRules", "Version: 2026-12-16.1\n## Evidence and limits\nNo active rules", "Version: 2026-12-16.1\n## Active writer instructions\n\n## Evidence and limits\nNo rules"])
+def test_missing_or_invalid_rulebook_holds_new_writes_without_mutating_history(tmp_path, monkeypatch, body):
+    from app.niche import fiction
+    journal = tmp_path / "history.json"
+    generate_fiction_cards(TODAY, [], history_path=journal, provider=lambda _: answer("The invisible garage", FIRST))
+    before = journal.read_bytes()
+    rulebook = tmp_path / "rules.md"
+    if body is not None:
+        rulebook.write_text(body)
+    monkeypatch.setattr(fiction, "WRITER_RULEBOOK_PATH", rulebook)
+    with pytest.raises(RuntimeError, match="rulebook unavailable or invalid"):
+        generate_fiction_cards(TODAY, [], history_path=journal, provider=lambda _: pytest.fail("provider must not be called"))
+    assert journal.read_bytes() == before
+    assert reserve_oldest(TODAY, history_path=journal)[0].title == "The invisible garage"
