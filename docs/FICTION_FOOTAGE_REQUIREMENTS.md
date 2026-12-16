@@ -43,3 +43,6 @@ Suggested visual design (not script facts): same unbranded dark red coupe, same 
 
 ## Acceptance checklist
 Per beat: exact story ID, required subject/action, matched Drive ID or missing reason, visual inspection, commercial rights and provenance, duration/orientation, SHA-256, continuity across beats, no unrelated fallback. If plot-critical coverage fails, hold the candidate and report missing scene. Generated output stays review-only until approval. Current Wan benchmark is isolated, not a production source.
+
+## Current queue reconciliation — 2026-12-16
+The table above is a historical 28-story snapshot, not the live queue. Row 1 (motel nightmare) is now used and has a public publication journal entry PDubOIg3HOU. Do not generate it again as a new story. The next waiting row is row 2, The runaway supercar (98fbf406dc6c7aebbf851aae); current 27 waiting. Its four requirements are unchanged: prototype at stunt exhibition; runaway car approaching beachfront festival; rival guides vehicle into empty arena; two racers safe and spectators applaud. Coverage remains unknown, pending actual inventory/visual inspection. Keep scene prompts as sourcing requirements, not proof of available footage or authorization to render. 
