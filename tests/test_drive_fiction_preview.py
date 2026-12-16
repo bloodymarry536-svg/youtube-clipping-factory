@@ -87,3 +87,18 @@ def test_subject_hint_beats_unrelated_fresh_footage():
     picks = select_candidates(entries, beats, "story", excluded_ids=["1"])
     assert picks[0][0]["id"] == "2"
     assert picks[0][1] == []
+
+
+def test_generic_filename_words_do_not_count_as_subject_evidence():
+    from app.niche.drive_fiction_preview import words
+    assert not (words("The driver sees his missing portrait") & words("the_his_and_for.mp4"))
+    assert words("The deserted motel") & words("the_motel_at_night.mp4") == {"motel"}
+    entries = [entry(1, "openers", "the_his_and_for.mp4"),
+               entry(2, "openers", "motel.mp4"),
+               entry(3, "investigation", "television.mp4"),
+               entry(4, "suspense", "portrait.mp4"),
+               entry(5, "reveals", "jacket.mp4")]
+    picks = select_candidates(entries, ["The motel", "His television", "The portrait", "His jacket"],
+                              "story", recent_ids=["2", "2"])
+    assert picks[0][0]["id"] == "2"
+    assert picks[0][1] == ["motel"]
