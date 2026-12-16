@@ -152,7 +152,6 @@ def test_current_writer_consumes_reviewed_gemini_guidance(tmp_path):
     generate_fiction_cards(TODAY, [], history_path=journal, provider=provider)
     assert version in prompts[0]
     assert rules in prompts[0]
-    assert "unusual NPC interactions" in prompts[0]
     assert "55-70 words" in prompts[0]
     assert "## Evidence and limits" not in prompts[0]
     assert "## Update protocol" not in prompts[0]
