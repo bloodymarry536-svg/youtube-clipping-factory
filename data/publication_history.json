@@ -2241,6 +2241,8 @@
       "clip_key": "fiction:04e81802349a2cce52a54298",
       "clip_sha256": "726dce66ae59c2a8590f3224682d29bf45655c5f90bc4cc8ae6ba58441e6afc5",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-16T17:38:01.720524+05:30",
       "learning_features": {},
       "originality_evidence": {
@@ -2436,11 +2438,12 @@
       "source_headline": "The supercar with shopping wheels",
       "source_sha256": "04e81802349a2cce52a54298735105d48cf55d4a1011b326d6d18bd254c79335",
       "source_url": "fiction://original/04e81802349a2cce52a54298",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a flashy supercar arrives at a car show wearing tiny shopping cart wheels. Its embarrassed owner watches expensive sports cars struggle around a tight obstacle course. The little wheels let his ridiculous car turn between the cones without touching one. He wins the trophy, then pushes his prize car across the parking lot like a shopping trolley.",
       "title": "FICTIONAL STORY: The supercar with shopping wheels",
-      "updated_at": "2026-12-16T12:08:01.720510+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-16T12:08:09.192811+00:00",
+      "upload_status": "uploaded",
+      "video_id": "0W-mynJkBgc",
       "visibility": "public"
     }
   ],
