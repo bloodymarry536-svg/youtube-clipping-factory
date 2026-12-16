@@ -373,6 +373,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         story_format=choose_story_format(card,rotation=len(items),learned_weights=learned_weights)
         if fiction_preview:
             archetype, story_format = "character_lore_mystery", "cold_reveal"
+        context = {}
+        rows = []
+        if autonomous_fiction:
+            from .fiction import _load_history, HISTORY_PATH
+            rows = _load_history(HISTORY_PATH)
+            context = next((row for row in rows if row.get("id") == card.source_url.rsplit("/", 1)[-1]), {})
         item={"card":card.to_dict(),"lane":"fiction_preview" if fiction_preview else "news","story_tag":card.story_tag,"archetype":archetype,"story_format":story_format,"voice":voice.name,
               "learning_features":{"hook_style":hook_key,"topic_angle":str(card.story_tag),"pacing":pacing_key},
               "metadata":fiction_metadata(card) if fiction_preview else build_metadata(card,episode),"playlist_lane":"mystery" if fiction_preview else classify_playlist_lane(card),
@@ -449,7 +455,11 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     from .drive_fiction_preview import prepare_review_media
                     drive_paths, item["drive_review_media"] = prepare_review_media(
                         story_beats, card.id, base.with_suffix(".drive-media"),
-                        **({"recent_ids": recent_drive_ids(), "excluded_ids": rejected_drive_ids(card)}
+                        **({"recent_ids": recent_drive_ids(), "excluded_ids": rejected_drive_ids(card),
+                            "genre": context.get("genre", ""),
+                            "prior_sets": [group for row in rows for group in
+                                           ([row.get("drive_ids", [])] + row.get("rejected_drive_sets", []))],
+                            "require_opener_match": True}
                            if autonomous_fiction else {}))
                     item["rights_approved"] = False
                     item["publication"] = False
@@ -492,9 +502,6 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     custom_music=choose_track(music_pool,music_history_path,learned_weights)
                 if drive_preview and archetype != "gta_showdown_rank":
                     from .drive_fiction_music import prepare_drive_music
-                    from .fiction import _load_history, HISTORY_PATH
-                    rows = _load_history(HISTORY_PATH)
-                    context = next((row for row in rows if row.get("id") == card.source_url.rsplit("/", 1)[-1]), {})
                     recent_music = [row["music_drive_id"] for row in rows if row.get("status") == "used" and row.get("music_drive_id")][:20]
                     drive_music, item["drive_music"] = prepare_drive_music(
                         base.with_suffix(".drive-music"), genre=context.get("genre", ""),
