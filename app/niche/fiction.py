@@ -74,7 +74,7 @@ def fiction_visual_script(card, beats, index, duration):
 
 # One small writer, reusing the existing free-model transport and script validator.
 HISTORY_PATH = Path("data/fiction_history.json")
-WRITER_RULEBOOK_PATH = Path(__file__).resolve().parents[2] / "docs" / "FICTION_WRITER_RULEBOOK.md"
+WRITER_RULEBOOK_PATH = Path(__file__).resolve().parents[2] / "docs" / "SYSTEM_RULEBOOK.md"
 
 
 def load_writer_rulebook():
