@@ -72,3 +72,6 @@ When owner provides future Gemini/Studio feedback, record date/window, source, s
 - 2026-12-16.2: consolidated all component rules, SEO and flexible default/experiment hierarchy per owner request. Four planning authorities. Current rulebook adoption beyond writer requires implementation and verification.
 
 - 2026-12-16.3: owner requested ragebait/provocative elements. Added optional debate-worthy fiction, honest comparison, visual and SEO guidance plus controlled audience evaluation. This is an owner-directed creative experiment, not a new Gemini finding or a mandatory outrage quota. Existing safety, facts, disclosure, pacing/CTA and publisher constraints unchanged.
+
+## Context-aware resource selection
+MUST: consume relevant upstream metadata; never hardcode one creative asset for every story. Match genre, emotion and scene requirements before selecting media, music, SFX or voice. Fixed verified asset identities and safety limits remain appropriate. If context or compatible resources are missing, report the gap and use a safe compatible fallback rather than unrelated assets. Preserve rights, attribution, originality, and zero-spend constraints. Audit other components incrementally; this rule is not evidence of runtime adoption.
