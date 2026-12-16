@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-16T07:51:32.227041+00:00",
+      "updated_at": "2026-12-16T12:04:49.552770+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-16T07:51:32.246969+00:00",
+      "updated_at": "2026-12-16T12:04:49.554198+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-16T07:51:32.248293+00:00",
+      "updated_at": "2026-12-16T12:04:49.555790+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-16T07:51:32.256890+00:00",
+      "updated_at": "2026-12-16T12:04:49.557095+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -2235,6 +2235,212 @@
       "updated_at": "2026-12-16T01:52:03.808803+00:00",
       "upload_status": "uploaded",
       "video_id": "PDubOIg3HOU",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:04e81802349a2cce52a54298",
+      "clip_sha256": "726dce66ae59c2a8590f3224682d29bf45655c5f90bc4cc8ae6ba58441e6afc5",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-16T17:38:01.720524+05:30",
+      "learning_features": {},
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "flashy",
+          "supercar",
+          "arrives",
+          "at",
+          "a",
+          "car",
+          "show",
+          "wearing",
+          "tiny",
+          "shopping",
+          "cart",
+          "wheels",
+          "its",
+          "embarrassed",
+          "owner",
+          "watches",
+          "expensive",
+          "sports",
+          "cars",
+          "struggle",
+          "around",
+          "a",
+          "tight",
+          "obstacle",
+          "course",
+          "the",
+          "little",
+          "wheels",
+          "let",
+          "his",
+          "ridiculous",
+          "car",
+          "turn",
+          "between",
+          "the",
+          "cones",
+          "without",
+          "touching",
+          "one",
+          "he",
+          "wins",
+          "the",
+          "trophy",
+          "then",
+          "pushes",
+          "his",
+          "prize",
+          "car",
+          "across",
+          "the",
+          "parking",
+          "lot",
+          "like",
+          "a",
+          "shopping",
+          "trolley"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "flashy",
+            "supercar",
+            "arrives",
+            "at",
+            "a",
+            "car",
+            "show",
+            "wearing",
+            "tiny",
+            "shopping",
+            "cart",
+            "wheels"
+          ],
+          [
+            "its",
+            "embarrassed",
+            "owner",
+            "watches",
+            "expensive",
+            "sports",
+            "cars",
+            "struggle",
+            "around",
+            "a",
+            "tight",
+            "obstacle",
+            "course"
+          ],
+          [
+            "the",
+            "little",
+            "wheels",
+            "let",
+            "his",
+            "ridiculous",
+            "car",
+            "turn",
+            "between",
+            "the",
+            "cones",
+            "without",
+            "touching",
+            "one"
+          ],
+          [
+            "he",
+            "wins",
+            "the",
+            "trophy",
+            "then",
+            "pushes",
+            "his",
+            "prize",
+            "car",
+            "across",
+            "the",
+            "parking",
+            "lot",
+            "like",
+            "a",
+            "shopping",
+            "trolley"
+          ]
+        ],
+        "timeline_key": [
+          [
+            16204207408271241922,
+            "11001810021d1000200e00192100251c0030340f382c0a272709322e2f4b4846504a25352706352d35403c42412c092a"
+          ],
+          [
+            13966168824590808710,
+            "222435150c2812002112001b1f253a171a3e3a193c40172c26223f273f5245535767474021293d283d43415953392e3c"
+          ],
+          [
+            16199628784324753047,
+            "191e3713072c15012315001c1e183818123d3b1e3f582b332825412a405143535781664a2213392d40424157513b343f"
+          ],
+          [
+            14757393914440775912,
+            "0e04271415371213370c052b160c30233d55385e732836522520382734482e51602c566d382d393b3e3d35464b214056"
+          ],
+          [
+            17420066930063175896,
+            "130627161031130f330d042a1d0c2e1d2c451d3c5116153528233829273a3044502b4c5f3a2f385c625771897c54757a"
+          ],
+          [
+            14730230272186487008,
+            "11021f1716361a2441162240200f2d2840572f4c6336435d2d25372d39472f4e5d35516e49444951665b466463324d60"
+          ],
+          [
+            36103055019309252,
+            "0e001912011d11001e0d001a2a224d361e472820392a23303c295c552c644c5566616f6d1c013020013a3b29537f8993"
+          ],
+          [
+            5569632100010938576,
+            "0c00180f00210c0e35080f341e0830201239224d6b2f4c7650585b3d3e4a434d68462c55445a5e354652434f683c2b51"
+          ],
+          [
+            13966775085288153120,
+            "0c001b0a092f0a193f1204231c072f1f3c5c39688d462a5e48475f3d617d606392542f572821402a314b44596e4a3553"
+          ],
+          [
+            16353383831959535744,
+            "0c001413051e190d262125311503211f072a2728383d5252221b352619392b2b3920173635505531443f4759492c2c3c"
+          ],
+          [
+            15455501527444145154,
+            "12081e1911252b333a3e504c12001d23202e2d403b253436190a2a252c3a2933362323332833442f444128232e20132e"
+          ],
+          [
+            15915985483266847232,
+            "11021c160621180824150320231e2d353f3d2f33391e152a200d2b545f555762572b29371b12302b2b38312035210a2e"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-16",
+      "source_headline": "The supercar with shopping wheels",
+      "source_sha256": "04e81802349a2cce52a54298735105d48cf55d4a1011b326d6d18bd254c79335",
+      "source_url": "fiction://original/04e81802349a2cce52a54298",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a flashy supercar arrives at a car show wearing tiny shopping cart wheels. Its embarrassed owner watches expensive sports cars struggle around a tight obstacle course. The little wheels let his ridiculous car turn between the cones without touching one. He wins the trophy, then pushes his prize car across the parking lot like a shopping trolley.",
+      "title": "FICTIONAL STORY: The supercar with shopping wheels",
+      "updated_at": "2026-12-16T12:08:01.720510+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
