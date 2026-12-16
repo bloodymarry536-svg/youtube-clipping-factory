@@ -17,7 +17,11 @@ PREFERENCES = (
     ("suspense", "investigation", "chase"),
     ("reveals", "suspense", "investigation"),
 )
-STOP = {"this", "fictional", "story", "mystery", "with", "from", "that", "there", "gta"}
+# Function words cannot establish that a clip depicts a story subject.
+STOP = set(("this fictional story mystery with from that there gta the and for "
+            "his her him she they them their was were are been has had have "
+            "who what when where which while into onto then than not but "
+            "its own same every other after before only also some more").split())
 
 
 def words(value):
