@@ -1,5 +1,5 @@
 # 4 — SYSTEM RULEBOOK | Flexible component contracts
-Version: 2026-12-16.2
+Version: 2026-12-16.3
 
 Mission: make original, engaging, compliant GTA content for Tier-1 audiences and build sustainable net profit. This is the sole active cross-component rulebook. [Immediate work](MASTER_TARGET_REGISTER.md), [near-term](NEAR_TERM_PLAN.md), [long-term](LONG_TERM_ROADMAP.md). Each component should consume or implement its relevant rules through the existing architecture, not a new competing engine. Only the writer integration is currently implemented in draft #151; other sections are reviewed policy/design, not proof of runtime enforcement.
 
@@ -22,9 +22,13 @@ Mission: make original, engaging, compliant GTA content for Tier-1 audiences and
 - Keep exactly four declarative sentences and 55–70 words, starting exactly "In this fictional GTA story," or "In this fictional GTA mystery,". No real-person allegations, factual game claims, copied competitor titles/scripts, or forced question. Return only the existing JSON object with title and script; do not add prose or a new schema. Existing validation and historical originality checks remain mandatory.
 - Choose natural, varied creative structures within the four-beat contract; genres and theme weights are exploration defaults, not a fixed quota or permanent winners. One main emotion and 2–4 supporting emotions may guide the story; don't force a mood switch in every line. Use a concrete outcome rather than a generic cliffhanger. Do not add an output field unless the existing schema is revised with tests.
 
+- DEFAULT — provocative storytelling: when the premise supports it, use a genuine disagreement, unexpected winner, unfair fictional situation, controversial in-game choice, underdog reversal or absurd NPC decision. Make both the trigger and its payoff concrete and visible. Invite viewers to form their own opinion without insulting them, fabricating outrage, attacking real people/groups, or encouraging harassment. Vary intensity; no mandatory ragebait per upload. Keep narration declarative and resolve the story; optional discussion prompts belong in relevant captions or description, not a forced closing question.
+
 ## Topic discovery and research
 MUST: verify current claims, sources and dates; distinguish fact, rumour, fan theory and fiction. Avoid repeated event/premise and meaningless updates. Never equate competitor footage with licensed footage.
 DEFAULT: rank actual demand, freshness, audience value, novelty, factual confidence, available eligible media and cost. Target GTA/related gaming; adapt to observed audience rather than copy competitors. Prefer a single meaningful payoff. Use Gemini/Studio evidence as leads, not truth or guarantee. For factual lane preserve its existing approved contract (do not apply fiction's 55–70 words to news).
+
+DEFAULT: explore authentic debates and counterintuitive outcomes (e.g. speed versus handling, expensive versus cheap vehicles, fictional NPC fairness) when relevant to the audience. For factual comparisons verify evidence and conditions; do not invent a controversy or false consensus.
 
 ## Visual director / media sourcing
 MUST: documented permission for intended use, approved root/provenance, identity/hash, safe download, eligibility, actual visual subject/action fit, continuity where plot-critical. Keep authentic gameplay distinct from illustrative synthetic footage. Do not use a public URL as license. No rights marker modification. Never label filename hints or pixel variance as semantic verification.
@@ -34,6 +38,7 @@ EXPERIMENT: Wan/Flow targeted generation only under near-term release sequence, 
 ## Editor, captions, thumbnail
 MUST: existing approved 1080x1920/60fps export, correct aspect, audio and full existing CTA, measured caption timing, no unintended stretch/black bars, relevant readable visual, actual playback and rights checks. Do not call interpolated/upscaled footage native quality. Preserve existing V1 locks.
 DEFAULT: first 1–2 seconds visibly establish the hook, early concrete development (~5s where timing permits), payoff resolves promise. Adapt cut length, camera motion, pacing, transitions, zooms, chapter labels and color to genre and action; no rote edits, unrelated motion or empty "THE BIG QUESTION" labels. Captions generally 1–2 words (3 when needed), measured post-cut timing and readable emphasis, avoid obscuring subject. Contextual GIFs optional: ideally 4–6 only when useful; about 15% and maximum 20% screen area, typically 0.8–2s, no forced quantity. Thumbnail frame must support title and actual story, not random fire/car. Actual timing governs, not a rigid shot timer. 
+DEFAULT: for a provocative story, use a relevant opening contrast, short readable emphasis or reaction shot only when it clarifies the actual dilemma. No misleading outrage captions, fabricated reactions or gratuitous shock. Deliver the visual resolution before the existing CTA.
 EXPERIMENT: shorter 15–22s total, alternative CTA/cadence or editor style only as approved controlled tests; do not truncate full CTA.
 
 ## Voice, music, SFX
@@ -43,6 +48,7 @@ DEFAULT: natural English suitable for target audience, expressive pacing/pause a
 ## SEO and packaging
 MUST: accurate title, description, tags, language/category and disclosure where required, truthful synthetic/illustrative description and appropriate audience settings, no keyword stuffing or misleading thumbnail. Maintain existing fiction identity, publisher validation and full description/credits. Use GTA-first complete concise hook under current packaging contract (raw title 8–43 chars, draft prefix GTA Fiction: and 60-char max); no unsupported GTA 6 feature claim. 
 DEFAULT: story-specific primary keyword and supporting terms from relevant search demand, unique concise description with actual premise/benefit and clear fiction label; limited relevant hashtags and tags, no generic repeated metadata. Relevant thumbnail/related video if eligible; use English and Gaming category when appropriate. SEO improves audience understanding, not guaranteed discovery. Tags lower priority than title/thumbnail/description and viewer experience. 
+DEFAULT: a bold but accurate title can challenge an assumption or spotlight an unexpected outcome; an optional genuine discussion prompt may appear in the description. Never misrepresent fictional events as real, bait comments with insults, or withhold a promised payoff to force engagement.
 EXPERIMENT: compare search and Shorts-feed outcomes separately; revise keywords from actual Gemini/Studio evidence. Don't edit all historical uploads, mass delete/reupload, or invent trending metrics. Metadata fixes to existing public video require owner authorization.
 
 ## Publisher, scheduling, rights and reliability
@@ -53,6 +59,8 @@ DEFAULT: use existing concurrency, bounded retries, checkpoints, skip missing op
 MUST: record actual selected/used features and video ID, compare same-age metrics, distinguish exposures/shown-in-feed vs traffic-source views, engaged views/stayed-to-watch vs AVD/APV, no fabricated results or small-sample certainty. Record missing data. No paid services or quota circumvention. Rights and audience satisfaction outrank volume.
 DEFAULT: evaluate 24h/72h/7d, retention drop points, viewer choice, engagement, subscribers, returning viewers and geography; use meaningful minimum samples before changing weights. Track revenue/cost only when real data exists, no hypothetical earnings as earned. Use existing quotas, local/free compute, Drive and caches; avoid redundant test or download. Report exact revision, evidence, blocker and next independent authorized task. Agent reads latest master + rulebook before work; no background promises.
 
+EXPERIMENT: compare provocative hooks against non-provocative stories at comparable age, length and genre where feasible. Record the actual hook type only when observed; evaluate stayed-to-watch, retention, engaged views, meaningful comments, negative feedback when available, and subscriber response together. Do not optimize raw argument counts at the expense of trust or policy; reduce intensity if satisfaction deteriorates. No guaranteed virality.
+
 ## Evidence and limits
 Owner-supplied Gemini/Studio report excerpts Dec 15, 2026 (full original not independently retrieved): 19.06% stayed, 10s feed AVD, low recent 13h views, poor packaging, repeated and irrelevant scenes, filler. Themes: hidden cars, mechanics, police, endings, trains/physics, NPCs, housing, loot, glitches, comparisons. These are hypotheses; no confirmed causal penalty. Archived [hurdles](https://github.com/bloodymarry536-svg/youtube-clipping-factory/blob/11b4068bb86bc75f60ce1d64cdf75d729bd260b3/hurdles.md), [YT_TIPS](https://github.com/bloodymarry536-svg/youtube-clipping-factory/blob/11b4068bb86bc75f60ce1d64cdf75d729bd260b3/docs/YT_TIPS.md), [creative blueprint](https://github.com/bloodymarry536-svg/youtube-clipping-factory/blob/11b4068bb86bc75f60ce1d64cdf75d729bd260b3/docs/FICTION_CREATIVE_BLUEPRINT.md) and [full approved requirements/safeguards](https://github.com/bloodymarry536-svg/youtube-clipping-factory/blob/11b4068bb86bc75f60ce1d64cdf75d729bd260b3/docs/MASTER_TARGET_REGISTER.md). The existing source requirements and creative contract are retained; aspirational rules do not silently override deployed constraints.
 
@@ -62,3 +70,5 @@ When owner provides future Gemini/Studio feedback, record date/window, source, s
 ## Revision log
 - 2026-12-16.1: prior fiction-only rulebook on #151, CI 49717332946 passed.
 - 2026-12-16.2: consolidated all component rules, SEO and flexible default/experiment hierarchy per owner request. Four planning authorities. Current rulebook adoption beyond writer requires implementation and verification.
+
+- 2026-12-16.3: owner requested ragebait/provocative elements. Added optional debate-worthy fiction, honest comparison, visual and SEO guidance plus controlled audience evaluation. This is an owner-directed creative experiment, not a new Gemini finding or a mandatory outrage quota. Existing safety, facts, disclosure, pacing/CTA and publisher constraints unchanged.
