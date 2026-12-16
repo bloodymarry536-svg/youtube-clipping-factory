@@ -169,7 +169,7 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
     raise RuntimeError("No novel footage-compatible fiction returned within two writer attempts")
 
 
-def remember_render(card, digest, evidence, media=(), *, history_path=HISTORY_PATH):
+def remember_render(card, digest, evidence, media=(), *, history_path=HISTORY_PATH, music_drive_id=None):
     path = Path(history_path)
     rows = _load_history(path)
     row = next((row for row in rows if row.get("id") == card.source_url.rsplit("/", 1)[-1]), None)
@@ -178,6 +178,8 @@ def remember_render(card, digest, evidence, media=(), *, history_path=HISTORY_PA
     row.update(clip_key=card.id, status="used", clip_sha256=digest,
                originality_evidence=evidence,
                drive_ids=[item["drive_id"] for item in media])
+    if music_drive_id:
+        row["music_drive_id"] = music_drive_id
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
     os.replace(temp, path)
