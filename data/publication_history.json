@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-15T04:23:19.945733+00:00",
+      "updated_at": "2026-12-16T01:49:27.799214+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-15T04:23:19.946857+00:00",
+      "updated_at": "2026-12-16T01:49:27.799861+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-15T04:23:19.947964+00:00",
+      "updated_at": "2026-12-16T01:49:27.800485+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-15T04:23:19.949033+00:00",
+      "updated_at": "2026-12-16T01:49:27.801091+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -2020,6 +2020,218 @@
       "updated_at": "2026-12-15T04:27:03.397961+00:00",
       "upload_status": "uploaded",
       "video_id": "GXYHUDAu_-0",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:fe549d8dacf19230f3da095b",
+      "clip_sha256": "9fd68de4cf94d07d883c317c41d474aa743565ba66824de0a93b02975869774f",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-16T07:21:57.513141+05:30",
+      "learning_features": {},
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "getaway",
+          "driver",
+          "hides",
+          "inside",
+          "a",
+          "deserted",
+          "vice",
+          "city",
+          "motel",
+          "while",
+          "sirens",
+          "fade",
+          "outside",
+          "every",
+          "television",
+          "suddenly",
+          "shows",
+          "his",
+          "car",
+          "parked",
+          "beside",
+          "a",
+          "different",
+          "room",
+          "although",
+          "he",
+          "arrived",
+          "alone",
+          "he",
+          "follows",
+          "the",
+          "flickering",
+          "screens",
+          "toward",
+          "reception",
+          "and",
+          "discovers",
+          "his",
+          "own",
+          "face",
+          "on",
+          "the",
+          "missing",
+          "guests",
+          "board",
+          "outside",
+          "the",
+          "car",
+          "starts",
+          "by",
+          "itself",
+          "with",
+          "somebody",
+          "wearing",
+          "his",
+          "jacket",
+          "behind",
+          "the",
+          "wheel"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "getaway",
+            "driver",
+            "hides",
+            "inside",
+            "a",
+            "deserted",
+            "vice",
+            "city",
+            "motel",
+            "while",
+            "sirens",
+            "fade",
+            "outside"
+          ],
+          [
+            "every",
+            "television",
+            "suddenly",
+            "shows",
+            "his",
+            "car",
+            "parked",
+            "beside",
+            "a",
+            "different",
+            "room",
+            "although",
+            "he",
+            "arrived",
+            "alone"
+          ],
+          [
+            "he",
+            "follows",
+            "the",
+            "flickering",
+            "screens",
+            "toward",
+            "reception",
+            "and",
+            "discovers",
+            "his",
+            "own",
+            "face",
+            "on",
+            "the",
+            "missing",
+            "guests",
+            "board"
+          ],
+          [
+            "outside",
+            "the",
+            "car",
+            "starts",
+            "by",
+            "itself",
+            "with",
+            "somebody",
+            "wearing",
+            "his",
+            "jacket",
+            "behind",
+            "the",
+            "wheel"
+          ]
+        ],
+        "timeline_key": [
+          [
+            10115573865366729616,
+            "0c00190e021d0f021c0d001716002b19013119012d1701281b163d22133a2507361d01311f16382314302208291b082b"
+          ],
+          [
+            15914851132283354366,
+            "2239522540591423440c0d35345b73688ea0375f7b1d3e5a285b70527a91385a741c465c26465f4d616e364053254255"
+          ],
+          [
+            14173094971580412144,
+            "0f002714032b1302280e0022150734150a2f16072d160532190d3b1916371a13361809371a083820123c210c3a1a0335"
+          ],
+          [
+            14757417420998627705,
+            "381b206d4922744d1e45211b704225c68b2cca922e916829702711d17f21dd9a3c9850155f2c227551327d5736833d17"
+          ],
+          [
+            14756591670988433769,
+            "1f11276033156132142d0e1a452a27994e0eb65e07583824431420aa6823be7e2a532e23341c34554a3f634d3c5a322b"
+          ],
+          [
+            16537043979497156824,
+            "1b00152f0d1a230c2419062439141c8a5a25c29a435d452f674b2caa712eca943e72432442232f301328280a2b1d032a"
+          ],
+          [
+            14755120529755280320,
+            "070c3a0e0c370d123b0f153e0a234c142f4d1449622240571d2f5824365924425f2a2f5232516d466676466b7c354c6d"
+          ],
+          [
+            17361548309606064300,
+            "0d2643142944142b450e2e4606415a0a505f155c67094b5f1c8d951486890a6870046074024567247a7d217f7b01516a"
+          ],
+          [
+            2717074621060906207,
+            "1d4d5c20485a12334c092b48054f661b7e852e979a1b80830353691a66741b5466044760110d431010430e10440b164a"
+          ],
+          [
+            6933353444007133888,
+            "331e1734221f554f385851313d2a253720233526255c52321f02233b3c3631372b595331190121342d31363e2b3e3925"
+          ],
+          [
+            10401142780358517696,
+            "1f0315260a1e34242630181a2c10212a0c282d13253b23202910283b423440433247432922092a3830323b362c3d372a"
+          ],
+          [
+            8248479582608488696,
+            "1c0017260d1f23081d1900132f041d2e0e1f310d2227031d45212b6d575544202d2f0c1e3b282b7a6e575e473a30101e"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-15",
+      "source_headline": "The Vice City motel nightmare",
+      "source_sha256": "fe549d8dacf19230f3da095bb6994afa18068e0d966b8baca622b44b86ce494b",
+      "source_url": "fiction://original/fe549d8dacf19230f3da095b",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a getaway driver hides inside a deserted Vice City motel while sirens fade outside. Every television suddenly shows his car parked beside a different room, although he arrived alone. He follows the flickering screens toward reception and discovers his own face on the missing guests board. Outside, the car starts by itself with somebody wearing his jacket behind the wheel.",
+      "title": "FICTIONAL STORY: The Vice City motel nightmare",
+      "updated_at": "2026-12-16T01:51:57.513128+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
