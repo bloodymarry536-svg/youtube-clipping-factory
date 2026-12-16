@@ -251,7 +251,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
     music_history_path=out_dir / "preview-music-history.json" if fiction_preview else Path("data/music_history.json")
     learned_weights=load_weights(weights_path)
     restore_publication_features(learned_weights, publication_history)
-    analytics_status = {"enabled": False, "reason": "fiction preview"} if fiction_preview else refresh_consumer_learning(learned_weights)
+    public_fiction_learning = autonomous_fiction and os.environ.get("CONTENT_MODE") == "fiction_public"
+    analytics_status = {"enabled": False, "reason": "fiction preview"} if fiction_preview and not public_fiction_learning else refresh_consumer_learning(learned_weights)
+    if public_fiction_learning:
+        save_weights(learned_weights, weights_path)
     season_state=load_season_state(season_ledger_path)
     try:
         radar_status = {"enabled": False, "reason": "fiction preview"} if fiction_preview else refresh_learning(ledger)
