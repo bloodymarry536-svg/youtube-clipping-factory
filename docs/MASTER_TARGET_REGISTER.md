@@ -15,7 +15,7 @@ Sustainable net profit from original, policy-compliant GTA gaming entertainment 
 ## P0 — execute now in dependency order
 | ID / prior milestone | Action | Acceptance / blocker | State |
 |---|---|---|---|
-| P0-01 S00/S01 | Maintain one plan and rulebook; reconcile main/PR head, file locks, rights, current queue and historical evidence. | Four authoritative docs; archive original; no runtime regression. | In progress |
+| P0-01 S00/S01 | Maintain one plan and rulebook; reconcile main/PR head, file locks, rights, current queue and historical evidence. | Four authoritative docs and original archive verified; docs-only main commit babd4be. | Verified documentation |
 | P0-02 H15/S12 | Finish existing #151 writer rulebook and GTA-first metadata; inspect actual publisher SEO fields, unique story title/description/tags, relevant category/language and synthetic disclosure where required. | End-to-end metadata tests, actual title/description/publisher payload consistency; no invented news/gameplay. Owner-approved release required. | Partial; prior CI green |
 | P0-03 H05/S10 | Resolve Drive inventory inconsistency with authorized read-only catalogue, identify specific scene gaps for next FIFO story and real media rights/continuity. | All required subjects/actions visually verified; missing plot-critical clip holds review, report specific gap. Do not retry generic footage endlessly. | Blocked on reliable inventory/playback |
 | P0-04 H03/H04/S02/S04 | Preserve original event/script/hash/fingerprint/uncertain-upload gates; inspect repeat use and rejected sets; prefer distinct relevant shots. | Historical regressions and actual distinct playback; reordered overlap remains advisory under existing policy until owner-approved change. | Partial |
@@ -26,6 +26,10 @@ Sustainable net profit from original, policy-compliant GTA gaming entertainment 
 | P0-09 H01/H02 | Obtain owner-authorized Studio restrictions/exposure and fresh Gemini evidence; diagnose distribution vs viewer choice vs retention; track 24h/72h/7d. | Actual definitions, samples and windows; no unsupported shadowban/virality claim. | Owner data needed; continue offline tasks |
 
 Immediate release path is P0-02/P0-03/P0-05/P0-07/P0-08. Independent P0-04/P0-06/P0-09 may progress without bypassing approvals. Old 15–22s total and one/day cadence proposals remain experiments requiring separate approval; no silent timing, CTA, scheduler or publishing switch. No automatic public pause has been applied. Current existing approval and safety boundaries remain binding.
+
+## Consolidation checkpoint
+- Four active documents committed atomically on main `babd4bec1dae5becdd2a06d46c18fb792e186e73`; readback and compare verified only Markdown changes. Nine old planning files now redirect to exact archived originals; no evidence or approved requirements removed from Git. Full old master verified on archive branch.
+- #151 now uses consolidated SYSTEM_RULEBOOK.md (same blob `6f3464eb` as main) at draft head `278420fdabc9f8131e8c847d5cefb28a8e711e47`; redundant draft-only writer rulebook removed from branch. Latest CI snapshot [{"id":49726812280,"status":"in_progress","conclusion":null}]. The prior writer-only CI passed; new loader path requires fresh verification. Other components are not yet runtime-wired. No production merge or activation.
 
 ## Resume / update discipline
 For each action update this row with state (planned, implemented, CI verified, playback verified, deployed, verified operational, blocked), exact revision/test/artifact, blocker and next dependency. Prefer one existing implementation. Move completed work out of the active queue (Git history is evidence), promote a near-term item only with its prerequisite satisfied and documented reason. If all actionable work blocked, report exactly what owner needs to do. No background promises. Read [rules](SYSTEM_RULEBOOK.md), then this queue; consult near/long only as needed.
