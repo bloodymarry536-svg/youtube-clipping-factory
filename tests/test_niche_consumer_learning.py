@@ -77,3 +77,20 @@ def test_confirmed_readback_restores_features_and_identical_metrics_are_scored_o
     assert weights["weights"]["hook_style"]["reveal"] > 0
     assert weights["analytics_observations"]["vid1"]["sample"]["subscribers"] is None
     assert refresh_consumer_learning(weights, youtube=_Youtube())["videos_scored"] == 0
+
+
+def test_tiny_sample_is_observed_but_not_used_for_weights():
+    class TinyVideos:
+        def list(self, **kwargs):
+            class Req:
+                def execute(self):
+                    return {"items":[{"id":"vid1","statistics":{"viewCount":"1","likeCount":"1"}}]}
+            return Req()
+    class TinyYoutube:
+        def videos(self):
+            return TinyVideos()
+    weights = {"video_features": {"vid1": {"genre": "comedy"}}}
+    result = refresh_consumer_learning(weights, youtube=TinyYoutube())
+    assert result["videos_scored"] == 0
+    assert not weights.get("weights")
+    assert weights["analytics_observations"]["vid1"]["eligible_for_learning"] is False
