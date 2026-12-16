@@ -214,7 +214,7 @@ def generate_transition_sfx(path: Path, duration: float, cut_interval: float = 2
 
 
 def contextual_sfx_schedule(text: str, duration: float,
-                            word_timings: list[dict] | None = None) -> list[tuple[str, float]]:
+                            word_timings: list[dict] | None = None, *, genre=None) -> list[tuple[str, float]]:
     """Schedule at most three creator hits: hook, head-fake, reveal; 4.5s minimum spacing."""
     import re
     if duration <= 0:
@@ -242,6 +242,22 @@ def contextual_sfx_schedule(text: str, duration: float,
                  if word in reveal_words and start >= 0.55*duration),
                 duration*0.82)
     candidates=[("bass_boom",0.0),("slap_hit",pivot),("cash_ching",reveal)]
+    if genre is not None:
+        # Fiction: choose optional cues for actual context, not a universal template.
+        genre = str(genre).lower()
+        candidates = []
+        if genre == "action":
+            candidates = [("whoosh", start) for word, start in timed
+                          if word in {"chase", "races", "speeds", "zooms", "accelerates", "leaps", "swerves"}]
+            impacts = [("slap_hit", start) for word, start in timed
+                       if word in {"crash", "crashes", "collides", "smashes", "impact"}]
+            candidates += impacts
+        elif genre in {"horror", "mystery", "crime", "twist", "supernatural mystery"}:
+            candidates = [("suspense_riser", max(0.0, pivot - 1.0))]
+        # A literal cash event, not an arbitrary reveal, justifies a register.
+        candidates += [("cash_ching", start) for word, start in timed
+                       if word in {"cash", "coins", "payment", "paid", "pays", "fare", "banknotes"}]
+        candidates.sort(key=lambda event: event[1])
     selected=[]
     for name,start in candidates:
         start=round(max(0.0,min(duration-0.05,float(start))),3)
@@ -253,12 +269,13 @@ def contextual_sfx_schedule(text: str, duration: float,
 def generate_contextual_sfx(path: Path, text: str, duration: float,
                              word_timings: list[dict] | None = None,
                              sfx_dir: Path = Path("assets/sfx"), *, preferred_assets=None,
-                             skip_missing=False) -> Path:
+                             skip_missing=False, schedule_override=None) -> Path:
     """Mix timestamped creator cues; licensed CC0 assets override FluidSynth GM one-shots."""
     from .synthwave import _midi_file, _note, render_midi, build_transition_midis
     path=Path(path)
     path.parent.mkdir(parents=True,exist_ok=True)
-    schedule=contextual_sfx_schedule(text,duration,word_timings)
+    schedule = (contextual_sfx_schedule(text,duration,word_timings)
+                if schedule_override is None else list(schedule_override))
     licensed=find_cc0_sfx(sfx_dir)
     def asset_for(cue):
         return next((p for p in licensed if cue in p.stem.casefold()),None)
