@@ -202,3 +202,22 @@ def test_summary_uses_resolved_publisher_url_not_discovery_url(tmp_path):
                                   {"clip_key": key(resolved), "video_id": "correct-id"}]))
     summary = build_production_telemetry([manifest], results)
     assert "correct-id" in summary and "wrong-id" not in summary
+
+
+def test_drive_telemetry_reports_filename_hints_without_claiming_visual_verification(tmp_path):
+    from app.niche.telemetry import build_production_telemetry
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"produced": 1, "requested": 1, "items": [{
+        "visual_mix": {"veo": 99, "veo_percent": 100},
+        "drive_review_media": [
+            {"beat": 1, "name": "motel.mp4", "filename_matches": ["motel"],
+             "visual_match_verified": False},
+            {"beat": 2, "name": "harbor.mp4", "filename_matches": [],
+             "visual_match_verified": False},
+        ]
+    }]}))
+    result = build_production_telemetry([manifest])
+    assert "2 selected Drive assets" in result
+    assert "Beat 1: motel.mp4 | filename hints: motel | visual relevance: unverified" in result
+    assert "Beat 2: harbor.mp4 | filename hints: none | visual relevance: unverified" in result
+    assert "99 Veo" not in result
