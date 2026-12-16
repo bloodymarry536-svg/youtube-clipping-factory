@@ -10,7 +10,11 @@ def test_original_fiction_contract():
     for card in cards:
         beats = validate_fiction(card.summary)
         metadata = fiction_metadata(card)
-        assert metadata["title"].startswith("FICTIONAL STORY")
+        assert metadata["title"].startswith("GTA Fiction: ")
+        assert len(metadata["title"]) <= 60
+        assert "#GTA " in metadata["description"]
+        assert "not actual gameplay" in metadata["description"]
+        assert "GTA" in metadata["tags"]
         assert "not game news" in metadata["description"]
         assert card.source_url.startswith("fiction://")
         script = fiction_visual_script(card, beats, 0, 24)
@@ -43,3 +47,11 @@ def test_fiction_cannot_enter_publication(tmp_path):
 def test_unlabelled_story_rejected():
     with pytest.raises(ValueError):
         validate_fiction("A taxi arrives. The driver vanishes. The radio goes silent.")
+
+
+def test_title_never_truncates_or_duplicates_prefix():
+    from dataclasses import replace
+    card = fiction_cards(date(2026, 12, 11))[0]
+    assert fiction_metadata(replace(card, title="GTA Fiction: A strange taxi"))["title"] == "GTA Fiction: A strange taxi"
+    with pytest.raises(ValueError, match="60-character"):
+        fiction_metadata(replace(card, title="x" * 60))

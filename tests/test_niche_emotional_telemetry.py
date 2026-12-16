@@ -64,6 +64,7 @@ def test_telemetry_card_includes_script_music_visuals_sfx_and_youtube_id(tmp_pat
     manifest.write_text(json.dumps({
         "produced": 1, "requested": 1,
         "items": [{
+            "card": {"source_url": "fiction://original/story1"},
             "script_status": {"provider": "openrouter", "http_status": 200},
             "emotion_tags": [
                 {"emotion": "excited", "text": "First beat."},
@@ -77,7 +78,7 @@ def test_telemetry_card_includes_script_music_visuals_sfx_and_youtube_id(tmp_pat
         }],
     }), encoding="utf-8")
     published = tmp_path / "publish.json"
-    published.write_text(json.dumps([{"video_id": "YT-abc123"}]), encoding="utf-8")
+    published.write_text(json.dumps([{"clip_key": "fiction:story1", "video_id": "YT-abc123"}]), encoding="utf-8")
     output = build_production_telemetry([manifest], published)
     for expected in ("openrouter", "[excited] First beat.", "[whisper] Second beat.",
                      "assets/music/track.mp3", "12.500s", "12 fresh FLUX/generated / 5 Veo",
@@ -151,3 +152,72 @@ def test_renderer_accepts_exact_300ms_music_outro():
         False,Path("voice.wav"),Path("music.wav"),1,2,narration_end=11.7)
     assert "max(t-11.700" in graph
     assert label=="[aout]"
+
+
+def test_summary_skips_empty_and_matches_uncertain_by_source(tmp_path):
+    from app.niche.telemetry import build_production_telemetry
+    manifest = tmp_path / "manifest.json"
+    results = tmp_path / "results.json"
+    results.write_text(json.dumps([{"clip_key": "fiction:old", "video_id": "old-id"},
+        {"clip_key": "fiction:new", "status": "uncertain", "video_id": "new-id"}]))
+    manifest.write_text(json.dumps({"produced": 0, "requested": 1, "rejected": [
+        {"reason": "originality_rejected"}, {"reason": "originality_rejected"}]}))
+    summary = build_production_telemetry([manifest], results)
+    assert "Publishing skipped" in summary and "originality rejected: 2" in summary
+    assert "old-id" not in summary and "new-id" not in summary
+    manifest.write_text(json.dumps({"produced": 2, "requested": 2, "items": [
+        {"card": {"source_url": "fiction://original/new"}},
+        {"card": {"source_url": "fiction://original/unmatched"}}]}))
+    summary = build_production_telemetry([manifest], results)
+    assert "processing or channel verification is pending" in summary
+    assert summary.count("new-id") == 1 and "old-id" not in summary
+    assert "No matching upload result recorded" in summary
+
+
+def test_summary_matches_news_source_url_ignoring_query(tmp_path):
+    import hashlib
+    from app.niche.telemetry import build_production_telemetry
+    url = "https://example.test/story"
+    key = "news-url:" + hashlib.sha256(url.encode()).hexdigest()
+    manifest = tmp_path / "manifest.json"
+    results = tmp_path / "results.json"
+    manifest.write_text(json.dumps({"produced": 1, "requested": 1, "items": [
+        {"card": {"source_url": url + "/?source=rss"}}]}))
+    results.write_text(json.dumps([{"clip_key": key, "video_id": "matched-news"}]))
+    assert "matched-news" in build_production_telemetry([manifest], results)
+
+
+def test_summary_uses_resolved_publisher_url_not_discovery_url(tmp_path):
+    import hashlib
+    from app.niche.telemetry import build_production_telemetry
+    discovery = "https://example.test/rss/redirect"
+    resolved = "https://publisher.test/story"
+    def key(url):
+        return "news-url:" + hashlib.sha256(url.encode()).hexdigest()
+    manifest = tmp_path / "manifest.json"
+    results = tmp_path / "results.json"
+    manifest.write_text(json.dumps({"produced": 1, "requested": 1, "items": [
+        {"card": {"source_url": discovery}, "publisher_url": resolved + "?ref=rss"}]}))
+    results.write_text(json.dumps([{"clip_key": key(discovery), "video_id": "wrong-id"},
+                                  {"clip_key": key(resolved), "video_id": "correct-id"}]))
+    summary = build_production_telemetry([manifest], results)
+    assert "correct-id" in summary and "wrong-id" not in summary
+
+
+def test_drive_telemetry_reports_filename_hints_without_claiming_visual_verification(tmp_path):
+    from app.niche.telemetry import build_production_telemetry
+    manifest = tmp_path / "manifest.json"
+    manifest.write_text(json.dumps({"produced": 1, "requested": 1, "items": [{
+        "visual_mix": {"veo": 99, "veo_percent": 100},
+        "drive_review_media": [
+            {"beat": 1, "name": "motel.mp4", "filename_matches": ["motel"],
+             "visual_match_verified": False},
+            {"beat": 2, "name": "harbor.mp4", "filename_matches": [],
+             "visual_match_verified": False},
+        ]
+    }]}))
+    result = build_production_telemetry([manifest])
+    assert "2 selected Drive assets" in result
+    assert "Beat 1: motel.mp4 | filename hints: motel | visual relevance: unverified" in result
+    assert "Beat 2: harbor.mp4 | filename hints: none | visual relevance: unverified" in result
+    assert "99 Veo" not in result

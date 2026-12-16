@@ -17,7 +17,11 @@ PREFERENCES = (
     ("suspense", "investigation", "chase"),
     ("reveals", "suspense", "investigation"),
 )
-STOP = {"this", "fictional", "story", "mystery", "with", "from", "that", "there", "gta"}
+# Function words cannot establish that a clip depicts a story subject.
+STOP = set(("this fictional story mystery with from that there gta the and for "
+            "his her him she they them their was were are been has had have "
+            "who what when where which while into onto then than not but "
+            "its own same every other after before only also some more").split())
 
 
 def words(value):
@@ -51,7 +55,10 @@ def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=())
             options.append((score - 4 * recent_ids.count(e['id']), tie, e, matches))
         if not options:
             raise RuntimeError(f"No distinct eligible Drive candidate for beat {i+1}")
-        _, _, entry, matches = max(options, key=lambda x: (x[0], x[1]))
+        # Prefer an available subject hint over a completely unmatched clip.
+        # Within that group retain the existing diversity score and tie-break.
+        # Filename overlap is not verified visual relevance.
+        _, _, entry, matches = max(options, key=lambda x: (bool(x[3]), x[0], x[1]))
         used.add(entry["id"])
         selected.append((entry, matches))
     return selected

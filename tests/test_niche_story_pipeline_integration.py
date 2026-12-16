@@ -4,7 +4,6 @@ import json
 import re
 from datetime import date, datetime, time, timezone
 from email.utils import format_datetime
-from types import SimpleNamespace
 from app.niche import run as pipeline
 from app.niche.voice import build_narration_ssml, _ssml_segments
 
@@ -32,8 +31,14 @@ def test_real_rss_candidate_survives_story_ssml_and_render_gates(tmp_path, monke
     monkeypatch.setattr(pipeline, "refresh_learning", lambda *_a, **_k: {"enabled":False,"reason":"integration"})
     monkeypatch.setattr(pipeline, "choose_hook", lambda *_a, **_k: ("hook","fixture"))
     monkeypatch.setattr(pipeline, "fetch_article_text", lambda *_a, **_k: "")
-    monkeypatch.setattr("app.niche.provider_router.generate_with_failover",
-        lambda *_a, **_k: SimpleNamespace(text="INSUFFICIENT_SOURCE",detail="fixture",provider="fixture",model="fixture"))
+    # Mock the provider output, not the real narration validator or timing path.
+    beats = [
+        "The map report describes three playable areas with different terrain.",
+        "Rockstar names Vice City, the Leonida wetlands, and Grassrivers in the supplied summary.",
+        "Coastal roads are also mentioned, giving the report a more specific geographical focus than a simple city announcement.",
+        "These details describe the areas, but the summary does not establish how players will travel between them.",
+    ]
+    monkeypatch.setattr(pipeline, "gemini_script", lambda *_a, **_k: beats)
     # Supply a probed local video fixture; no article-image or FLUX visual path exists.
     broll_dir = tmp_path / "assets" / "broll"
     broll_dir.mkdir(parents=True)

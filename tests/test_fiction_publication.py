@@ -32,7 +32,7 @@ def test_rights_fail_closed():
 
 def test_fiction_identity_stable_across_renders():
     clip = {"source_url": "fiction://original/" + ID, "sha256": "a" * 64,
-            "title": "FICTIONAL STORY: Test", "source_summary": SCRIPT,
+            "title": "GTA Fiction: Test", "source_summary": SCRIPT,
             "commentary": SCRIPT, "description": "Original fictional story", "content_lane": "fiction"}
     verify_fiction_clip(clip)
     manifest = {"rights": RIGHTS, "source_sha256": "b" * 64}
@@ -68,7 +68,7 @@ def test_adapter_binds_render_and_drive_evidence(tmp_path, monkeypatch):
     rights.write_text(json.dumps(RIGHTS))
     item = {"card": {"id": "test", "title": "Test", "summary": SCRIPT,
                      "source_url": "fiction://original/" + ID},
-            "metadata": {"title": "FICTIONAL STORY: Test", "description": "Original fictional story",
+            "metadata": {"title": "GTA Fiction: Test", "description": "Original fictional story",
                          "tags": ["fiction"]},
             "commentary": SCRIPT, "video": str(video), "drive_review_media": media,
             "check_passed": True, "checks": {"script_quality": {"passed": True},
@@ -91,3 +91,12 @@ def test_adapter_binds_render_and_drive_evidence(tmp_path, monkeypatch):
         adapt_fiction_manifest(source, tmp_path / "publisher", **kwargs)
     with pytest.raises(ValueError, match="Explicit public"):
         adapt_fiction_manifest(source, tmp_path / "publisher", **{**kwargs, "public_publish_approved": False})
+
+
+@pytest.mark.parametrize("title", ["FICTIONAL STORY: Test", "GTA 6 confirmed secret", "GTA Fiction: ", "GTA Fiction: " + "x" * 60])
+def test_publication_rejects_missing_or_invalid_gta_fiction_title(title):
+    clip = {"source_url": "fiction://original/" + ID, "title": title,
+            "source_summary": SCRIPT, "commentary": SCRIPT,
+            "description": "Original fictional story", "content_lane": "fiction"}
+    with pytest.raises(ValueError, match="GTA fiction title"):
+        verify_fiction_clip(clip)

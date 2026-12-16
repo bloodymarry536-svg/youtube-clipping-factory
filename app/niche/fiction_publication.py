@@ -9,7 +9,7 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-from .fiction import validate_fiction, _load_history, HISTORY_PATH
+from .fiction import validate_fiction, _load_history, HISTORY_PATH, FICTION_TITLE_PREFIX
 from .publisher_adapter import AdapterError, _sha256
 from app.rendering import verify_audio_track
 
@@ -37,8 +37,11 @@ def verify_fiction_clip(clip):
         raise AdapterError("Fiction identity mismatch")
     if clip.get("commentary") != text:
         raise AdapterError("Narration differs from original fiction")
-    if clip.get("content_lane") != "fiction" or not clip.get("title", "").startswith("FICTIONAL STORY:"):
-        raise AdapterError("Fiction disclosure missing")
+    title = clip.get("title", "")
+    if (clip.get("content_lane") != "fiction" or not isinstance(title, str)
+            or not title.startswith(FICTION_TITLE_PREFIX)
+            or not title[len(FICTION_TITLE_PREFIX):].strip() or len(title) > 60):
+        raise AdapterError("GTA fiction title or disclosure missing")
     if "fictional" not in clip.get("description", "").lower():
         raise AdapterError("Fiction description missing")
 
