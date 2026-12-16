@@ -159,12 +159,49 @@ def edge_rate(speed: float) -> str:
 
 
 
-def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str, hook_rate: str = "+17%", story_rate: str = "+4%") -> float:
+# Conservative, adjustable prosody hints; these are not measured emotional states.
+VOICE_MOODS = {
+    "amusement": (5, 4, 1.0), "joy": (4, 4, 1.0), "delight": (3, 4, 1.0),
+    "fear": (-3, -4, 0.96), "tension": (-2, -2, 1.0), "suspense": (-2, -2, 1.0),
+    "curiosity": (0, 2, 1.0), "wonder": (-1, 3, 1.0), "surprise": (2, 4, 1.0),
+    "excitement": (6, 3, 1.0), "anticipation": (1, 2, 1.0),
+    "sadness": (-5, -3, 0.98), "empathy": (-3, 0, 0.98),
+    "relief": (-1, 1, 1.0), "confusion": (-1, 2, 1.0),
+    "determination": (2, 0, 1.0), "anger": (3, -2, 1.0),
+}
+VOICE_GENRES = {"comedy": "amusement", "horror": "fear", "action": "excitement",
+                "drama": "empathy", "crime": "tension", "mystery": "curiosity",
+                "twist": "surprise", "what_if": "curiosity", "adventure": "wonder"}
+
+
+def fiction_voice_direction(context):
+    """Plan four beats from one primary mood plus available supporting moods."""
+    genre = str(context.get("genre") or "").lower()
+    primary = str(context.get("primary_emotion") or "").lower()
+    if primary not in VOICE_MOODS:
+        primary = VOICE_GENRES.get(genre, "curiosity")
+    supporting = context.get("supporting_emotions") or []
+    if not isinstance(supporting, (list, tuple)):
+        supporting = []
+    moods = list(dict.fromkeys(str(m).lower() for m in supporting
+                              if str(m).lower() in VOICE_MOODS and str(m).lower() != primary))
+    # Keep one dominant emotion, use secondary moods for setup/payoff.
+    beat_moods = [primary, moods[0] if moods else primary,
+                  primary, moods[-1] if moods else primary]
+    settings = [(f"{rate:+d}%", f"{pitch:+d}Hz", gain)
+                for rate, pitch, gain in (VOICE_MOODS[m] for m in beat_moods)]
+    pause = 0.30 if primary in {"fear", "suspense", "tension"} else 0.12 if primary == "amusement" else 0.15
+    return {"genre": genre, "primary_emotion": primary, "beat_moods": beat_moods,
+            "settings": settings, "pause_seconds": pause}
+
+
+def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str, hook_rate: str = "+17%", story_rate: str = "+4%", *, direction=None) -> float:
     """Synthesize four narration beats with distinct emotional prosody."""
     import asyncio, subprocess, tempfile, edge_tts
     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",str(text)) if part.strip()]
     if len(beats)!=4: raise ValueError("Four beats are required.")
-    settings=[("+6%","+3Hz",1.0),("+0%","+4Hz",0.92),("-2%","-2Hz",1.0),("+0%","-1Hz",1.0)]
+    settings = direction["settings"] if direction else [("+6%","+3Hz",1.0),("+0%","+4Hz",0.92),("-2%","-2Hz",1.0),("+0%","-1Hz",1.0)]
+    pause_seconds = direction["pause_seconds"] if direction else 0.450
     with tempfile.TemporaryDirectory(prefix="edge-beats-") as tmp:
         root=Path(tmp); wavs=[]
         for index,beat in enumerate(beats):
@@ -174,7 +211,7 @@ def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str, hook_rate:
             subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-af","volume="+str(gain),"-ar","24000","-ac","1","-c:a","pcm_s16le",str(wav)],check=True,capture_output=True,timeout=90)
             wavs.append(wav)
         pause=root/"tense-pause.wav"
-        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","lavfi","-i","anullsrc=r=24000:cl=mono:d=0.450","-t","0.450","-ar","24000","-ac","1","-c:a","pcm_s16le",str(pause)],check=True,capture_output=True,timeout=30)
+        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-f","lavfi","-i",f"anullsrc=r=24000:cl=mono:d={pause_seconds:.3f}","-t",f"{pause_seconds:.3f}","-ar","24000","-ac","1","-c:a","pcm_s16le",str(pause)],check=True,capture_output=True,timeout=30)
         wavs.insert(2,pause)
         listing=root/"concat.txt"
         listing.write_text("".join("file "+chr(34)+str(p)+chr(34)+chr(10) for p in wavs),encoding="utf-8")
@@ -191,6 +228,8 @@ class StudioVoice:
         self.dramatic_pause_inserted = False
         self.hook_rate = "+6%"
         self.story_rate = "+0%"
+        self.fiction_direction = None
+        self.applied_direction = None
 
     def synth(self, text: str, out_wav: Path) -> float:
         import asyncio
@@ -206,12 +245,15 @@ class StudioVoice:
             edge_error = exc
 
         self.dramatic_pause_inserted = False
+        self.applied_direction = None
         if edge_tts is not None and clean_text:
             for voice in self.voices:
                 try:
                     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",clean_text) if part.strip()]
                     if len(beats)==4:
-                        _synth_emotional_edge_beats(clean_text,out_wav,voice,self.hook_rate,self.story_rate)
+                        _synth_emotional_edge_beats(clean_text,out_wav,voice,self.hook_rate,self.story_rate,
+                                                    **({"direction": self.fiction_direction} if self.fiction_direction else {}))
+                        self.applied_direction = self.fiction_direction
                         self.dramatic_pause_inserted = True
                     else:
                         with tempfile.TemporaryDirectory(prefix="edge-tts-plain-") as tmp:

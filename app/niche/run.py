@@ -434,6 +434,9 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     writer_options = {"evidence": evidence, "allow_provider": allow_provider,
                                       "before_synthesis": check_narration, "writer_status": writer_status,
                                       "local_fact_notes": selection_pass == "evergreen"}
+                if isinstance(voice, StudioVoice):
+                    from .voice import fiction_voice_direction
+                    voice.fiction_direction = fiction_voice_direction(context) if autonomous_fiction else None
                 spoken,duration=_fit_voiceover(source_card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format,
                                               **writer_options)
                 item["script_status"]=writer_status if publication or fiction_preview else get_script_status()
@@ -441,6 +444,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["evergreen"] = evergreen_entry
                     item["metadata"]["description"] += "\nEvergreen retrospective. Illustrative B-roll. Research: " + evergreen_entry["supporting_url"]
                 item["voice"]=voice.name
+                if autonomous_fiction and isinstance(voice, StudioVoice):
+                    item["voice_direction"] = {"requested": voice.fiction_direction,
+                                               "applied": voice.applied_direction,
+                                               "status": "edge_prosody_applied" if voice.applied_direction else "fallback_or_unavailable"}
                 item["commentary"]=spoken
                 outro = full_cta_seconds(CTA_ASSET, duration)
                 total_duration = duration + outro
@@ -546,7 +553,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
-                item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
+                if autonomous_fiction:
+                    direction = item.get("voice_direction", {}).get("applied")
+                    item["emotion_tags"] = [{"beat": i+1, "emotion": emotion, "text": beat, "evidence": "prosody_hint"}
+                                             for i, (emotion, beat) in enumerate(zip(direction["beat_moods"], story_beats))] if direction else []
+                else:
+                    item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
                 sfx_schedule = contextual_sfx_schedule(spoken,duration,timed_words, **({"genre": context.get("genre", "")} if autonomous_fiction else {}))
                 item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in sfx_schedule]
                 sfx_options = {}
