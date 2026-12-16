@@ -120,6 +120,17 @@ def adapt_fiction_manifest(source_manifest, output_dir, *, rights_path=RIGHTS_PA
             "title": meta["title"], "description": meta["description"], "tags": meta["tags"],
             "quality_approved": True, "public_publish_approved": True, "audio_verification": audio,
             "drive_assets": media}
+    # Persist actual known features, not the unused news hook template.
+    features = item.get("learning_features", {})
+    clip["learning_features"] = {
+        key: value for key, value in {
+            "genre": row.get("genre"),
+            "primary_emotion": row.get("primary_emotion"),
+            "topic_angle": "original_fiction",
+            "music_track": features.get("music_track"),
+            "voice": item.get("voice"),
+        }.items() if isinstance(value, str) and value
+    }
     verify_fiction_clip(clip)
     manifest = {"status": "ready_for_review", "content_type": "original_fiction",
                 "source_sha256": hashlib.sha256(script.encode()).hexdigest(),
