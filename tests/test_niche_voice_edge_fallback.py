@@ -117,3 +117,31 @@ def test_rendering_edge_tts_receives_pronunciation_adjusted_audio_text(monkeypat
     assert calls == [("As-mon-gold explores G-T-A Six with Loo-see-uh in Lee-uh-nee-duh.",
                       "en-US-AndrewNeural")]
     assert output.read_bytes() == b"fake-audio"
+
+
+def test_fiction_voice_direction_uses_primary_and_supporting_emotions():
+    from app.niche.voice import fiction_voice_direction
+    comedy = fiction_voice_direction({"genre": "comedy", "primary_emotion": "amusement",
+                                      "supporting_emotions": ["confusion", "surprise"]})
+    horror = fiction_voice_direction({"genre": "horror", "primary_emotion": "fear",
+                                      "supporting_emotions": ["curiosity", "relief"]})
+    assert comedy["beat_moods"] == ["amusement", "confusion", "amusement", "surprise"]
+    assert comedy["settings"] != horror["settings"]
+    assert comedy["pause_seconds"] < horror["pause_seconds"]
+    assert fiction_voice_direction({"genre": "action"})["primary_emotion"] == "excitement"
+
+
+def test_edge_direction_is_not_claimed_when_provider_fails(monkeypatch, tmp_path):
+    from app.niche.voice import fiction_voice_direction
+    class Broken:
+        def __init__(self, *args, **kwargs):
+            pass
+        async def save(self, destination):
+            raise RuntimeError("offline")
+    monkeypatch.setitem(sys.modules, "edge_tts", SimpleNamespace(Communicate=Broken))
+    voice = StudioVoice(voices=["en-US-AndrewNeural"])
+    voice.fiction_direction = fiction_voice_direction({"genre": "comedy"})
+    monkeypatch.setattr(voice.kokoro, "synth", lambda text, destination: 15.0)
+    assert voice.synth("One. Two. Three. Four.", tmp_path / "voice.wav") == 15.0
+    assert voice.applied_direction is None
+    assert voice.name.startswith("kokoro:")
