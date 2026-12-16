@@ -1,5 +1,425 @@
 [
   {
+    "genre": "mystery",
+    "title": "The cargo crate with a tiny city",
+    "script": "In this fictional GTA story, a dock worker opens a cargo crate and discovers a miniature version of Vice City inside. Tiny streetlights glow along the model roads while a little train circles the harbor. A retired architect arrives carrying the missing tower from the display. Together they complete the model and switch on its skyline as the real city lights appear outside.",
+    "primary_emotion": "wonder",
+    "supporting_emotions": [
+      "curiosity",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "126d9195d2343707f05e8e13",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "hidden loot and comparisons",
+    "visual_requirements": [
+      "Crate opens to miniature city",
+      "Miniature streetlights and train",
+      "Architect adds missing model tower",
+      "Miniature skyline matches city lights"
+    ]
+  },
+  {
+    "genre": "comedy",
+    "title": "The invisible parade driver",
+    "script": "In this fictional GTA story, an apparently driverless parade float rolls past a crowd waving at its empty seat. A confused announcer points toward the steering wheel as the vehicle stops beside the grandstand. A tiny driver wearing a tall flower costume pops up from behind the dashboard. The crowd erupts with laughter, and the float wins the prize for best illusion.",
+    "primary_emotion": "amusement",
+    "supporting_emotions": [
+      "confusion",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "1faba2b2b870a5a2bcf61e77",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "glitches and NPC humor",
+    "visual_requirements": [
+      "Float with apparently empty seat",
+      "Announcer points at wheel",
+      "Costumed driver pops up",
+      "Crowd and illusion prize"
+    ]
+  },
+  {
+    "genre": "adventure",
+    "title": "The treasure behind the mural",
+    "script": "In this fictional GTA story, a painter notices a loose panel behind an old Vice City mural. He opens the panel and finds a collection of tiny photographs showing the street before its tall buildings appeared. Neighbors gather as he places copies along the wall. The hidden treasure becomes a public memory gallery, and the oldest resident recognizes her childhood bicycle.",
+    "primary_emotion": "wonder",
+    "supporting_emotions": [
+      "curiosity",
+      "delight"
+    ],
+    "date": "2026-12-16",
+    "id": "7717411aa60852ca47f2b3e4",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "hidden discoveries",
+    "visual_requirements": [
+      "Loose mural panel",
+      "Old street photographs",
+      "Neighbors view gallery",
+      "Resident recognizes childhood bicycle"
+    ]
+  },
+  {
+    "genre": "what_if",
+    "title": "The arcade car versus real car",
+    "script": "In this fictional GTA story, a racing fan challenges an arcade champion to a parking competition outside a game cafe. The champion spins the arcade wheel perfectly but struggles to guide a tiny electric cart between painted lines. The fan finishes slowly, leaving both carts neatly parked. They swap places and discover each person is better at a completely different kind of racing.",
+    "primary_emotion": "surprise",
+    "supporting_emotions": [
+      "curiosity",
+      "amusement"
+    ],
+    "date": "2026-12-16",
+    "id": "24b30239c243ea3b2b6cab62",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "gameplay comparison",
+    "visual_requirements": [
+      "Arcade and electric cart challenge",
+      "Champion handles arcade wheel",
+      "Fan parks cart neatly",
+      "Both swap challenges"
+    ]
+  },
+  {
+    "genre": "twist",
+    "title": "The rooftop basketball ending",
+    "script": "In this fictional GTA story, a rooftop basketball player makes a final shot that sails over the railing. The ball drops onto a passing delivery cart while the disappointed crowd watches from above. The courier carries it into a nearby playground and hands it to a waiting child. The player walks downstairs to join the game, turning his missed shot into an unexpected invitation.",
+    "primary_emotion": "delight",
+    "supporting_emotions": [
+      "anticipation",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "9a185a2ae19e147080d55de6",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "unexpected endings",
+    "visual_requirements": [
+      "Rooftop ball sails over railing",
+      "Ball lands on delivery cart",
+      "Courier hands ball to child",
+      "Player joins playground game"
+    ]
+  },
+  {
+    "genre": "mystery",
+    "title": "The two identical car keys",
+    "script": "In this fictional GTA story, a valet finds two identical keys for two completely different cars. One key lights up a dusty station wagon while the other unlocks a gleaming display coupe. The confused owner arrives carrying a toolbox and explains the coupe is actually a remote model. The dusty wagon holds the full racing display, including the little car's charging dock.",
+    "primary_emotion": "curiosity",
+    "supporting_emotions": [
+      "confusion",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "89e6117b1ac09b3670c872e0",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "hidden vehicles",
+    "visual_requirements": [
+      "Two identical keys on valet counter",
+      "Station wagon and display coupe",
+      "Owner with toolbox shows model",
+      "Wagon opens to reveal racing display"
+    ]
+  },
+  {
+    "genre": "what_if",
+    "title": "The bridge made of floating boats",
+    "script": "In this fictional GTA story, a row of boats forms a temporary bridge across a narrow marina entrance. A cyclist watches the platforms wobble while a crowd waits on the opposite dock. Harbor workers secure the crossing and guide everyone across one at a time. The boats separate when the final cyclist reaches land, revealing a floating stage ready for a festival.",
+    "primary_emotion": "wonder",
+    "supporting_emotions": [
+      "tension",
+      "relief"
+    ],
+    "date": "2026-12-16",
+    "id": "aaca4e66eb82cf6ce0414f0b",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "water physics",
+    "visual_requirements": [
+      "Boats aligned as crossing",
+      "Crowd waits at marina",
+      "Workers guide cyclists safely",
+      "Boats separate into festival stage"
+    ]
+  },
+  {
+    "genre": "comedy",
+    "title": "The police robot on lunch break",
+    "script": "In this fictional GTA story, a demonstration police robot stops directing traffic and rolls toward a street food stall. Its operator waves frantically as confused drivers watch the robot inspect a stack of tacos. The vendor places a tiny paper hat on its head instead of serving food. The robot returns to the intersection, wearing the hat while every waiting driver cheers.",
+    "primary_emotion": "amusement",
+    "supporting_emotions": [
+      "curiosity",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "08df16e85f6c4401f0c2e0fd",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "NPC police encounters",
+    "visual_requirements": [
+      "Traffic robot leaves intersection",
+      "Robot inspects tacos",
+      "Vendor adds paper hat",
+      "Robot directs traffic in hat"
+    ]
+  },
+  {
+    "genre": "mystery",
+    "title": "The parking ticket treasure hunt",
+    "script": "In this fictional GTA story, a driver finds a parking ticket covered in tiny drawings of landmarks. He follows the pictures from a fountain to a mural and finally to a locked community noticeboard. A volunteer opens the board, revealing free tickets to a local concert. His strange parking ticket was an invitation designed to make visitors explore the neighborhood.",
+    "primary_emotion": "curiosity",
+    "supporting_emotions": [
+      "confusion",
+      "delight"
+    ],
+    "date": "2026-12-16",
+    "id": "6e5c6cdd6f759e31810842e4",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "hidden loot",
+    "visual_requirements": [
+      "Ticket with landmark icons",
+      "Fountain and mural trail",
+      "Volunteer opens noticeboard",
+      "Concert tickets revealed"
+    ]
+  },
+  {
+    "genre": "what_if",
+    "title": "The truck that bounced like rubber",
+    "script": "In this fictional GTA story, a delivery truck bounces gently off a giant inflatable barrier at a stunt show. The driver discovers the truck is carrying nothing but inflated cushions, and the audience cheers at the accidental bounce. He unloads the cushions around a children's play area instead. The stunt crew applauds when the truck completes its final run without bouncing.",
+    "primary_emotion": "surprise",
+    "supporting_emotions": [
+      "tension",
+      "amusement"
+    ],
+    "date": "2026-12-16",
+    "id": "544774ba1d66d1ef119c21d9",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "vehicle physics",
+    "visual_requirements": [
+      "Truck hits inflatable barrier at stunt show",
+      "Cushions visible in cargo",
+      "Cushions arranged around play area",
+      "Truck completes smooth run"
+    ]
+  },
+  {
+    "genre": "comedy",
+    "title": "The pigeon that stole the trophy",
+    "script": "In this fictional GTA story, a pigeon grabs a tiny championship medal during an outdoor racing ceremony. The champion follows it across the plaza while fans laugh and film the strange procession. The bird drops the medal beside its nest, where shiny bottle caps surround three chicks. The racer gives the pigeon a spare ribbon and returns to the podium smiling.",
+    "primary_emotion": "amusement",
+    "supporting_emotions": [
+      "surprise",
+      "delight"
+    ],
+    "date": "2026-12-16",
+    "id": "3746e52e5870c25a3b22ce8a",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "NPC comedy",
+    "visual_requirements": [
+      "Pigeon grabs medal",
+      "Racer follows across plaza",
+      "Nest with shiny caps and chicks",
+      "Racer gives ribbon and smiles"
+    ]
+  },
+  {
+    "genre": "twist",
+    "title": "The apartment with a fake ocean",
+    "script": "In this fictional GTA story, a renter celebrates finding a cheap penthouse with an enormous ocean view. He opens the balcony doors and discovers the beautiful waves never move beyond the glass. A maintenance worker pulls a curtain aside, revealing a giant painted studio backdrop. The renter keeps the apartment anyway, because the real rooftop garden behind him is even better.",
+    "primary_emotion": "surprise",
+    "supporting_emotions": [
+      "curiosity",
+      "amusement"
+    ],
+    "date": "2026-12-16",
+    "id": "86a033a3efe02a695b883e98",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "real estate",
+    "visual_requirements": [
+      "Penthouse with ocean backdrop",
+      "Renter examines static view",
+      "Worker reveals painted backdrop",
+      "Rooftop garden payoff"
+    ]
+  },
+  {
+    "genre": "comedy",
+    "title": "The limousine versus the bicycle",
+    "script": "In this fictional GTA story, a limousine driver challenges a bicycle courier to reach a beachfront cafe first. The limousine glides past the cyclist on a wide boulevard, then gets stuck behind a parade float. The courier parks beside the cafe and orders two drinks. When the limousine finally arrives, its driver finds his coffee waiting and admits the bicycle won.",
+    "primary_emotion": "amusement",
+    "supporting_emotions": [
+      "anticipation",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "2d325e52a5e6a1d2b890e2b2",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "vehicle comparison",
+    "visual_requirements": [
+      "Limousine and bicycle at start",
+      "Limousine stuck behind parade",
+      "Cyclist reaches cafe",
+      "Two drivers share coffee"
+    ]
+  },
+  {
+    "genre": "what_if",
+    "title": "The car wash time machine",
+    "script": "In this fictional GTA story, a dusty vintage coupe enters a car wash and emerges looking brand new. Its owner drives through again, hoping the magic will restore his scratched watch. The machine spits out a toy version of the coupe instead, with the watch sitting untouched on the seat. He takes the toy home and leaves the real car parked outside.",
+    "primary_emotion": "surprise",
+    "supporting_emotions": [
+      "curiosity",
+      "amusement"
+    ],
+    "date": "2026-12-16",
+    "id": "8674ef7646cf9e7b30a6926a",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "glitches and mechanics",
+    "visual_requirements": [
+      "Dusty vintage coupe enters wash",
+      "Clean coupe and scratched watch",
+      "Toy coupe emerges",
+      "Toy beside real parked car"
+    ]
+  },
+  {
+    "genre": "mystery",
+    "title": "The suitcase full of sunlight",
+    "script": "In this fictional GTA story, a beach cleaner discovers a suitcase glowing beneath a broken pier. He opens it expecting treasure, but a powerful lamp illuminates the sand around his shoes. Nearby volunteers are searching for a lost turtle nest in the dark. He carries the lamp to them, turning the mysterious find into a rescue beacon for the tiny hatchlings.",
+    "primary_emotion": "wonder",
+    "supporting_emotions": [
+      "curiosity",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "490cae506512a601233306a5",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "hidden loot",
+    "visual_requirements": [
+      "Glowing suitcase beneath pier",
+      "Open case reveals lamp",
+      "Volunteers searching beach",
+      "Lamp guides hatchlings safely"
+    ]
+  },
+  {
+    "genre": "comedy",
+    "title": "The six-star ice cream van",
+    "script": "In this fictional GTA story, six police cruisers follow an ice cream van through a quiet neighborhood. The nervous vendor stops beside a park and raises both hands as the officers climb out. One officer points at the chalkboard advertising a free scoop for every uniform. The chase ends with six officers posing beside melting cones while the vendor rings his bell.",
+    "primary_emotion": "amusement",
+    "supporting_emotions": [
+      "tension",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "3344513a4b8154886514bff8",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "police encounters",
+    "visual_requirements": [
+      "Six cruisers follow ice cream van",
+      "Vendor stops at park",
+      "Officer points at offer board",
+      "Officers holding ice cream"
+    ]
+  },
+  {
+    "genre": "mystery",
+    "title": "The hidden garage under a ramp",
+    "script": "In this fictional GTA story, a skater drops his board through a crack beneath an abandoned concrete ramp. He follows it down a short staircase into a brightly lit garage filled with dusty miniature racing cars. A caretaker hands him a remote controller instead of a key. The hidden collection turns out to be an elaborate underground model racing club.",
+    "primary_emotion": "curiosity",
+    "supporting_emotions": [
+      "anticipation",
+      "wonder"
+    ],
+    "date": "2026-12-16",
+    "id": "6a51de16096d20ce93761825",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "hidden cars",
+    "visual_requirements": [
+      "Skateboard falls under ramp",
+      "Stairs into model car garage",
+      "Caretaker hands controller",
+      "Model racing club in action"
+    ]
+  },
+  {
+    "genre": "twist",
+    "title": "The train that carried a garden",
+    "script": "In this fictional GTA story, a freight train rolls into Vice City carrying an entire rooftop garden instead of containers. Commuters stare as trees pass beneath the station clock. A gardener steps off carrying a watering can while the other passengers leave their empty platforms. The garden is a moving park, and the waiting crowd boards for lunch among the trees.",
+    "primary_emotion": "wonder",
+    "supporting_emotions": [
+      "curiosity",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "48d5e16207d57f67bc73fcc9",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "train and physics",
+    "visual_requirements": [
+      "Freight train carrying garden",
+      "Trees pass station clock",
+      "Gardener exits with watering can",
+      "Passengers lunch in garden carriage"
+    ]
+  },
+  {
+    "genre": "comedy",
+    "title": "The supercar with shopping wheels",
+    "script": "In this fictional GTA story, a flashy supercar arrives at a car show wearing tiny shopping cart wheels. Its embarrassed owner watches expensive sports cars struggle around a tight obstacle course. The little wheels let his ridiculous car turn between the cones without touching one. He wins the trophy, then pushes his prize car across the parking lot like a shopping trolley.",
+    "primary_emotion": "amusement",
+    "supporting_emotions": [
+      "surprise",
+      "anticipation"
+    ],
+    "date": "2026-12-16",
+    "id": "04e81802349a2cce52a54298",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "vehicle mechanics",
+    "visual_requirements": [
+      "Supercar with miniature cart wheels",
+      "Other cars navigating cones",
+      "Tiny-wheeled car completes tight turns",
+      "Owner pushes car like trolley"
+    ]
+  },
+  {
+    "genre": "comedy",
+    "title": "The taxi that charged backwards",
+    "script": "In this fictional GTA story, a taxi meter starts paying its passenger instead of charging him. The passenger asks to circle the block, but the driver notices each payment empties the taxi's fuel tank. They coast into a petrol station with a pile of coins and no fuel. The station attendant laughs and feeds the entire fare straight back into the pump.",
+    "primary_emotion": "amusement",
+    "supporting_emotions": [
+      "confusion",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "23338d802fc3ca3e4b22c6d9",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "NPC comedy",
+    "visual_requirements": [
+      "Taxi meter dispensing coins",
+      "Passenger points around block; fuel gauge falls",
+      "Taxi rolls to petrol station",
+      "Coins pay for fuel at pump"
+    ]
+  },
+  {
     "genre": "drama",
     "title": "The abandoned getaway car",
     "script": "In this fictional GTA story, a retired Vice City getaway driver discovers his old car outside a youth racing academy. The instructor explains that teenagers rebuilt the wreck using donated parts from local garages. He recognizes the repaired dashboard where he once kept photographs of his estranged son. The instructor turns out to be that son, who has transformed their painful past into something worth celebrating.",
@@ -11,8 +431,10 @@
     ],
     "date": "2026-12-15",
     "id": "42f2019cac197d9c26c64ff5",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "twist",
@@ -26,8 +448,10 @@
     ],
     "date": "2026-12-15",
     "id": "2041d9e73774f88edc75525b",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "mystery",
@@ -41,8 +465,10 @@
     ],
     "date": "2026-12-15",
     "id": "14c109cd6727cfa272711bc4",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "drama",
@@ -56,8 +482,10 @@
     ],
     "date": "2026-12-15",
     "id": "4a8d6c144dafbf5b17bfb210",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "comedy",
@@ -71,8 +499,10 @@
     ],
     "date": "2026-12-15",
     "id": "77c371bb3ec9a1fd7a088cd4",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "crime",
@@ -86,8 +516,10 @@
     ],
     "date": "2026-12-15",
     "id": "4be1cd137c2dc3f261b43d6b",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "action",
@@ -101,8 +533,10 @@
     ],
     "date": "2026-12-15",
     "id": "01e09f7a2f9e951f1c870507",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "horror",
@@ -116,8 +550,10 @@
     ],
     "date": "2026-12-15",
     "id": "9c606625a6c2a14f410a44b9",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "drama",
@@ -131,8 +567,10 @@
     ],
     "date": "2026-12-15",
     "id": "151c108f59b86e0a78d6a072",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "comedy",
@@ -146,8 +584,10 @@
     ],
     "date": "2026-12-15",
     "id": "c4e4070210ed2dcff8dbbb4f",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "crime",
@@ -161,8 +601,10 @@
     ],
     "date": "2026-12-15",
     "id": "643e11b3b03ea56d6487df18",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "action",
@@ -176,8 +618,10 @@
     ],
     "date": "2026-12-15",
     "id": "7b6c9c4b60468257a4a18bae",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "horror",
@@ -191,8 +635,10 @@
     ],
     "date": "2026-12-15",
     "id": "a1a5ebcd65bfbd497f7603f6",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "twist",
@@ -206,8 +652,10 @@
     ],
     "date": "2026-12-15",
     "id": "679bb1677125df0e0b7e2a88",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "comedy",
@@ -221,8 +669,10 @@
     ],
     "date": "2026-12-15",
     "id": "997fe8043de0a2ee212681c0",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "crime",
@@ -236,8 +686,10 @@
     ],
     "date": "2026-12-15",
     "id": "d82e548531032ceb7ceb96b0",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "action",
@@ -251,8 +703,10 @@
     ],
     "date": "2026-12-15",
     "id": "46e9c68bd64d4b550afb662a",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "horror",
@@ -266,8 +720,10 @@
     ],
     "date": "2026-12-15",
     "id": "c3959c4e573bdc13cdb30f6f",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "mystery",
@@ -281,8 +737,10 @@
     ],
     "date": "2026-12-15",
     "id": "2516b3ef1f2834981e3c4da6",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "comedy",
@@ -296,8 +754,10 @@
     ],
     "date": "2026-12-15",
     "id": "cf3dcd44e85dec1c667a3ee6",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "crime",
@@ -311,8 +771,10 @@
     ],
     "date": "2026-12-15",
     "id": "fecf19a82352f994b0206e8e",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "action",
@@ -326,8 +788,10 @@
     ],
     "date": "2026-12-15",
     "id": "d9fd6b6605dd05cc60f58d4d",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "horror",
@@ -341,8 +805,10 @@
     ],
     "date": "2026-12-15",
     "id": "866d5754acac51491c5a07aa",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "drama",
@@ -356,8 +822,10 @@
     ],
     "date": "2026-12-15",
     "id": "05f13d5717284769f21547f9",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "comedy",
@@ -371,8 +839,10 @@
     ],
     "date": "2026-12-15",
     "id": "6694118c6bebb980f9d34516",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "crime",
@@ -386,8 +856,10 @@
     ],
     "date": "2026-12-15",
     "id": "43d9c3aa31e3b1913ebdfae5",
-    "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "status": "superseded",
+    "source": "owner_approved_audience_first_seed",
+    "superseded_reason": "owner_requested_gemini_audience_refresh",
+    "superseded_date": "2026-12-16"
   },
   {
     "genre": "action",
@@ -581,51 +1053,51 @@
       ],
       "timeline_key": [
         [
-          10115573865366729616,
+          10115573865366729000,
           "0c00190e021d0f021c0d001716002b19013119012d1701281b163d22133a2507361d01311f16382314302208291b082b"
         ],
         [
-          15914851132283354366,
+          15914851132283355000,
           "2239522540591423440c0d35345b73688ea0375f7b1d3e5a285b70527a91385a741c465c26465f4d616e364053254255"
         ],
         [
-          14173094971580412144,
+          14173094971580412000,
           "0f002714032b1302280e0022150734150a2f16072d160532190d3b1916371a13361809371a083820123c210c3a1a0335"
         ],
         [
-          14757417420998627705,
+          14757417420998627000,
           "381b206d4922744d1e45211b704225c68b2cca922e916829702711d17f21dd9a3c9850155f2c227551327d5736833d17"
         ],
         [
-          14756591670988433769,
+          14756591670988433000,
           "1f11276033156132142d0e1a452a27994e0eb65e07583824431420aa6823be7e2a532e23341c34554a3f634d3c5a322b"
         ],
         [
-          16537043979497156824,
+          16537043979497157000,
           "1b00152f0d1a230c2419062439141c8a5a25c29a435d452f674b2caa712eca943e72432442232f301328280a2b1d032a"
         ],
         [
-          14755120529755280320,
+          14755120529755280000,
           "070c3a0e0c370d123b0f153e0a234c142f4d1449622240571d2f5824365924425f2a2f5232516d466676466b7c354c6d"
         ],
         [
-          17361548309606064300,
+          17361548309606064000,
           "0d2643142944142b450e2e4606415a0a505f155c67094b5f1c8d951486890a6870046074024567247a7d217f7b01516a"
         ],
         [
-          2717074621060906207,
+          2717074621060906000,
           "1d4d5c20485a12334c092b48054f661b7e852e979a1b80830353691a66741b5466044760110d431010430e10440b164a"
         ],
         [
-          6933353444007133888,
+          6933353444007134000,
           "331e1734221f554f385851313d2a253720233526255c52321f02233b3c3631372b595331190121342d31363e2b3e3925"
         ],
         [
-          10401142780358517696,
+          10401142780358517000,
           "1f0315260a1e34242630181a2c10212a0c282d13253b23202910283b423440433247432922092a3830323b362c3d372a"
         ],
         [
-          8248479582608488696,
+          8248479582608488000,
           "1c0017260d1f23081d1900132f041d2e0e1f310d2227031d45212b6d575544202d2f0c1e3b282b7a6e575e473a30101e"
         ]
       ],
@@ -1016,47 +1488,47 @@
           "0b00190e021d0f021c0d001816002a19003019012e1701291c163d23143a2608351e01311f153724142e250a281b072b"
         ],
         [
-          15914851132283354366,
+          15914851132283355000,
           "243c5428445b1527470b10373860777095a43d68811e445e2a61755780963b617a1e4c62284b624f6371384256264759"
         ],
         [
-          14758552065461252826,
+          14758552065461252000,
           "0f082f130d3512062f0e01281821431b26441d2648181c431728482a385831456419244718184025264a23224517123c"
         ],
         [
-          14757417420998627705,
+          14757417420998627000,
           "381a206c4722734b1e44201c6f4225c78c2cca922f906729702711d17f20dc9a3c974f165e2b237450317c5736823c17"
         ],
         [
-          15605965303775785441,
+          15605965303775785000,
           "14021f2a09192f0d1821041727223259260f7e562e8372555f564a7c522bc19156e0cf912c28452723422f152c502b32"
         ],
         [
-          2428254871605424889,
+          2428254871605424600,
           "140a2a27051e1a0323170624282439421f274b1f2125314039202d60452d73542c3229371f09322913343a2a3c2c1e3b"
         ],
         [
-          109424259554184588,
+          109424259554184590,
           "5250563e313e3f2b35715e556a473ca78362bc9b73c8aa78785646af8b65b7976bb29567502034572227583e42785249"
         ],
         [
-          1376891649011191500,
+          1376891649011191600,
           "595252382b375745477a6758684539855e41bc9869c3a36d573d3c72564d81644d7d675560484a5d1c22482d304e4449"
         ],
         [
-          1049000655404433857,
+          1049000655404433900,
           "321d2a44353f5e575a6f60575c36336845398e684db892656c4437715344765a527a635676553e5f383b44313c6b514b"
         ],
         [
-          17429054119316876512,
+          17429054119316877000,
           "05143c023964013f6e03154b070a41021d61011e630908440e003b0b074e0a0b5210013f0e013e2b3d533c5552161039"
         ],
         [
-          17577796124329177328,
+          17577796124329177000,
           "04103a033966033161050d43070234040c52030d5509023a120133161348181e4d130639191444374046536b511e1831"
         ],
         [
-          16498076183868262552,
+          16498076183868262000,
           "070b26083459044d7004436c04225800528e004f8a032b670e043e111655101d580e034211164d2737523b475015093b"
         ]
       ],
@@ -1219,27 +1691,27 @@
       ],
       "timeline_key": [
         [
-          14757296338021429793,
+          14757296338021430000,
           "3b181f4d272156312346221f815a36ccba72cbb871907645884213d59432e4ad46b3772b7c3b1b8e602d8e5f2f9c4509"
         ],
         [
-          5376038751241810144,
+          5376038751241810000,
           "16001c2b09172d0b171f03182b1f2e5b260e89663a8e7a546058497f5026c69c5fdcc77f342e472617342e0f27472431"
         ],
         [
-          4639818964985723803,
+          4639818964985724000,
           "10072b1b042114032413042421203a2f102d2b153124364534303d4b3d345448332a213a1c0c34240c2f33233a261539"
         ],
         [
-          17429054186157309168,
+          17429054186157310000,
           "04143e023a67023b6b04124907073e03185c02175d0906410e00390907500a0e5311023e0f023f2a3f57405c58181137"
         ],
         [
-          16498641203729566928,
+          16498641203729568000,
           "052044064a6f03527401467105255e0244820243800425630e03450c0e550c16560e0345101a581e2e57324557130a41"
         ],
         [
-          17433681208112364720,
+          17433681208112366000,
           "042752034c74043f68012f6005154f013071012b6e05125113073d15154c131a4b130940170d3d3448514a5c4f1c1235"
         ],
         [
@@ -1247,23 +1719,23 @@
           "0e001712011c11001f0d001a291341331d462a2539281c303e215552305b5560645e6a6b1a012e270834402a4c6b757e"
         ],
         [
-          5497565709879918800,
+          5497565709879919000,
           "0c00190f00220c0f370910351d082f21143a24506b314d764e585b373c4e434e70462c563e575d2d43594051753d2b53"
         ],
         [
-          13966775085288153248,
+          13966775085288153000,
           "0b00190b082e0d153e1404231a052f1d395a37678c442a5d4a49613c607e616496542e562d2744292d4a435870483252"
         ],
         [
-          8086274811175027392,
+          8086274811175028000,
           "321d1734221e554f375750303d2b253820233628255f57342003233b3c3631362b5c5632190121332c30363e2a3f3925"
         ],
         [
-          10387666928983556544,
+          10387666928983556000,
           "2204152d171e41392c3b2b1e321a1f2b0b262d15224d38272b10273c3f33404230585230210629382f2f3d382b433e2b"
         ],
         [
-          3616452530314178672,
+          3616452530314178600,
           "18001520071d20081d1900142d021f2f0a20310f232c0a1d3d14235d42463f192a351820361f2767584a53343536181f"
         ]
       ],
@@ -1435,51 +1907,51 @@
       ],
       "timeline_key": [
         [
-          892201830659453840,
+          892201830659453800,
           "0c00190e021d0f021d0d001816002a1901301a012e1801291c173d22133a2407361d01311e153723132f2208291a082b"
         ],
         [
-          14761947219862551806,
+          14761947219862553000,
           "1e344f213a55121f410c0a322e536d61889b3157741a385423556a4c748d32536f19405723415a485e6d333d52233d53"
         ],
         [
-          14191098374973612272,
+          14191098374973612000,
           "10002714032b1302280e0021150734160a3016072c160532190c3b1b17371b13351909381b073822123b230d391b0336"
         ],
         [
-          17428983819560613088,
+          17428983819560614000,
           "05133b033662023d6c03154b070940031d60021e620908450e003a090550080a5311013f0e013e273b57385456161039"
         ],
         [
-          17573574407701459056,
+          17573574407701459000,
           "050f39033867033365040f48080336060f54040f5708043e0f00360d0a4f151e5711043e140a442635524f6f611e1936"
         ],
         [
-          16462036426092757128,
+          16462036426092757000,
           "0706210b2a4d08496b05497004235802548d00588f03356f0c09430d1a5e0c1f5f0b03450d1b551c2b562f3c52120840"
         ],
         [
-          11085005583099859608,
+          11085005583099859000,
           "170f2a21253a2a434e27424a2f384d3945584c707846686d5b838e6e9798526d6b536c6b4d6970678580627a71667165"
         ],
         [
-          15192581323201102956,
+          15192581323201104000,
           "17233b1a2e3e2337472034463456623c636d314857304d596e9aa07fa7a66382854961657094966f857799a99a75847a"
         ],
         [
-          14325934404920709656,
+          14325934404920710000,
           "19273f1d30412339473c505033465d6782915f7c85303640648f9883a7ae81a3a94d646b334e5c2e283a5f6465738f88"
         ],
         [
-          8086274811175027392,
+          8086274811175028000,
           "331e1834221f544f385850303d2a253720243527255e54332002233d3b323438295a5432190121372d2b3b3f273f3925"
         ],
         [
-          10401177999090344384,
+          10401177999090344000,
           "210416270d1e372927341e1c2e13222b0e282e1824412b222a13293d45344244324f4b2e230a2a39302e3c382b403c2b"
         ],
         [
-          8320532709879374064,
+          8320532709879374000,
           "19001523081e250b1e1c00142e021d2d091f31112229051d411a26695254401c2d300d1f382428766b5a593f3c300f1e"
         ]
       ],
@@ -1647,51 +2119,51 @@
       ],
       "timeline_key": [
         [
-          16204198655920011360,
+          16204198655920011000,
           "1000151b0a241303250c0013310d2134212e2311341f02243614293828343a3845240e352e0d2b393b3a4e4743292639"
         ],
         [
-          16780659403391629544,
+          16780659403391630000,
           "180319281a291504260e0015310a252b162f22143620062a300e2e362b383b3b4621163d2d20303a4840504a4728263e"
         ],
         [
-          16780659124184676604,
+          16780659124184676000,
           "21051e291a281905271100182a0428291031221537230c2d2c0a32362c393d3d482221432c1a33374142504f4d27253f"
         ],
         [
-          14322270129345045642,
+          14322270129345047000,
           "180b2417092711002110001a283b461e3749351639330c292332421f46554051584f2d3827424825464e42616231293d"
         ],
         [
-          13966168824590804614,
+          13966168824590805000,
           "212434150d2913002112001b1e253a171a3e3a193c40162c26223f273f5246535767474022293d293d444259543a2d3b"
         ],
         [
-          16199593599952404119,
+          16199593599952404000,
           "18203713082c16012415001c1d193718123d3c1e3f572a33282541273e5340525980664a221339273d453c55543a333e"
         ],
         [
-          14757393914442873064,
+          14757393914442873000,
           "0f04271415381213360c052b170b30233d55395e7228355225203922304d294e662c556d382e3c3338452d4355214057"
         ],
         [
-          17357091573190488776,
+          17357091573190488000,
           "130626140c2e120b300d022b200f2f1d29441c374f150d2f26223729293b304652274258392c355b60546f85784a6970"
         ],
         [
-          17036244873943052528,
+          17036244873943052000,
           "11001b150f311311350d072f25132e1f2f451d344a1917392c25372830421d3647171c3e40363f4f625e416065243248"
         ],
         [
-          16353383557081628800,
+          16353383557081629000,
           "0b001413041e190d262125321403201e072a2727373c5251211b342619382b2a381f163535505431443e4759472b2c3b"
         ],
         [
-          15455470741118567426,
+          15455470741118568000,
           "14081f1a11262c343b3f4f4c12001d241f302e413c2634371b0a2b252c3c2832382422342934442d4443272231211330"
         ],
         [
-          15917111383173689344,
+          15917111383173690000,
           "12031c17082218092516032023212e37423e30353a1f162b210c2b515c5657645a2d2a381c133126283a2f1f3921092f"
         ]
       ],
