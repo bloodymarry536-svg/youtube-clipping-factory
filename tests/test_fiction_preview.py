@@ -10,7 +10,8 @@ def test_original_fiction_contract():
     for card in cards:
         beats = validate_fiction(card.summary)
         metadata = fiction_metadata(card)
-        assert metadata["title"].startswith("FICTIONAL STORY")
+        assert metadata["title"] == "GTA Fiction: " + card.title
+        assert len(metadata["title"]) <= 60
         assert "not game news" in metadata["description"]
         assert card.source_url.startswith("fiction://")
         script = fiction_visual_script(card, beats, 0, 24)
