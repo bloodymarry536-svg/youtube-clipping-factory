@@ -116,3 +116,42 @@ def test_visual_retry_preserves_story_and_then_advances_fifo(tmp_path):
     remember_visual_rejection(first, [{"drive_id": str(i)} for i in range(4, 8)], history_path=journal)
     assert reserve_oldest(TODAY, history_path=journal)[0].id == second.id
     assert json.loads(journal.read_text())[-1]["status"] == "visual_rejected"
+
+
+def test_story_first_rules_are_used_and_audited(tmp_path):
+    from app.niche.fiction import load_writer_rules
+    rules, version, digest = load_writer_rules()
+    prompts = []
+    def provider(prompt):
+        prompts.append(prompt)
+        return answer("The invisible garage", FIRST)
+    journal = tmp_path / "history.json"
+    generate_fiction_cards(TODAY, [], history_path=journal, provider=provider)
+    assert len(prompts) == 1
+    assert "Privately compare at least three distinct premises" in prompts[0]
+    assert "specific and relatable" in prompts[0]
+    assert "Story-first development" in prompts[0]
+    assert "55-70 words" in prompts[0]
+    assert rules in prompts[0]
+    assert "https://youtube.com/shorts/gHBRuoHok6s" not in prompts[0]
+    assert "## Editor, captions, thumbnail" not in prompts[0]
+    row = json.loads(journal.read_text())[0]
+    assert row["writer_rulebook_version"] == version
+    assert row["writer_rulebook_sha256"] == digest
+    assert len(digest) == 64
+
+
+@pytest.mark.parametrize("document", [None, "bad rulebook", "Version: 2026-12-18.1\n## Active writer instructions\nOld rules"])
+def test_writer_holds_if_rulebook_is_missing_or_malformed(tmp_path, monkeypatch, document):
+    from app.niche import fiction
+    rulebook = tmp_path / "rulebook.md"
+    if document is not None:
+        rulebook.write_text(document)
+    monkeypatch.setattr(fiction, "WRITER_RULEBOOK", rulebook)
+    journal = tmp_path / "history.json"
+    journal.write_text("[]")
+    def forbidden(_):
+        pytest.fail("No provider call when approved writer rules are missing")
+    with pytest.raises(RuntimeError, match="new writing held"):
+        generate_fiction_cards(TODAY, [], history_path=journal, provider=forbidden)
+    assert journal.read_text() == "[]"
