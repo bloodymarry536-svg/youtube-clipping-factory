@@ -28,34 +28,6 @@
     ]
   },
   {
-    "title": "The wrong getaway car",
-    "genre": "action",
-    "primary_emotion": "surprise",
-    "supporting_emotions": [
-      "tension",
-      "curiosity"
-    ],
-    "demand_theme": "chase and police",
-    "script": "In this fictional GTA story, a muscle car is accelerating from an explosion, and everyone thinks its driver is the criminal. The black car is drifting through smoke past a burning police car, but the police ignore it. A helicopter chase over Vice City follows a red car instead. The police officer exiting the helicopter on a rooftop has followed the real thief to his hiding place.",
-    "visual_requirements": [
-      "Black muscle car leaving explosion",
-      "Black muscle car drifting past burning police car",
-      "Helicopter chasing red sports car",
-      "Officer steps out of helicopter on rooftop"
-    ],
-    "date": "2026-12-17",
-    "id": "4b898366c7c844e9482c17de",
-    "status": "active",
-    "source": "owner_requested_footage_first_batch",
-    "editorial_revision": "observed_footage_first_v1",
-    "planned_drive_ids": [
-      "1G1NqigvCbGLyUicuGUnIBrTAqIcV9ZX7",
-      "1CyvrQi4iBjF8gQELcxW_Yvdw6-7FixA9",
-      "15xWUSWZNEY8jdLFEYmJPAnAd2VcUOP-B",
-      "1_PZjKuHv5-1CN5Zr4TybzI_eHTT3noTP"
-    ]
-  },
-  {
     "genre": "what_if",
     "title": "The car wash time machine",
     "script": "In this fictional GTA story, an old car goes into a car wash and comes out looking brand new. Its owner notices the radio playing a song from twenty years ago. He drives back through the wash, and the car comes out covered in rust again. The wash was sending his car backward and forward in time, not cleaning it.",

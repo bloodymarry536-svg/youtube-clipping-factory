@@ -3105,6 +3105,8 @@
       "clip_key": "fiction:4b898366c7c844e9482c17de",
       "clip_sha256": "6715e0920b98303e92f688d8cfd54f7a192b31ba882d894b0cb6012ce10f5e25",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-18T02:27:55.489234+05:30",
       "learning_features": {
         "genre": "action",
@@ -3316,11 +3318,12 @@
       "source_headline": "The wrong getaway car",
       "source_sha256": "4b898366c7c844e9482c17de5d763c96970a3f13a245f5e27de7db443d4bf807",
       "source_url": "fiction://original/4b898366c7c844e9482c17de",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a muscle car is accelerating from an explosion, and everyone thinks its driver is the criminal. The black car is drifting through smoke past a burning police car, but the police ignore it. A helicopter chase over Vice City follows a red car instead. The police officer exiting the helicopter on a rooftop has followed the real thief to his hiding place.",
       "title": "GTA Fiction: The wrong getaway car",
-      "updated_at": "2026-12-17T20:57:55.489220+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-17T20:58:02.754709+00:00",
+      "upload_status": "uploaded",
+      "video_id": "njPUNiJpeMw",
       "visibility": "public"
     }
   ],
