@@ -1,5 +1,26 @@
 [
   {
+    "genre": "mystery",
+    "title": "The hidden garage under a ramp",
+    "script": "In this fictional GTA story, a skater drops his board through a crack beneath an abandoned concrete ramp. He follows it down a short staircase into a brightly lit garage filled with dusty miniature racing cars. A caretaker hands him a remote controller instead of a key. The hidden collection turns out to be an elaborate underground model racing club.",
+    "primary_emotion": "curiosity",
+    "supporting_emotions": [
+      "anticipation",
+      "wonder"
+    ],
+    "date": "2026-12-16",
+    "id": "6a51de16096d20ce93761825",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "hidden cars",
+    "visual_requirements": [
+      "Skateboard falls under ramp",
+      "Stairs into model car garage",
+      "Caretaker hands controller",
+      "Model racing club in action"
+    ]
+  },
+  {
     "genre": "twist",
     "title": "The train that carried a garden",
     "script": "In this fictional GTA story, a freight train rolls into Vice City carrying an entire rooftop garden instead of containers. Commuters stare as trees pass beneath the station clock. A gardener steps off carrying a watering can while the other passengers leave their empty platforms. The garden is a moving park, and the waiting crowd boards for lunch among the trees.",
@@ -412,27 +433,6 @@
       "Vendor stops at park",
       "Officer points at offer board",
       "Officers holding ice cream"
-    ]
-  },
-  {
-    "genre": "mystery",
-    "title": "The hidden garage under a ramp",
-    "script": "In this fictional GTA story, a skater drops his board through a crack beneath an abandoned concrete ramp. He follows it down a short staircase into a brightly lit garage filled with dusty miniature racing cars. A caretaker hands him a remote controller instead of a key. The hidden collection turns out to be an elaborate underground model racing club.",
-    "primary_emotion": "curiosity",
-    "supporting_emotions": [
-      "anticipation",
-      "wonder"
-    ],
-    "date": "2026-12-16",
-    "id": "6a51de16096d20ce93761825",
-    "status": "active",
-    "source": "owner_requested_gemini_audience_refresh",
-    "demand_theme": "hidden cars",
-    "visual_requirements": [
-      "Skateboard falls under ramp",
-      "Stairs into model car garage",
-      "Caretaker hands controller",
-      "Model racing club in action"
     ]
   },
   {
