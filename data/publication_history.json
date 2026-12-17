@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-17T06:53:35.371338+00:00",
+      "updated_at": "2026-12-17T07:50:50.244545+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-17T06:53:35.372063+00:00",
+      "updated_at": "2026-12-17T07:50:50.245683+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-17T06:53:35.372801+00:00",
+      "updated_at": "2026-12-17T07:50:50.246788+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-17T06:53:35.373509+00:00",
+      "updated_at": "2026-12-17T07:50:50.248181+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -2444,6 +2444,218 @@
       "updated_at": "2026-12-16T12:08:09.192811+00:00",
       "upload_status": "uploaded",
       "video_id": "0W-mynJkBgc",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:3344513a4b8154886514bff8",
+      "clip_sha256": "05510c124134db8ee6cf206591f9d9933a323412d7b140399d7875c60b3dcd61",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-17T13:23:36.345753+05:30",
+      "learning_features": {
+        "genre": "comedy",
+        "music_track": "Sneaky Snitch.mp3",
+        "primary_emotion": "amusement",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "six",
+          "police",
+          "cruisers",
+          "follow",
+          "an",
+          "ice",
+          "cream",
+          "van",
+          "through",
+          "a",
+          "quiet",
+          "neighborhood",
+          "the",
+          "nervous",
+          "vendor",
+          "stops",
+          "beside",
+          "a",
+          "park",
+          "and",
+          "raises",
+          "both",
+          "hands",
+          "as",
+          "the",
+          "officers",
+          "climb",
+          "out",
+          "one",
+          "officer",
+          "points",
+          "at",
+          "the",
+          "chalkboard",
+          "advertising",
+          "a",
+          "free",
+          "scoop",
+          "for",
+          "every",
+          "uniform",
+          "the",
+          "chase",
+          "ends",
+          "with",
+          "six",
+          "officers",
+          "posing",
+          "beside",
+          "melting",
+          "cones",
+          "while",
+          "the",
+          "vendor",
+          "rings",
+          "his",
+          "bell"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "six",
+            "police",
+            "cruisers",
+            "follow",
+            "an",
+            "ice",
+            "cream",
+            "van",
+            "through",
+            "a",
+            "quiet",
+            "neighborhood"
+          ],
+          [
+            "the",
+            "nervous",
+            "vendor",
+            "stops",
+            "beside",
+            "a",
+            "park",
+            "and",
+            "raises",
+            "both",
+            "hands",
+            "as",
+            "the",
+            "officers",
+            "climb",
+            "out"
+          ],
+          [
+            "one",
+            "officer",
+            "points",
+            "at",
+            "the",
+            "chalkboard",
+            "advertising",
+            "a",
+            "free",
+            "scoop",
+            "for",
+            "every",
+            "uniform"
+          ],
+          [
+            "the",
+            "chase",
+            "ends",
+            "with",
+            "six",
+            "officers",
+            "posing",
+            "beside",
+            "melting",
+            "cones",
+            "while",
+            "the",
+            "vendor",
+            "rings",
+            "his",
+            "bell"
+          ]
+        ],
+        "timeline_key": [
+          [
+            14402981148244624582,
+            "4e455f50425c55425c533e583f3c5a4228536d4e6d7d586e290f3c2a03323213433f1d4c2e01352b092e2f0834210037"
+          ],
+          [
+            17356916965587018725,
+            "44344e442e494e38523924432c103a4b25477e5d757d51672100303409343c1c46572f562900333408343108361e0034"
+          ],
+          [
+            2896256326793889382,
+            "4a375330132f3b2b47352f4d3f284f310d336f596f7b7f8f18002f2c013159314d8466792200352e04302807333e2b4d"
+          ],
+          [
+            14757392814931245288,
+            "0f04271415371212360c052b170b30233d55395d7229355226213922304d294e672c566e392e3b3438452d4356214057"
+          ],
+          [
+            17429148930468344026,
+            "130627150f30120f330d032a1d0c2e1e2c441e384e16153528223824253f30495b2d4d623a2e3a545f5e6e8d8954767b"
+          ],
+          [
+            17072239032050774256,
+            "11021d1510311414360e093122112d1f2f451d384b180f332c2436282e401e3745161e3e433b434f645e426264253348"
+          ],
+          [
+            16049349814050037713,
+            "50333a55373b422c3b3a29399b624f6a3c42331036280b37764e4f43233922033128022e4e37423b1a3627092f21012c"
+          ],
+          [
+            16100174151441734900,
+            "52444b57454c402f3d39223485625f5f3a472b0d3643243f7a5759381e3a2a093031103b4f3b413b1e34300c31290631"
+          ],
+          [
+            5722736606483893464,
+            "4b4953554952543e435238387c6a7072555e5023357e4c45855c5a3b213e2e0837493852614f583216322e0933230639"
+          ],
+          [
+            6472481281832176100,
+            "3e1a2758353f5137423f3341854c31975d4e9e6a6781595bcd9571a968478c53486d48496a2e5365283855193a600b28"
+          ],
+          [
+            12698349325403981350,
+            "2d2d401f1030252b45294a5d49424e2c1e36445c6b4f6264583f4456455936353b4936254d312b685f59544c3a49382e"
+          ],
+          [
+            3187491596031425788,
+            "0e495d15485d1139530e2f4f416f803f637c455d763f4f6797a6a77c7c88503d5f5a3f5b98aca0868c8b3020412c2941"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-16",
+      "source_headline": "The six-star ice cream van",
+      "source_sha256": "3344513a4b8154886514bff81758b72cf8950bdabcde2bef3216baf6da7b030d",
+      "source_url": "fiction://original/3344513a4b8154886514bff8",
+      "status": "pending",
+      "summary": "In this fictional GTA story, six police cruisers follow an ice cream van through a quiet neighborhood. The nervous vendor stops beside a park and raises both hands as the officers climb out. One officer points at the chalkboard advertising a free scoop for every uniform. The chase ends with six officers posing beside melting cones while the vendor rings his bell.",
+      "title": "FICTIONAL STORY: The six-star ice cream van",
+      "updated_at": "2026-12-17T07:53:36.345731+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
