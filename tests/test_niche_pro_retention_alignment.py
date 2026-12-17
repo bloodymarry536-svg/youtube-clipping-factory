@@ -118,8 +118,16 @@ def test_fallback_is_complete_sentences_without_robotic_filler():
 
 def test_niche_workflow_preinstalls_english_spacy_model_before_render():
     workflow = WORKFLOW.read_text(encoding="utf-8")
-    assert "en_core_web_sm-3.8.0-py3-none-any.whl" in workflow
-    assert workflow.index("en_core_web_sm-3.8.0-py3-none-any.whl") < workflow.index("Build quality-gated 1080p60 Shorts")
+    installer = Path("scripts/install_niche_runtime.sh").read_text(encoding="utf-8")
+    smoke_workflow = Path(".github/workflows/niche-runtime-smoke.yml").read_text(encoding="utf-8")
+    command = "bash scripts/install_niche_runtime.sh"
+    assert command in workflow and command in smoke_workflow
+    assert workflow.index(command) < workflow.index("Build quality-gated 1080p60 Shorts")
+    assert "en_core_web_sm-3.8.0-py3-none-any.whl" in installer
+    assert 'spacy.load("en_core_web_sm")' in installer
+    assert 'torch_version="2.8.0"' in installer
+    assert "torch.jit.script" in installer
+    assert '--constraint "$constraint_file"' in installer
 
 
 def test_deprecated_gemini_environment_models_are_migrated_to_3_1():
