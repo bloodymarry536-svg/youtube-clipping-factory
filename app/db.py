@@ -287,7 +287,7 @@ def reopen_preupload_reservation(clip_key: str, quota_day: str, daily_limit: int
         db.execute("BEGIN IMMEDIATE")
         row = db.execute("SELECT * FROM youtube_uploads WHERE clip_key=?", (clip_key,)).fetchone()
         if (not row or row["status"] != "failed" or row["video_id"] is not None
-                or row["error_kind"] not in ("pre_upload_checkpoint_push_failed", "recovered_from_publication_history")):
+                or row["error_kind"] not in ("pre_upload_checkpoint_push_failed", "fiction_upload_not_started", "recovered_from_publication_history")):
             db.execute("ROLLBACK")
             return False
         used = db.execute("SELECT COUNT(*) FROM youtube_uploads WHERE quota_day=? AND clip_key!=?",
