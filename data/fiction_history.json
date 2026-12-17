@@ -10,7 +10,7 @@
     ],
     "date": "2026-12-16",
     "id": "030080fd05d1506cb727fcf1",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "glitches and mechanics",
     "visual_requirements": [
@@ -20,7 +20,9 @@
       "Rusty car exits wash"
     ],
     "previous_script_id": "8674ef7646cf9e7b30a6926a",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "mystery",
@@ -33,7 +35,7 @@
     ],
     "date": "2026-12-16",
     "id": "e1bf6d2a4f499e4b70559965",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden loot",
     "visual_requirements": [
@@ -43,7 +45,9 @@
       "Lamp helps turtles move safely"
     ],
     "previous_script_id": "490cae506512a601233306a5",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "mystery",
@@ -56,7 +60,7 @@
     ],
     "date": "2026-12-16",
     "id": "9c3e5c70af6d6b46875ea0e6",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden cars",
     "visual_requirements": [
@@ -66,7 +70,9 @@
       "Real getaway cars move above"
     ],
     "previous_script_id": "6a51de16096d20ce93761825",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "twist",
@@ -79,7 +85,7 @@
     ],
     "date": "2026-12-16",
     "id": "a99cb6eebc9c035ffc143dae",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "train and physics",
     "visual_requirements": [
@@ -89,7 +95,9 @@
       "Open garden carriage with benches"
     ],
     "previous_script_id": "48d5e16207d57f67bc73fcc9",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "comedy",
@@ -102,7 +110,7 @@
     ],
     "date": "2026-12-16",
     "id": "c514406b7fd2970a8bd8e79f",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "NPC comedy",
     "visual_requirements": [
@@ -112,7 +120,9 @@
       "Coins pay fuel bill"
     ],
     "previous_script_id": "23338d802fc3ca3e4b22c6d9",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "action",
@@ -126,7 +136,7 @@
     ],
     "date": "2026-12-15",
     "id": "0196606d1136990f0956cd3e",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_approved_audience_first_seed",
     "visual_requirements": [
       "Runaway supercar approaching crowd",
@@ -135,14 +145,16 @@
       "Both drivers emerge safely"
     ],
     "previous_script_id": "98fbf406dc6c7aebbf851aae",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "title": "The bridge that moved",
     "script": "In this fictional GTA mystery, a bridge starts sliding sideways while cars are still heading toward it. A cyclist sees a worker waving at the drivers, then notices a crack spreading across the road below. They follow the worker into a control room under the river. The bridge was not breaking but moving out of the way before the tunnel collapsed.",
     "date": "2026-12-15",
     "id": "08b9ad85c5f93932619bc8b4",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_manual_seed",
     "visual_requirements": [
       "Bridge slides sideways in fog",
@@ -151,14 +163,16 @@
       "Bridge moves clear of collapsing tunnel"
     ],
     "previous_script_id": "569dc105cd9e2cf97a901997",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "title": "The vanishing paintball",
     "script": "In this fictional GTA story, a racer bets his car on a paintball game and loses it within minutes. He follows a trail of bright paint through the alleys, thinking the thieves made a stupid mistake. Every paint mark leads straight toward a garage owned by his crew. The paint was tracking his car, and his own friends had planned the trap.",
     "date": "2026-12-14",
     "id": "658088b5ddef7de1bb0fef17",
-    "status": "waiting",
+    "status": "superseded",
     "visual_requirements": [
       "Paintball match near racer car",
       "Bright paint trail through alleys",
@@ -166,14 +180,16 @@
       "Crew revealed as thieves"
     ],
     "previous_script_id": "c9cd24083668fd95823b5c7f",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "title": "The Ferry That Delivered Yesterday",
     "script": "In this fictional GTA mystery, a man steps off a ferry before the clock shows the time he got on. He remembers a cargo box falling on the deck during his trip. He boards again and warns the captain just before the box comes loose. The captain shows him a clock running backward, and the man knows why he got a second chance.",
     "date": "2026-12-17",
     "id": "51910e4eeeab7061945f083c",
-    "status": "waiting",
+    "status": "superseded",
     "visual_requirements": [
       "Ferry arrives at dock",
       "Loose cargo box on deck",
@@ -181,7 +197,9 @@
       "Clock running backward"
     ],
     "previous_script_id": "c7ee88a55a59cdd66cc64dcb",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "mystery",
@@ -194,7 +212,7 @@
     ],
     "date": "2026-12-16",
     "id": "a71ad2d2674981b7fb2df43e",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden loot and comparisons",
     "visual_requirements": [
@@ -204,7 +222,9 @@
       "Real and model tower light together"
     ],
     "previous_script_id": "126d9195d2343707f05e8e13",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "comedy",
@@ -217,7 +237,7 @@
     ],
     "date": "2026-12-16",
     "id": "3df8fed81fad75161d28f938",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "glitches and NPC humor",
     "visual_requirements": [
@@ -227,7 +247,9 @@
       "Crowd laughs and applauds"
     ],
     "previous_script_id": "1faba2b2b870a5a2bcf61e77",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "adventure",
@@ -240,7 +262,7 @@
     ],
     "date": "2026-12-16",
     "id": "646b61d5a692b3535e4234fa",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden discoveries",
     "visual_requirements": [
@@ -250,7 +272,9 @@
       "Woman reacts to lost childhood memory"
     ],
     "previous_script_id": "7717411aa60852ca47f2b3e4",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "what_if",
@@ -263,7 +287,7 @@
     ],
     "date": "2026-12-16",
     "id": "4ac21827abbed149a7a7a987",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "gameplay comparison",
     "visual_requirements": [
@@ -273,7 +297,9 @@
       "Both see each others different skills"
     ],
     "previous_script_id": "24b30239c243ea3b2b6cab62",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "twist",
@@ -286,7 +312,7 @@
     ],
     "date": "2026-12-16",
     "id": "cef15069f8892747b0474e0c",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "unexpected endings",
     "visual_requirements": [
@@ -296,7 +322,9 @@
       "Player joins children in game"
     ],
     "previous_script_id": "9a185a2ae19e147080d55de6",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "mystery",
@@ -309,7 +337,7 @@
     ],
     "date": "2026-12-16",
     "id": "7ba9022fc7d328f7f8416de6",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden vehicles",
     "visual_requirements": [
@@ -319,7 +347,9 @@
       "Wagon with model car racing display"
     ],
     "previous_script_id": "89e6117b1ac09b3670c872e0",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "what_if",
@@ -332,7 +362,7 @@
     ],
     "date": "2026-12-16",
     "id": "2d62eeee22aca5c497f674c4",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "water physics",
     "visual_requirements": [
@@ -342,7 +372,9 @@
       "Boats rearrange into festival stage"
     ],
     "previous_script_id": "aaca4e66eb82cf6ce0414f0b",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "comedy",
@@ -355,7 +387,7 @@
     ],
     "date": "2026-12-16",
     "id": "025e0b14bb37b5a99317da4e",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "NPC police encounters",
     "visual_requirements": [
@@ -365,7 +397,9 @@
       "Vendor switches off power"
     ],
     "previous_script_id": "08df16e85f6c4401f0c2e0fd",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "mystery",
@@ -378,7 +412,7 @@
     ],
     "date": "2026-12-16",
     "id": "2eec74b6d410962e73472552",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden loot",
     "visual_requirements": [
@@ -388,7 +422,9 @@
       "Band playing on stage"
     ],
     "previous_script_id": "6e5c6cdd6f759e31810842e4",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "what_if",
@@ -401,7 +437,7 @@
     ],
     "date": "2026-12-16",
     "id": "b1217134424947f5a7e9ff42",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "vehicle physics",
     "visual_requirements": [
@@ -411,7 +447,9 @@
       "Front air cushion reveal"
     ],
     "previous_script_id": "544774ba1d66d1ef119c21d9",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "comedy",
@@ -424,7 +462,7 @@
     ],
     "date": "2026-12-16",
     "id": "07425f02b15848397d513a99",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "NPC comedy",
     "visual_requirements": [
@@ -434,7 +472,9 @@
       "Racer reacts with sympathy"
     ],
     "previous_script_id": "3746e52e5870c25a3b22ce8a",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "twist",
@@ -447,7 +487,7 @@
     ],
     "date": "2026-12-16",
     "id": "ebc408ef0cf941055c090d77",
-    "status": "waiting",
+    "status": "superseded",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "real estate",
     "visual_requirements": [
@@ -457,7 +497,9 @@
       "Renter reacts to fake view"
     ],
     "previous_script_id": "86a033a3efe02a695b883e98",
-    "editorial_revision": "plain_language_clue_payoff_v1"
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "archived_date": "2026-12-17",
+    "archive_reason": "owner_requested_footage_first_reset"
   },
   {
     "genre": "drama",
