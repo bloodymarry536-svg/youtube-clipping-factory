@@ -1,5 +1,89 @@
 [
   {
+    "title": "The vault that called the cops",
+    "genre": "mystery",
+    "primary_emotion": "curiosity",
+    "supporting_emotions": [
+      "tension",
+      "surprise"
+    ],
+    "demand_theme": "hidden treasure mystery",
+    "script": "In this fictional GTA mystery, a hurricane tears through the coastal road and washes a stolen vault into the sea. The next morning, a speedboat jumps an ocean wave as police boats race behind it. A scuba diver explores a sunken ship, hoping to find the missing vault first. Its red light is still blinking underwater, because the vault itself was a police tracking trap.",
+    "visual_requirements": [
+      "Flooded coastal road and giant waves",
+      "Speedboat jumps ocean wave ahead of police boats",
+      "Scuba diver exploring wreck",
+      "Red blinking light on underwater vault, police searchlights"
+    ],
+    "date": "2026-12-17",
+    "id": "9f86ffb22eb95b8e6157be3a",
+    "status": "waiting",
+    "source": "owner_requested_footage_first_batch",
+    "editorial_revision": "observed_footage_first_v1",
+    "planned_drive_ids": [
+      "1maZtirSubEYi4M_ch9nZ09cPpuxilij4",
+      "13r-BEyBqVliVsCdBFT1cDXSG5rl-11w8",
+      "1MRwWC-OuLeUsJvG119iQUJiOKq_v5246",
+      "13MKGlC82PfOWQKml7wpIq8Jil-JptSj2"
+    ]
+  },
+  {
+    "title": "The wrong getaway car",
+    "genre": "action",
+    "primary_emotion": "surprise",
+    "supporting_emotions": [
+      "tension",
+      "curiosity"
+    ],
+    "demand_theme": "chase and police",
+    "script": "In this fictional GTA story, a muscle car is accelerating from an explosion, and everyone thinks its driver is the criminal. The black car is drifting through smoke past a burning police car, but the police ignore it. A helicopter chase over Vice City follows a red car instead. The police officer exiting the helicopter on a rooftop has followed the real thief to his hiding place.",
+    "visual_requirements": [
+      "Black muscle car leaving explosion",
+      "Black muscle car drifting past burning police car",
+      "Helicopter chasing red sports car",
+      "Officer steps out of helicopter on rooftop"
+    ],
+    "date": "2026-12-17",
+    "id": "4b898366c7c844e9482c17de",
+    "status": "waiting",
+    "source": "owner_requested_footage_first_batch",
+    "editorial_revision": "observed_footage_first_v1",
+    "planned_drive_ids": [
+      "1G1NqigvCbGLyUicuGUnIBrTAqIcV9ZX7",
+      "1CyvrQi4iBjF8gQELcxW_Yvdw6-7FixA9",
+      "15xWUSWZNEY8jdLFEYmJPAnAd2VcUOP-B",
+      "1_PZjKuHv5-1CN5Zr4TybzI_eHTT3noTP"
+    ]
+  },
+  {
+    "title": "The footprints that stopped",
+    "genre": "mystery",
+    "primary_emotion": "fear",
+    "supporting_emotions": [
+      "curiosity",
+      "surprise"
+    ],
+    "demand_theme": "supernatural mystery",
+    "script": "In this fictional GTA mystery, a muscle car encounters a huge shadow on a lonely road, but it vanishes as the driver escapes. He reaches a deserted neon city street without a single person around. An investigator explores an abandoned building where muddy footprints suddenly stop. A creature is crouching on the ceiling, so the footprints were never a dead end.",
+    "visual_requirements": [
+      "Black muscle car and huge shadow on rainy road",
+      "Empty neon street",
+      "Investigator with flashlight and muddy footprints",
+      "Creature on ceiling"
+    ],
+    "date": "2026-12-17",
+    "id": "6d5fa59c8946e7f8b9176db1",
+    "status": "waiting",
+    "source": "owner_requested_footage_first_batch",
+    "editorial_revision": "observed_footage_first_v1",
+    "planned_drive_ids": [
+      "19gljOvDY-_Rp2jdpuWUyDnsKHfeHh90k",
+      "1B84T3aPp_cx4LNqFmP1e6nlpRJnebOkT",
+      "1clDzYHsd8zKA02Evtm5hadrnaW1xtnlr",
+      "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
+    ]
+  },
+  {
     "genre": "what_if",
     "title": "The car wash time machine",
     "script": "In this fictional GTA story, an old car goes into a car wash and comes out looking brand new. Its owner notices the radio playing a song from twenty years ago. He drives back through the wash, and the car comes out covered in rust again. The wash was sending his car backward and forward in time, not cleaning it.",
