@@ -379,8 +379,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
         context = {}
         rows = []
         if autonomous_fiction:
-            from .fiction import _load_history, HISTORY_PATH
-            rows = _load_history(HISTORY_PATH)
+            from .fiction import _load_history, HISTORY_PATH, published_rows
+            rows = _load_history(HISTORY_PATH) + published_rows(HISTORY_PATH)
             context = next((row for row in rows if row.get("id") == card.source_url.rsplit("/", 1)[-1]), {})
         item={"card":card.to_dict(),"lane":"fiction_preview" if fiction_preview else "news","story_tag":card.story_tag,"archetype":archetype,"story_format":story_format,"voice":voice.name,
               "learning_features":{"hook_style":hook_key,"topic_angle":str(card.story_tag),"pacing":pacing_key},
