@@ -56,34 +56,6 @@
     ]
   },
   {
-    "title": "The vault that called the cops",
-    "genre": "mystery",
-    "primary_emotion": "curiosity",
-    "supporting_emotions": [
-      "tension",
-      "surprise"
-    ],
-    "demand_theme": "hidden treasure mystery",
-    "script": "In this fictional GTA mystery, a hurricane tears through the coastal road and washes a stolen vault into the sea. The next morning, a speedboat jumps an ocean wave as police boats race behind it. A scuba diver explores a sunken ship, hoping to find the missing vault first. Its red light is still blinking underwater, because the vault itself was a police tracking trap.",
-    "visual_requirements": [
-      "Flooded coastal road and giant waves",
-      "Speedboat jumps ocean wave ahead of police boats",
-      "Scuba diver exploring wreck",
-      "Red blinking light on underwater vault, police searchlights"
-    ],
-    "date": "2026-12-17",
-    "id": "9f86ffb22eb95b8e6157be3a",
-    "status": "active",
-    "source": "owner_requested_footage_first_batch",
-    "editorial_revision": "observed_footage_first_v1",
-    "planned_drive_ids": [
-      "1maZtirSubEYi4M_ch9nZ09cPpuxilij4",
-      "13r-BEyBqVliVsCdBFT1cDXSG5rl-11w8",
-      "1MRwWC-OuLeUsJvG119iQUJiOKq_v5246",
-      "13MKGlC82PfOWQKml7wpIq8Jil-JptSj2"
-    ]
-  },
-  {
     "genre": "what_if",
     "title": "The car wash time machine",
     "script": "In this fictional GTA story, an old car goes into a car wash and comes out looking brand new. Its owner notices the radio playing a song from twenty years ago. He drives back through the wash, and the car comes out covered in rust again. The wash was sending his car backward and forward in time, not cleaning it.",

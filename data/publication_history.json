@@ -2884,6 +2884,8 @@
       "clip_key": "fiction:9f86ffb22eb95b8e6157be3a",
       "clip_sha256": "4162a5a8f30845f538ba112043f638a13ac37853bba2ddf8d321a7db21b2a23e",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-17T20:49:52.085763+05:30",
       "learning_features": {
         "genre": "mystery",
@@ -3091,11 +3093,12 @@
       "source_headline": "The vault that called the cops",
       "source_sha256": "9f86ffb22eb95b8e6157be3a8b4889948925960d064aa86513ea43e906181d6b",
       "source_url": "fiction://original/9f86ffb22eb95b8e6157be3a",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA mystery, a hurricane tears through the coastal road and washes a stolen vault into the sea. The next morning, a speedboat jumps an ocean wave as police boats race behind it. A scuba diver explores a sunken ship, hoping to find the missing vault first. Its red light is still blinking underwater, because the vault itself was a police tracking trap.",
       "title": "FICTIONAL STORY: The vault that called the cops",
-      "updated_at": "2026-12-17T15:19:52.085747+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-17T15:19:59.146338+00:00",
+      "upload_status": "uploaded",
+      "video_id": "wf0XsyQ4X1g",
       "visibility": "public"
     }
   ],

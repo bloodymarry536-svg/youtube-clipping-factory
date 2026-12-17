@@ -1,5 +1,238 @@
 [
   {
+    "title": "The vault that called the cops",
+    "genre": "mystery",
+    "primary_emotion": "curiosity",
+    "supporting_emotions": [
+      "tension",
+      "surprise"
+    ],
+    "demand_theme": "hidden treasure mystery",
+    "script": "In this fictional GTA mystery, a hurricane tears through the coastal road and washes a stolen vault into the sea. The next morning, a speedboat jumps an ocean wave as police boats race behind it. A scuba diver explores a sunken ship, hoping to find the missing vault first. Its red light is still blinking underwater, because the vault itself was a police tracking trap.",
+    "visual_requirements": [
+      "Flooded coastal road and giant waves",
+      "Speedboat jumps ocean wave ahead of police boats",
+      "Scuba diver exploring wreck",
+      "Red blinking light on underwater vault, police searchlights"
+    ],
+    "date": "2026-12-17",
+    "id": "9f86ffb22eb95b8e6157be3a",
+    "status": "used",
+    "source": "owner_requested_footage_first_batch",
+    "editorial_revision": "observed_footage_first_v1",
+    "planned_drive_ids": [
+      "1maZtirSubEYi4M_ch9nZ09cPpuxilij4",
+      "13r-BEyBqVliVsCdBFT1cDXSG5rl-11w8",
+      "1MRwWC-OuLeUsJvG119iQUJiOKq_v5246",
+      "13MKGlC82PfOWQKml7wpIq8Jil-JptSj2"
+    ],
+    "clip_key": "ae43018698b1499546a7",
+    "clip_sha256": "4162a5a8f30845f538ba112043f638a13ac37853bba2ddf8d321a7db21b2a23e",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "mystery",
+        "a",
+        "hurricane",
+        "tears",
+        "through",
+        "the",
+        "coastal",
+        "road",
+        "and",
+        "washes",
+        "a",
+        "stolen",
+        "vault",
+        "into",
+        "the",
+        "sea",
+        "the",
+        "next",
+        "morning",
+        "a",
+        "speedboat",
+        "jumps",
+        "an",
+        "ocean",
+        "wave",
+        "as",
+        "police",
+        "boats",
+        "race",
+        "behind",
+        "it",
+        "a",
+        "scuba",
+        "diver",
+        "explores",
+        "a",
+        "sunken",
+        "ship",
+        "hoping",
+        "to",
+        "find",
+        "the",
+        "missing",
+        "vault",
+        "first",
+        "its",
+        "red",
+        "light",
+        "is",
+        "still",
+        "blinking",
+        "underwater",
+        "because",
+        "the",
+        "vault",
+        "itself",
+        "was",
+        "a",
+        "police",
+        "tracking",
+        "trap"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "mystery",
+          "a",
+          "hurricane",
+          "tears",
+          "through",
+          "the",
+          "coastal",
+          "road",
+          "and",
+          "washes",
+          "a",
+          "stolen",
+          "vault",
+          "into",
+          "the",
+          "sea"
+        ],
+        [
+          "the",
+          "next",
+          "morning",
+          "a",
+          "speedboat",
+          "jumps",
+          "an",
+          "ocean",
+          "wave",
+          "as",
+          "police",
+          "boats",
+          "race",
+          "behind",
+          "it"
+        ],
+        [
+          "a",
+          "scuba",
+          "diver",
+          "explores",
+          "a",
+          "sunken",
+          "ship",
+          "hoping",
+          "to",
+          "find",
+          "the",
+          "missing",
+          "vault",
+          "first"
+        ],
+        [
+          "its",
+          "red",
+          "light",
+          "is",
+          "still",
+          "blinking",
+          "underwater",
+          "because",
+          "the",
+          "vault",
+          "itself",
+          "was",
+          "a",
+          "police",
+          "tracking",
+          "trap"
+        ]
+      ],
+      "timeline_key": [
+        [
+          16600414203197585654,
+          "100b2e1510351307300d00291b0d2e1d374b203d511b25482c2c4133404c597e81547e873e3d443745433d5550383c49"
+        ],
+        [
+          11425291311427157100,
+          "1a25421d2d4815203f0c11372c3d59719aab60899b284b65455d7280a8b688b2b9709fac6a8f99455b69313e565c8293"
+        ],
+        [
+          17465425362263532256,
+          "100129140e33191c39100b2d31445d51778150767d3343544e6f7a5670775c7c7a577a7d1f0d362912352c1d381e1535"
+        ],
+        [
+          17363875627945743296,
+          "6a5a376f5e427b6a4a7e6d43594a42523d408571537f6d472f294239364a6f695a4c3a3b3a4544495951474d4c1a0f35"
+        ],
+        [
+          11032098108939738160,
+          "65655d68615c3d2830695232a7a187533a46654440c2b4889d81636a3f34ccaa6ec1b07f3d2d419d7a527e5b3b9c7d4e"
+        ],
+        [
+          3466804034962425024,
+          "786e54746d5d7b74608a83628b724c95774db6955d957e52b0885b815b41a1754eac814ac09567b88e61846d56ac8759"
+        ],
+        [
+          17428983750841133280,
+          "06133b023862013e6e04154b070940021f62011f630908450e003a0d084c0c0c5010013f0e013e2e40503f5650150f39"
+        ],
+        [
+          17577955550227921136,
+          "05113b023868033164050c42090335050d53030d550b023a0f0037130f4b151b4e12053c140f47343f4c506b551a1536"
+        ],
+        [
+          16498641332844943512,
+          "070b2807365b034c7004426b05225801518d014d870329650d03400d12570c1a5a0d02430e145021335735445513083d"
+        ],
+        [
+          11009313923774543984,
+          "120634180b341708310e032c3b486722284b232a4f3649685c79945f789267809b5576933128582c5a6f346878214769"
+        ],
+        [
+          17575695298184924391,
+          "07455904405605495a01455a127f87209a9e15a3a50d9395036c7b0779810b8890067280033a61093f59083c56003159"
+        ],
+        [
+          13324155619106656496,
+          "012f4f01324e03324d02314f0052661a5f6a17606a005165273644855144874b4026313e1c193e292e3a282b3c1c1c3f"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "1maZtirSubEYi4M_ch9nZ09cPpuxilij4",
+      "13r-BEyBqVliVsCdBFT1cDXSG5rl-11w8",
+      "1MRwWC-OuLeUsJvG119iQUJiOKq_v5246",
+      "13MKGlC82PfOWQKml7wpIq8Jil-JptSj2"
+    ],
+    "music_drive_id": "1gp-usjxrqvqA6LofmUodUucA1m_h64lI",
+    "youtube_video_id": "wf0XsyQ4X1g"
+  },
+  {
     "genre": "comedy",
     "title": "The limousine versus the bicycle",
     "script": "In this fictional GTA story, a man in a long limo bets he can beat a cyclist to a coffee shop. He races ahead on the main road, then gets trapped behind a huge parade float. The cyclist rides past the traffic and orders two drinks before the limo arrives. The rich driver loses the race, but at least his coffee is already waiting.",
