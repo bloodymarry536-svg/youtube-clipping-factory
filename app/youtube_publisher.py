@@ -357,6 +357,26 @@ def prepare_manifest_clip(
         quota_day = datetime.now(ZoneInfo("America/Los_Angeles")).date().isoformat()
         clip_key = _publication_clip_key(manifest, clip)
         previous = next((entry for entry in history["entries"] if entry["clip_key"] == clip_key), None)
+        confirmed_failed_fiction = {}
+        if manifest.get("rights", {}).get("mode") == "original_fiction":
+            attempts = [entry for entry in history["entries"] if entry["clip_key"].split(":retry:", 1)[0] == clip_key]
+            if attempts:
+                previous = attempts[-1]
+                clip_key = previous["clip_key"]
+                for entry in attempts[:-1]:
+                    if entry["status"] != "failed" or entry.get("error_kind") != "confirmed_processing_failure" or not entry.get("video_id") or entry.get("uploads"):
+                        raise ValueError("Earlier fiction upload is not definitively failed.")
+                    confirmed_failed_fiction[entry["clip_key"]] = entry["video_id"]
+                if (previous["status"] == "failed" and previous.get("error_kind") == "confirmed_processing_failure"
+                        and previous.get("video_id") and not previous.get("uploads")):
+                    for entry in attempts:
+                        if (entry["status"] != "failed" or entry.get("error_kind") != "confirmed_processing_failure"
+                                or not entry.get("video_id") or entry.get("uploads")):
+                            raise ValueError("Fiction processing attempts require reconciliation before retrying.")
+                        confirmed_failed_fiction[entry["clip_key"]] = entry["video_id"]
+                    base_key = clip_key.split(":retry:", 1)[0]
+                    clip_key = f"{base_key}:retry:{len(attempts) + 1}"
+                    previous = None
         recovering = recovery_run_id is not None or recovery_sha256 is not None
         retry_fiction = (
             manifest.get("rights", {}).get("mode") == "original_fiction"
@@ -391,10 +411,12 @@ def prepare_manifest_clip(
             evidence = publication_evidence(clip)
             assert_render_originality(history, clip["sha256"], evidence, exclude_clip_key=excluded)
         if recovering or retry_fiction:
-            if not reopen_preupload_reservation(clip_key, quota_day, settings.youtube_daily_upload_limit):
+            if not reopen_preupload_reservation(clip_key, quota_day, settings.youtube_daily_upload_limit,
+                    **({"confirmed_failed_fiction": confirmed_failed_fiction} if confirmed_failed_fiction else {})):
                 raise ValueError("Recovery blocked by cached reservation state, duplicate title or daily quota.")
         elif not reserve_youtube_upload(
-            clip_key, quota_day, settings.youtube_daily_upload_limit, title=clip["title"]
+            clip_key, quota_day, settings.youtube_daily_upload_limit, title=clip["title"],
+            **({"confirmed_failed_fiction": confirmed_failed_fiction} if confirmed_failed_fiction else {})
         ):
             raise ValueError("Story/clip is already reserved/uploaded or the local daily upload limit is reached.")
         entry = _new_publication_entry(manifest, clip, clip_key, quota_day, visibility)
@@ -755,6 +777,10 @@ def publish_manifest_clip(
 
     clip_key = _publication_clip_key(manifest, clip)
     history = load_publication_history(history_path)
+    if manifest.get("rights", {}).get("mode") == "original_fiction":
+        attempts = [entry for entry in history["entries"] if entry["clip_key"].split(":retry:", 1)[0] == clip_key]
+        if attempts:
+            clip_key = attempts[-1]["clip_key"]
     if manifest.get("rights", {}).get("mode") in _NEWS_MODES:
         _assert_publication_originality(history, clip, exclude_clip_key=clip_key)
     history_entry = next(
