@@ -10,6 +10,8 @@ from .cards import Card
 from .quality_gate import validate_story_script
 
 LABEL = "FICTIONAL STORY"
+TITLE_PREFIX = "GTA Fiction: "
+TITLE_MAX_LENGTH = 60
 STORIES = (
     ("midnight-radio", "The radio that predicted midnight",
      "In this fictional GTA mystery, a taxi driver hears tomorrow's traffic report at midnight. "
@@ -48,7 +50,7 @@ def fiction_cards(today):
 
 def fiction_metadata(card):
     return {
-        "title": (LABEL + ": " + card.title)[:60],
+        "title": (TITLE_PREFIX + card.title)[:TITLE_MAX_LENGTH],
         "source_headline": card.title,
         "description": "Original fictional GTA-inspired mystery. Invented characters, events and in-world gossip; not game news, leaks or factual claims. Illustrative footage. #Fiction #GamingMystery #Shorts",
         "tags": ["original fiction", "gaming mystery", "GTA inspired", "Shorts"],
