@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-17T07:50:50.244545+00:00",
+      "updated_at": "2026-12-17T12:12:05.525774+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-17T07:50:50.245683+00:00",
+      "updated_at": "2026-12-17T12:12:05.526920+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-17T07:50:50.246788+00:00",
+      "updated_at": "2026-12-17T12:12:05.528134+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-17T07:50:50.248181+00:00",
+      "updated_at": "2026-12-17T12:12:05.529328+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -2659,6 +2659,222 @@
       "updated_at": "2026-12-17T07:53:42.670835+00:00",
       "upload_status": "uploaded",
       "video_id": "EwVFiRrBZ3Y",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:5b7649c77f054d705a43bfdc",
+      "clip_sha256": "9418c601c49d96f1cfd35511eb3487344b45b46ec018383c39c6679c070415f4",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-17T17:45:34.643587+05:30",
+      "learning_features": {
+        "genre": "comedy",
+        "music_track": "Investigations.mp3",
+        "primary_emotion": "amusement",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "man",
+          "in",
+          "a",
+          "long",
+          "limo",
+          "bets",
+          "he",
+          "can",
+          "beat",
+          "a",
+          "cyclist",
+          "to",
+          "a",
+          "coffee",
+          "shop",
+          "he",
+          "races",
+          "ahead",
+          "on",
+          "the",
+          "main",
+          "road",
+          "then",
+          "gets",
+          "trapped",
+          "behind",
+          "a",
+          "huge",
+          "parade",
+          "float",
+          "the",
+          "cyclist",
+          "rides",
+          "past",
+          "the",
+          "traffic",
+          "and",
+          "orders",
+          "two",
+          "drinks",
+          "before",
+          "the",
+          "limo",
+          "arrives",
+          "the",
+          "rich",
+          "driver",
+          "loses",
+          "the",
+          "race",
+          "but",
+          "at",
+          "least",
+          "his",
+          "coffee",
+          "is",
+          "already",
+          "waiting"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "man",
+            "in",
+            "a",
+            "long",
+            "limo",
+            "bets",
+            "he",
+            "can",
+            "beat",
+            "a",
+            "cyclist",
+            "to",
+            "a",
+            "coffee",
+            "shop"
+          ],
+          [
+            "he",
+            "races",
+            "ahead",
+            "on",
+            "the",
+            "main",
+            "road",
+            "then",
+            "gets",
+            "trapped",
+            "behind",
+            "a",
+            "huge",
+            "parade",
+            "float"
+          ],
+          [
+            "the",
+            "cyclist",
+            "rides",
+            "past",
+            "the",
+            "traffic",
+            "and",
+            "orders",
+            "two",
+            "drinks",
+            "before",
+            "the",
+            "limo",
+            "arrives"
+          ],
+          [
+            "the",
+            "rich",
+            "driver",
+            "loses",
+            "the",
+            "race",
+            "but",
+            "at",
+            "least",
+            "his",
+            "coffee",
+            "is",
+            "already",
+            "waiting"
+          ]
+        ],
+        "timeline_key": [
+          [
+            11290012574667437300,
+            "264d643a405a3816381001236a9ca63f7b902d2a403a333f598895434a67290e31372638486c7e515c6c240c2a270f30"
+          ],
+          [
+            3474626146685214944,
+            "0e0f331827463b203e18001f212d46275c6d242f483020313137483a406228153e27132e261c3f3a3b532716391d082f"
+          ],
+          [
+            8943267663777789680,
+            "284d64285366202d470d04296b95a1575d7346465b2c35526b97ac46496f1a0a332521464a6c875c92a62e4465444a59"
+          ],
+          [
+            10128738212281643200,
+            "1100231703251604280f002725183a2519372307321a0635463c49373b393e404133434e352c3737333539403c344a47"
+          ],
+          [
+            12498542821167542720,
+            "12002016042a15052d14062921132f1f18391a1a3d211633464a493c3d49291d3a2714372a14392e11352b0d30220930"
+          ],
+          [
+            9264562062256808096,
+            "11002515032d17072d1502261f0c321b193d221e3a2c253a3a3f49282543250f37302444230731290137290e3c251b3b"
+          ],
+          [
+            12025391793115794624,
+            "7c704b7b73587d795e86825e7f6f4d91805a9e8a5fa28e5e6d6859503b3c6344437b694a4c4d45563e35917b52766c47"
+          ],
+          [
+            1084991348115033280,
+            "6d6d546b6d5b71725f7d7d609f8e5ebcac78c4b681bcb079766a5394825bbea66bbba365858167433c40472f3294764c"
+          ],
+          [
+            12037847530818735580,
+            "57472b5451454654544c5a5280765c655751827c6f847c60ada5876f544f704e3cb69c6ba8a083765c4c978060c2b692"
+          ],
+          [
+            16425722896661381248,
+            "0b001313041d190c251f202e1402201f062a2828383d5252251f372617372b283820163638585933433e4454452a283b"
+          ],
+          [
+            15528073796005183490,
+            "14081f1d1b282e393a3e514c14001f2520312e3f3b273438212038243a41232f372421332e444c29383d292a36231530"
+          ],
+          [
+            13760995984847203392,
+            "14081e1b0f251b0f26180923231f2d3e4d46363d3f21182e1f0a2c464d4a566359302e3b1e20382529372b133220032e"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-17",
+      "source_headline": "The limousine versus the bicycle",
+      "source_sha256": "5b7649c77f054d705a43bfdc319502212ddbfc1084dbb03e699dd2f513b63688",
+      "source_url": "fiction://original/5b7649c77f054d705a43bfdc",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a man in a long limo bets he can beat a cyclist to a coffee shop. He races ahead on the main road, then gets trapped behind a huge parade float. The cyclist rides past the traffic and orders two drinks before the limo arrives. The rich driver loses the race, but at least his coffee is already waiting.",
+      "title": "FICTIONAL STORY: The limousine versus the bicycle",
+      "updated_at": "2026-12-17T12:15:34.643569+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
