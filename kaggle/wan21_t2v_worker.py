@@ -7,6 +7,8 @@ the persistent quota ledger before downloading weights or generating a clip.
 from __future__ import annotations
 
 import json
+import hashlib
+import re
 import os
 import signal
 import subprocess
@@ -16,6 +18,23 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 MODEL_ID = os.environ.get("WAN21_MODEL_ID", "Wan-AI/Wan2.1-T2V-1.3B-Diffusers")
 RESERVED_MINUTES = 90
+
+
+def load_requests(path):
+    payload = json.loads(Path(path).read_text(encoding="utf-8"))
+    if payload.get("version") != 1 or not isinstance(payload.get("requests"), list):
+        raise ValueError("Invalid Wan footage request manifest")
+    result = []
+    for row in payload["requests"]:
+        name = row.get("filename", "")
+        if (not re.fullmatch(r"[a-z0-9-]{1,180}\.mp4", name)
+                or not re.fullmatch(r"[a-f0-9]{24}", row.get("story_id", ""))
+                or type(row.get("beat")) is not int or not 1 <= row["beat"] <= 4
+                or not isinstance(row.get("prompt"), str) or not 1 <= len(row["prompt"]) <= 1500
+                or name in {item["filename"] for item in result}):
+            raise ValueError("Invalid or duplicate Wan footage request")
+        result.append(row)
+    return result
 
 
 def main() -> int:
@@ -41,6 +60,12 @@ def main() -> int:
         }, indent=2))
         return 0
 
+    request_path = os.environ.get("WAN21_REQUESTS_PATH")
+    requests = load_requests(request_path) if request_path else []
+    if request_path and not requests:
+        (output / "worker_status.json").write_text(json.dumps({"status": "no_requests"}))
+        return 0
+    maximum = max(1, min(4, int(os.environ.get("WAN21_MAX_CLIPS", "1"))))
     from app.niche.provider_router import record_kaggle_minutes
     ledger = Path(os.environ.get("PROVIDER_QUOTA_LEDGER", "/kaggle/working/provider_quota.sqlite3"))
     reservation = record_kaggle_minutes(RESERVED_MINUTES, ledger)
@@ -69,25 +94,40 @@ def main() -> int:
     pipe.enable_model_cpu_offload()
     if hasattr(pipe, "enable_vae_slicing"):
         pipe.enable_vae_slicing()
-    result = pipe(
-        prompt=prompt, height=480, width=832, num_frames=33,
-        num_inference_steps=20, guidance_scale=5.0,
-    )
-    frames = result.frames[0]
-    raw = output / "wan21_raw_16fps.mp4"
-    export_to_video(frames, str(raw), fps=16)
-    final = output / "wan21_scene_1080x1920_60fps.mp4"
-    subprocess.run([
-        "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
-        "-i", str(raw), "-vf",
-        "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=60,setsar=1",
-        "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
-        "-pix_fmt", "yuv420p", "-r", "60", str(final)
-    ], check=True, timeout=3600)
+    tasks = requests[:maximum] if request_path else [{"prompt": prompt, "filename": "wan21_scene_1080x1920_60fps.mp4"}]
+    completed = []
+    for index, task in enumerate(tasks):
+        # Drive review requires >=2.5 seconds. Generate native portrait composition.
+        result = pipe(
+            prompt=task["prompt"], height=832 if request_path else 480,
+            width=480 if request_path else 832,
+            num_frames=49 if request_path else 33,
+            num_inference_steps=20, guidance_scale=5.0,
+        )
+        raw = output / f".wan21_raw_{index}.mp4"
+        export_to_video(result.frames[0], str(raw), fps=16)
+        final = output / task["filename"]
+        subprocess.run([
+            "ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y",
+            "-i", str(raw), "-vf",
+            "scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,fps=60,setsar=1",
+            "-an", "-c:v", "libx264", "-preset", "veryfast", "-crf", "24",
+            "-pix_fmt", "yuv420p", "-r", "60", str(final)
+        ], check=True, timeout=3600)
+        raw.unlink()
+        digest = hashlib.sha256(final.read_bytes()).hexdigest()
+        completed.append({**task, "sha256": digest, "model": MODEL_ID,
+                          "generated": True, "rights_approved": False,
+                          "visual_match_verified": False, "path": str(final)})
+        (output / "wan21-generated.json").write_text(json.dumps({
+            "version": 1, "clips": completed
+        }, indent=2))
     (output / "worker_status.json").write_text(json.dumps({
-        "status": "complete", "model": MODEL_ID, "video": str(final),
+        "status": "complete", "model": MODEL_ID, "video": completed[0]["path"],
+        "generated_count": len(completed),
         "reserved_gpu_minutes": RESERVED_MINUTES, "weekly_gpu_cap_minutes": 1500,
-        "resolution": "1080x1920", "fps": 60, "clip_duration_target_seconds": "1.8-2.2"
+        "resolution": "1080x1920", "fps": 60,
+        "clip_duration_target_seconds": "3.0" if request_path else "1.8-2.2"
     }, indent=2))
     signal.alarm(0)
     return 0
