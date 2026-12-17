@@ -25,11 +25,12 @@ def _write(path, rows):
 def _entry_for(row, history):
     key = "fiction:" + row["id"]
     matches = [entry for entry in history["entries"]
-               if entry["clip_key"] == key or
+               if entry["clip_key"].split(":retry:", 1)[0] == key or
                entry.get("source_url") == "fiction://original/" + row["id"]]
-    if len(matches) > 1:
+    protected = [entry for entry in matches if entry["status"] in {"pending", "uncertain", "succeeded"}]
+    if len(protected) > 1:
         raise ValueError("Ambiguous fiction upload identities; refusing settlement")
-    return matches[0] if matches else None
+    return protected[0] if protected else matches[-1] if matches else None
 
 
 def settle_bank(*, history_path=HISTORY_PATH, publication_path=DEFAULT_HISTORY_PATH,
@@ -70,7 +71,11 @@ def settle_bank(*, history_path=HISTORY_PATH, publication_path=DEFAULT_HISTORY_P
                     entry.update(status="failed", error_kind="fiction_upload_not_started",
                                  error="Upload step skipped before bytes were sent")
                     write_publication_history(history, publication_path)
-        safe_failure = entry and entry["status"] == "failed" and not entry.get("video_id") and entry.get("error_kind") == "fiction_upload_not_started"
+        safe_failure = entry and entry["status"] == "failed" and (
+            (not entry.get("video_id") and entry.get("error_kind") == "fiction_upload_not_started")
+            or (entry.get("video_id") and entry.get("error_kind") == "confirmed_processing_failure"
+                and not entry.get("uploads"))
+        )
         if entry and not safe_failure:
             row["status"] = "upload_hold"
             kept.append(row)
