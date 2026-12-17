@@ -73,9 +73,9 @@ def load_writer_rules():
     """Read the deployed, versioned writer section; fail closed before a provider call."""
     try:
         document = WRITER_RULEBOOK.read_text(encoding="utf-8")
-    except OSError as exc:
+    except (OSError, UnicodeError) as exc:
         raise RuntimeError("Writer rulebook unavailable; new writing held") from exc
-    version = re.search(r"^Version: ([0-9]{4}-[0-9]{2}-[0-9]{2}\\.[0-9]+)$", document, re.M)
+    version = re.search(r"^Version: ([0-9]{4}-[0-9]{2}-[0-9]{2}[.][0-9]+)$", document, re.M)
     heading = "## Active writer instructions"
     if not version or len(re.findall(r"^## Active writer instructions$", document, re.M)) != 1:
         raise RuntimeError("Writer rulebook malformed; new writing held")
