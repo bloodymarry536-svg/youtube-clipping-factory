@@ -1,6 +1,29 @@
 [
   {
     "genre": "mystery",
+    "title": "The suitcase full of sunlight",
+    "script": "In this fictional GTA story, a cleaner finds a suitcase glowing under a broken pier at night. He opens it, expecting gold, but a bright lamp shines into his face instead. He hears people looking for baby turtles lost in the dark and carries the lamp over. The suitcase holds no money, but its light helps the tiny turtles find a safe path.",
+    "primary_emotion": "wonder",
+    "supporting_emotions": [
+      "curiosity",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "e1bf6d2a4f499e4b70559965",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "hidden loot",
+    "visual_requirements": [
+      "Glowing suitcase under broken pier",
+      "Suitcase opens to bright lamp",
+      "Volunteers looking for lost hatchlings",
+      "Lamp helps turtles move safely"
+    ],
+    "previous_script_id": "490cae506512a601233306a5",
+    "editorial_revision": "plain_language_clue_payoff_v1"
+  },
+  {
+    "genre": "mystery",
     "title": "The hidden garage under a ramp",
     "script": "In this fictional GTA story, a skater drops his board under a ramp and hears a car horn below. He follows the sound into a hidden garage full of tiny racing cars. A man hands him a controller, and a real engine roars every time he moves its stick. The little cars were remote controls for the real getaway cars above him.",
     "primary_emotion": "curiosity",
@@ -457,29 +480,6 @@
       "Rusty car exits wash"
     ],
     "previous_script_id": "8674ef7646cf9e7b30a6926a",
-    "editorial_revision": "plain_language_clue_payoff_v1"
-  },
-  {
-    "genre": "mystery",
-    "title": "The suitcase full of sunlight",
-    "script": "In this fictional GTA story, a cleaner finds a suitcase glowing under a broken pier at night. He opens it, expecting gold, but a bright lamp shines into his face instead. He hears people looking for baby turtles lost in the dark and carries the lamp over. The suitcase holds no money, but its light helps the tiny turtles find a safe path.",
-    "primary_emotion": "wonder",
-    "supporting_emotions": [
-      "curiosity",
-      "surprise"
-    ],
-    "date": "2026-12-16",
-    "id": "e1bf6d2a4f499e4b70559965",
-    "status": "active",
-    "source": "owner_requested_gemini_audience_refresh",
-    "demand_theme": "hidden loot",
-    "visual_requirements": [
-      "Glowing suitcase under broken pier",
-      "Suitcase opens to bright lamp",
-      "Volunteers looking for lost hatchlings",
-      "Lamp helps turtles move safely"
-    ],
-    "previous_script_id": "490cae506512a601233306a5",
     "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
