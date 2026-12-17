@@ -256,15 +256,24 @@ def get_authorized_media(job_id: int) -> dict[str, Any] | None:
     result["manifest"] = json.loads(result.pop("manifest_json"))
     return result
 
-def reserve_youtube_upload(clip_key: str, quota_day: str, daily_limit: int, title: str | None = None) -> bool:
+def reserve_youtube_upload(clip_key: str, quota_day: str, daily_limit: int, title: str | None = None,
+                           *, confirmed_failed_fiction: dict[str, str] | None = None) -> bool:
     """Atomically reserve an identity before an external upload request."""
     init_db()
     now=utc_now()
     title_key=title_fingerprint(title) if title else None
     with connect() as db:
         db.execute("BEGIN IMMEDIATE")
-        existing=db.execute("SELECT status FROM youtube_uploads WHERE clip_key=? OR (? IS NOT NULL AND title_key=?)",(clip_key,title_key,title_key)).fetchone()
-        if existing:
+        existing=db.execute("SELECT clip_key,status,video_id FROM youtube_uploads WHERE clip_key=? OR (? IS NOT NULL AND title_key=?)",(clip_key,title_key,title_key)).fetchall()
+        confirmed = confirmed_failed_fiction or {}
+        # A caller may only exempt prior, definitively failed attempts of the same
+        # fiction identity, never a pending or successful upload or unrelated title.
+        base = clip_key.split(":retry:", 1)[0]
+        if any(not (clip_key.startswith("fiction:") and clip_key != row["clip_key"]
+                    and row["clip_key"].split(":retry:", 1)[0] == base
+                    and row["status"] == "failed" and row["video_id"]
+                    and confirmed.get(row["clip_key"]) == row["video_id"])
+               for row in existing):
             db.execute("ROLLBACK")
             return False
         used=db.execute("SELECT COUNT(*) FROM youtube_uploads WHERE quota_day=?",(quota_day,)).fetchone()[0]
@@ -280,7 +289,8 @@ def reserve_youtube_upload(clip_key: str, quota_day: str, daily_limit: int, titl
         db.execute("COMMIT")
         return True
 
-def reopen_preupload_reservation(clip_key: str, quota_day: str, daily_limit: int) -> bool:
+def reopen_preupload_reservation(clip_key: str, quota_day: str, daily_limit: int,
+                                 *, confirmed_failed_fiction: dict[str, str] | None = None) -> bool:
     """Reopen only a journal-verified pre-upload failure; caller holds journal lock."""
     init_db()
     with connect() as db:
@@ -295,8 +305,13 @@ def reopen_preupload_reservation(clip_key: str, quota_day: str, daily_limit: int
         if used >= daily_limit:
             db.execute("ROLLBACK")
             return False
-        if row["title_key"] and db.execute("SELECT 1 FROM youtube_uploads WHERE title_key=? AND clip_key!=?",
-                                          (row["title_key"], clip_key)).fetchone():
+        matching = db.execute("SELECT clip_key,status,video_id FROM youtube_uploads WHERE title_key=? AND clip_key!=?",
+                              (row["title_key"], clip_key)).fetchall() if row["title_key"] else []
+        base = clip_key.split(":retry:", 1)[0]
+        confirmed = confirmed_failed_fiction or {}
+        if any(not (clip_key.startswith("fiction:") and prior["clip_key"].split(":retry:", 1)[0] == base
+                    and prior["status"] == "failed" and prior["video_id"]
+                    and confirmed.get(prior["clip_key"]) == prior["video_id"]) for prior in matching):
             db.execute("ROLLBACK")
             return False
         now = utc_now()
@@ -498,7 +513,11 @@ def recover_publication_history(history: dict) -> int:
         if entry["status"] == "succeeded":
             target="succeeded"
         elif entry["status"] == "failed":
-            if row["status"] in {"succeeded","uncertain"} or cached_id:
+            confirmed_failed_video = (
+                clip_key.startswith("fiction:") and entry.get("error_kind") == "confirmed_processing_failure"
+                and row["status"] in {"failed", "uncertain"} and video_id and video_id == cached_id
+            )
+            if (row["status"] in {"succeeded","uncertain"} or cached_id) and not confirmed_failed_video:
                 raise RuntimeError(
                     f"Upload history recovery is unsafe: conflicting terminal state for {clip_key}"
                 )
