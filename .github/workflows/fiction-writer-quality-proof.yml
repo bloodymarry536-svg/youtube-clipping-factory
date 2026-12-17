@@ -1,0 +1,55 @@
+name: Fiction writer quality proof (review only)
+on:
+  workflow_dispatch:
+concurrency:
+  group: niche-daily-autopublish
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  writer-proof:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      FREE_OPENROUTER_DAILY_CAP: "20"
+      PROVIDER_QUOTA_LEDGER: data/fiction_provider_quota.sqlite3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install writer dependencies
+        run: pip install --quiet Pillow
+      - name: Restore existing writer budget
+        uses: actions/cache/restore@v4
+        with:
+          path: data/fiction_provider_quota.sqlite3
+          key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            fiction-quota-
+      - name: Generate review-only candidates
+        id: proof
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+        run: python -m app.niche.writer_preview
+      - name: Save shared budget even on partial proof
+        if: always() && steps.proof.outcome != 'skipped' && hashFiles('data/fiction_provider_quota.sqlite3') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/fiction_provider_quota.sqlite3
+          key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Verify tracked originality histories remain unchanged
+        if: always()
+        run: git diff --exit-code -- data/fiction_history.json data/fiction_published.json
+      - name: Upload only candidate review report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: fiction-writer-review
+          path: .writer-preview/report.json
+          include-hidden-files: true
+          if-no-files-found: warn
+          retention-days: 7
