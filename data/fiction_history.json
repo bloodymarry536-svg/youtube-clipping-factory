@@ -2,70 +2,76 @@
   {
     "genre": "mystery",
     "title": "The hidden garage under a ramp",
-    "script": "In this fictional GTA story, a skater drops his board through a crack beneath an abandoned concrete ramp. He follows it down a short staircase into a brightly lit garage filled with dusty miniature racing cars. A caretaker hands him a remote controller instead of a key. The hidden collection turns out to be an elaborate underground model racing club.",
+    "script": "In this fictional GTA story, a skater drops his board under a ramp and hears a car horn below. He follows the sound into a hidden garage full of tiny racing cars. A man hands him a controller, and a real engine roars every time he moves its stick. The little cars were remote controls for the real getaway cars above him.",
     "primary_emotion": "curiosity",
     "supporting_emotions": [
       "anticipation",
       "wonder"
     ],
     "date": "2026-12-16",
-    "id": "6a51de16096d20ce93761825",
+    "id": "9c3e5c70af6d6b46875ea0e6",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden cars",
     "visual_requirements": [
       "Skateboard falls under ramp",
-      "Stairs into model car garage",
-      "Caretaker hands controller",
-      "Model racing club in action"
-    ]
+      "Hidden model car garage",
+      "Controller and engine response",
+      "Real getaway cars move above"
+    ],
+    "previous_script_id": "6a51de16096d20ce93761825",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "twist",
     "title": "The train that carried a garden",
-    "script": "In this fictional GTA story, a freight train rolls into Vice City carrying an entire rooftop garden instead of containers. Commuters stare as trees pass beneath the station clock. A gardener steps off carrying a watering can while the other passengers leave their empty platforms. The garden is a moving park, and the waiting crowd boards for lunch among the trees.",
+    "script": "In this fictional GTA story, a train pulls into a station with trees growing on its roof. People wait for passengers to get off, but a gardener steps out with a watering can. The doors open to reveal grass, benches and kids playing under the trees. Instead of taking people to a park, the train brings the park to them.",
     "primary_emotion": "wonder",
     "supporting_emotions": [
       "curiosity",
       "surprise"
     ],
     "date": "2026-12-16",
-    "id": "48d5e16207d57f67bc73fcc9",
+    "id": "a99cb6eebc9c035ffc143dae",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "train and physics",
     "visual_requirements": [
-      "Freight train carrying garden",
-      "Trees pass station clock",
-      "Gardener exits with watering can",
-      "Passengers lunch in garden carriage"
-    ]
+      "Train with trees on roof",
+      "Passengers waiting at station",
+      "Gardener with watering can",
+      "Open garden carriage with benches"
+    ],
+    "previous_script_id": "48d5e16207d57f67bc73fcc9",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "comedy",
     "title": "The taxi that charged backwards",
-    "script": "In this fictional GTA story, a taxi meter starts paying its passenger instead of charging him. The passenger asks to circle the block, but the driver notices each payment empties the taxi's fuel tank. They coast into a petrol station with a pile of coins and no fuel. The station attendant laughs and feeds the entire fare straight back into the pump.",
+    "script": "In this fictional GTA story, a taxi pays its passenger every time the car moves. The greedy passenger tells the driver to keep going, but the fuel gauge drops faster with every coin. They barely reach a gas station before the engine stops. The passenger has made a fortune, until the pump charges him every single coin he just won.",
     "primary_emotion": "amusement",
     "supporting_emotions": [
       "confusion",
       "surprise"
     ],
     "date": "2026-12-16",
-    "id": "23338d802fc3ca3e4b22c6d9",
+    "id": "c514406b7fd2970a8bd8e79f",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "NPC comedy",
     "visual_requirements": [
-      "Taxi meter dispensing coins",
-      "Passenger points around block; fuel gauge falls",
-      "Taxi rolls to petrol station",
-      "Coins pay for fuel at pump"
-    ]
+      "Taxi meter pays coins",
+      "Passenger asks driver to keep driving; gauge drops",
+      "Taxi stops at gas station",
+      "Coins pay fuel bill"
+    ],
+    "previous_script_id": "23338d802fc3ca3e4b22c6d9",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "action",
     "title": "The runaway supercar",
-    "script": "In this fictional GTA story, a Vice City stunt driver loses control of a prototype supercar during a televised exhibition. The accelerator jams as the vehicle barrels toward a crowded beachfront festival. A rival racer pulls alongside and helps guide the runaway car into an empty stunt arena. Both escape the wreck, and their bitter rivalry ends with the loudest applause of the night.",
+    "script": "In this fictional GTA story, a supercar races toward a crowd, and its driver cannot slow down. Everyone runs, but his biggest rival drives right beside him instead of getting out of the way. The rival guides the car toward an empty stunt arena, where it crashes safely away from people. The man who wanted him to lose just saved his life.",
     "primary_emotion": "excitement",
     "supporting_emotions": [
       "panic",
@@ -73,346 +79,408 @@
       "relief"
     ],
     "date": "2026-12-15",
-    "id": "98fbf406dc6c7aebbf851aae",
+    "id": "0196606d1136990f0956cd3e",
     "status": "waiting",
-    "source": "owner_approved_audience_first_seed"
+    "source": "owner_approved_audience_first_seed",
+    "visual_requirements": [
+      "Runaway supercar approaching crowd",
+      "Rival car pulls alongside",
+      "Cars turn into empty stunt arena",
+      "Both drivers emerge safely"
+    ],
+    "previous_script_id": "98fbf406dc6c7aebbf851aae",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "title": "The bridge that moved",
-    "script": "In this fictional GTA mystery, a cyclist watches a familiar bridge slide sideways during a foggy morning. Traffic keeps following the old route while a maintenance worker desperately waves everyone away. Together they trace the strange movement to a forgotten control room beneath the river. The bridge was moving to protect a crowded neighborhood from a collapsing underground tunnel.",
+    "script": "In this fictional GTA mystery, a bridge starts sliding sideways while cars are still heading toward it. A cyclist sees a worker waving at the drivers, then notices a crack spreading across the road below. They follow the worker into a control room under the river. The bridge was not breaking but moving out of the way before the tunnel collapsed.",
     "date": "2026-12-15",
-    "id": "569dc105cd9e2cf97a901997",
+    "id": "08b9ad85c5f93932619bc8b4",
     "status": "waiting",
-    "source": "owner_requested_manual_seed"
+    "source": "owner_requested_manual_seed",
+    "visual_requirements": [
+      "Bridge slides sideways in fog",
+      "Worker warns traffic as road cracks",
+      "Control room beneath river",
+      "Bridge moves clear of collapsing tunnel"
+    ],
+    "previous_script_id": "569dc105cd9e2cf97a901997",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "title": "The vanishing paintball",
-    "script": "In this fictional GTA story, a street racer bets his customized ride on a midnight paintball match. A rival gang hijacks the game, leaving him with a single splattered tire and a trail of neon ink. He pursues the culprits through alleyways, only to discover the paint was actually a GPS tracer. The final burst reveals his own crew set the trap to claim the bounty.",
+    "script": "In this fictional GTA story, a racer bets his car on a paintball game and loses it within minutes. He follows a trail of bright paint through the alleys, thinking the thieves made a stupid mistake. Every paint mark leads straight toward a garage owned by his crew. The paint was tracking his car, and his own friends had planned the trap.",
     "date": "2026-12-14",
-    "id": "c9cd24083668fd95823b5c7f",
-    "status": "waiting"
+    "id": "658088b5ddef7de1bb0fef17",
+    "status": "waiting",
+    "visual_requirements": [
+      "Paintball match near racer car",
+      "Bright paint trail through alleys",
+      "Garage belonging to racers crew",
+      "Crew revealed as thieves"
+    ],
+    "previous_script_id": "c9cd24083668fd95823b5c7f",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "title": "The Ferry That Delivered Yesterday",
-    "script": "In this fictional GTA mystery, a commuter boards the midnight ferry and disembarks at the same dock twenty minutes before he left. The schedule board flickers, showing tomorrow's cancellations beside today's departures. He warns the captain about a loose cargo container that has not fallen yet. The grateful captain hands him a life vest from the future, stitched with his own name.",
+    "script": "In this fictional GTA mystery, a man steps off a ferry before the clock shows the time he got on. He remembers a cargo box falling on the deck during his trip. He boards again and warns the captain just before the box comes loose. The captain shows him a clock running backward, and the man knows why he got a second chance.",
     "date": "2026-12-17",
-    "id": "c7ee88a55a59cdd66cc64dcb",
-    "status": "waiting"
+    "id": "51910e4eeeab7061945f083c",
+    "status": "waiting",
+    "visual_requirements": [
+      "Ferry arrives at dock",
+      "Loose cargo box on deck",
+      "Passenger warns captain",
+      "Clock running backward"
+    ],
+    "previous_script_id": "c7ee88a55a59cdd66cc64dcb",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "mystery",
     "title": "The cargo crate with a tiny city",
-    "script": "In this fictional GTA story, a dock worker opens a cargo crate and discovers a miniature version of Vice City inside. Tiny streetlights glow along the model roads while a little train circles the harbor. A retired architect arrives carrying the missing tower from the display. Together they complete the model and switch on its skyline as the real city lights appear outside.",
+    "script": "In this fictional GTA story, a worker opens a cargo box and finds a tiny city glowing inside. He watches a little train move, then notices its lights match the real streets outside. An old man arrives and drops one last tower into the model. The real tower lights up at the same moment, and the worker realizes the box controls the city.",
     "primary_emotion": "wonder",
     "supporting_emotions": [
       "curiosity",
       "surprise"
     ],
     "date": "2026-12-16",
-    "id": "126d9195d2343707f05e8e13",
+    "id": "a71ad2d2674981b7fb2df43e",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden loot and comparisons",
     "visual_requirements": [
-      "Crate opens to miniature city",
-      "Miniature streetlights and train",
-      "Architect adds missing model tower",
-      "Miniature skyline matches city lights"
-    ]
+      "Cargo crate opens to miniature city",
+      "Tiny train and lights match real street",
+      "Old man adds model tower",
+      "Real and model tower light together"
+    ],
+    "previous_script_id": "126d9195d2343707f05e8e13",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "comedy",
     "title": "The invisible parade driver",
-    "script": "In this fictional GTA story, an apparently driverless parade float rolls past a crowd waving at its empty seat. A confused announcer points toward the steering wheel as the vehicle stops beside the grandstand. A tiny driver wearing a tall flower costume pops up from behind the dashboard. The crowd erupts with laughter, and the float wins the prize for best illusion.",
+    "script": "In this fictional GTA story, a parade float rolls through town with nobody in the driver's seat. People point at its turning wheel while the announcer runs over to stop it. A tall flower on the dashboard suddenly moves, and a tiny driver pops out beneath it. The crowd thought the float drove itself, but the driver was hiding in plain sight.",
     "primary_emotion": "amusement",
     "supporting_emotions": [
       "confusion",
       "surprise"
     ],
     "date": "2026-12-16",
-    "id": "1faba2b2b870a5a2bcf61e77",
+    "id": "3df8fed81fad75161d28f938",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "glitches and NPC humor",
     "visual_requirements": [
-      "Float with apparently empty seat",
-      "Announcer points at wheel",
-      "Costumed driver pops up",
-      "Crowd and illusion prize"
-    ]
+      "Apparently empty driver seat on parade float",
+      "Announcer points at turning steering wheel",
+      "Small driver appears beneath flower costume",
+      "Crowd laughs and applauds"
+    ],
+    "previous_script_id": "1faba2b2b870a5a2bcf61e77",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "adventure",
     "title": "The treasure behind the mural",
-    "script": "In this fictional GTA story, a painter notices a loose panel behind an old Vice City mural. He opens the panel and finds a collection of tiny photographs showing the street before its tall buildings appeared. Neighbors gather as he places copies along the wall. The hidden treasure becomes a public memory gallery, and the oldest resident recognizes her childhood bicycle.",
+    "script": "In this fictional GTA story, a painter finds a loose wall hiding a box full of old pictures. He puts the photos beside his mural, and an old woman runs over when she spots a little red bike. She points at the house behind it, now replaced by a huge tower. The painter has found something better than gold: her lost childhood.",
     "primary_emotion": "wonder",
     "supporting_emotions": [
       "curiosity",
       "delight"
     ],
     "date": "2026-12-16",
-    "id": "7717411aa60852ca47f2b3e4",
+    "id": "646b61d5a692b3535e4234fa",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden discoveries",
     "visual_requirements": [
-      "Loose mural panel",
-      "Old street photographs",
-      "Neighbors view gallery",
-      "Resident recognizes childhood bicycle"
-    ]
+      "Painter opens loose panel behind mural",
+      "Old photographs displayed by mural",
+      "Woman notices red bicycle and tower",
+      "Woman reacts to lost childhood memory"
+    ],
+    "previous_script_id": "7717411aa60852ca47f2b3e4",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "what_if",
     "title": "The arcade car versus real car",
-    "script": "In this fictional GTA story, a racing fan challenges an arcade champion to a parking competition outside a game cafe. The champion spins the arcade wheel perfectly but struggles to guide a tiny electric cart between painted lines. The fan finishes slowly, leaving both carts neatly parked. They swap places and discover each person is better at a completely different kind of racing.",
+    "script": "In this fictional GTA story, an arcade racing champion laughs at a man driving a tiny electric cart. The champion wins every game on screen, but cannot park the little cart without hitting a line. His rival parks slowly and finishes first, then loses badly when they swap jobs. The champion can beat a whole city in a game, just not one parking space.",
     "primary_emotion": "surprise",
     "supporting_emotions": [
       "curiosity",
       "amusement"
     ],
     "date": "2026-12-16",
-    "id": "24b30239c243ea3b2b6cab62",
+    "id": "4ac21827abbed149a7a7a987",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "gameplay comparison",
     "visual_requirements": [
-      "Arcade and electric cart challenge",
-      "Champion handles arcade wheel",
-      "Fan parks cart neatly",
-      "Both swap challenges"
-    ]
+      "Arcade racer laughs at electric cart",
+      "Champion struggles to park cart",
+      "Rival parks neatly then plays arcade",
+      "Both see each others different skills"
+    ],
+    "previous_script_id": "24b30239c243ea3b2b6cab62",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "twist",
     "title": "The rooftop basketball ending",
-    "script": "In this fictional GTA story, a rooftop basketball player makes a final shot that sails over the railing. The ball drops onto a passing delivery cart while the disappointed crowd watches from above. The courier carries it into a nearby playground and hands it to a waiting child. The player walks downstairs to join the game, turning his missed shot into an unexpected invitation.",
+    "script": "In this fictional GTA story, a basketball player misses the big shot and sends his ball off a roof. Everyone looks down as it lands on a passing delivery cart instead of the street. The driver takes it to a playground where a kid has been waiting for a ball. The player lost his game upstairs, but started a better one downstairs.",
     "primary_emotion": "delight",
     "supporting_emotions": [
       "anticipation",
       "surprise"
     ],
     "date": "2026-12-16",
-    "id": "9a185a2ae19e147080d55de6",
+    "id": "cef15069f8892747b0474e0c",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "unexpected endings",
     "visual_requirements": [
-      "Rooftop ball sails over railing",
-      "Ball lands on delivery cart",
-      "Courier hands ball to child",
-      "Player joins playground game"
-    ]
+      "Basketball flies over rooftop railing",
+      "Ball lands in delivery cart",
+      "Courier hands ball to child at playground",
+      "Player joins children in game"
+    ],
+    "previous_script_id": "9a185a2ae19e147080d55de6",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "mystery",
     "title": "The two identical car keys",
-    "script": "In this fictional GTA story, a valet finds two identical keys for two completely different cars. One key lights up a dusty station wagon while the other unlocks a gleaming display coupe. The confused owner arrives carrying a toolbox and explains the coupe is actually a remote model. The dusty wagon holds the full racing display, including the little car's charging dock.",
+    "script": "In this fictional GTA story, a valet finds two matching keys, but only one belongs to a real car. He tries the first key on an old wagon, then watches the shiny sports car beside it light up. Its owner pulls out a toolbox and lifts the sports car with one hand. The cheap wagon is the real car, and the supercar is his toy.",
     "primary_emotion": "curiosity",
     "supporting_emotions": [
       "confusion",
       "surprise"
     ],
     "date": "2026-12-16",
-    "id": "89e6117b1ac09b3670c872e0",
+    "id": "7ba9022fc7d328f7f8416de6",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden vehicles",
     "visual_requirements": [
-      "Two identical keys on valet counter",
-      "Station wagon and display coupe",
-      "Owner with toolbox shows model",
-      "Wagon opens to reveal racing display"
-    ]
+      "Two matching car keys",
+      "Old station wagon and shiny display coupe",
+      "Owner lifts miniature sports car",
+      "Wagon with model car racing display"
+    ],
+    "previous_script_id": "89e6117b1ac09b3670c872e0",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "what_if",
     "title": "The bridge made of floating boats",
-    "script": "In this fictional GTA story, a row of boats forms a temporary bridge across a narrow marina entrance. A cyclist watches the platforms wobble while a crowd waits on the opposite dock. Harbor workers secure the crossing and guide everyone across one at a time. The boats separate when the final cyclist reaches land, revealing a floating stage ready for a festival.",
+    "script": "In this fictional GTA story, a cyclist finds a bridge made from boats that seem ready to float away. Workers stop him from crossing until they lock the boats together and guide the crowd to land. As soon as the last bike crosses, the workers pull the boats apart. The bridge disappears in seconds, because it was also the stage for tonight's festival.",
     "primary_emotion": "wonder",
     "supporting_emotions": [
       "tension",
       "relief"
     ],
     "date": "2026-12-16",
-    "id": "aaca4e66eb82cf6ce0414f0b",
+    "id": "2d62eeee22aca5c497f674c4",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "water physics",
     "visual_requirements": [
-      "Boats aligned as crossing",
-      "Crowd waits at marina",
-      "Workers guide cyclists safely",
-      "Boats separate into festival stage"
-    ]
+      "Boats forming temporary bridge",
+      "Workers lock boats and guide crossing",
+      "Last cyclist reaches land",
+      "Boats rearrange into festival stage"
+    ],
+    "previous_script_id": "aaca4e66eb82cf6ce0414f0b",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "comedy",
     "title": "The police robot on lunch break",
-    "script": "In this fictional GTA story, a demonstration police robot stops directing traffic and rolls toward a street food stall. Its operator waves frantically as confused drivers watch the robot inspect a stack of tacos. The vendor places a tiny paper hat on its head instead of serving food. The robot returns to the intersection, wearing the hat while every waiting driver cheers.",
+    "script": "In this fictional GTA story, a police robot leaves its traffic post and heads straight for a taco stall. Its operator tries to call it back, but the robot keeps pointing at a hot pan. The vendor finally notices smoke rising from a wire under the counter and turns off the power. The robot was trying to stop a fire, not order lunch.",
     "primary_emotion": "amusement",
     "supporting_emotions": [
       "curiosity",
       "surprise"
     ],
     "date": "2026-12-16",
-    "id": "08df16e85f6c4401f0c2e0fd",
+    "id": "025e0b14bb37b5a99317da4e",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "NPC police encounters",
     "visual_requirements": [
-      "Traffic robot leaves intersection",
-      "Robot inspects tacos",
-      "Vendor adds paper hat",
-      "Robot directs traffic in hat"
-    ]
+      "Police robot leaves traffic post",
+      "Robot points toward hot pan",
+      "Smoke under taco stall counter",
+      "Vendor switches off power"
+    ],
+    "previous_script_id": "08df16e85f6c4401f0c2e0fd",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "mystery",
     "title": "The parking ticket treasure hunt",
-    "script": "In this fictional GTA story, a driver finds a parking ticket covered in tiny drawings of landmarks. He follows the pictures from a fountain to a mural and finally to a locked community noticeboard. A volunteer opens the board, revealing free tickets to a local concert. His strange parking ticket was an invitation designed to make visitors explore the neighborhood.",
+    "script": "In this fictional GTA story, a driver gets a parking ticket with pictures instead of a fine. He follows a picture of a fountain, then a drawing of a music note across town. A volunteer reads the paper and opens a gate where a band is playing. The driver was sure he owed money, but his ticket actually gets him into the concert for free.",
     "primary_emotion": "curiosity",
     "supporting_emotions": [
       "confusion",
       "delight"
     ],
     "date": "2026-12-16",
-    "id": "6e5c6cdd6f759e31810842e4",
+    "id": "2eec74b6d410962e73472552",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden loot",
     "visual_requirements": [
-      "Ticket with landmark icons",
-      "Fountain and mural trail",
-      "Volunteer opens noticeboard",
-      "Concert tickets revealed"
-    ]
+      "Parking ticket with pictures",
+      "Fountain and music note clue",
+      "Volunteer at concert gate",
+      "Band playing on stage"
+    ],
+    "previous_script_id": "6e5c6cdd6f759e31810842e4",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "what_if",
     "title": "The truck that bounced like rubber",
-    "script": "In this fictional GTA story, a delivery truck bounces gently off a giant inflatable barrier at a stunt show. The driver discovers the truck is carrying nothing but inflated cushions, and the audience cheers at the accidental bounce. He unloads the cushions around a children's play area instead. The stunt crew applauds when the truck completes its final run without bouncing.",
+    "script": "In this fictional GTA story, a delivery truck hits a wall and bounces back like a rubber ball. The crowd expects a wreck, but the driver opens the back and finds it packed with giant air cushions. He pulls out a cushion and shows how it springs back when pressed. The truck had a giant air cushion wrapped around its front too.",
     "primary_emotion": "surprise",
     "supporting_emotions": [
       "tension",
       "amusement"
     ],
     "date": "2026-12-16",
-    "id": "544774ba1d66d1ef119c21d9",
+    "id": "b1217134424947f5a7e9ff42",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "vehicle physics",
     "visual_requirements": [
-      "Truck hits inflatable barrier at stunt show",
-      "Cushions visible in cargo",
-      "Cushions arranged around play area",
-      "Truck completes smooth run"
-    ]
+      "Truck bounces off wall",
+      "Driver opens cargo doors",
+      "Air cushion springs back",
+      "Front air cushion reveal"
+    ],
+    "previous_script_id": "544774ba1d66d1ef119c21d9",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "comedy",
     "title": "The pigeon that stole the trophy",
-    "script": "In this fictional GTA story, a pigeon grabs a tiny championship medal during an outdoor racing ceremony. The champion follows it across the plaza while fans laugh and film the strange procession. The bird drops the medal beside its nest, where shiny bottle caps surround three chicks. The racer gives the pigeon a spare ribbon and returns to the podium smiling.",
+    "script": "In this fictional GTA story, a pigeon steals a racer's shiny medal right off the stage. The angry racer follows it across town while fans laugh and film him chasing the little bird. It drops the medal beside a nest full of shiny caps and three baby birds. The pigeon was bringing home something bright for its family.",
     "primary_emotion": "amusement",
     "supporting_emotions": [
       "surprise",
       "delight"
     ],
     "date": "2026-12-16",
-    "id": "3746e52e5870c25a3b22ce8a",
+    "id": "07425f02b15848397d513a99",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "NPC comedy",
     "visual_requirements": [
-      "Pigeon grabs medal",
-      "Racer follows across plaza",
-      "Nest with shiny caps and chicks",
-      "Racer gives ribbon and smiles"
-    ]
+      "Pigeon takes racing medal",
+      "Racer chases pigeon across plaza",
+      "Nest with medal, shiny caps and chicks",
+      "Racer reacts with sympathy"
+    ],
+    "previous_script_id": "3746e52e5870c25a3b22ce8a",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "twist",
     "title": "The apartment with a fake ocean",
-    "script": "In this fictional GTA story, a renter celebrates finding a cheap penthouse with an enormous ocean view. He opens the balcony doors and discovers the beautiful waves never move beyond the glass. A maintenance worker pulls a curtain aside, revealing a giant painted studio backdrop. The renter keeps the apartment anyway, because the real rooftop garden behind him is even better.",
+    "script": "In this fictional GTA story, a man rents a fancy apartment with an ocean view for almost nothing. He watches the water for hours and notices the same wave never moves, even when the wind picks up. A worker pulls a curtain back to show a giant painting behind the glass. The cheap room was real, but the expensive ocean view was fake.",
     "primary_emotion": "surprise",
     "supporting_emotions": [
       "curiosity",
       "amusement"
     ],
     "date": "2026-12-16",
-    "id": "86a033a3efe02a695b883e98",
+    "id": "ebc408ef0cf941055c090d77",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "real estate",
     "visual_requirements": [
-      "Penthouse with ocean backdrop",
-      "Renter examines static view",
-      "Worker reveals painted backdrop",
-      "Rooftop garden payoff"
-    ]
+      "Cheap penthouse with ocean view",
+      "Renter notices frozen ocean wave",
+      "Worker pulls curtain revealing painted ocean",
+      "Renter reacts to fake view"
+    ],
+    "previous_script_id": "86a033a3efe02a695b883e98",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "comedy",
     "title": "The limousine versus the bicycle",
-    "script": "In this fictional GTA story, a limousine driver challenges a bicycle courier to reach a beachfront cafe first. The limousine glides past the cyclist on a wide boulevard, then gets stuck behind a parade float. The courier parks beside the cafe and orders two drinks. When the limousine finally arrives, its driver finds his coffee waiting and admits the bicycle won.",
+    "script": "In this fictional GTA story, a man in a long limo bets he can beat a cyclist to a coffee shop. He races ahead on the main road, then gets trapped behind a huge parade float. The cyclist rides past the traffic and orders two drinks before the limo arrives. The rich driver loses the race, but at least his coffee is already waiting.",
     "primary_emotion": "amusement",
     "supporting_emotions": [
       "anticipation",
       "surprise"
     ],
     "date": "2026-12-16",
-    "id": "2d325e52a5e6a1d2b890e2b2",
+    "id": "5b7649c77f054d705a43bfdc",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "vehicle comparison",
     "visual_requirements": [
-      "Limousine and bicycle at start",
-      "Limousine stuck behind parade",
-      "Cyclist reaches cafe",
-      "Two drivers share coffee"
-    ]
+      "Limo and bicycle at race start",
+      "Limo trapped behind parade float",
+      "Cyclist arrives and orders two drinks",
+      "Limo driver arrives to waiting coffee"
+    ],
+    "previous_script_id": "2d325e52a5e6a1d2b890e2b2",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "what_if",
     "title": "The car wash time machine",
-    "script": "In this fictional GTA story, a dusty vintage coupe enters a car wash and emerges looking brand new. Its owner drives through again, hoping the magic will restore his scratched watch. The machine spits out a toy version of the coupe instead, with the watch sitting untouched on the seat. He takes the toy home and leaves the real car parked outside.",
+    "script": "In this fictional GTA story, an old car goes into a car wash and comes out looking brand new. Its owner notices the radio playing a song from twenty years ago. He drives back through the wash, and the car comes out covered in rust again. The wash was sending his car backward and forward in time, not cleaning it.",
     "primary_emotion": "surprise",
     "supporting_emotions": [
       "curiosity",
       "amusement"
     ],
     "date": "2026-12-16",
-    "id": "8674ef7646cf9e7b30a6926a",
+    "id": "030080fd05d1506cb727fcf1",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "glitches and mechanics",
     "visual_requirements": [
-      "Dusty vintage coupe enters wash",
-      "Clean coupe and scratched watch",
-      "Toy coupe emerges",
-      "Toy beside real parked car"
-    ]
+      "Old car enters car wash",
+      "New-looking car exits",
+      "Car radio close-up",
+      "Rusty car exits wash"
+    ],
+    "previous_script_id": "8674ef7646cf9e7b30a6926a",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "mystery",
     "title": "The suitcase full of sunlight",
-    "script": "In this fictional GTA story, a beach cleaner discovers a suitcase glowing beneath a broken pier. He opens it expecting treasure, but a powerful lamp illuminates the sand around his shoes. Nearby volunteers are searching for a lost turtle nest in the dark. He carries the lamp to them, turning the mysterious find into a rescue beacon for the tiny hatchlings.",
+    "script": "In this fictional GTA story, a cleaner finds a suitcase glowing under a broken pier at night. He opens it, expecting gold, but a bright lamp shines into his face instead. He hears people looking for baby turtles lost in the dark and carries the lamp over. The suitcase holds no money, but its light helps the tiny turtles find a safe path.",
     "primary_emotion": "wonder",
     "supporting_emotions": [
       "curiosity",
       "surprise"
     ],
     "date": "2026-12-16",
-    "id": "490cae506512a601233306a5",
+    "id": "e1bf6d2a4f499e4b70559965",
     "status": "waiting",
     "source": "owner_requested_gemini_audience_refresh",
     "demand_theme": "hidden loot",
     "visual_requirements": [
-      "Glowing suitcase beneath pier",
-      "Open case reveals lamp",
-      "Volunteers searching beach",
-      "Lamp guides hatchlings safely"
-    ]
+      "Glowing suitcase under broken pier",
+      "Suitcase opens to bright lamp",
+      "Volunteers looking for lost hatchlings",
+      "Lamp helps turtles move safely"
+    ],
+    "previous_script_id": "490cae506512a601233306a5",
+    "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
     "genre": "drama",
