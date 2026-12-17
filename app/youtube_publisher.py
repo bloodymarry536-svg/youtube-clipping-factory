@@ -358,6 +358,12 @@ def prepare_manifest_clip(
         clip_key = _publication_clip_key(manifest, clip)
         previous = next((entry for entry in history["entries"] if entry["clip_key"] == clip_key), None)
         recovering = recovery_run_id is not None or recovery_sha256 is not None
+        retry_fiction = (
+            manifest.get("rights", {}).get("mode") == "original_fiction"
+            and previous is not None and previous["status"] == "failed"
+            and previous.get("error_kind") == "fiction_upload_not_started"
+            and previous.get("video_id") is None and not previous.get("uploads")
+        )
         if recovering:
             if (type(recovery_run_id) is not int or recovery_run_id <= 0
                     or not isinstance(recovery_sha256, str)
@@ -373,7 +379,7 @@ def prepare_manifest_clip(
                     or previous.get("title") != clip["title"]
                     or previous.get("preupload_recovery")):
                 raise ValueError("Recovery requires exact journal evidence of an unattempted upload and matching saved render.")
-        elif previous is not None:
+        elif previous is not None and not retry_fiction:
             raise ValueError("Story/clip is already reserved/uploaded in durable publication history; reconcile before retrying.")
         if manifest.get("rights", {}).get("mode") == "original_fiction":
             from app.niche.fiction_publication import enforce_daily_fiction_limit
@@ -384,7 +390,7 @@ def prepare_manifest_clip(
                 _assert_publication_originality(history, clip, exclude_clip_key=excluded)
             evidence = publication_evidence(clip)
             assert_render_originality(history, clip["sha256"], evidence, exclude_clip_key=excluded)
-        if recovering:
+        if recovering or retry_fiction:
             if not reopen_preupload_reservation(clip_key, quota_day, settings.youtube_daily_upload_limit):
                 raise ValueError("Recovery blocked by cached reservation state, duplicate title or daily quota.")
         elif not reserve_youtube_upload(
@@ -406,6 +412,8 @@ def prepare_manifest_clip(
                 "original_clip_sha256": recovery_sha256,
                 "recovered_clip_sha256": clip["sha256"],
             }
+            entry.update(error_kind=None, error=None)
+        if retry_fiction:
             entry.update(error_kind=None, error=None)
         upsert_publication(history, entry)
         write_publication_history(history, history_path)
