@@ -73,6 +73,13 @@
       "music_track": "beatsbymickvie-hiphop-the-heist-295751.mp3",
       "pacing": "creator_punchy_hook",
       "topic_angle": "OFFICIAL_NEWS"
+    },
+    "wf0XsyQ4X1g": {
+      "genre": "mystery",
+      "music_track": "Long Note Two.mp3",
+      "primary_emotion": "curiosity",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
     }
   },
   "weights": {
