@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-17T15:29:50.111096+00:00",
+      "updated_at": "2026-12-17T20:54:46.640562+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-17T15:29:50.112286+00:00",
+      "updated_at": "2026-12-17T20:54:46.641471+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-17T15:29:50.113468+00:00",
+      "updated_at": "2026-12-17T20:54:46.642413+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-17T15:29:50.114632+00:00",
+      "updated_at": "2026-12-17T20:54:46.643351+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -3099,6 +3099,228 @@
       "updated_at": "2026-12-17T15:19:59.146338+00:00",
       "upload_status": "uploaded",
       "video_id": "wf0XsyQ4X1g",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:4b898366c7c844e9482c17de",
+      "clip_sha256": "6715e0920b98303e92f688d8cfd54f7a192b31ba882d894b0cb6012ce10f5e25",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-18T02:27:55.489234+05:30",
+      "learning_features": {
+        "genre": "action",
+        "music_track": "Prelude and Action.mp3",
+        "primary_emotion": "surprise",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "muscle",
+          "car",
+          "is",
+          "accelerating",
+          "from",
+          "an",
+          "explosion",
+          "and",
+          "everyone",
+          "thinks",
+          "its",
+          "driver",
+          "is",
+          "the",
+          "criminal",
+          "the",
+          "black",
+          "car",
+          "is",
+          "drifting",
+          "through",
+          "smoke",
+          "past",
+          "a",
+          "burning",
+          "police",
+          "car",
+          "but",
+          "the",
+          "police",
+          "ignore",
+          "it",
+          "a",
+          "helicopter",
+          "chase",
+          "over",
+          "vice",
+          "city",
+          "follows",
+          "a",
+          "red",
+          "car",
+          "instead",
+          "the",
+          "police",
+          "officer",
+          "exiting",
+          "the",
+          "helicopter",
+          "on",
+          "a",
+          "rooftop",
+          "has",
+          "followed",
+          "the",
+          "real",
+          "thief",
+          "to",
+          "his",
+          "hiding",
+          "place"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "muscle",
+            "car",
+            "is",
+            "accelerating",
+            "from",
+            "an",
+            "explosion",
+            "and",
+            "everyone",
+            "thinks",
+            "its",
+            "driver",
+            "is",
+            "the",
+            "criminal"
+          ],
+          [
+            "the",
+            "black",
+            "car",
+            "is",
+            "drifting",
+            "through",
+            "smoke",
+            "past",
+            "a",
+            "burning",
+            "police",
+            "car",
+            "but",
+            "the",
+            "police",
+            "ignore",
+            "it"
+          ],
+          [
+            "a",
+            "helicopter",
+            "chase",
+            "over",
+            "vice",
+            "city",
+            "follows",
+            "a",
+            "red",
+            "car",
+            "instead"
+          ],
+          [
+            "the",
+            "police",
+            "officer",
+            "exiting",
+            "the",
+            "helicopter",
+            "on",
+            "a",
+            "rooftop",
+            "has",
+            "followed",
+            "the",
+            "real",
+            "thief",
+            "to",
+            "his",
+            "hiding",
+            "place"
+          ]
+        ],
+        "timeline_key": [
+          [
+            14757296338021429793,
+            "3a171f4b2620552f2245211e7f5735cbb972cab8718e7444864013d49432e4ad45b2762b79391c8f602c8d5f2e9b4509"
+          ],
+          [
+            15605965303776047585,
+            "15011f2a0918300e1721041728223259260e7e562e8372555f56497d532bc19255e0ce912d284429244230152c502b32"
+          ],
+          [
+            2423751305734863513,
+            "14092b27061f18032316062428233a401e28461d222532423a2230553d326a4f303228391f0b3221093737253f2c1c3c"
+          ],
+          [
+            17343576462279144120,
+            "17002316092f140a320f042e31233a2d3b481a2e42142041504a554c514944584f273e4e382936875f4075705a324d5b"
+          ],
+          [
+            9286960514742188260,
+            "0f022b130a331408320f062f271d402330441924411622414040573a4a514b5d652822422307302b0f3833183e2e0830"
+          ],
+          [
+            9363034875059384352,
+            "0d0430130832130a32171a351d263f1826411832461e35432c384228294321133b1f0d3a19012e20032f2204331b0033"
+          ],
+          [
+            4538229882518293700,
+            "2036492835493338492d2a3c71646e8d7e8367595978575c645c5c998b81846e5fae907e53534f593441581a2d5e0d1c"
+          ],
+          [
+            14544013045841252345,
+            "333b4e23233f1524430e21432f2a46240f3c21163f1f24434e484d443247361c40371a3c381d3e361d3a42223b341037"
+          ],
+          [
+            7218792932569433294,
+            "352942251d3b221f3c1f203d7e5e6f735b6d8e7c84644d5d89646f816f718fa0987c7f7e795e636f625c656e6773808b"
+          ],
+          [
+            16050475164201066385,
+            "4f343a55383c422c3b3a293999634f6a3d42331035280b37754e4e43233821033127022d4d37413b1a3626082f21012b"
+          ],
+          [
+            15552722913925536976,
+            "5945465c44473922333a1e3185615b4e2e412408343f203c704f5330173b2804332e0c354a363f3414362a0536290430"
+          ],
+          [
+            5420991684111277256,
+            "5350565b484f583b3e70493c745f655a3f53441a377949467a55582f163c2801363e2e4e563f4d2c0e342c0634220339"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-17",
+      "source_headline": "The wrong getaway car",
+      "source_sha256": "4b898366c7c844e9482c17de5d763c96970a3f13a245f5e27de7db443d4bf807",
+      "source_url": "fiction://original/4b898366c7c844e9482c17de",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a muscle car is accelerating from an explosion, and everyone thinks its driver is the criminal. The black car is drifting through smoke past a burning police car, but the police ignore it. A helicopter chase over Vice City follows a red car instead. The police officer exiting the helicopter on a rooftop has followed the real thief to his hiding place.",
+      "title": "GTA Fiction: The wrong getaway car",
+      "updated_at": "2026-12-17T20:57:55.489220+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
