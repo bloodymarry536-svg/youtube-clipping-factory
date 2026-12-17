@@ -87,3 +87,39 @@ def test_footage_gap_exports_valid_worker_request(tmp_path):
     write(output, {"version": 1, "requests": [bad]})
     with pytest.raises(ValueError):
         load_requests(output)
+
+def test_confirmed_processing_failure_is_requeued_but_audit_preserved(tmp_path):
+    story = dict(row("Invisible garage", FIRST, "used"), originality_evidence={"script_key": ["old"]})
+    bank = write(tmp_path / "fiction_history.json", [story])
+    entry = publication(story, "failed", video_id="failed-video", error_kind="confirmed_processing_failure")
+    journal = write(tmp_path / "publication.json", {"version": 1, "entries": [entry]})
+    settle_bank(history_path=bank, publication_path=journal)
+    assert json.loads(bank.read_text())[0]["status"] == "waiting"
+    assert "originality_evidence" not in json.loads(bank.read_text())[0]
+    assert json.loads(journal.read_text())["entries"] == [entry]
+    future = publication(story, "succeeded", video_id="new-video", upload_status="processed")
+    future["clip_key"] += ":retry:2"
+    write(journal, {"version": 1, "entries": [entry, future]})
+    settle_bank(history_path=bank, publication_path=journal)
+    assert json.loads(bank.read_text()) == []
+    assert json.loads((tmp_path / "fiction_published.json").read_text())[0]["youtube_video_id"] == "new-video"
+
+def test_new_attempt_only_exempts_verified_failed_same_story(tmp_path, monkeypatch):
+    from app.config import settings
+    from app.db import reserve_youtube_upload, record_upload_video_id, record_youtube_upload_outcome, get_youtube_upload
+    monkeypatch.setattr(settings, "database_path", str(tmp_path / "factory.sqlite3"))
+    base, day = "fiction:" + "a" * 24, "2026-12-17"
+    assert reserve_youtube_upload(base, day, 5, "Same title")
+    assert record_upload_video_id(base, "failed-video")
+    assert not reserve_youtube_upload(base + ":retry:2", day, 5, "Same title",
+                                      confirmed_failed_fiction={base: "failed-video"})
+    assert record_youtube_upload_outcome(base, "failed", video_id="failed-video", error_kind="confirmed_processing_failure")
+    assert not reserve_youtube_upload(base + ":retry:2", day, 1, "Same title",
+                                      confirmed_failed_fiction={base: "failed-video"})
+    assert not reserve_youtube_upload(base + ":retry:2", day, 5, "Same title",
+                                      confirmed_failed_fiction={base: "wrong-video"})
+    assert reserve_youtube_upload(base + ":retry:2", day, 5, "Same title",
+                                  confirmed_failed_fiction={base: "failed-video"})
+    assert get_youtube_upload(base)["video_id"] == "failed-video"
+    assert get_youtube_upload(base)["status"] == "failed"
+    assert get_youtube_upload(base + ":retry:2")["status"] == "pending"
