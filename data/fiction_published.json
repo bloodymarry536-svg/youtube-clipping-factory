@@ -1,6 +1,232 @@
 [
   {
     "genre": "comedy",
+    "title": "The limousine versus the bicycle",
+    "script": "In this fictional GTA story, a man in a long limo bets he can beat a cyclist to a coffee shop. He races ahead on the main road, then gets trapped behind a huge parade float. The cyclist rides past the traffic and orders two drinks before the limo arrives. The rich driver loses the race, but at least his coffee is already waiting.",
+    "primary_emotion": "amusement",
+    "supporting_emotions": [
+      "anticipation",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "5b7649c77f054d705a43bfdc",
+    "status": "used",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "vehicle comparison",
+    "visual_requirements": [
+      "Limo and bicycle at race start",
+      "Limo trapped behind parade float",
+      "Cyclist arrives and orders two drinks",
+      "Limo driver arrives to waiting coffee"
+    ],
+    "previous_script_id": "2d325e52a5e6a1d2b890e2b2",
+    "editorial_revision": "plain_language_clue_payoff_v1",
+    "clip_key": "20e35e70503ebac5ac55",
+    "clip_sha256": "9418c601c49d96f1cfd35511eb3487344b45b46ec018383c39c6679c070415f4",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "a",
+        "man",
+        "in",
+        "a",
+        "long",
+        "limo",
+        "bets",
+        "he",
+        "can",
+        "beat",
+        "a",
+        "cyclist",
+        "to",
+        "a",
+        "coffee",
+        "shop",
+        "he",
+        "races",
+        "ahead",
+        "on",
+        "the",
+        "main",
+        "road",
+        "then",
+        "gets",
+        "trapped",
+        "behind",
+        "a",
+        "huge",
+        "parade",
+        "float",
+        "the",
+        "cyclist",
+        "rides",
+        "past",
+        "the",
+        "traffic",
+        "and",
+        "orders",
+        "two",
+        "drinks",
+        "before",
+        "the",
+        "limo",
+        "arrives",
+        "the",
+        "rich",
+        "driver",
+        "loses",
+        "the",
+        "race",
+        "but",
+        "at",
+        "least",
+        "his",
+        "coffee",
+        "is",
+        "already",
+        "waiting"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "man",
+          "in",
+          "a",
+          "long",
+          "limo",
+          "bets",
+          "he",
+          "can",
+          "beat",
+          "a",
+          "cyclist",
+          "to",
+          "a",
+          "coffee",
+          "shop"
+        ],
+        [
+          "he",
+          "races",
+          "ahead",
+          "on",
+          "the",
+          "main",
+          "road",
+          "then",
+          "gets",
+          "trapped",
+          "behind",
+          "a",
+          "huge",
+          "parade",
+          "float"
+        ],
+        [
+          "the",
+          "cyclist",
+          "rides",
+          "past",
+          "the",
+          "traffic",
+          "and",
+          "orders",
+          "two",
+          "drinks",
+          "before",
+          "the",
+          "limo",
+          "arrives"
+        ],
+        [
+          "the",
+          "rich",
+          "driver",
+          "loses",
+          "the",
+          "race",
+          "but",
+          "at",
+          "least",
+          "his",
+          "coffee",
+          "is",
+          "already",
+          "waiting"
+        ]
+      ],
+      "timeline_key": [
+        [
+          11290012574667437300,
+          "264d643a405a3816381001236a9ca63f7b902d2a403a333f598895434a67290e31372638486c7e515c6c240c2a270f30"
+        ],
+        [
+          3474626146685214944,
+          "0e0f331827463b203e18001f212d46275c6d242f483020313137483a406228153e27132e261c3f3a3b532716391d082f"
+        ],
+        [
+          8943267663777789680,
+          "284d64285366202d470d04296b95a1575d7346465b2c35526b97ac46496f1a0a332521464a6c875c92a62e4465444a59"
+        ],
+        [
+          10128738212281643200,
+          "1100231703251604280f002725183a2519372307321a0635463c49373b393e404133434e352c3737333539403c344a47"
+        ],
+        [
+          12498542821167542720,
+          "12002016042a15052d14062921132f1f18391a1a3d211633464a493c3d49291d3a2714372a14392e11352b0d30220930"
+        ],
+        [
+          9264562062256808096,
+          "11002515032d17072d1502261f0c321b193d221e3a2c253a3a3f49282543250f37302444230731290137290e3c251b3b"
+        ],
+        [
+          12025391793115794624,
+          "7c704b7b73587d795e86825e7f6f4d91805a9e8a5fa28e5e6d6859503b3c6344437b694a4c4d45563e35917b52766c47"
+        ],
+        [
+          1084991348115033280,
+          "6d6d546b6d5b71725f7d7d609f8e5ebcac78c4b681bcb079766a5394825bbea66bbba365858167433c40472f3294764c"
+        ],
+        [
+          12037847530818735580,
+          "57472b5451454654544c5a5280765c655751827c6f847c60ada5876f544f704e3cb69c6ba8a083765c4c978060c2b692"
+        ],
+        [
+          16425722896661381248,
+          "0b001313041d190c251f202e1402201f062a2828383d5252251f372617372b283820163638585933433e4454452a283b"
+        ],
+        [
+          15528073796005183490,
+          "14081f1d1b282e393a3e514c14001f2520312e3f3b273438212038243a41232f372421332e444c29383d292a36231530"
+        ],
+        [
+          13760995984847203392,
+          "14081e1b0f251b0f26180923231f2d3e4d46363d3f21182e1f0a2c464d4a566359302e3b1e20382529372b133220032e"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "1DvigU9RM7GilBDWT9KGU0KkA17g7KHLF",
+      "1Clh85WP3JQ4A6pJe505zlghdC1U6poBW",
+      "1l-UH64vK3QxPRNIdCG-itzk64-ihbxHM",
+      "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
+    ],
+    "music_drive_id": "138BFmwWwqmOlWD2JuxTc0E7aZzYIrRHV",
+    "youtube_video_id": "XxOjnACUOrY"
+  },
+  {
+    "genre": "comedy",
     "title": "The six-star ice cream van",
     "script": "In this fictional GTA story, six police cruisers follow an ice cream van through a quiet neighborhood. The nervous vendor stops beside a park and raises both hands as the officers climb out. One officer points at the chalkboard advertising a free scoop for every uniform. The chase ends with six officers posing beside melting cones while the vendor rings his bell.",
     "primary_emotion": "amusement",

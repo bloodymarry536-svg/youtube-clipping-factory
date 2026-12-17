@@ -2665,6 +2665,8 @@
       "clip_key": "fiction:5b7649c77f054d705a43bfdc",
       "clip_sha256": "9418c601c49d96f1cfd35511eb3487344b45b46ec018383c39c6679c070415f4",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-17T17:45:34.643587+05:30",
       "learning_features": {
         "genre": "comedy",
@@ -2870,11 +2872,12 @@
       "source_headline": "The limousine versus the bicycle",
       "source_sha256": "5b7649c77f054d705a43bfdc319502212ddbfc1084dbb03e699dd2f513b63688",
       "source_url": "fiction://original/5b7649c77f054d705a43bfdc",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a man in a long limo bets he can beat a cyclist to a coffee shop. He races ahead on the main road, then gets trapped behind a huge parade float. The cyclist rides past the traffic and orders two drinks before the limo arrives. The rich driver loses the race, but at least his coffee is already waiting.",
       "title": "FICTIONAL STORY: The limousine versus the bicycle",
-      "updated_at": "2026-12-17T12:15:34.643569+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-17T12:15:42.756731+00:00",
+      "upload_status": "uploaded",
+      "video_id": "XxOjnACUOrY",
       "visibility": "public"
     }
   ],

@@ -460,29 +460,6 @@
     "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
-    "genre": "comedy",
-    "title": "The limousine versus the bicycle",
-    "script": "In this fictional GTA story, a man in a long limo bets he can beat a cyclist to a coffee shop. He races ahead on the main road, then gets trapped behind a huge parade float. The cyclist rides past the traffic and orders two drinks before the limo arrives. The rich driver loses the race, but at least his coffee is already waiting.",
-    "primary_emotion": "amusement",
-    "supporting_emotions": [
-      "anticipation",
-      "surprise"
-    ],
-    "date": "2026-12-16",
-    "id": "5b7649c77f054d705a43bfdc",
-    "status": "active",
-    "source": "owner_requested_gemini_audience_refresh",
-    "demand_theme": "vehicle comparison",
-    "visual_requirements": [
-      "Limo and bicycle at race start",
-      "Limo trapped behind parade float",
-      "Cyclist arrives and orders two drinks",
-      "Limo driver arrives to waiting coffee"
-    ],
-    "previous_script_id": "2d325e52a5e6a1d2b890e2b2",
-    "editorial_revision": "plain_language_clue_payoff_v1"
-  },
-  {
     "genre": "drama",
     "title": "The abandoned getaway car",
     "script": "In this fictional GTA story, a retired Vice City getaway driver discovers his old car outside a youth racing academy. The instructor explains that teenagers rebuilt the wreck using donated parts from local garages. He recognizes the repaired dashboard where he once kept photographs of his estranged son. The instructor turns out to be that son, who has transformed their painful past into something worth celebrating.",
