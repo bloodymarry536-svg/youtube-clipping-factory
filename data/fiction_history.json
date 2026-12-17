@@ -1,5 +1,28 @@
 [
   {
+    "genre": "what_if",
+    "title": "The car wash time machine",
+    "script": "In this fictional GTA story, an old car goes into a car wash and comes out looking brand new. Its owner notices the radio playing a song from twenty years ago. He drives back through the wash, and the car comes out covered in rust again. The wash was sending his car backward and forward in time, not cleaning it.",
+    "primary_emotion": "surprise",
+    "supporting_emotions": [
+      "curiosity",
+      "amusement"
+    ],
+    "date": "2026-12-16",
+    "id": "030080fd05d1506cb727fcf1",
+    "status": "waiting",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "glitches and mechanics",
+    "visual_requirements": [
+      "Old car enters car wash",
+      "New-looking car exits",
+      "Car radio close-up",
+      "Rusty car exits wash"
+    ],
+    "previous_script_id": "8674ef7646cf9e7b30a6926a",
+    "editorial_revision": "plain_language_clue_payoff_v1"
+  },
+  {
     "genre": "mystery",
     "title": "The suitcase full of sunlight",
     "script": "In this fictional GTA story, a cleaner finds a suitcase glowing under a broken pier at night. He opens it, expecting gold, but a bright lamp shines into his face instead. He hears people looking for baby turtles lost in the dark and carries the lamp over. The suitcase holds no money, but its light helps the tiny turtles find a safe path.",
@@ -457,29 +480,6 @@
       "Limo driver arrives to waiting coffee"
     ],
     "previous_script_id": "2d325e52a5e6a1d2b890e2b2",
-    "editorial_revision": "plain_language_clue_payoff_v1"
-  },
-  {
-    "genre": "what_if",
-    "title": "The car wash time machine",
-    "script": "In this fictional GTA story, an old car goes into a car wash and comes out looking brand new. Its owner notices the radio playing a song from twenty years ago. He drives back through the wash, and the car comes out covered in rust again. The wash was sending his car backward and forward in time, not cleaning it.",
-    "primary_emotion": "surprise",
-    "supporting_emotions": [
-      "curiosity",
-      "amusement"
-    ],
-    "date": "2026-12-16",
-    "id": "030080fd05d1506cb727fcf1",
-    "status": "active",
-    "source": "owner_requested_gemini_audience_refresh",
-    "demand_theme": "glitches and mechanics",
-    "visual_requirements": [
-      "Old car enters car wash",
-      "New-looking car exits",
-      "Car radio close-up",
-      "Rusty car exits wash"
-    ],
-    "previous_script_id": "8674ef7646cf9e7b30a6926a",
     "editorial_revision": "plain_language_clue_payoff_v1"
   },
   {
