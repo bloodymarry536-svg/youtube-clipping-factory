@@ -1,0 +1,32 @@
+name: Niche runtime dependency smoke
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/niche-daily.yml'
+      - '.github/workflows/niche-runtime-smoke.yml'
+      - 'scripts/install_niche_runtime.sh'
+      - 'requirements.txt'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/niche-daily.yml'
+      - '.github/workflows/niche-runtime-smoke.yml'
+      - 'scripts/install_niche_runtime.sh'
+      - 'requirements.txt'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  runtime-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends espeak-ng
+      - name: Install and exercise real CPU voice and spaCy dependencies
+        run: bash scripts/install_niche_runtime.sh
