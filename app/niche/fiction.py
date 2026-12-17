@@ -95,7 +95,7 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
     from .provider_router import generate_with_failover
     history_path = Path(history_path)
     history = _load_history(history_path)
-    prior = [{"title": title, "script": narration} for _, title, narration in STORIES] + history
+    prior = [{"title": title, "script": narration} for _, title, narration in STORIES] + history + published_rows(history_path)
     if provider is None:
         def provider(prompt):
             # Only the documented free OpenRouter router is allowed here.
@@ -212,7 +212,7 @@ def rejected_drive_ids(card, *, history_path=HISTORY_PATH):
 
 
 def previous_renders(history_path=HISTORY_PATH):
-    return [dict(row, status="succeeded") for row in _load_history(Path(history_path))
+    return [dict(row, status="succeeded") for row in published_rows(history_path) + _load_history(Path(history_path))
             if row.get("status") == "used" and row.get("clip_sha256") and row.get("originality_evidence")]
 
 
@@ -242,7 +242,7 @@ def reserve_oldest(today, *, history_path=HISTORY_PATH):
     if row.get("id") != hashlib.sha256(row["script"].encode()).hexdigest()[:24]:
         raise ValueError("Reserved story identity mismatch")
     prior = [{"title": title, "script": script} for _, title, script in STORIES]
-    prior += [entry for entry in rows if entry is not row]
+    prior += [entry for entry in rows if entry is not row] + published_rows(path)
     if any(row["title"].casefold() == entry["title"].casefold() or
            _similar(row["script"], entry["script"]) for entry in prior):
         raise ValueError("Reserved story duplicates history")
@@ -254,12 +254,16 @@ def reserve_oldest(today, *, history_path=HISTORY_PATH):
                  today.isoformat(), "rumor", row["script"], "CREATOR_STORY")]
 
 
+def published_rows(history_path=HISTORY_PATH):
+    return _load_history(Path(history_path).with_name("fiction_published.json"))
+
+
 def refill_bank(today, footage=(), *, history_path=HISTORY_PATH, provider=None):
     """Bound daily accepted scripts and reserve capacity; never fabricate fallback stories."""
     path = Path(history_path)
     rows = _load_history(path)
     waiting = sum(row.get("status") in ("waiting", "active") for row in rows)
-    created = sum(row.get("date") == today.isoformat() for row in rows)
+    created = sum(row.get("date") == today.isoformat() for row in rows + published_rows(path))
     budget = max(0, min(BANK_CAPACITY - waiting, DAILY_NEW_SCRIPTS - created))
     for _ in range(budget):
         generate_fiction_cards(today, footage, history_path=path, provider=provider)
