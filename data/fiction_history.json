@@ -415,27 +415,6 @@
     ]
   },
   {
-    "genre": "comedy",
-    "title": "The six-star ice cream van",
-    "script": "In this fictional GTA story, six police cruisers follow an ice cream van through a quiet neighborhood. The nervous vendor stops beside a park and raises both hands as the officers climb out. One officer points at the chalkboard advertising a free scoop for every uniform. The chase ends with six officers posing beside melting cones while the vendor rings his bell.",
-    "primary_emotion": "amusement",
-    "supporting_emotions": [
-      "tension",
-      "surprise"
-    ],
-    "date": "2026-12-16",
-    "id": "3344513a4b8154886514bff8",
-    "status": "active",
-    "source": "owner_requested_gemini_audience_refresh",
-    "demand_theme": "police encounters",
-    "visual_requirements": [
-      "Six cruisers follow ice cream van",
-      "Vendor stops at park",
-      "Officer points at offer board",
-      "Officers holding ice cream"
-    ]
-  },
-  {
     "genre": "drama",
     "title": "The abandoned getaway car",
     "script": "In this fictional GTA story, a retired Vice City getaway driver discovers his old car outside a youth racing academy. The instructor explains that teenagers rebuilt the wreck using donated parts from local garages. He recognizes the repaired dashboard where he once kept photographs of his estranged son. The instructor turns out to be that son, who has transformed their painful past into something worth celebrating.",

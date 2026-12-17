@@ -1,6 +1,226 @@
 [
   {
     "genre": "comedy",
+    "title": "The six-star ice cream van",
+    "script": "In this fictional GTA story, six police cruisers follow an ice cream van through a quiet neighborhood. The nervous vendor stops beside a park and raises both hands as the officers climb out. One officer points at the chalkboard advertising a free scoop for every uniform. The chase ends with six officers posing beside melting cones while the vendor rings his bell.",
+    "primary_emotion": "amusement",
+    "supporting_emotions": [
+      "tension",
+      "surprise"
+    ],
+    "date": "2026-12-16",
+    "id": "3344513a4b8154886514bff8",
+    "status": "used",
+    "source": "owner_requested_gemini_audience_refresh",
+    "demand_theme": "police encounters",
+    "visual_requirements": [
+      "Six cruisers follow ice cream van",
+      "Vendor stops at park",
+      "Officer points at offer board",
+      "Officers holding ice cream"
+    ],
+    "clip_key": "cc632c1c5b4d9f5e396f",
+    "clip_sha256": "05510c124134db8ee6cf206591f9d9933a323412d7b140399d7875c60b3dcd61",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "six",
+        "police",
+        "cruisers",
+        "follow",
+        "an",
+        "ice",
+        "cream",
+        "van",
+        "through",
+        "a",
+        "quiet",
+        "neighborhood",
+        "the",
+        "nervous",
+        "vendor",
+        "stops",
+        "beside",
+        "a",
+        "park",
+        "and",
+        "raises",
+        "both",
+        "hands",
+        "as",
+        "the",
+        "officers",
+        "climb",
+        "out",
+        "one",
+        "officer",
+        "points",
+        "at",
+        "the",
+        "chalkboard",
+        "advertising",
+        "a",
+        "free",
+        "scoop",
+        "for",
+        "every",
+        "uniform",
+        "the",
+        "chase",
+        "ends",
+        "with",
+        "six",
+        "officers",
+        "posing",
+        "beside",
+        "melting",
+        "cones",
+        "while",
+        "the",
+        "vendor",
+        "rings",
+        "his",
+        "bell"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "six",
+          "police",
+          "cruisers",
+          "follow",
+          "an",
+          "ice",
+          "cream",
+          "van",
+          "through",
+          "a",
+          "quiet",
+          "neighborhood"
+        ],
+        [
+          "the",
+          "nervous",
+          "vendor",
+          "stops",
+          "beside",
+          "a",
+          "park",
+          "and",
+          "raises",
+          "both",
+          "hands",
+          "as",
+          "the",
+          "officers",
+          "climb",
+          "out"
+        ],
+        [
+          "one",
+          "officer",
+          "points",
+          "at",
+          "the",
+          "chalkboard",
+          "advertising",
+          "a",
+          "free",
+          "scoop",
+          "for",
+          "every",
+          "uniform"
+        ],
+        [
+          "the",
+          "chase",
+          "ends",
+          "with",
+          "six",
+          "officers",
+          "posing",
+          "beside",
+          "melting",
+          "cones",
+          "while",
+          "the",
+          "vendor",
+          "rings",
+          "his",
+          "bell"
+        ]
+      ],
+      "timeline_key": [
+        [
+          14402981148244624582,
+          "4e455f50425c55425c533e583f3c5a4228536d4e6d7d586e290f3c2a03323213433f1d4c2e01352b092e2f0834210037"
+        ],
+        [
+          17356916965587018725,
+          "44344e442e494e38523924432c103a4b25477e5d757d51672100303409343c1c46572f562900333408343108361e0034"
+        ],
+        [
+          2896256326793889382,
+          "4a375330132f3b2b47352f4d3f284f310d336f596f7b7f8f18002f2c013159314d8466792200352e04302807333e2b4d"
+        ],
+        [
+          14757392814931245288,
+          "0f04271415371212360c052b170b30233d55395d7229355226213922304d294e672c566e392e3b3438452d4356214057"
+        ],
+        [
+          17429148930468344026,
+          "130627150f30120f330d032a1d0c2e1e2c441e384e16153528223824253f30495b2d4d623a2e3a545f5e6e8d8954767b"
+        ],
+        [
+          17072239032050774256,
+          "11021d1510311414360e093122112d1f2f451d384b180f332c2436282e401e3745161e3e433b434f645e426264253348"
+        ],
+        [
+          16049349814050037713,
+          "50333a55373b422c3b3a29399b624f6a3c42331036280b37764e4f43233922033128022e4e37423b1a3627092f21012c"
+        ],
+        [
+          16100174151441734900,
+          "52444b57454c402f3d39223485625f5f3a472b0d3643243f7a5759381e3a2a093031103b4f3b413b1e34300c31290631"
+        ],
+        [
+          5722736606483893464,
+          "4b4953554952543e435238387c6a7072555e5023357e4c45855c5a3b213e2e0837493852614f583216322e0933230639"
+        ],
+        [
+          6472481281832176100,
+          "3e1a2758353f5137423f3341854c31975d4e9e6a6781595bcd9571a968478c53486d48496a2e5365283855193a600b28"
+        ],
+        [
+          12698349325403981350,
+          "2d2d401f1030252b45294a5d49424e2c1e36445c6b4f6264583f4456455936353b4936254d312b685f59544c3a49382e"
+        ],
+        [
+          3187491596031425788,
+          "0e495d15485d1139530e2f4f416f803f637c455d763f4f6797a6a77c7c88503d5f5a3f5b98aca0868c8b3020412c2941"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "1W-jb3fnOkhXdRVLUj4taCdRGOR9suN-k",
+      "1mPU9gdNHTF60sjvP6YBVrO3DQFHH3bQ5",
+      "1_PZjKuHv5-1CN5Zr4TybzI_eHTT3noTP",
+      "1kZK4qHcTvoD2Wrfr41gtDdT6i8PYVML0"
+    ],
+    "music_drive_id": "1SoSiz8ELQ8KA92gUMBdBZrZM_kPxV8ED",
+    "youtube_video_id": "EwVFiRrBZ3Y"
+  },
+  {
+    "genre": "comedy",
     "title": "The supercar with shopping wheels",
     "script": "In this fictional GTA story, a flashy supercar arrives at a car show wearing tiny shopping cart wheels. Its embarrassed owner watches expensive sports cars struggle around a tight obstacle course. The little wheels let his ridiculous car turn between the cones without touching one. He wins the trophy, then pushes his prize car across the parking lot like a shopping trolley.",
     "primary_emotion": "amusement",

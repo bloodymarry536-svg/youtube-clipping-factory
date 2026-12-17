@@ -2450,6 +2450,8 @@
       "clip_key": "fiction:3344513a4b8154886514bff8",
       "clip_sha256": "05510c124134db8ee6cf206591f9d9933a323412d7b140399d7875c60b3dcd61",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-17T13:23:36.345753+05:30",
       "learning_features": {
         "genre": "comedy",
@@ -2651,11 +2653,12 @@
       "source_headline": "The six-star ice cream van",
       "source_sha256": "3344513a4b8154886514bff81758b72cf8950bdabcde2bef3216baf6da7b030d",
       "source_url": "fiction://original/3344513a4b8154886514bff8",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, six police cruisers follow an ice cream van through a quiet neighborhood. The nervous vendor stops beside a park and raises both hands as the officers climb out. One officer points at the chalkboard advertising a free scoop for every uniform. The chase ends with six officers posing beside melting cones while the vendor rings his bell.",
       "title": "FICTIONAL STORY: The six-star ice cream van",
-      "updated_at": "2026-12-17T07:53:36.345731+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-17T07:53:42.670835+00:00",
+      "upload_status": "uploaded",
+      "video_id": "EwVFiRrBZ3Y",
       "visibility": "public"
     }
   ],
