@@ -1,5 +1,29 @@
 {
   "analytics_observations": {
+    "3ypYTfEHiuA": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-17",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 89.5,
+        "subscribers": 0.0,
+        "views": 2.0
+      }
+    },
+    "OTFQxwih69A": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-17",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 79.08,
+        "subscribers": 0.0,
+        "views": 3.0
+      }
+    },
     "jmobHbbDQhw": {
       "observed_on": "2026-12-13",
       "sample": {
@@ -13,14 +37,20 @@
     }
   },
   "last_analytics": {
-    "date": "2026-12-13",
+    "date": "2026-12-17",
     "mode": "youtube_analytics",
-    "videos_scored": 1
+    "videos_scored": 0
   },
   "video_features": {
     "3ypYTfEHiuA": {
       "hook_style": "reveal",
       "music_track": "generated_fluidsynth",
+      "pacing": "creator_punchy_hook",
+      "topic_angle": "OFFICIAL_NEWS"
+    },
+    "OTFQxwih69A": {
+      "hook_style": "urgency",
+      "music_track": "yevhenastafiev-heist-crime-robbery-638883.mp3",
       "pacing": "creator_punchy_hook",
       "topic_angle": "OFFICIAL_NEWS"
     },
