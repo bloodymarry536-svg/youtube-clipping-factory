@@ -1,5 +1,33 @@
 [
   {
+    "title": "The footprints that stopped",
+    "genre": "mystery",
+    "primary_emotion": "fear",
+    "supporting_emotions": [
+      "curiosity",
+      "surprise"
+    ],
+    "demand_theme": "supernatural mystery",
+    "script": "In this fictional GTA mystery, a muscle car encounters a huge shadow on a lonely road, but it vanishes as the driver escapes. He reaches a deserted neon city street without a single person around. An investigator explores an abandoned building where muddy footprints suddenly stop. A creature is crouching on the ceiling, so the footprints were never a dead end.",
+    "visual_requirements": [
+      "Black muscle car and huge shadow on rainy road",
+      "Empty neon street",
+      "Investigator with flashlight and muddy footprints",
+      "Creature on ceiling"
+    ],
+    "date": "2026-12-17",
+    "id": "6d5fa59c8946e7f8b9176db1",
+    "status": "waiting",
+    "source": "owner_requested_footage_first_batch",
+    "editorial_revision": "observed_footage_first_v1",
+    "planned_drive_ids": [
+      "19gljOvDY-_Rp2jdpuWUyDnsKHfeHh90k",
+      "1B84T3aPp_cx4LNqFmP1e6nlpRJnebOkT",
+      "1clDzYHsd8zKA02Evtm5hadrnaW1xtnlr",
+      "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
+    ]
+  },
+  {
     "title": "The vault that called the cops",
     "genre": "mystery",
     "primary_emotion": "curiosity",
@@ -53,34 +81,6 @@
       "1CyvrQi4iBjF8gQELcxW_Yvdw6-7FixA9",
       "15xWUSWZNEY8jdLFEYmJPAnAd2VcUOP-B",
       "1_PZjKuHv5-1CN5Zr4TybzI_eHTT3noTP"
-    ]
-  },
-  {
-    "title": "The footprints that stopped",
-    "genre": "mystery",
-    "primary_emotion": "fear",
-    "supporting_emotions": [
-      "curiosity",
-      "surprise"
-    ],
-    "demand_theme": "supernatural mystery",
-    "script": "In this fictional GTA mystery, a muscle car encounters a huge shadow on a lonely road, but it vanishes as the driver escapes. He reaches a deserted neon city street without a single person around. An investigator explores an abandoned building where muddy footprints suddenly stop. A creature is crouching on the ceiling, so the footprints were never a dead end.",
-    "visual_requirements": [
-      "Black muscle car and huge shadow on rainy road",
-      "Empty neon street",
-      "Investigator with flashlight and muddy footprints",
-      "Creature on ceiling"
-    ],
-    "date": "2026-12-17",
-    "id": "6d5fa59c8946e7f8b9176db1",
-    "status": "active",
-    "source": "owner_requested_footage_first_batch",
-    "editorial_revision": "observed_footage_first_v1",
-    "planned_drive_ids": [
-      "19gljOvDY-_Rp2jdpuWUyDnsKHfeHh90k",
-      "1B84T3aPp_cx4LNqFmP1e6nlpRJnebOkT",
-      "1clDzYHsd8zKA02Evtm5hadrnaW1xtnlr",
-      "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
     ]
   },
   {
