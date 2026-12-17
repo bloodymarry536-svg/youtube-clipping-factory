@@ -116,8 +116,12 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
               "name": str(row.get("name", ""))[:180]} for i, row in enumerate(footage[:100])]
     prompt = (
         "Write ONE original GTA-inspired fictional micro-story for a gaming Short. "
-        "Invent a compelling premise, immediate consequences, escalating stakes, "
-        "and a surprising logical payoff. Vary the setting, main object, conflict and twist. "
+        "Start with a striking, concrete event immediately after the fiction disclosure. "
+        "Use everyday spoken English, familiar words, clear actions and short clauses. "
+        "Give the viewer one visible clue in beat two or three so they can work out the answer. "
+        "The last beat must reveal a logical, surprising payoff that makes the earlier clue click. "
+        "Make the audience feel clever, never insult them or explain the twist twice. "
+        "Vary the setting, main object, conflict and payoff; avoid the same reveal formula. "
         "No real-person allegations, factual game claims, copied stories or forced question. "
         "Exactly four declarative sentences, total 55-70 words. Begin exactly "
         "'In this fictional GTA story,' or 'In this fictional GTA mystery,'. "
