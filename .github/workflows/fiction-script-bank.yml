@@ -26,7 +26,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install lightweight writer dependencies
-        run: pip install --quiet Pillow
+        run: pip install --quiet Pillow 'httpx>=0.27,<1' 'google-auth[requests]>=2.35,<3'
       - name: Restore writer request budget
         uses: actions/cache/restore@v4
         with:
@@ -34,6 +34,17 @@ jobs:
           key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             fiction-quota-
+      - name: Read approved footage metadata for story planning
+        env:
+          DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
+          SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          from app.niche.story_direction import inventory
+          Path("/tmp/fiction-inventory.json").write_text(json.dumps(inventory()))
+          PY
       - name: Refill fiction bank
         id: refill
         run: |
@@ -43,7 +54,9 @@ jobs:
           from app.niche.fiction import refill_bank, _load_history, HISTORY_PATH
           today = datetime.now(ZoneInfo("Asia/Kolkata")).date()
           try:
-              refill_bank(today)
+              import json
+              from pathlib import Path
+              refill_bank(today, footage=json.loads(Path("/tmp/fiction-inventory.json").read_text()))
           except RuntimeError as exc:
               print("Writer hold:", str(exc))
           rows = _load_history(HISTORY_PATH)

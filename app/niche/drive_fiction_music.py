@@ -35,12 +35,17 @@ EMOTIONS = {"amusement": "comedy", "joy": "comedy", "fear": "horror",
 log = logging.getLogger(__name__)
 
 
-def prepare_drive_music(out, *, genre="", primary_emotion="", story_key="", recent_ids=()):
+def prepare_drive_music(out, *, genre="", primary_emotion="", story_key="", recent_ids=(), beat_emotions=()):
     """Match genre first; use emotion if genre missing. Never force incompatible music."""
     genre = str(genre or "").strip().lower()
     emotion = str(primary_emotion or "").strip().lower()
     categories = GENRES.get(genre) or ((EMOTIONS[emotion],) if emotion in EMOTIONS else ())
-    report = {"genre": genre, "primary_emotion": emotion, "requested_categories": list(categories)}
+    if beat_emotions:
+        mapping = {**EMOTIONS, "triumph": "epic", "relief": "emotional"}
+        weights = {cat: sum(1 for mood in beat_emotions if mapping.get(mood) == cat)
+                   + 2 * (mapping.get(emotion) == cat) for cat in categories}
+        categories = tuple(sorted(categories, key=lambda cat: -weights[cat]))
+    report = {"beat_emotions": list(beat_emotions), "genre": genre, "primary_emotion": emotion, "requested_categories": list(categories)}
     if not categories:
         return None, dict(report, status="unavailable", reason="unknown_music_context")
     target = None
@@ -64,7 +69,7 @@ def prepare_drive_music(out, *, genre="", primary_emotion="", story_key="", rece
             if not candidates:
                 return None, dict(report, status="unavailable", reason="no_compatible_verified_track")
             recent = list(recent_ids)
-            candidates.sort(key=lambda x: (recent.count(x[2]), categories.index(x[0]),
+            candidates.sort(key=lambda x: (categories.index(x[0]), recent.count(x[2]),
                 hashlib.sha256(f"{story_key}:{x[2]}".encode()).hexdigest()))
             category, title, track_id, sha, isrc, entry = candidates[0]
             target = Path(out) / (title + ".mp3")

@@ -449,6 +449,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["scene_prompts"]=story_beats if fiction_preview else list(build_scene_prompts(card,story_beats))
                 else:
                     raise VoiceError("Storyteller must return three to five distinct scene sentences.")
+                visual_beats = story_beats
+                if autonomous_fiction:
+                    from .story_direction import direction, visual_lines
+                    context = direction(context, story_beats)
+                    item["story_direction"] = context
+                    visual_beats = visual_lines(story_beats, context)
                 script=fiction_visual_script(card,story_beats,len(accepted),duration) if fiction_preview else build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
@@ -457,12 +463,12 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 if drive_preview:
                     from .drive_fiction_preview import prepare_review_media
                     drive_paths, item["drive_review_media"] = prepare_review_media(
-                        story_beats, card.id, base.with_suffix(".drive-media"),
+                        visual_beats, card.id, base.with_suffix(".drive-media"),
                         **({"recent_ids": recent_drive_ids(), "excluded_ids": rejected_drive_ids(card),
                             "genre": context.get("genre", ""),
                             "prior_sets": [group for row in rows for group in
                                            ([row.get("drive_ids", [])] + row.get("rejected_drive_sets", []))],
-                            "require_opener_match": True}
+                            "beat_emotions": context["beat_emotions"], "require_opener_match": True}
                            if autonomous_fiction else {}))
                     item["rights_approved"] = False
                     item["publication"] = False
@@ -509,7 +515,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     drive_music, item["drive_music"] = prepare_drive_music(
                         base.with_suffix(".drive-music"), genre=context.get("genre", ""),
                         primary_emotion=context.get("primary_emotion", ""), story_key=card.id,
-                        recent_ids=recent_music)
+                        recent_ids=recent_music, beat_emotions=context.get("beat_emotions", ()))
                     custom_music = drive_music
                     if not custom_music:
                         item["drive_music"]["fallback"] = "generated_neutral_bed"
@@ -546,7 +552,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 timed_words=transcribe_word_timestamps(wav, settings.whisper_model_path) or [{"word":w,"start":start,"end":end} for w,start,end in word_timings(spoken,duration)]
                 words=post_cut_caption_lock(clip_word_timings(timed_words,duration),duration)
                 item["caption_alignment"]="post_cut_waveform_locked"
-                item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(("excited","whisper","tense","thrilling","resolved"),story_beats))]
+                item["emotion_tags"]=[{"beat":i+1,"emotion":emotion,"text":beat} for i,(emotion,beat) in enumerate(zip(context.get("beat_emotions", ("excited","whisper","tense","thrilling","resolved")),story_beats))]
                 sfx_schedule = contextual_sfx_schedule(spoken,duration,timed_words, **({"genre": context.get("genre", "")} if autonomous_fiction else {}))
                 item["sfx_timestamps"]=[{"cue":name,"seconds":round(start,3)} for name,start in sfx_schedule]
                 sfx_options = {}
