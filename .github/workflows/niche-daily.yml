@@ -1,9 +1,10 @@
 name: niche-daily
-# Fiction entertainment preview is the default; legacy news is an explicit rollback option.
+# Drive-backed fiction preview is the primary renderer, including scheduled public fiction.
+# Manual preview stays review-only; scheduled uploads retain the owner opt-in and quality/rights gates.
 on:
   schedule:
     - cron: '0 1 * * *' # 06:30 IST
-    - cron: '0 6 * * *' # 11:30 IST
+    - cron: '0 4 * * *' # 09:30 IST
     - cron: '0 17 * * *' # 22:30 IST
   workflow_dispatch:
     inputs:

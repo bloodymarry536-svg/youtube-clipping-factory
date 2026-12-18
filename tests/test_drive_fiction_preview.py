@@ -49,7 +49,7 @@ def test_workflow_drive_secret_is_scoped_to_review_step():
 def test_scheduled_fiction_requires_public_opt_in():
     import yaml
     config = yaml.safe_load(Path(".github/workflows/niche-daily.yml").read_text())
-    assert [row["cron"].split(" #")[0] for row in config[True]["schedule"]] == ["0 1 * * *", "0 6 * * *", "0 17 * * *"]
+    assert [row["cron"].split(" #")[0] for row in config[True]["schedule"]] == ["0 1 * * *", "0 4 * * *", "0 17 * * *"]
     job = config["jobs"]["pipeline"]
     assert "github.event_name == 'schedule'" in job["if"]
     assert job["env"]["CONTENT_MODE"] == "${{ inputs.content_mode || (vars.FICTION_PUBLIC_ENABLED == 'true' && 'fiction_public' || 'fiction_preview') }}"
