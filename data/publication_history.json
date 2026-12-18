@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-18T11:51:18.402163+00:00",
+      "updated_at": "2026-12-18T20:56:24.518456+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-18T11:51:18.403173+00:00",
+      "updated_at": "2026-12-18T20:56:24.519647+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-18T11:51:18.404162+00:00",
+      "updated_at": "2026-12-18T20:56:24.520832+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-18T11:51:18.440409+00:00",
+      "updated_at": "2026-12-18T20:56:24.522002+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -3324,6 +3324,216 @@
       "updated_at": "2026-12-17T20:58:02.754709+00:00",
       "upload_status": "uploaded",
       "video_id": "njPUNiJpeMw",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:6d5fa59c8946e7f8b9176db1",
+      "clip_sha256": "2002400a3cb8312ca4597f9a38383755d8b1c213edf5bfcc329e5fcfbad10072",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-19T02:29:35.162909+05:30",
+      "learning_features": {
+        "genre": "mystery",
+        "music_track": "Distant Tension.mp3",
+        "primary_emotion": "fear",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "mystery",
+          "a",
+          "muscle",
+          "car",
+          "encounters",
+          "a",
+          "huge",
+          "shadow",
+          "on",
+          "a",
+          "lonely",
+          "road",
+          "but",
+          "it",
+          "vanishes",
+          "as",
+          "the",
+          "driver",
+          "escapes",
+          "he",
+          "reaches",
+          "a",
+          "deserted",
+          "neon",
+          "city",
+          "street",
+          "without",
+          "a",
+          "single",
+          "person",
+          "around",
+          "an",
+          "investigator",
+          "explores",
+          "an",
+          "abandoned",
+          "building",
+          "where",
+          "muddy",
+          "footprints",
+          "suddenly",
+          "stop",
+          "a",
+          "creature",
+          "is",
+          "crouching",
+          "on",
+          "the",
+          "ceiling",
+          "so",
+          "the",
+          "footprints",
+          "were",
+          "never",
+          "a",
+          "dead",
+          "end"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "mystery",
+            "a",
+            "muscle",
+            "car",
+            "encounters",
+            "a",
+            "huge",
+            "shadow",
+            "on",
+            "a",
+            "lonely",
+            "road",
+            "but",
+            "it",
+            "vanishes",
+            "as",
+            "the",
+            "driver",
+            "escapes"
+          ],
+          [
+            "he",
+            "reaches",
+            "a",
+            "deserted",
+            "neon",
+            "city",
+            "street",
+            "without",
+            "a",
+            "single",
+            "person",
+            "around"
+          ],
+          [
+            "an",
+            "investigator",
+            "explores",
+            "an",
+            "abandoned",
+            "building",
+            "where",
+            "muddy",
+            "footprints",
+            "suddenly",
+            "stop"
+          ],
+          [
+            "a",
+            "creature",
+            "is",
+            "crouching",
+            "on",
+            "the",
+            "ceiling",
+            "so",
+            "the",
+            "footprints",
+            "were",
+            "never",
+            "a",
+            "dead",
+            "end"
+          ]
+        ],
+        "timeline_key": [
+          [
+            10259689055585890704,
+            "0c00190e021c0f021c0d001716002b1901311a012e1801291c183d24133b2708361e01321f183924142f250b2a1c062b"
+          ],
+          [
+            15913725232376511742,
+            "2a43592e4e6218314e0c183c416b807da2ad4b788d265169326b7f6292a743718c265a702c54695573813a49622f5665"
+          ],
+          [
+            14183217230244541690,
+            "121a3b1421411013380c0931263c582f4260344d69233a5820455d41537652748e26436122365033415f32446020324e"
+          ],
+          [
+            16204198658067495025,
+            "1000161c0d261304260d0014320f2331212d23133421032536142b392a363c3b452510382e102d3c3e3e544e482d2a3e"
+          ],
+          [
+            16204198659678140520,
+            "1100171f11281404250d00142f0b232d192e221234200426330f2a3324393536482310382d1c2e3744444a4a4d27233c"
+          ],
+          [
+            16780940878368340200,
+            "1a041b2b1b2a1705270e0015300a26291230231235210527300d30362639383a4924163d2d18303941434c4d4e261b3b"
+          ],
+          [
+            6933353306568180416,
+            "331b1733211f534d375750303f29263922243527255e54342002243d39303437295a5332190122392d2a3c40273e3825"
+          ],
+          [
+            13900617300587901152,
+            "0e001116021c17021d0e00121d011f2205262307261c011e2705273a372f42402e3016291e022636262b3f3829311c2b"
+          ],
+          [
+            1598839879018586304,
+            "1800131e041a21051d2104172c011f300325310a232f0c20370b21451a2c3b0f263715203315264d333344182a381721"
+          ],
+          [
+            16353383831958487168,
+            "0b001413031e190d2620212f1502201f06292828383d5251231c342416392a293b20163637525630434243554a2b293b"
+          ],
+          [
+            15455453252013834246,
+            "13081e1a13262c33383e504b13001f241e312c3d3a2531361e153328353c2931352423332f464e31403a2e282f221430"
+          ],
+          [
+            6698242911385218144,
+            "14081e1a0d241c0e2618082325252f3f4d45363d3e20172d200b2c4c555257655b2f2d3b1d1b362427392c163620052e"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-18",
+      "source_headline": "The footprints that stopped",
+      "source_sha256": "6d5fa59c8946e7f8b9176db19d90e1137c9f90962886dbd1c9693fd4b4df31f5",
+      "source_url": "fiction://original/6d5fa59c8946e7f8b9176db1",
+      "status": "pending",
+      "summary": "In this fictional GTA mystery, a muscle car encounters a huge shadow on a lonely road, but it vanishes as the driver escapes. He reaches a deserted neon city street without a single person around. An investigator explores an abandoned building where muddy footprints suddenly stop. A creature is crouching on the ceiling, so the footprints were never a dead end.",
+      "title": "GTA Fiction: The footprints that stopped",
+      "updated_at": "2026-12-18T20:59:35.162894+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
