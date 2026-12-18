@@ -1,5 +1,14 @@
 [
   {
+    "title": "The Cop Who Returned My Wallet",
+    "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
+    "date": "2026-12-18",
+    "id": "01fd56dc20fe1aa51134e20c",
+    "status": "waiting",
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
+  },
+  {
     "title": "Wrong-way wrench",
     "script": "In this fictional GTA story, a mechanic finds a wrench glowing under the hood. He tries to start the engine but it backfires and dies. He follows the glow to a nearby alley where a rival's car sits running on three wheels. The glow was guiding him to steal the rival's wheel, and he escapes with the part before the police arrive.",
     "date": "2026-12-18",
@@ -60,15 +69,6 @@
     "date": "2026-12-18",
     "id": "e9c774402321283bf1ad2973",
     "status": "waiting",
-    "writer_rulebook_version": "2026-12-18.1",
-    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
-  },
-  {
-    "title": "The Cop Who Returned My Wallet",
-    "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
-    "date": "2026-12-18",
-    "id": "01fd56dc20fe1aa51134e20c",
-    "status": "active",
     "writer_rulebook_version": "2026-12-18.1",
     "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
   },
