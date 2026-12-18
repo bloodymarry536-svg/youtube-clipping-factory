@@ -1,5 +1,33 @@
 [
   {
+    "title": "The footprints that stopped",
+    "genre": "mystery",
+    "primary_emotion": "fear",
+    "supporting_emotions": [
+      "curiosity",
+      "surprise"
+    ],
+    "demand_theme": "supernatural mystery",
+    "script": "In this fictional GTA mystery, a muscle car encounters a huge shadow on a lonely road, but it vanishes as the driver escapes. He reaches a deserted neon city street without a single person around. An investigator explores an abandoned building where muddy footprints suddenly stop. A creature is crouching on the ceiling, so the footprints were never a dead end.",
+    "visual_requirements": [
+      "Black muscle car and huge shadow on rainy road",
+      "Empty neon street",
+      "Investigator with flashlight and muddy footprints",
+      "Creature on ceiling"
+    ],
+    "date": "2026-12-17",
+    "id": "6d5fa59c8946e7f8b9176db1",
+    "status": "waiting",
+    "source": "owner_requested_footage_first_batch",
+    "editorial_revision": "observed_footage_first_v1",
+    "planned_drive_ids": [
+      "19gljOvDY-_Rp2jdpuWUyDnsKHfeHh90k",
+      "1B84T3aPp_cx4LNqFmP1e6nlpRJnebOkT",
+      "1clDzYHsd8zKA02Evtm5hadrnaW1xtnlr",
+      "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
+    ]
+  },
+  {
     "title": "The Helicopter That Refused to Land",
     "script": "In this fictional GTA story, a pilot hovers his Buzzard over a rooftop helipad but the skids never touch the concrete. He lowers the collective again and the chopper gently rises instead of settling. A mechanic on the radio laughs and admits he wired the landing gear switch to the ascent button. The pilot taps the new switch and finally parks his bird.",
     "date": "2026-12-18",
@@ -43,34 +71,6 @@
     "status": "waiting",
     "writer_rulebook_version": "2026-12-18.1",
     "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
-  },
-  {
-    "title": "The footprints that stopped",
-    "genre": "mystery",
-    "primary_emotion": "fear",
-    "supporting_emotions": [
-      "curiosity",
-      "surprise"
-    ],
-    "demand_theme": "supernatural mystery",
-    "script": "In this fictional GTA mystery, a muscle car encounters a huge shadow on a lonely road, but it vanishes as the driver escapes. He reaches a deserted neon city street without a single person around. An investigator explores an abandoned building where muddy footprints suddenly stop. A creature is crouching on the ceiling, so the footprints were never a dead end.",
-    "visual_requirements": [
-      "Black muscle car and huge shadow on rainy road",
-      "Empty neon street",
-      "Investigator with flashlight and muddy footprints",
-      "Creature on ceiling"
-    ],
-    "date": "2026-12-17",
-    "id": "6d5fa59c8946e7f8b9176db1",
-    "status": "active",
-    "source": "owner_requested_footage_first_batch",
-    "editorial_revision": "observed_footage_first_v1",
-    "planned_drive_ids": [
-      "19gljOvDY-_Rp2jdpuWUyDnsKHfeHh90k",
-      "1B84T3aPp_cx4LNqFmP1e6nlpRJnebOkT",
-      "1clDzYHsd8zKA02Evtm5hadrnaW1xtnlr",
-      "1FAMMhWVQOcjMf3uk_qA63ISi5EcBgxns"
-    ]
   },
   {
     "genre": "what_if",
