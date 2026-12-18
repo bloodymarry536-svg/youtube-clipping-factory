@@ -17,6 +17,16 @@ on:
         type: string
         required: false
         default: ""
+      fiction_preview_sha256:
+        description: "Exact SHA-256 of reviewed fiction preview MP4 (blank for news/reserve)"
+        type: string
+        default: ""
+        required: false
+      fiction_history_ref:
+        description: "Historical main commit containing used render evidence (only for archived fiction)"
+        type: string
+        default: ""
+        required: false
       recovery_master_audio:
         description: "Master recovered audio locally; preserve video stream and story"
         type: boolean
@@ -66,6 +76,10 @@ jobs:
           RESERVE_SHA256: ${{ inputs.reviewed_reserve_sha256 }}
           RECOVERY_SHA256: ${{ inputs.recovery_sha256 }}
           MASTER_AUDIO: ${{ inputs.recovery_master_audio }}
+          FICTION_SHA256: ${{ inputs.fiction_preview_sha256 }}
+          FICTION_HISTORY_REF: ${{ inputs.fiction_history_ref }}
+          FICTION_OPT_IN: ${{ vars.FICTION_PUBLIC_ENABLED }}
+          EXPLICIT_PUBLIC: ${{ inputs.publish_public }}
           UPLOADS_ENABLED: ${{ vars.YOUTUBE_UPLOAD_ENABLED || 'true' }}
         run: |
           [[ "$SOURCE_RUN_ID" =~ ^[0-9]+$ ]] || { echo "::error::source_run_id must be numeric"; exit 1; }
@@ -73,6 +87,12 @@ jobs:
           [[ -z "$RECOVERY_SHA256" || "$RECOVERY_SHA256" =~ ^[a-f0-9]{64}$ ]] || exit 1
           [[ -z "$RECOVERY_SHA256" || -z "$RESERVE_SHA256" ]] || exit 1
           [[ "$MASTER_AUDIO" != "true" || -n "$RECOVERY_SHA256" ]] || exit 1
+          [[ -z "$FICTION_HISTORY_REF" || ( -n "$FICTION_SHA256" && "$FICTION_HISTORY_REF" =~ ^[a-f0-9]{40}$ ) ]] || exit 1
+          if [[ -n "$FICTION_SHA256" ]]; then
+            [[ "$FICTION_SHA256" =~ ^[a-f0-9]{64}$ && -z "$RESERVE_SHA256" && -z "$RECOVERY_SHA256" && "$MASTER_AUDIO" != "true" ]] || exit 1
+            [[ "$FICTION_OPT_IN" == "true" && "$EXPLICIT_PUBLIC" == "true" ]] || exit 1
+            test "$YOUTUBE_DEFAULT_VISIBILITY" = public
+          fi
           [[ "$QUALITY_APPROVED" == "true" ]] || { echo "::error::Set quality_approved=true only after watching the selected cinematic artifact."; exit 1; }
           [[ "$UPLOADS_ENABLED" == "true" ]] || { echo "::error::YouTube uploads are disabled by the YOUTUBE_UPLOAD_ENABLED repository variable."; exit 1; }
           case "$YOUTUBE_DEFAULT_VISIBILITY" in
@@ -122,8 +142,46 @@ jobs:
           }, sort_keys=True))
           print(json.dumps({"reconciled": reconcile_publication_state()}, sort_keys=True))
           PY
+      - name: Verify trusted fiction preview run and unique artifact
+        if: inputs.fiction_preview_sha256 != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SOURCE_RUN_ID: ${{ inputs.source_run_id }}
+          FICTION_HISTORY_REF: ${{ inputs.fiction_history_ref }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID" > /tmp/fiction-run.json
+          gh api "repos/$GITHUB_REPOSITORY/actions/runs/$SOURCE_RUN_ID/artifacts?per_page=100" > /tmp/fiction-artifacts.json
+          python - <<'PY'
+          import json, os
+          from pathlib import Path
+          run = json.loads(Path("/tmp/fiction-run.json").read_text())
+          if (run.get("path") != ".github/workflows/niche-daily.yml"
+              or run.get("head_branch") != "main"
+              or run.get("event") != "workflow_dispatch"
+              or run.get("conclusion") != "success"
+              or run.get("head_repository", {}).get("full_name") != os.environ["GITHUB_REPOSITORY"]):
+              raise SystemExit("Expected successful manual main niche-daily run")
+          payload = json.loads(Path("/tmp/fiction-artifacts.json").read_text())
+          if payload["total_count"] > 100:
+              raise SystemExit("Ambiguous artifact pagination")
+          artifacts = [a for a in payload["artifacts"] if a["name"] == "vice-city-public-shorts-studio"]
+          if len(artifacts) != 1 or artifacts[0]["expired"]:
+              raise SystemExit("Expected one unexpired fiction artifact")
+          PY
+          if [[ -n "$FICTION_HISTORY_REF" ]]; then
+            git merge-base --is-ancestor "$FICTION_HISTORY_REF" HEAD
+            git show "$FICTION_HISTORY_REF:data/fiction_history.json" > /tmp/historical-fiction-history.json
+          fi
+      - name: Download exact reviewed fiction preview
+        if: inputs.fiction_preview_sha256 != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: vice-city-public-shorts-studio
+          run-id: ${{ inputs.source_run_id }}
+          github-token: ${{ github.token }}
+          path: out/niche
       - name: Download the reviewed cinematic build artifact
-        if: inputs.recovery_sha256 == ''
+        if: inputs.recovery_sha256 == '' && inputs.fiction_preview_sha256 == ''
         uses: actions/download-artifact@v4
         with:
           name: ${{ inputs.reviewed_reserve_sha256 != '' && 'vice-city-reviewed-reserve' || 'vice-city-cinematic-shorts' }}
@@ -143,6 +201,8 @@ jobs:
           RESERVE_SHA256: ${{ inputs.reviewed_reserve_sha256 }}
           RECOVERY_SHA256: ${{ inputs.recovery_sha256 }}
           MASTER_AUDIO: ${{ inputs.recovery_master_audio }}
+          FICTION_SHA256: ${{ inputs.fiction_preview_sha256 }}
+          FICTION_HISTORY_REF: ${{ inputs.fiction_history_ref }}
         run: |
           python - <<'PY'
           import glob, json, os, shutil
@@ -151,6 +211,19 @@ jobs:
           visibility = os.environ["YOUTUBE_DEFAULT_VISIBILITY"]
           reserve_hash = os.environ["RESERVE_SHA256"]
           recovery_hash = os.environ["RECOVERY_SHA256"]
+          fiction_hash = os.environ["FICTION_SHA256"]
+          if fiction_hash:
+              from app.niche.fiction_preview_recovery import recover_preview
+              from app.youtube_publisher import publish_manifest_clip
+              manifests = glob.glob("out/niche/manifest_*.json")
+              if len(manifests) != 1:
+                  raise SystemExit("Expected exactly one fiction preview manifest")
+              result = recover_preview(manifests[0], Path("out/niche/publisher"),
+                  expected_sha256=fiction_hash, approved=True,
+                  historical_path=("/tmp/historical-fiction-history.json" if os.environ["FICTION_HISTORY_REF"] else None))
+              publish_manifest_clip(result, 1, dry_run=True)
+              print("Exact reviewed fiction preview validated; no new render.")
+              raise SystemExit(0)
           if recovery_hash:
               import hashlib
               from app.youtube_publisher import publish_manifest_clip
@@ -281,6 +354,13 @@ jobs:
           Path("out/niche/youtube-publish-results.json").write_text(
               json.dumps(results, indent=2, default=str) + "\n", encoding="utf-8")
           PY
+      - name: Settle recovered fiction after confirmed upload
+        if: inputs.fiction_preview_sha256 != ''
+        run: |
+          python - <<'PY'
+          from app.niche.fiction_preview_recovery import settle_recovered
+          settle_recovered("out/niche/publisher/recovered-fiction-row.json")
+          PY
       - name: Checkpoint persistent upload ledger
         if: always()
         run: |
@@ -293,6 +373,9 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -f -- data/publication_history.json
+          if [[ -f out/niche/publisher/recovered-fiction-row.json ]]; then
+            git add -f -- data/fiction_history.json data/fiction_published.json
+          fi
           if ! git diff --cached --quiet; then
             git commit -m "Record YouTube publication outcome"
             git push origin HEAD:main
