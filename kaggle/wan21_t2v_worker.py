@@ -16,7 +16,8 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-MODEL_ID = os.environ.get("WAN21_MODEL_ID", "Wan-AI/Wan2.1-T2V-1.3B-Diffusers")
+MODEL_ID = "Wan-AI/Wan2.1-T2V-1.3B-Diffusers"
+MODEL_REVISION = "0fad780a534b6463e45facd96134c9f345acfa5b"
 RESERVED_MINUTES = 90
 
 
@@ -90,7 +91,7 @@ def main() -> int:
         "wet reflective boulevard, magenta and cyan lighting, cinematic camera movement, no text or logos."
     )
     torch.backends.cuda.matmul.allow_tf32 = True
-    pipe = WanPipeline.from_pretrained(MODEL_ID, torch_dtype=torch.float16)
+    pipe = WanPipeline.from_pretrained(MODEL_ID, revision=MODEL_REVISION, torch_dtype=torch.float16)
     pipe.enable_model_cpu_offload()
     if hasattr(pipe, "enable_vae_slicing"):
         pipe.enable_vae_slicing()
@@ -98,7 +99,9 @@ def main() -> int:
     completed = []
     for index, task in enumerate(tasks):
         # Drive review requires >=2.5 seconds. Generate native portrait composition.
+        seed = int.from_bytes(hashlib.sha256((task["filename"] + "\n" + task["prompt"]).encode()).digest()[:4], "big")
         result = pipe(
+            generator=torch.Generator(device="cpu").manual_seed(seed),
             prompt=task["prompt"], height=832 if request_path else 480,
             width=480 if request_path else 832,
             num_frames=49 if request_path else 33,
@@ -117,6 +120,7 @@ def main() -> int:
         raw.unlink()
         digest = hashlib.sha256(final.read_bytes()).hexdigest()
         completed.append({**task, "sha256": digest, "model": MODEL_ID,
+                          "model_revision": MODEL_REVISION, "seed": seed,
                           "generated": True, "rights_approved": False,
                           "visual_match_verified": False, "path": str(final)})
         (output / "wan21-generated.json").write_text(json.dumps({
