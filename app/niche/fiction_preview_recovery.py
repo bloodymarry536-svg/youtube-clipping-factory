@@ -89,5 +89,5 @@ def settle_recovered(row_path, *, history_path=HISTORY_PATH, publication_path=DE
     settle_bank(history_path=history_path, publication_path=publication_path)
     archive = Path(history_path).with_name("fiction_published.json")
     rows = _load_history(archive)
-    if not any(r.get("id") == row["id"] for r in rows):
-        _write(archive, [{**row, "status": "used", "youtube_video_id": matches[0]["video_id"]}, *rows])
+    recovered = {**row, "status": "used", "youtube_video_id": matches[0]["video_id"]}
+    _write(archive, [recovered, *(r for r in rows if r.get("id") != row["id"])])
