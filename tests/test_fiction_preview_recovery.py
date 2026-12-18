@@ -5,7 +5,15 @@ from pathlib import Path
 import pytest
 
 from app.niche.fiction_preview_recovery import recover_preview
-from tests.test_fiction_publication import ID, RIGHTS, SCRIPT
+SCRIPT = ("In this fictional GTA story, a street racer bets his customized ride on a midnight paintball match. "
+          "A rival gang hijacks the game, leaving him with a single splattered tire and a trail of neon ink. "
+          "He pursues the culprits through alleyways, only to discover the paint was actually a GPS tracer. "
+          "The final burst reveals his own crew set the trap to claim the bounty.")
+ID = hashlib.sha256(SCRIPT.encode()).hexdigest()[:24]
+RIGHTS = {"mode": "original_fiction", "drive_root_id": "owner-folder",
+          "evidence_reference": "Test fixture: confirmed commercial rights",
+          "permissions": dict.fromkeys(("drive_commercial_use", "embedded_audio_cleared",
+                                       "music_cleared", "other_assets_cleared"), True)}
 
 
 def test_recover_exact_preview_reuses_public_adapter(tmp_path, monkeypatch):
