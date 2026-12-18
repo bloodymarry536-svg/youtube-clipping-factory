@@ -3330,6 +3330,8 @@
       "clip_key": "fiction:6d5fa59c8946e7f8b9176db1",
       "clip_sha256": "2002400a3cb8312ca4597f9a38383755d8b1c213edf5bfcc329e5fcfbad10072",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-19T02:29:35.162909+05:30",
       "learning_features": {
         "genre": "mystery",
@@ -3529,11 +3531,12 @@
       "source_headline": "The footprints that stopped",
       "source_sha256": "6d5fa59c8946e7f8b9176db19d90e1137c9f90962886dbd1c9693fd4b4df31f5",
       "source_url": "fiction://original/6d5fa59c8946e7f8b9176db1",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA mystery, a muscle car encounters a huge shadow on a lonely road, but it vanishes as the driver escapes. He reaches a deserted neon city street without a single person around. An investigator explores an abandoned building where muddy footprints suddenly stop. A creature is crouching on the ceiling, so the footprints were never a dead end.",
       "title": "GTA Fiction: The footprints that stopped",
-      "updated_at": "2026-12-18T20:59:35.162894+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-18T20:59:41.907252+00:00",
+      "upload_status": "uploaded",
+      "video_id": "nxHkLIB9XjQ",
       "visibility": "public"
     }
   ],
