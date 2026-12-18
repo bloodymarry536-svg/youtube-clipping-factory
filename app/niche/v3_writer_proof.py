@@ -173,6 +173,11 @@ def main():
     def call(prompt):
         state = provider_state("openrouter")
         if state["exhausted_until"] or state["used"] + 1 > cap - RESERVE:
+            print("V3 quota diagnostic:", json.dumps({
+                "reason": "provider_exhausted" if state["exhausted_until"] else "production_reserve",
+                "used": state["used"], "daily_cap": cap, "production_reserve": RESERVE,
+                "reset_at": state["reset_at"], "exhausted_until": state["exhausted_until"],
+            }))
             raise Hold("quota_hold")
 
         def free_request(provider, model, text, timeout):
