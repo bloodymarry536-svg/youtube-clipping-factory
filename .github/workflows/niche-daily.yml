@@ -130,10 +130,14 @@ jobs:
           test -s data/fiction_publication_rights.json
       - name: Install lightweight fiction reservation dependencies
         if: env.CONTENT_MODE == 'fiction_preview' || env.CONTENT_MODE == 'fiction_public'
-        run: pip install --quiet Pillow
+        run: pip install --quiet Pillow 'httpx>=0.27,<1' 'google-auth[requests]>=2.35,<3'
       - name: Reserve oldest fiction script before video setup
         if: env.CONTENT_MODE == 'fiction_preview' || env.CONTENT_MODE == 'fiction_public'
         id: fiction_reserve
+        env:
+          DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
+          SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
+          CHECK_DRIVE: ${{ env.CONTENT_MODE == 'fiction_public' || github.event_name == 'schedule' || inputs.drive_footage }}
         run: |
           python - <<'PY'
           from datetime import datetime
@@ -141,7 +145,10 @@ jobs:
           from app.niche.fiction import reserve_oldest
           from app.niche.fiction_retry import settle_bank
           print(settle_bank())
-          if not reserve_oldest(datetime.now(ZoneInfo('Asia/Kolkata')).date()):
+          import os
+          from app.niche.story_direction import inventory
+          footage = inventory() if os.environ["CHECK_DRIVE"] == "true" else None
+          if not reserve_oldest(datetime.now(ZoneInfo('Asia/Kolkata')).date(), footage=footage):
               raise SystemExit("No eligible fiction script; rendering stopped")
           PY
           git config user.name "github-actions[bot]"
