@@ -31,7 +31,7 @@ def words(value):
 
 
 def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=(), *,
-                      genre="", prior_sets=(), require_opener_match=False):
+                      genre="", prior_sets=(), require_opener_match=False, beat_emotions=()):
     """Bounded beam search; avoid known clip sets before download/render.
     
     Filename matches are hints, never proof of visual recognition.
@@ -39,6 +39,7 @@ def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=(),
     if len(beats) != 4:
         raise ValueError("Drive preview requires four story beats")
     from collections import Counter
+    from .story_direction import FOLDERS, MOTIFS, usable
     recent = Counter(recent_ids)
     excluded = set(excluded_ids)
     forbidden = [set(group) for group in prior_sets if len(set(group)) == 4]
@@ -48,7 +49,7 @@ def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=(),
     for i, beat in enumerate(beats):
         options = []
         for e in entries:
-            if e["id"] in excluded or e.get("mimeType") != "video/mp4":
+            if e["id"] in excluded or not usable(e):
                 continue
             try:
                 size = int(e.get("size") or 0)
@@ -63,6 +64,14 @@ def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=(),
             if category not in preferences[i] and not matches:
                 continue
             bonus = 3 - preferences[i].index(category) if category in preferences[i] else 0
+            if beat_emotions:
+                anchors = (set(matches) & MOTIFS) - {"neon", "sunset", "night", "coastal", "empty", "street", "driver", "city"}
+                if not anchors and not {"empty", "neon"} <= set(matches):
+                    continue
+                critical = words(beat) & {"truck", "ambulance", "wallet", "wrench", "helicopter", "creature", "bike", "bicycle", "speedboat"}
+                if critical and not critical.intersection(matches):
+                    continue
+                bonus += 3 * (category in FOLDERS.get(beat_emotions[i], set()))
             score = len(matches) * 8 + bonus - 4 * recent[e["id"]]
             tie = hashlib.sha256(f"{story_key}:{i}:{e['id']}".encode()).hexdigest()
             options.append((score, tie, e, matches))
@@ -82,7 +91,7 @@ def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=(),
     return beams[0][2]
 
 
-def prepare_review_media(beats, story_key, directory, *, recent_ids=(), excluded_ids=(), genre='', prior_sets=(), require_opener_match=False):
+def prepare_review_media(beats, story_key, directory, *, recent_ids=(), excluded_ids=(), genre='', prior_sets=(), require_opener_match=False, beat_emotions=()):
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     root = os.environ.get("SPOOKY_DRIVE_ROOT_ID") or ROOT_ID
@@ -90,7 +99,7 @@ def prepare_review_media(beats, story_key, directory, *, recent_ids=(), excluded
     with httpx.Client(timeout=httpx.Timeout(45, connect=15)) as client:
         authenticate_service_account(client)
         selected = select_candidates(list(folder_media(client, root)), beats, story_key, recent_ids, excluded_ids,
-                                     genre=genre, prior_sets=prior_sets, require_opener_match=require_opener_match)
+                                     genre=genre, prior_sets=prior_sets, require_opener_match=require_opener_match, beat_emotions=beat_emotions)
         for i, (entry, matches) in enumerate(selected):
             path = directory / f"beat-{i+1}.mp4"
             digest = download(client, entry, path)
