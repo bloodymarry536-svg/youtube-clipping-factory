@@ -117,3 +117,12 @@ def test_rendering_edge_tts_receives_pronunciation_adjusted_audio_text(monkeypat
     assert calls == [("As-mon-gold explores G-T-A Six with Loo-see-uh in Lee-uh-nee-duh.",
                       "en-US-AndrewNeural")]
     assert output.read_bytes() == b"fake-audio"
+
+
+def test_shared_voice_direction_preserves_exact_beat_order():
+    from app.niche.voice import fiction_voice_direction
+    moods = ["curiosity", "fear", "excitement", "triumph"]
+    plan = fiction_voice_direction({"primary_emotion": "fear", "beat_emotions": moods})
+    assert plan["beat_moods"] == moods
+    assert len(plan["settings"]) == 4
+    assert fiction_voice_direction({"beat_emotions": ["unknown"] * 4}) is None
