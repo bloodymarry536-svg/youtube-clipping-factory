@@ -434,6 +434,14 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     writer_options = {"evidence": evidence, "allow_provider": allow_provider,
                                       "before_synthesis": check_narration, "writer_status": writer_status,
                                       "local_fact_notes": selection_pass == "evergreen"}
+                if isinstance(voice, StudioVoice):
+                    voice.fiction_direction = None
+                    if autonomous_fiction and os.environ.get("FICTION_VOICE_DIRECTION") == "true" and os.environ.get("CONTENT_MODE") == "fiction_preview":
+                        from .story_direction import direction
+                        from .voice import fiction_voice_direction
+                        from .fiction import validate_fiction
+                        context = direction(context, validate_fiction(card.summary))
+                        voice.fiction_direction = fiction_voice_direction(context)
                 spoken,duration=_fit_voiceover(source_card,voice,wav,hook=hook_text,episode=episode,source_text=article_text,archetype=archetype,story_format=story_format,
                                               **writer_options)
                 item["script_status"]=writer_status if publication or fiction_preview else get_script_status()
@@ -441,6 +449,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["evergreen"] = evergreen_entry
                     item["metadata"]["description"] += "\nEvergreen retrospective. Illustrative B-roll. Research: " + evergreen_entry["supporting_url"]
                 item["voice"]=voice.name
+                if autonomous_fiction and isinstance(voice, StudioVoice):
+                    item["voice_direction"] = {"requested": voice.fiction_direction, "applied": voice.applied_direction}
                 item["commentary"]=spoken
                 outro = full_cta_seconds(CTA_ASSET, duration)
                 total_duration = duration + outro
