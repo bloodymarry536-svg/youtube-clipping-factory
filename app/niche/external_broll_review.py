@@ -1,0 +1,137 @@
+"""Offline, review-only scene-gap pilot. No publishing or production imports."""
+from dataclasses import dataclass
+from math import isfinite
+from re import fullmatch
+from urllib.parse import urlsplit
+
+MAX_QUERIES = 3
+MAX_PREVIEWS = 3
+MAX_BYTES = 12 * 1024 * 1024
+
+
+@dataclass(frozen=True)
+class Gap:
+    key: str
+    subject: str
+    action: str
+    setting: str
+    emotion: str
+    camera: str
+    continuity: str
+    seconds: float
+    critical: bool = True
+    gameplay: bool = True
+
+
+@dataclass(frozen=True)
+class Rights:
+    creator: str
+    source: str
+    asset_id: str
+    dated_evidence: str
+    download: bool
+    storage: bool
+    edit: bool
+    monetize: bool
+    audio: bool
+    credit: str
+
+    def eligible(self):
+        return (all((self.creator, self.asset_id, self.dated_evidence,
+                     self.credit)) and https_allowed(self.source, {"www.pexels.com",
+                         "pexels.com"}) and all((self.download, self.storage,
+                         self.edit, self.monetize, self.audio)))
+
+
+def https_allowed(url, hosts):
+    try:
+        p = urlsplit(url)
+        return (p.scheme == "https" and p.hostname in hosts and
+                p.username is None and p.password is None and
+                p.port in (None, 443))
+    except ValueError:
+        return False
+
+
+@dataclass(frozen=True)
+class Review:
+    gap_key: str
+    sha256: str
+    start: float
+    end: float
+    duration: float
+    frames: tuple
+    subject: bool
+    action: bool
+    setting: bool
+    continuity: bool
+    style: bool
+    portrait: bool
+    watermark_free: bool
+    motion: bool
+    neighbors_played: bool
+    reviewer: str
+    notes: str
+
+    def eligible(self, gap):
+        times = (self.start, self.end, self.duration, *self.frames)
+        return (self.gap_key == gap.key and
+                bool(fullmatch(r"[0-9a-f]{64}", self.sha256)) and
+                all(isfinite(t) for t in times) and
+                0 <= self.start < self.end <= self.duration and
+                self.end - self.start >= gap.seconds and
+                len(self.frames) >= 3 and
+                self.start <= self.frames[0] < self.frames[-1] <= self.end and
+                all(a < b for a, b in zip(self.frames, self.frames[1:])) and
+                bool(self.reviewer.strip() and self.notes.strip()) and
+                all((self.subject, self.action, self.setting, self.continuity,
+                     self.style, self.portrait, self.watermark_free, self.motion,
+                     self.neighbors_played)))
+
+
+def search_one(gap, queries, search, *, approved=False, free_calls=None):
+    """Injected search only. No network client, download, or paid fallback.
+    Caller must supply short generic queries and an independently verified quota.
+    """
+    if gap.gameplay:
+        return [], 0, "authorized gameplay capture required"
+    if not approved or not isinstance(free_calls, int) or free_calls < 1:
+        return [], 0, "provider approval/free quota missing"
+    unique = list(dict.fromkeys(q.strip() for q in queries if q.strip()))
+    if any(len(q) > 80 or len(q.split()) > 8 for q in unique):
+        raise ValueError("generic short queries only")
+    rows, seen, calls = [], set(), 0
+    for query in unique[:min(MAX_QUERIES, free_calls)]:
+        calls += 1
+        try:
+            candidates = search(query)
+        except (TimeoutError, OSError):
+            return rows, calls, "provider unavailable; stop"
+        for item in candidates:
+            asset = str(item.get("id", ""))
+            if asset and asset not in seen:
+                seen.add(asset)
+                rows.append(item)
+            if len(rows) >= MAX_PREVIEWS:
+                return rows, calls, "review candidates only"
+    return rows, calls, "review candidates only"
+
+
+def accept(gap, rights, review, seen_hashes):
+    """Manual evidence gate, not computer vision. No automatic rights claims."""
+    return (rights.eligible() and review.eligible(gap) and
+            review.sha256 not in seen_hashes)
+
+
+def metrics(original_gaps, accepted, verified_new, critical_wrong,
+            lost_good, rights_complete, cost):
+    if min(original_gaps, accepted, verified_new, critical_wrong, lost_good) < 0:
+        raise ValueError("negative count")
+    if verified_new > min(original_gaps, accepted) or critical_wrong > accepted:
+        raise ValueError("inconsistent count")
+    return {
+        "new_coverage": verified_new / original_gaps if original_gaps else None,
+        "critical_wrong_rate": critical_wrong / accepted if accepted else None,
+        "advance": bool(verified_new >= 1 and critical_wrong == 0 and
+                        lost_good == 0 and rights_complete and cost == 0),
+    }
