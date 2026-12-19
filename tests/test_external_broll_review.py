@@ -68,5 +68,36 @@ class PilotTests(unittest.TestCase):
         self.assertTrue(metrics(20, 1, 1, 0, 0, True, 0)["advance"])
 
 
+
+
+class PreviewTests(unittest.TestCase):
+    def test_rejected_before_network(self):
+        from app.niche.external_broll_review import inspect_preview
+        for url in ("http://videos.pexels.com/a", "https://invalid.example/a"):
+            with self.assertRaises(ValueError):
+                inspect_preview(url, RIGHTS, {}, opener=lambda *a, **kw: self.fail())
+
+    def test_bounded_media(self):
+        import io
+        import shutil
+        import subprocess
+        from app.niche.external_broll_review import inspect_preview
+        if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
+            self.skipTest("FFmpeg required")
+        sample = subprocess.check_output(["ffmpeg", "-v", "error", "-f", "lavfi",
+            "-i", "testsrc2=size=540x960:rate=8,scroll=horizontal=0.05", "-t", "3", "-c:v", "mpeg4",
+            "-movflags", "frag_keyframe+empty_moov", "-f", "mp4", "-"])
+        url = "https://videos.pexels.com/mock.mp4"
+        def fake(*args, **kwargs):
+            return io.BytesIO(sample)
+        prior = {}
+        result = inspect_preview(url, RIGHTS, prior, opener=fake)
+        self.assertEqual(result["bytes"], len(sample))
+        with self.assertRaisesRegex(ValueError, "duplicate file"):
+            inspect_preview(url, RIGHTS, prior, opener=fake)
+        with self.assertRaisesRegex(ValueError, "visual duplicate"):
+            inspect_preview(url, RIGHTS, {"other": next(iter(prior.values()))}, opener=fake)
+
+
 if __name__ == "__main__":
     unittest.main()

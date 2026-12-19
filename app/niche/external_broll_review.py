@@ -135,3 +135,64 @@ def metrics(original_gaps, accepted, verified_new, critical_wrong,
         "advance": bool(verified_new >= 1 and critical_wrong == 0 and
                         lost_good == 0 and rights_complete and cost == 0),
     }
+
+
+def inspect_preview(url, rights, prior, *, opener=None):
+    """Inspect one permitted preview in a temporary directory. Never retain media."""
+    import hashlib
+    import json
+    import subprocess
+    import tempfile
+    import time
+    from pathlib import Path
+    from urllib.request import HTTPRedirectHandler, build_opener
+
+    class NoRedirect(HTTPRedirectHandler):
+        def redirect_request(self, *args):
+            return None
+
+    if not rights.eligible() or not https_allowed(url, {"videos.pexels.com"}):
+        raise ValueError("unapproved preview")
+    deadline = time.monotonic() + 20
+    read_url = opener or build_opener(NoRedirect()).open
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "sample.mp4"
+        with read_url(url, timeout=8) as response, path.open("wb") as output:
+            while True:
+                chunk = response.read(65536)
+                if time.monotonic() >= deadline or output.tell() + len(chunk) > MAX_BYTES:
+                    raise ValueError("preview budget exceeded")
+                if not chunk:
+                    break
+                output.write(chunk)
+        digest = hashlib.sha256(path.read_bytes()).hexdigest()
+        if digest in prior:
+            raise ValueError("duplicate file")
+        flags = ["-v", "error", "-protocol_whitelist", "file", "-f", "mov"]
+        info = json.loads(subprocess.check_output(
+            ["ffprobe", *flags, "-select_streams", "v:0", "-show_entries",
+             "stream=width,height,duration", "-of", "json", str(path)], timeout=5))
+        stream = info["streams"][0]
+        width, height = stream["width"], stream["height"]
+        length = float(stream["duration"])
+        if not (540 <= width < height <= 4096 and 3 <= length <= 120):
+            raise ValueError("unsuitable portrait preview")
+        pixels = subprocess.check_output(
+            ["ffmpeg", *flags, "-i", str(path), "-an", "-vf",
+             "fps=2,scale=9:8,format=gray", "-frames:v", "16",
+             "-f", "rawvideo", "-"], timeout=12)
+        signature = []
+        for pos in range(0, len(pixels), 72):
+            frame = pixels[pos:pos+72]
+            signature.append(sum((frame[y*9+x] > frame[y*9+x+1]) << (8*y+x)
+                                 for y in range(8) for x in range(8)))
+        if len(signature) < 3 or len(set(signature)) < 3:
+            raise ValueError("insufficient distinct frames")
+        for other in prior.values():
+            pairs = list(zip(signature, other))
+            if pairs and sum(bin(a ^ b).count("1") for a, b in pairs) <= 5*len(pairs):
+                raise ValueError("possible visual duplicate")
+        prior[digest] = signature
+        return {"sha256": digest, "bytes": path.stat().st_size,
+                "seconds": length, "source": rights.source, "asset": rights.asset_id,
+                "credit": rights.credit, "status": "manual review required"}
