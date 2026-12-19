@@ -1,0 +1,216 @@
+{
+  "observations": {
+    "muscle_car_giant_shadow_creature_lightning_forest_highway_08c27432.mp4": [
+      "car",
+      "shadow",
+      "road"
+    ],
+    "empty_neon_alley_wet_street_blue_guitar_sign_night_1a5e7f9e.mp4": [
+      "empty",
+      "neon",
+      "street"
+    ],
+    "investigator_flashlight_abandoned_building_corridor_door_b7d5d0e5.mp4": [
+      "investigator",
+      "flashlight",
+      "hallway"
+    ],
+    "ceiling_creature_flashlight_abandoned_underground_garage_3cdc241d.mp4": [
+      "creature",
+      "ceiling"
+    ],
+    "muscle_car_escapes_explosion_shipping_container_docks_night_d6db9e69.mp4": [
+      "car",
+      "explosion"
+    ],
+    "muscle_car_drift_burning_police_car_lightning_neon_night_landscape_cbd3d900.mp4": [
+      "car",
+      "drift",
+      "burning",
+      "cruiser"
+    ],
+    "red_supercar_neon_city_rooftop_helicopter_searchlight_landscape_ab658d3f.mp4": [
+      "red",
+      "car",
+      "helicopter"
+    ],
+    "helmeted_tactical_officer_exits_helicopter_rooftop_sunset_landscape_4d83f1a3.mp4": [
+      "officer",
+      "helicopter",
+      "rooftop"
+    ],
+    "sports_car_hurricane_flooded_coastal_road_huge_waves_68913b76.mp4": [
+      "flooded",
+      "road",
+      "waves"
+    ],
+    "speedboat_jumps_waves_police_boats_city_skyline_sunset_27e29d3e.mp4": [
+      "speedboat",
+      "boats",
+      "spray"
+    ],
+    "scuba_diver_flashlight_underwater_shipwreck_c9dbfc7c.mp4": [
+      "diver",
+      "wreck"
+    ],
+    "neon_harbor_underwater_vault_red_light_landscape_c7554fe5.mp4": [
+      "underwater",
+      "red",
+      "light"
+    ],
+    "man_flees_shadow_creature_neon_alley_vaults_fence_7bb29fcb.mp4": [
+      "man",
+      "running",
+      "street"
+    ],
+    "muscle_car_drift_burning_police_car_barricade_neon_night_landscape_88fb6786.mp4": [
+      "car",
+      "drift",
+      "burning",
+      "cruiser"
+    ],
+    "speedboat_ocean_police_pursuit_helicopter_yacht_sunset_2f950938.mp4": [
+      "boat",
+      "helicopter"
+    ],
+    "Mysterious footprints.mp4": [
+      "man",
+      "walking",
+      "street"
+    ],
+    "sports_car_drift_neon_nightclub_crowd_rear_view_828ac509.mp4": [
+      "car",
+      "drift",
+      "crowd"
+    ],
+    "sports_car_drift_neon_nightclub_shocked_crowd_90f9ce45.mp4": [
+      "car",
+      "drift",
+      "crowd"
+    ],
+    "red_supercar_coastal_drive_rooftop_helicopter_searchlight_landscape_c072e6bf.mp4": [
+      "red",
+      "car",
+      "helicopter"
+    ],
+    "red_supercar_convoy_cruising_coastal_boulevard_sunset_860e390a.mp4": [
+      "car",
+      "convoy",
+      "coast"
+    ],
+    "sports_car_hurricane_coastal_road_flying_debris_c6307270.mp4": [
+      "car",
+      "flooded",
+      "road"
+    ]
+  },
+  "requirements": [
+    [
+      "car",
+      "shadow"
+    ],
+    [
+      "car",
+      "empty",
+      "street"
+    ],
+    [
+      "investigator",
+      "footprints"
+    ],
+    [
+      "creature",
+      "ceiling"
+    ],
+    [
+      "car",
+      "explosion"
+    ],
+    [
+      "car",
+      "drift",
+      "burning",
+      "cruiser"
+    ],
+    [
+      "red",
+      "car",
+      "helicopter"
+    ],
+    [
+      "officer",
+      "helicopter",
+      "rooftop"
+    ],
+    [
+      "flooded",
+      "road",
+      "waves"
+    ],
+    [
+      "speedboat",
+      "jump",
+      "police"
+    ],
+    [
+      "diver",
+      "wreck"
+    ],
+    [
+      "vault",
+      "signal",
+      "searchlights"
+    ],
+    [
+      "limousine",
+      "bicycle"
+    ],
+    [
+      "limousine",
+      "parade"
+    ],
+    [
+      "cyclist",
+      "drinks"
+    ],
+    [
+      "driver",
+      "coffee"
+    ],
+    [
+      "supercar",
+      "exhibition"
+    ],
+    [
+      "supercar",
+      "festival"
+    ],
+    [
+      "rival",
+      "arena"
+    ],
+    [
+      "drivers",
+      "wreck",
+      "applause"
+    ]
+  ],
+  "baseline": [
+    "muscle_car_giant_shadow_creature_lightning_forest_highway_08c27432.mp4",
+    "empty_neon_alley_wet_street_blue_guitar_sign_night_1a5e7f9e.mp4",
+    "investigator_flashlight_abandoned_building_corridor_door_b7d5d0e5.mp4",
+    "ceiling_creature_flashlight_abandoned_underground_garage_3cdc241d.mp4",
+    "muscle_car_escapes_explosion_shipping_container_docks_night_d6db9e69.mp4",
+    "muscle_car_drift_burning_police_car_lightning_neon_night_landscape_cbd3d900.mp4",
+    "red_supercar_neon_city_rooftop_helicopter_searchlight_landscape_ab658d3f.mp4",
+    "helmeted_tactical_officer_exits_helicopter_rooftop_sunset_landscape_4d83f1a3.mp4",
+    "sports_car_hurricane_flooded_coastal_road_huge_waves_68913b76.mp4",
+    "speedboat_jumps_waves_police_boats_city_skyline_sunset_27e29d3e.mp4",
+    "scuba_diver_flashlight_underwater_shipwreck_c9dbfc7c.mp4",
+    "neon_harbor_underwater_vault_red_light_landscape_c7554fe5.mp4",
+    "man_flees_shadow_creature_neon_alley_vaults_fence_7bb29fcb.mp4",
+    "muscle_car_drift_burning_police_car_barricade_neon_night_landscape_88fb6786.mp4",
+    "speedboat_ocean_police_pursuit_helicopter_yacht_sunset_2f950938.mp4",
+    "ceiling_creature_flashlight_abandoned_underground_garage_3cdc241d.mp4"
+  ]
+}

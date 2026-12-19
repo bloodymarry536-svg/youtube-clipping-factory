@@ -196,3 +196,20 @@ def inspect_preview(url, rights, prior, *, opener=None):
         return {"sha256": digest, "bytes": path.stat().st_size,
                 "seconds": length, "source": rights.source, "asset": rights.asset_id,
                 "credit": rights.credit, "status": "manual review required"}
+
+
+def screen_candidates(beat, required, observations):
+    """Compare filename ranking with manually observed cues. Never clear a clip."""
+    from re import findall
+
+    def words(value):
+        return set(findall(r"[a-z]+", value.lower()))
+
+    terms = set(required)
+    if not terms or any(not isinstance(t, str) or not t.strip() for t in terms):
+        raise ValueError("explicit visual cues required")
+    query = terms | words(" ".join(beat[k] for k in ("subject", "action", "setting")))
+    ranked = sorted(observations, key=lambda name: (-len(words(name) & query), name))
+    matching = [name for name in ranked if terms.issubset(observations[name])]
+    return {"keyword": next((n for n in ranked if words(n) & query), None),
+            "review": matching, "status": "inspect sequence" if matching else "hold"}
