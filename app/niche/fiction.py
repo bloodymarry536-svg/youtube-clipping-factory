@@ -165,7 +165,7 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
         "and visual_requirements (four short concrete subject/action phrases matching the narration and available motifs). "
         "\nApproved writer rules (creative defaults yield to the fixed schema, disclosure and safety contract above):\n" +
         writer_rules + "\nAvoid these prior stories and their premises: " +
-        json.dumps(prior[:20], ensure_ascii=True) +
+        json.dumps([{k: row[k] for k in ("title", "script")} for row in prior[:20]], ensure_ascii=True) +
         "\nAvailable illustrative footage metadata (not verified visual descriptions): " +
         json.dumps(hints, ensure_ascii=True)
     )
