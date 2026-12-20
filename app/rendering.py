@@ -254,6 +254,26 @@ def _build_video_filter(layout: str, width: int, height: int, clip: dict[str, An
     return graph, "[v]", 1
 
 
+def fiction_bed_gain(voice: Path, track: Path, seconds: float) -> float:
+    """Target music 13 dB below the processed voice over the actual spoken window."""
+    def level(path, filters):
+        result = subprocess.run(
+            ["ffmpeg", "-nostdin", "-hide_banner", "-i", str(path), "-t", str(seconds),
+             "-vn", "-af", f"atrim=duration={seconds},{filters},volumedetect", "-f", "null", "-"],
+            capture_output=True, text=True, check=True, timeout=45)
+        match = re.search(r"mean_volume:\s*(-?[\d.]+) dB", result.stderr)
+        if not match or float(match[1]) <= -80:
+            raise ValueError("Missing or silent fiction audio stem")
+        return float(match[1])
+
+    speech = level(voice, "aresample=48000,highpass=f=75,lowpass=f=13500,"
+                   "acompressor=threshold=-18dB:ratio=2.2:attack=12:release=140:makeup=2dB")
+    bed = level(track, "aresample=48000")
+    gain = min(1.0, 10 ** ((speech - 13 - bed) / 20))
+    logging.info("Fiction mix speech %.1f dB, music %.1f dB, bed gain %.4f", speech, bed, gain)
+    return gain
+
+
 def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path | None,
                  music: Path | None, narration_input: int | None, music_input: int | None,
                  cta_audio_input: int | None = None, narration_end: float | None = None, transition_input: int | None = None) -> tuple[str, str | None]:
@@ -271,12 +291,22 @@ def _audio_graph(clip: dict[str, Any], source_has_audio: bool, narration: Path |
         swell_seconds = float(clip.get("music_outro_swell_seconds", 3.0))
         if not 0.2 <= swell_seconds <= 3.5:
             raise ValueError("Music outro swell is outside safe bounds.")
-        # Keep the bed at -18.4 dB (0.12 linear gain) under speech, then
-        # lift it only during the short post-narration outro.
-        peak_multiplier = 1.0 / 0.12 - 1.0
-        ramp_multiplier = peak_multiplier / swell_seconds
-        filters.append(f"[{music_input}:a]aresample=48000,volume=0.12[musicbase];"
-                       f"[musicbase]volume='1+min(max(t-{swell_at:.3f},0)*{ramp_multiplier:.6f},{peak_multiplier:.6f})'[musicbed]")
+        if clip.get("fiction_disclosure") and "measured_music_gain" in clip:
+            gain = float(clip["measured_music_gain"])
+            if not 0 < gain <= 1:
+                raise ValueError("Invalid measured music gain")
+            # Evaluate time per frame and cap the outro lift at 6 dB.
+            lift = min(1.0, 1.0 / gain - 1.0)
+            filters.append(f"[{music_input}:a]aresample=48000,asetpts=PTS-STARTPTS,"
+                           f"volume='{gain:.9f}*(1+{lift:.6f}*clip((t-{swell_at:.3f})/"
+                           f"{swell_seconds:.3f},0,1))':eval=frame[musicbed]")
+        else:
+            # Keep the bed at -18.4 dB (0.12 linear gain) under speech, then
+            # lift it only during the short post-narration outro.
+            peak_multiplier = 1.0 / 0.12 - 1.0
+            ramp_multiplier = peak_multiplier / swell_seconds
+            filters.append(f"[{music_input}:a]aresample=48000,volume=0.12[musicbase];"
+                           f"[musicbase]volume='1+min(max(t-{swell_at:.3f},0)*{ramp_multiplier:.6f},{peak_multiplier:.6f})'[musicbed]")
         labels.append("[musicbed]")
     if transition_input is not None:
         filters.append(f"[{transition_input}:a]aresample=48000,volume=0.3548[transition]")

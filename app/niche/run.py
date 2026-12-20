@@ -7,6 +7,7 @@ from datetime import date
 from dataclasses import replace
 from pathlib import Path
 from app.config import settings
+import math
 from app.rendering import render_clips, transcribe_word_timestamps
 from .cinematic import CinematicRenderError, render_cinematic, fetch_article_text, split_scenes_into_visual_shots, _assets, _probe_broll_asset
 from .youtube_learning import refresh_learning, choose_hook
@@ -572,11 +573,16 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 item["learning_features"]["music_track"] = music_track.name if music_track else "generated_fluidsynth"
                 rights={"mode":"original_fiction_preview" if fiction_preview else "original_news",
                     "visuals":"Drive footage for private review; rights unverified" if drive_preview else "100% rights-cleared local non-game B-roll from assets/broll",
-                    "audio":"Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
+                    "audio":"Narration at unity, music measured against processed narration, ambience at 0.15" if fiction_preview else "Kokoro voiceover at unity foreground gain, owner-cleared music or FluidSynth General MIDI bed at 0.12, local B-roll ambience at 0.15, and CC0/FluidSynth cinematic transition effects; no voice-keyed sidechain ducking",
                     "permissions":{"original_commentary":True,"synthetic_voice":True,"source_cited":not fiction_preview,
                                    "no_game_footage_or_third_party_music":not drive_preview}}
                 if drive_preview:
                     rights.update(rights_approved=False, publication=False, review_only=True)
+                measured_bed = {}
+                if fiction_preview:
+                    from app.rendering import fiction_bed_gain
+                    measured_bed["measured_music_gain"] = fiction_bed_gain(wav, music, duration)
+                    item["music"]["mix_gain"] = measured_bed["measured_music_gain"]
                 rendered=render_clips(background,[{
                     "start_seconds":0.0,"end_seconds":total_duration,"narration_end_seconds":duration,"cta_outro_seconds":outro,"cta_asset_path":str(CTA_ASSET),"layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
@@ -584,7 +590,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     "description":metadata["description"],"tags":metadata["tags"],
                     "voiceover_path":str(wav),"music_path":str(music),
                     "transition_sfx_path":str(transition_sfx),"mute_source_audio":False,
-                    "music_gain":0.501187,"music_post_gain":1.0,
+                    **measured_bed, "music_gain":0.501187,"music_post_gain":1.0,
                     "music_outro_swell_seconds":0.3,"words":words,
                 }],base.with_suffix(".render"),source_sha256=_sha256(background),rights_record=rights)
                 if len(rendered)!=1: raise RuntimeError("Cinematic compositor did not return exactly one final Short.")
@@ -605,7 +611,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 ok,why=evaluate(facts,NEWS["requirements"])
                 item.update(video=str(final),checks=facts,check_passed=ok,check_failures=why,
                             cinematic_visuals=True,story_id=card.id,
-                            music_gain_db=-18.4,voiceover_emotions=["excited","whisper","tense","thrilling"])
+                            music_gain_db=round(math.log10(measured_bed["measured_music_gain"])*20, 2) if measured_bed else -18.4,voiceover_emotions=["excited","whisper","tense","thrilling"])
                 if not ok:
                     reason="; ".join(str(x) for x in why) if why else "production quality gate rejected candidate"
                     item["rejection_reason"]=reason
