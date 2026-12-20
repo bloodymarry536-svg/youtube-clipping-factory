@@ -1,5 +1,34 @@
 [
   {
+    "title": "The Fastest Detour in Vice City",
+    "script": "In this fictional GTA story, a motorcycle courier bet a red supercar convoy his entire tip he could beat them across Vice City. The red supercar convoy took the coastal boulevard, laughing as he headed uphill. Then a hurricane flooded the coastal road and trapped the sports cars. The motorcycle courier won on the hilltop highway because he had checked the tide instead of traffic.",
+    "date": "2026-12-20",
+    "id": "2f153d48f8a7300b988bc686",
+    "status": "active",
+    "genre": "action",
+    "primary_emotion": "excitement",
+    "beat_emotions": [
+      "excitement",
+      "curiosity",
+      "suspense",
+      "triumph"
+    ],
+    "visual_requirements": [
+      "motorcycle highway tracking",
+      "red supercar convoy boulevard",
+      "hurricane flooded road sports car",
+      "motorcycle highway tracking"
+    ],
+    "supporting_emotions": [
+      "curiosity",
+      "suspense",
+      "triumph"
+    ],
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "source": "editorial_reserve"
+  },
+  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",
