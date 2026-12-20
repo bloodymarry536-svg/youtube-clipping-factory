@@ -12,6 +12,18 @@
         "views": 2.0
       }
     },
+    "EwVFiRrBZ3Y": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-20",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 87.31,
+        "subscribers": 0.0,
+        "views": 3.0
+      }
+    },
     "OTFQxwih69A": {
       "eligible_for_learning": false,
       "observed_on": "2026-12-17",
@@ -24,6 +36,18 @@
         "views": 3.0
       }
     },
+    "XxOjnACUOrY": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-20",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 50.8,
+        "subscribers": 0.0,
+        "views": 2.0
+      }
+    },
     "jmobHbbDQhw": {
       "observed_on": "2026-12-13",
       "sample": {
@@ -34,10 +58,22 @@
         "subscribers": 0.0,
         "views": 1.0
       }
+    },
+    "wf0XsyQ4X1g": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-20",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 86.88,
+        "subscribers": 0.0,
+        "views": 4.0
+      }
     }
   },
   "last_analytics": {
-    "date": "2026-12-18",
+    "date": "2026-12-20",
     "mode": "youtube_analytics",
     "videos_scored": 0
   },
@@ -78,6 +114,13 @@
       "genre": "action",
       "music_track": "Prelude and Action.mp3",
       "primary_emotion": "surprise",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
+    },
+    "nxHkLIB9XjQ": {
+      "genre": "mystery",
+      "music_track": "Distant Tension.mp3",
+      "primary_emotion": "fear",
       "topic_angle": "original_fiction",
       "voice": "kokoro:am_fenrir"
     },
