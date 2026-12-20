@@ -49,14 +49,17 @@ def subject_matches(query, page, info):
     description = info.get("extmetadata", {}).get("ImageDescription", {}).get("value", "")
     text = (page["title"] + " " + description).lower().replace("_", " ")
     if query.startswith("helicopter"):
-        return "helicopter" in text and not any(word in text for word in ("drone", "quadcopter", "unmanned"))
+        return ("helicopter" in page["title"].lower()
+                and any(word in text for word in (("takeoff", "take off", "takes off", "taking off", "lift off", "lifts off", "take-off")
+                                                 if query.endswith("takeoff") else ("landing", "lands")))
+                and not any(word in text for word in ("drone", "quadcopter", "unmanned", "ingenuity", "mars helicopter", "model helicopter")))
     return all(word in text for word in query.split())
 
 
 def acquire(row, out):
     query = insert(row)
     params = dict(action="query", format="json", generator="search", gsrnamespace=6,
-                  gsrsearch=query+" filetype:video", gsrlimit=25, prop="imageinfo",
+                  gsrsearch=("intitle:"+query if query.startswith("helicopter") else query)+" filetype:video", gsrlimit=25, prop="imageinfo",
                   iiprop="url|mime|size|extmetadata|sha1", maxlag=5)
     for delay in (0, 8, 20):
         time.sleep(delay)

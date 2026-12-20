@@ -11,6 +11,7 @@ class TestReview(unittest.TestCase):
 
     def test_wrong_aircraft(self):
         self.assertFalse(subject_matches("helicopter takeoff", {"title": "Drone training helicopter"}, {}))
+        self.assertFalse(subject_matches("helicopter takeoff", {"title": "Mars helicopter takeoff"}, {}))
         self.assertTrue(subject_matches("helicopter takeoff", {"title": "Helicopter takes off"}, {}))
 
     def test_source(self):
