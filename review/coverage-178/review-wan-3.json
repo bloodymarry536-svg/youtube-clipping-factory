@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "requests": [
+    {
+      "story_id": "d97016ceb811aaab806be71e",
+      "beat": 4,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Continuity only: The paper lists my car's exact damage and a repair credit that covers the impound fee. Show this visible action: The truck deposits my fixed sedan at the garage and honks goodbye.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "d97016ceb811aaab806be71e-beat-4-the-truck-deposits-my-fixed-sedan-at-the-garage-and-honks-goodbye.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    },
+    {
+      "story_id": "14ff39792129826f2109ac74",
+      "beat": 1,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Show this visible action: a mechanic finds a wrench glowing under the hood.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "14ff39792129826f2109ac74-beat-1-in-this-fictional-gta-story-a-mechanic-finds-a-wrench-glowing-under-the-hood.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    },
+    {
+      "story_id": "14ff39792129826f2109ac74",
+      "beat": 2,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Continuity only: In this fictional GTA story, a mechanic finds a wrench glowing under the hood. Show this visible action: He tries to start the engine but it backfires and dies.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "14ff39792129826f2109ac74-beat-2-he-tries-to-start-the-engine-but-it-backfires-and-dies.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    },
+    {
+      "story_id": "01fd56dc20fe1aa51134e20c",
+      "beat": 1,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Show this visible action: a cop confiscates my wallet during a stop and drives off laughing.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "01fd56dc20fe1aa51134e20c-beat-1-in-this-fictional-gta-story-a-cop-confiscates-my-wallet-during-a-stop-and-drives-off-laughing.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    }
+  ]
+}
