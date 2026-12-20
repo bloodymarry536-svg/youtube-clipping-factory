@@ -521,11 +521,15 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     if not custom_music:
                         item["drive_music"]["fallback"] = "generated_neutral_bed"
                 item["learning_features"]["music_track"]=custom_music.name if custom_music else "generated_fluidsynth"
+                measured_bed = {}
                 music_track=custom_music
                 _music_offset=None
                 if custom_music:
                     try:
                         custom_music,_music_offset=slice_music(custom_music,base.with_suffix(".music-slice.wav"),needed_seconds=total_duration)
+                        if fiction_preview:
+                            from app.rendering import fiction_bed_gain
+                            measured_bed["measured_music_gain"] = fiction_bed_gain(wav, custom_music, duration)
                         item["music"]={"track":str(music_track),"slice_start_seconds":round(float(_music_offset),3),
                                        "slice_end_seconds":round(float(_music_offset)+total_duration,3),"slice_duration_seconds":round(total_duration,3)}
                     except Exception as exc:
@@ -578,10 +582,10 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                                    "no_game_footage_or_third_party_music":not drive_preview}}
                 if drive_preview:
                     rights.update(rights_approved=False, publication=False, review_only=True)
-                measured_bed = {}
                 if fiction_preview:
-                    from app.rendering import fiction_bed_gain
-                    measured_bed["measured_music_gain"] = fiction_bed_gain(wav, music, duration)
+                    if music != custom_music or not measured_bed:
+                        from app.rendering import fiction_bed_gain
+                        measured_bed["measured_music_gain"] = fiction_bed_gain(wav, music, duration)
                     item["music"]["mix_gain"] = measured_bed["measured_music_gain"]
                 rendered=render_clips(background,[{
                     "start_seconds":0.0,"end_seconds":total_duration,"narration_end_seconds":duration,"cta_outro_seconds":outro,"cta_asset_path":str(CTA_ASSET),"layout":"cinematic_news",
