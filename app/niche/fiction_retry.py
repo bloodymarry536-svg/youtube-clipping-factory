@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -97,9 +98,17 @@ def settle_bank(*, history_path=HISTORY_PATH, publication_path=DEFAULT_HISTORY_P
     return {"requeued": len(retry), "published": len(archive), "held": sum(row.get("status") == "upload_hold" for row in kept)}
 
 
-def write_wan_requests(path, *, history_path=HISTORY_PATH, manifest_dir=None):
+def write_hold_batches(directory, history_path, gaps):
+    """Selector misses are review leads only. No GPU, ingestion or upload."""
+    unique = list(dict.fromkeys(gaps))
+    for start in range(0, len(unique), 4):
+        write_wan_requests(Path(directory) / f"review-wan-{start // 4 + 1}.json",
+                           history_path=history_path, holds=unique[start:start + 4])
+
+
+def write_wan_requests(path, *, history_path=HISTORY_PATH, manifest_dir=None, holds=()):
     """Export bounded footage-gap requests for the manually started free GPU worker."""
-    missing = []
+    missing = list(holds)
     for manifest in sorted(Path(manifest_dir).glob("manifest_*.json")) if manifest_dir else ():
         data = json.loads(manifest.read_text(encoding="utf-8"))
         for item in data.get("rejected", []):
@@ -118,10 +127,31 @@ def write_wan_requests(path, *, history_path=HISTORY_PATH, manifest_dir=None):
         beats = validate_fiction(row["script"])
         requirement = (row.get("visual_requirements") or [])
         visual = requirement[beat_index - 1] if len(requirement) == 4 else beats[beat_index - 1]
+        if holds:
+            if (row.get("status") != "waiting" or
+                    hashlib.sha256(row["script"].encode()).hexdigest()[:24] != identity):
+                continue
         requests.append({"story_id": identity, "beat": beat_index,
                          "prompt": f"Original fictional open-world coastal city, {visual}. {beats[beat_index - 1]} Cinematic vertical composition, no logos, no text, no copyrighted characters.",
                          "filename": f"{identity}-beat-{beat_index}-" +
                          re.sub(r"[^a-z0-9]+", "-", beats[beat_index - 1].lower()).strip("-")[:100] + ".mp4"})
+        if holds:
+            request = requests[-1]
+            index = beat_index - 1
+            scene = re.sub(r"^In this fictional GTA (?:story|mystery), ", "", beats[index])
+            hint = visual if visual != beats[index] else ""
+            previous = beats[index - 1] if index else ""
+            context = f"Continuity only: {previous[:300]} " if previous else ""
+            request["prompt"] = (
+                "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. "
+                f"{context}Show this visible action: {scene.rstrip('.')}. {hint[:150]} "
+                "Keep subject in frame, consistent identity, natural motion, no HUD or captions. "
+                "Original characters only. Civilian men wear VISHAL KANGDA on chest and back, "
+                "civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. "
+                "Cars have a discreet VISHAL KANGDA plate frame."
+            )
+            request["review_required"] = True
+            request["reason"] = "selector_hold_unverified"
     _write(path, {"version": 1, "requests": requests[:4]})
     return len(requests[:4])
 
