@@ -1,0 +1,35 @@
+name: Read-only channel inventory
+on:
+  workflow_dispatch:
+    inputs:
+      shorts:
+        description: JSON array of Studio-confirmed public Shorts IDs
+        required: false
+        default: '[]'
+permissions:
+  contents: read
+jobs:
+  inventory:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Test maintenance safeguards
+        run: python -m unittest discover -s tests -p test_channel_maintenance.py
+      - name: Read public inventory
+        env:
+          VERIFIED: ${{ inputs.shorts }}
+          YOUTUBE_OAUTH_CLIENT_ID: ${{ secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+          YOUTUBE_OAUTH_CLIENT_SECRET: ${{ secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          printf '%s' "$VERIFIED" > verified.json
+          python -m app.channel_maintenance --shorts verified.json > inventory.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: public-inventory
+          path: inventory.json
+          retention-days: 3
