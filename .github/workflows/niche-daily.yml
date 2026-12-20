@@ -431,6 +431,11 @@ jobs:
             git commit -m "Settle fiction queue against YouTube upload outcome"
           fi
           git push origin HEAD:main
+      - name: Verify scheduled public video after queue settlement
+        if: always() && github.event_name == 'schedule' && steps.upload.outcome == 'success' && steps.reserve.outputs.candidate == 'true'
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python -m app.niche.scheduled_readback
       - name: Production telemetry card
         if: always()
         run: |
@@ -517,6 +522,12 @@ jobs:
           name: vice-city-public-shorts-studio
           path: out/niche
           if-no-files-found: warn
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name == 'schedule' && hashFiles('out/niche/footage-review/review-wan-*.json') != ''
+        with:
+          name: missing-scenes
+          path: out/niche/footage-review/review-wan-*.json
+          retention-days: 7
       - name: Save rolling generated B-roll pool
         if: always() && env.CONTENT_MODE == 'news'
         uses: actions/cache/save@v4
@@ -545,3 +556,40 @@ jobs:
             data/provider_quota.sqlite3-shm
             data/free-llm-home/state.json
           key: niche-state-${{ github.run_id }}-${{ github.run_attempt }}
+
+  review_inserts:
+    needs: pipeline
+    if: always() && !cancelled() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: missing-scenes
+          path: review/footage-review
+      - name: Identify daily search batch
+        id: batch
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: hashFiles('review/footage-review/review-wan-*.json') != ''
+        with:
+          path: review/footage-review/commons
+          key: commons-v1-${{ steps.batch.outputs.day }}-${{ hashFiles('review/footage-review/review-wan-*.json') }}
+      - name: Stage one missing insert outside the publishing job
+        if: hashFiles('review/footage-review/review-wan-*.json') != ''
+        continue-on-error: true
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m app.niche.commons_review review/footage-review
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('review/footage-review/commons/review.json') != ''
+        with:
+          name: commons-insert-review
+          path: review/footage-review/commons
+          retention-days: 7

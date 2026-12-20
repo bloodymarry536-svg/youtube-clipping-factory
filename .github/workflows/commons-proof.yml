@@ -1,0 +1,26 @@
+name: Commons insert proof
+on:
+  pull_request:
+    paths: ['app/niche/commons_review.py', '.github/workflows/commons-proof.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+      - run: |
+          mkdir review
+          echo '{"requests":[{"story_id":"e9c774402321283bf1ad2973","beat":2,"prompt":"Show this visible action: The chopper gently rises."}]}' > review/review-wan-1.json
+          python -m app.niche.commons_review review
+      - uses: actions/upload-artifact@v4
+        with:
+          name: commons-review
+          path: review/commons
+          retention-days: 7
+          if-no-files-found: error
