@@ -1,0 +1,339 @@
+{
+  "inventory": {
+    "accessible_mp4": 45,
+    "inaccessible_shortcut": true
+  },
+  "stories": [
+    {
+      "title": "The footprints that stopped",
+      "id": "6d5fa59c8946e7f8b9176db1",
+      "script": "In this fictional GTA mystery, a muscle car encounters a huge shadow on a lonely road, but it vanishes as the driver escapes. He reaches a deserted neon city street without a single person around. An investigator explores an abandoned building where muddy footprints suddenly stop. A creature is crouching on the ceiling, so the footprints were never a dead end.",
+      "genre": "mystery",
+      "primary_emotion": "fear",
+      "visual_requirements": [
+        "Black muscle car and huge shadow on rainy road",
+        "Empty neon street",
+        "Investigator with flashlight and muddy footprints",
+        "Creature on ceiling"
+      ],
+      "beat_emotions": [
+        "fear",
+        "fear",
+        "fear",
+        "fear"
+      ],
+      "beats": [
+        {
+          "index": 1,
+          "seconds_estimate": 9.2,
+          "subject": "black muscle car / shadow",
+          "action": "encounter and escape",
+          "setting": "rainy road",
+          "camera": "rear third-person",
+          "continuity": "same car",
+          "emotion": "fear",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 2,
+          "seconds_estimate": 4.8,
+          "subject": "black muscle car",
+          "action": "arrives at deserted street",
+          "setting": "neon city",
+          "camera": "wide",
+          "continuity": "same car",
+          "emotion": "fear",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 3,
+          "seconds_estimate": 4.4,
+          "subject": "investigator",
+          "action": "follows footprints until they stop",
+          "setting": "abandoned building",
+          "camera": "flashlight POV",
+          "continuity": "same investigator",
+          "emotion": "fear",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 4,
+          "seconds_estimate": 6.0,
+          "subject": "creature",
+          "action": "crouches on ceiling above trail",
+          "setting": "abandoned building",
+          "camera": "upward reveal",
+          "continuity": "same building",
+          "emotion": "fear",
+          "critical": true,
+          "status": "uncertain"
+        }
+      ],
+      "timing_basis": "estimated 150 words/minute; not measured narration"
+    },
+    {
+      "title": "The wrong getaway car",
+      "id": "4b898366c7c844e9482c17de",
+      "script": "In this fictional GTA story, a muscle car is accelerating from an explosion, and everyone thinks its driver is the criminal. The black car is drifting through smoke past a burning police car, but the police ignore it. A helicopter chase over Vice City follows a red car instead. The police officer exiting the helicopter on a rooftop has followed the real thief to his hiding place.",
+      "genre": "action",
+      "primary_emotion": "surprise",
+      "visual_requirements": [
+        "Black muscle car leaving explosion",
+        "Black muscle car drifting past burning police car",
+        "Helicopter chasing red sports car",
+        "Officer steps out of helicopter on rooftop"
+      ],
+      "beats": [
+        {
+          "index": 1,
+          "seconds_estimate": 8.4,
+          "subject": "black muscle car",
+          "action": "accelerates away from explosion",
+          "setting": "city road",
+          "camera": "rear chase",
+          "continuity": "same black car",
+          "emotion": "suspense",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 2,
+          "seconds_estimate": 6.8,
+          "subject": "black muscle car",
+          "action": "drifts past burning cruiser",
+          "setting": "smoky road",
+          "camera": "wide chase",
+          "continuity": "same black car",
+          "emotion": "suspense",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 3,
+          "seconds_estimate": 4.4,
+          "subject": "helicopter / red car",
+          "action": "follows red car",
+          "setting": "city",
+          "camera": "aerial tracking",
+          "continuity": "red car distinct",
+          "emotion": "excitement",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 4,
+          "seconds_estimate": 7.2,
+          "subject": "officer / helicopter",
+          "action": "exits helicopter at hiding place",
+          "setting": "rooftop",
+          "camera": "wide",
+          "continuity": "same helicopter",
+          "emotion": "suspense",
+          "critical": true,
+          "status": "uncertain"
+        }
+      ],
+      "timing_basis": "estimated 150 words/minute; not measured narration"
+    },
+    {
+      "title": "The vault that called the cops",
+      "id": "9f86ffb22eb95b8e6157be3a",
+      "script": "In this fictional GTA mystery, a hurricane tears through the coastal road and washes a stolen vault into the sea. The next morning, a speedboat jumps an ocean wave as police boats race behind it. A scuba diver explores a sunken ship, hoping to find the missing vault first. Its red light is still blinking underwater, because the vault itself was a police tracking trap.",
+      "genre": "mystery",
+      "primary_emotion": "curiosity",
+      "visual_requirements": [
+        "Flooded coastal road and giant waves",
+        "Speedboat jumps ocean wave ahead of police boats",
+        "Scuba diver exploring wreck",
+        "Red blinking light on underwater vault, police searchlights"
+      ],
+      "beats": [
+        {
+          "index": 1,
+          "seconds_estimate": 8.0,
+          "subject": "coastal road",
+          "action": "floods under giant waves",
+          "setting": "coast",
+          "camera": "wide",
+          "continuity": "same storm",
+          "emotion": "suspense",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 2,
+          "seconds_estimate": 6.0,
+          "subject": "speedboat / police boats",
+          "action": "jumps wave ahead of pursuit",
+          "setting": "ocean",
+          "camera": "wide tracking",
+          "continuity": "same storm",
+          "emotion": "excitement",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 3,
+          "seconds_estimate": 5.6,
+          "subject": "diver",
+          "action": "explores wreck",
+          "setting": "underwater",
+          "camera": "following",
+          "continuity": "same diver",
+          "emotion": "curiosity",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 4,
+          "seconds_estimate": 6.4,
+          "subject": "vault / searchlights",
+          "action": "red signal blinks",
+          "setting": "underwater",
+          "camera": "close reveal",
+          "continuity": "same wreck",
+          "emotion": "suspense",
+          "critical": true,
+          "status": "uncertain"
+        }
+      ],
+      "timing_basis": "estimated 150 words/minute; not measured narration"
+    },
+    {
+      "title": "The limousine versus the bicycle",
+      "id": "5b7649c77f054d705a43bfdc",
+      "script": "In this fictional GTA story, a man in a long limo bets he can beat a cyclist to a coffee shop. He races ahead on the main road, then gets trapped behind a huge parade float. The cyclist rides past the traffic and orders two drinks before the limo arrives. The rich driver loses the race, but at least his coffee is already waiting.",
+      "genre": "comedy",
+      "primary_emotion": "amusement",
+      "visual_requirements": [
+        "Limo and bicycle at race start",
+        "Limo trapped behind parade float",
+        "Cyclist arrives and orders two drinks",
+        "Limo driver arrives to waiting coffee"
+      ],
+      "beats": [
+        {
+          "index": 1,
+          "seconds_estimate": 8.4,
+          "subject": "limousine / bicycle",
+          "action": "start race together",
+          "setting": "city street",
+          "camera": "wide",
+          "continuity": "same racers",
+          "emotion": "amusement",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 2,
+          "seconds_estimate": 6.0,
+          "subject": "limousine",
+          "action": "gets trapped behind parade float",
+          "setting": "street",
+          "camera": "wide",
+          "continuity": "same limo",
+          "emotion": "suspense",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 3,
+          "seconds_estimate": 5.6,
+          "subject": "cyclist",
+          "action": "arrives and orders two drinks",
+          "setting": "cafe",
+          "camera": "medium",
+          "continuity": "same cyclist",
+          "emotion": "amusement",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 4,
+          "seconds_estimate": 5.6,
+          "subject": "limo driver",
+          "action": "arrives to waiting coffee",
+          "setting": "cafe",
+          "camera": "medium",
+          "continuity": "same racers and cafe",
+          "emotion": "excitement",
+          "critical": true,
+          "status": "uncertain"
+        }
+      ],
+      "timing_basis": "estimated 150 words/minute; not measured narration"
+    },
+    {
+      "title": "The runaway supercar",
+      "id": "runaway-supercar-pilot",
+      "script": "In this fictional GTA story, a Vice City stunt driver loses control of a prototype supercar during a televised exhibition. The accelerator jams as the vehicle barrels toward a crowded beachfront festival. A rival racer pulls alongside and helps guide the runaway car into an empty stunt arena. Both escape the wreck, and their bitter rivalry ends with the loudest applause of the night.",
+      "genre": "action",
+      "primary_emotion": "suspense",
+      "visual_requirements": [
+        "Prototype supercar loses control at exhibition",
+        "Runaway supercar approaches crowded beachfront",
+        "Rival guides runaway car into empty arena",
+        "Both drivers escape wreck and crowd applauds"
+      ],
+      "beats": [
+        {
+          "index": 1,
+          "seconds_estimate": 8.0,
+          "subject": "prototype supercar",
+          "action": "loses control",
+          "setting": "exhibition",
+          "camera": "third-person chase",
+          "continuity": "same prototype",
+          "emotion": "excitement",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 2,
+          "seconds_estimate": 4.8,
+          "subject": "prototype supercar",
+          "action": "approaches crowded festival out of control",
+          "setting": "beachfront",
+          "camera": "tracking",
+          "continuity": "same prototype",
+          "emotion": "suspense",
+          "critical": true,
+          "status": "uncertain"
+        },
+        {
+          "index": 3,
+          "seconds_estimate": 6.4,
+          "subject": "prototype / rival car",
+          "action": "rival guides car into empty arena",
+          "setting": "arena",
+          "camera": "wide tracking",
+          "continuity": "same prototype and rival",
+          "emotion": "excitement",
+          "critical": true,
+          "status": "uncertain",
+          "rejected_candidate": {
+            "observation": "0\u20137s sampled at 1fps: black neon car jumps gap between raised bridge spans around 1\u20135s; lands 6\u20137s. No rival guiding it into arena. Visible small watermark.",
+            "filename": "supercar_airborne_stunt_jump_harbor_cranes_sunset_749e16a2.mp4",
+            "status": "wrong action; not a verified gap absence"
+          }
+        },
+        {
+          "index": 4,
+          "seconds_estimate": 6.4,
+          "subject": "two drivers",
+          "action": "escape wreck to applause",
+          "setting": "arena",
+          "camera": "wide reaction",
+          "continuity": "same drivers / cars",
+          "emotion": "triumph",
+          "critical": true,
+          "status": "uncertain"
+        }
+      ],
+      "timing_basis": "estimated 150 words/minute; not measured narration"
+    }
+  ]
+}
