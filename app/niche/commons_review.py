@@ -3,6 +3,7 @@ import hashlib
 import json
 import subprocess
 import sys
+import time
 from pathlib import Path
 from urllib.parse import urlencode, urlsplit
 from urllib.request import Request, build_opener, HTTPRedirectHandler
@@ -57,7 +58,11 @@ def acquire(row, out):
     params = dict(action="query", format="json", generator="search", gsrnamespace=6,
                   gsrsearch=query+" filetype:video", gsrlimit=25, prop="imageinfo",
                   iiprop="url|mime|size|extmetadata|sha1", maxlag=5)
-    result = json.loads(read("https://commons.wikimedia.org/w/api.php?"+urlencode(params), 4000000))
+    for delay in (0, 8, 20):
+        time.sleep(delay)
+        result = json.loads(read("https://commons.wikimedia.org/w/api.php?"+urlencode(params), 4000000))
+        if result.get("error", {}).get("code") not in {"maxlag", "cirrussearch-too-busy-error"}:
+            break
     if "error" in result:
         raise RuntimeError(result["error"]["code"])
     report = dict(query=query, story_id=row["story_id"], beat=row["beat"], approved=False, clips=[])
@@ -104,4 +109,14 @@ if __name__ == "__main__":
         from datetime import date
         out = root/"commons"
         out.mkdir(exist_ok=True)
-        acquire(rows[date.today().toordinal() % len(rows)], out)
+        row = rows[date.today().toordinal() % len(rows)]
+        cache = out/"review.json"
+        if cache.exists():
+            prior = json.loads(cache.read_text())
+            if (prior["query"], prior["story_id"], prior["beat"]) == (insert(row), row["story_id"], row["beat"]):
+                print("Reusing today's review")
+                sys.exit(0)
+            cache.unlink()
+            for clip in out.glob("*.mp4"):
+                clip.unlink()
+        acquire(row, out)

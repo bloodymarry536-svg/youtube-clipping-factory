@@ -573,6 +573,14 @@ jobs:
         with:
           name: missing-scenes
           path: review/footage-review
+      - name: Identify daily search batch
+        id: batch
+        run: echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        if: hashFiles('review/footage-review/review-wan-*.json') != ''
+        with:
+          path: review/footage-review/commons
+          key: commons-v1-${{ steps.batch.outputs.day }}-${{ hashFiles('review/footage-review/review-wan-*.json') }}
       - name: Stage one missing insert outside the publishing job
         if: hashFiles('review/footage-review/review-wan-*.json') != ''
         continue-on-error: true
