@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "requests": [
+    {
+      "story_id": "e9c774402321283bf1ad2973",
+      "beat": 3,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Continuity only: He lowers the collective again and the chopper gently rises instead of settling. Show this visible action: A mechanic on the radio laughs and admits he wired the landing gear switch to the ascent button.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "e9c774402321283bf1ad2973-beat-3-a-mechanic-on-the-radio-laughs-and-admits-he-wired-the-landing-gear-switch-to-the-ascent-button.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    },
+    {
+      "story_id": "e9c774402321283bf1ad2973",
+      "beat": 4,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Continuity only: A mechanic on the radio laughs and admits he wired the landing gear switch to the ascent button. Show this visible action: The pilot taps the new switch and finally parks his bird.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "e9c774402321283bf1ad2973-beat-4-the-pilot-taps-the-new-switch-and-finally-parks-his-bird.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    },
+    {
+      "story_id": "446168b6688fcc8c711151e1",
+      "beat": 1,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Show this visible action: an ambulance sideswipes my BMX and speeds off with it stuck to the bumper.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "446168b6688fcc8c711151e1-beat-1-in-this-fictional-gta-story-an-ambulance-sideswipes-my-bmx-and-speeds-off-with-it-stuck-to-the-bumpe.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    },
+    {
+      "story_id": "446168b6688fcc8c711151e1",
+      "beat": 2,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Continuity only: In this fictional GTA story, an ambulance sideswipes my BMX and speeds off with it stuck to the bumper. Show this visible action: I chase the siren through traffic and watch the paramedics unload a patient on a stretcher.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "446168b6688fcc8c711151e1-beat-2-i-chase-the-siren-through-traffic-and-watch-the-paramedics-unload-a-patient-on-a-stretcher.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    }
+  ]
+}
