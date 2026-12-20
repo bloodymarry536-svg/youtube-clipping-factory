@@ -2,7 +2,7 @@
 --shorts accepts a JSON list of IDs verified in Studio. Without it all live
 uploads remain unclassified. Save stdout privately. Apply only a reviewed
 subset via --apply plan.json using the separate maintenance refresh token.
-Plan format: {"delete":[<exact proposed pair>], "edit":[{"id":"...",
+Plan format: {"private":[<exact proposed pair>], "edit":[{"id":"...",
 "etag":"...", "set":{"title":"..."}}]}. No automatic or scheduled writes.
 """
 import argparse
@@ -142,20 +142,28 @@ def apply(api, plan, rows, history, log):
         log.flush()
         os.fsync(log.fileno())
 
+    if set(plan) - {'private', 'edit'}:
+        raise ValueError('Only private and edit plans supported')
     allowed = audit(rows, history)['proposals']
-    for pair in plan.get('delete', []):
+    for pair in plan.get('private', []):
         if pair not in allowed:
             raise ValueError('Unapproved pair')
         ids = [pair['keep'], pair['drop']]
         fresh = videos(api, ids)
         if pair not in audit(fresh, history)['proposals']:
             raise ValueError('Stale pair')
-        record({'before_delete': fresh, 'pair': pair})
-        api('videos', method='DELETE', id=ids[1], etag=fresh[ids[1]]['etag'])
+        record({'before_private': fresh, 'pair': pair})
+        target = fresh[ids[1]]
+        status = {k: v for k, v in target['status'].items() if k in
+                  ('license', 'embeddable', 'publicStatsViewable', 'selfDeclaredMadeForKids',
+                   'containsSyntheticMedia')}
+        status['privacyStatus'] = 'private'
+        api('videos', method='PUT', part='status', etag=target['etag'],
+            body={'id': ids[1], 'status': status})
         remaining = api('videos', part='status', id=','.join(ids))['items']
-        if [r['id'] for r in remaining] != ids[:1] or remaining[0]['status']['privacyStatus'] != 'public':
-            raise RuntimeError('Deletion unverified')
-        record({'deleted': ids[1]})
+        if {r['id']: r['status']['privacyStatus'] for r in remaining} != {ids[0]: 'public', ids[1]: 'private'}:
+            raise RuntimeError('Visibility unverified')
+        record({'made_private': ids[1]})
     for edit in plan.get('edit', []):
         vid, change = edit['id'], edit['set']
         if vid not in rows or not change or set(change) - {'title', 'description', 'tags'}:
