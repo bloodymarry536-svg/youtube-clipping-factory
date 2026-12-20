@@ -301,7 +301,11 @@ def reserve_oldest(today, *, history_path=HISTORY_PATH, footage=None, gap_dir=No
             except RuntimeError as exc:
                 match = re.match(r"No distinct eligible Drive candidate for beat ([1-4])\b", str(exc))
                 if match and gap_dir is not None and len(footage) >= 4:
-                    gaps.append((entry["id"], int(match.group(1))))
+                    indices = getattr(exc, "missing", [int(match.group(1))])
+                    gaps.extend((entry["id"], index) for index in indices)
+                    if hasattr(exc, "counts"):
+                        print("Beat candidate counts", entry["id"], exc.counts,
+                              "missing" if indices else "combination blocked", indices)
                 print("Footage hold", entry["id"], str(exc))
                 continue
             waiting = [entry]
