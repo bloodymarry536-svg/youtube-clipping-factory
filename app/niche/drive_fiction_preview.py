@@ -30,6 +30,15 @@ def words(value):
     return {w for w in re.findall(r"[a-z]{3,}", value.lower()) if w not in STOP}
 
 
+class FootageHold(RuntimeError):
+    """Distinguish missing shot candidates from a blocked combination."""
+
+    def __init__(self, beat, missing, counts):
+        super().__init__(f"No distinct eligible Drive candidate for beat {beat}; check footage gaps and historical overlap")
+        self.missing = missing
+        self.counts = counts
+
+
 def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=(), *,
                       genre="", prior_sets=(), require_opener_match=False, beat_emotions=()):
     """Bounded beam search; avoid known clip sets before download/render.
@@ -44,10 +53,22 @@ def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=(),
     excluded = set(excluded_ids)
     forbidden = [set(group) for group in prior_sets if len(set(group)) == 4]
     preferences = GENRE_PREFERENCES.get(str(genre).lower(), PREFERENCES)
-    beams = [(0, "", [], set())]
+    ranked = []
     entries = list(entries)
     for i, beat in enumerate(beats):
         options = []
+        beat_words = words(beat)
+        # Keep these local to matching. Do not change the writer vocabulary.
+        subjects = beat_words & {"wallet", "wrench", "truck", "ambulance", "helicopter",
+                                 "creature", "bike", "bicycle", "speedboat", "chopper",
+                                 "receipt", "backfires", "lunch"}
+        required = subjects & {"wallet", "wrench", "truck", "ambulance", "helicopter",
+                               "creature", "bike", "bicycle", "speedboat"}
+        if subjects & {"helicopter", "chopper"}:
+            subjects.update(("helicopter", "chopper"))
+        if "backfires" in subjects:
+            subjects.add("backfire")
+        terms = beat_words | subjects if beat_emotions else beat_words
         for e in entries:
             if e["id"] in excluded or not usable(e):
                 continue
@@ -58,24 +79,30 @@ def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=(),
             if not 0 < size <= MAX_BYTES or e.get("capabilities", {}).get("canDownload") is False:
                 continue
             category = e.get("category", "").lower()
-            matches = sorted(words(beat) & words(e.get("name", "")))
+            matches = sorted(terms & words(e.get("name", "")))
             if require_opener_match and i == 0 and not matches:
                 continue
             if category not in preferences[i] and not matches:
                 continue
             bonus = 3 - preferences[i].index(category) if category in preferences[i] else 0
             if beat_emotions:
-                anchors = (set(matches) & MOTIFS) - {"neon", "sunset", "night", "coastal", "empty", "street", "driver", "city"}
+                anchors = (set(matches) & (MOTIFS | subjects)) - {"neon", "sunset", "night", "coastal", "empty", "street", "driver", "city"}
                 if not anchors and not {"empty", "neon"} <= set(matches):
                     continue
-                critical = words(beat) & {"truck", "ambulance", "wallet", "wrench", "helicopter", "creature", "bike", "bicycle", "speedboat"}
-                if critical and not critical.intersection(matches):
+                if (required or subjects) and not (required or subjects).intersection(matches):
                     continue
                 bonus += 3 * (category in FOLDERS.get(beat_emotions[i], set()))
             score = len(matches) * 8 + bonus - 4 * recent[e["id"]]
             tie = hashlib.sha256(f"{story_key}:{i}:{e['id']}".encode()).hexdigest()
             options.append((score, tie, e, matches))
         options.sort(key=lambda x: (x[0], x[1]), reverse=True)
+        ranked.append(options)
+    counts = [len(options) for options in ranked]
+    missing = [i for i, count in enumerate(counts, 1) if not count]
+    if missing:
+        raise FootageHold(missing[0], missing, counts)
+    beams = [(0, "", [], set())]
+    for i, options in enumerate(ranked):
         next_beams = []
         for total, key, selected, used in beams:
             for score, tie, e, matches in options[:24]:
@@ -86,7 +113,7 @@ def select_candidates(entries, beats, story_key, recent_ids=(), excluded_ids=(),
                     continue
                 next_beams.append((total + score, key + tie, selected + [(e, matches)], new_ids))
         if not next_beams:
-            raise RuntimeError(f"No distinct eligible Drive candidate for beat {i+1}; check footage gaps and historical overlap")
+            raise FootageHold(i + 1, [], counts)
         beams = sorted(next_beams, key=lambda x: (x[0], x[1]), reverse=True)[:64]
     return beams[0][2]
 
