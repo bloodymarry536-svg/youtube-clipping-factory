@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "requests": [
+    {
+      "story_id": "01fd56dc20fe1aa51134e20c",
+      "beat": 1,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Show this visible action: a cop confiscates my wallet during a stop and drives off laughing.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "01fd56dc20fe1aa51134e20c-beat-1-in-this-fictional-gta-story-a-cop-confiscates-my-wallet-during-a-stop-and-drives-off-laughing.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    }
+  ]
+}
