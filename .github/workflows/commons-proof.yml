@@ -1,7 +1,6 @@
 name: Commons insert proof
 on:
-  push:
-    branches: [fix/commons-insert-proof]
+  pull_request:
     paths: ['app/niche/commons_review.py', '.github/workflows/commons-proof.yml']
   workflow_dispatch:
 permissions:
