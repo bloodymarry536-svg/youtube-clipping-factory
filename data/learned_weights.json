@@ -2,14 +2,14 @@
   "analytics_observations": {
     "3ypYTfEHiuA": {
       "eligible_for_learning": false,
-      "observed_on": "2026-12-17",
+      "observed_on": "2026-12-20",
       "sample": {
         "comments": 0.0,
         "likes": 0.0,
         "mode": "youtube_analytics",
-        "retention": 89.5,
+        "retention": 93.19,
         "subscribers": 0.0,
-        "views": 2.0
+        "views": 6.0
       }
     },
     "EwVFiRrBZ3Y": {
@@ -21,7 +21,7 @@
         "mode": "youtube_analytics",
         "retention": 87.31,
         "subscribers": 0.0,
-        "views": 3.0
+        "views": 4.0
       }
     },
     "OTFQxwih69A": {
@@ -43,9 +43,9 @@
         "comments": 0.0,
         "likes": 0.0,
         "mode": "youtube_analytics",
-        "retention": 50.8,
+        "retention": 44.27,
         "subscribers": 0.0,
-        "views": 2.0
+        "views": 4.0
       }
     },
     "jmobHbbDQhw": {
@@ -55,6 +55,30 @@
         "likes": 0.0,
         "mode": "youtube_analytics",
         "retention": 74.81,
+        "subscribers": 0.0,
+        "views": 1.0
+      }
+    },
+    "njPUNiJpeMw": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-20",
+      "sample": {
+        "comments": 0.0,
+        "likes": 1.0,
+        "mode": "youtube_analytics",
+        "retention": 87.69,
+        "subscribers": 0.0,
+        "views": 2.0
+      }
+    },
+    "nxHkLIB9XjQ": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-20",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 22.4,
         "subscribers": 0.0,
         "views": 1.0
       }
@@ -88,6 +112,13 @@
       "genre": "comedy",
       "music_track": "Sneaky Snitch.mp3",
       "primary_emotion": "amusement",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
+    },
+    "I-XOtMJz-Tk": {
+      "genre": "action",
+      "music_track": "Interloper.mp3",
+      "primary_emotion": "excitement",
       "topic_angle": "original_fiction",
       "voice": "kokoro:am_fenrir"
     },
