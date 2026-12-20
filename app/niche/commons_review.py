@@ -50,7 +50,7 @@ def subject_matches(query, page, info):
     text = (page["title"] + " " + description).lower().replace("_", " ")
     if query.startswith("helicopter"):
         return ("helicopter" in page["title"].lower()
-                and any(word in text for word in (("takeoff", "take off", "takes off", "taking off", "lift off", "lifts off", "take-off")
+                and any(word in text for word in (("takeoff", "take off", "takes off", "taking off", "lift off", "lifts off", "lifting off", "take-off", "departing", "departs")
                                                  if query.endswith("takeoff") else ("landing", "lands")))
                 and not any(word in text for word in ("drone", "quadcopter", "unmanned", "ingenuity", "mars helicopter", "model helicopter")))
     return all(word in text for word in query.split())
@@ -58,8 +58,12 @@ def subject_matches(query, page, info):
 
 def acquire(row, out):
     query = insert(row)
+    search = {
+        "helicopter takeoff": 'intitle:helicopter (takeoff OR "takes off" OR "taking off" OR "take off" OR "lifts off" OR "lifting off" OR departing OR departs)',
+        "helicopter landing": 'intitle:helicopter (landing OR lands)',
+    }.get(query, query)
     params = dict(action="query", format="json", generator="search", gsrnamespace=6,
-                  gsrsearch=("intitle:"+query if query.startswith("helicopter") else query)+" filetype:video", gsrlimit=25, prop="imageinfo",
+                  gsrsearch=search+" filetype:video", gsrlimit=50, prop="imageinfo",
                   iiprop="url|mime|size|extmetadata|sha1", maxlag=5)
     for delay in (0, 8, 20):
         time.sleep(delay)
@@ -69,6 +73,7 @@ def acquire(row, out):
     if "error" in result:
         raise RuntimeError(result["error"]["code"])
     report = dict(query=query, story_id=row["story_id"], beat=row["beat"], approved=False, clips=[])
+    print("Search hits", len(result.get("query", {}).get("pages", {})))
     attempts = 0
     for page in result.get("query", {}).get("pages", {}).values():
         info = page.get("imageinfo", [{}])[0]
