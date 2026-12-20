@@ -1,0 +1,68 @@
+name: Detour music edition
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/detour-audio-edition.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency: niche-daily-autopublish
+jobs:
+  remaster:
+    if: github.event.head_commit.message == 'Publish the authorized Detour music edition once from run 247' && github.run_attempt == 1 && vars.FICTION_PUBLIC_ENABLED == 'true' && vars.YOUTUBE_UPLOAD_ENABLED != 'false'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 50610103714
+          name: vice-city-public-shorts-studio
+          path: original
+      - name: Verify approved sources and copy video losslessly
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python -m pip install -q google-api-python-client google-auth requests
+          cd original
+          sha256sum -c <<'SUM'
+          8e331cbdc311770772bcd9c68e8491edd02f08ef4a4ccd78cd63afbfc7f7079a  publisher/clip-01.mp4
+          281c73b25de8a985808a84965740ed91b4355b09acb8a336a3bca4081f6f9ab0  publisher/render_manifest.json
+          b056d8f03891d594210206d4ef98ade5152866984a1ee0370f32538debcf4233  2026-12-20_1_62401f9485e6371d19ea.music-slice.wav
+          SUM
+          ffmpeg -v error -i publisher/clip-01.mp4 -i 2026-12-20_1_62401f9485e6371d19ea.music-slice.wav -filter_complex "[1:a]aresample=48000,adelay=239S:all=1,volume='0.225+0.24*clip((t-19.72)/0.45,0,1)':eval=frame[bed];[0:a][bed]amix=inputs=2:duration=first:normalize=0,afade=t=out:st=24.4:d=0.5,alimiter=limit=0.87:level=false:latency=true[out]" -map 0:v:0 -map '[out]' -c:v copy -c:a aac -b:a 256k -movflags +faststart ../edition.mp4
+          test "$(ffmpeg -v error -i ../edition.mp4 -map 0:v -c copy -f hash -)" = "SHA256=1cf52b14352c97c33a78d080c9695dca047953e86758f892bc3d40094285c9c2"
+          ffmpeg -v error -xerror -i ../edition.mp4 -vn -f null -
+      - name: Verify channel and publish one remaster
+        env:
+          CLIENT: ${{ secrets.YOUTUBE_CLIENT_ID || secrets.YOUTUBE_OAUTH_CLIENT_ID }}
+          SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET || secrets.YOUTUBE_OAUTH_CLIENT_SECRET }}
+          REFRESH: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          EXPECTED: ${{ secrets.YOUTUBE_EXPECTED_CHANNEL_ID }}
+        run: |
+          python - <<'PY'
+          import json, os, time
+          from google.oauth2.credentials import Credentials
+          from googleapiclient.discovery import build
+          from googleapiclient.http import MediaFileUpload
+          env=os.environ
+          channel="UCfCOU-kxYelUEfgMalbON_Q"
+          clip=json.load(open("original/publisher/render_manifest.json"))["clips"][0]
+          assert clip["public_publish_approved"] and clip["quality_approved"] and env["EXPECTED"]==channel
+          creds=Credentials(None, refresh_token=env["REFRESH"],client_id=env["CLIENT"],client_secret=env["SECRET"],token_uri="https://oauth2.googleapis.com/token")
+          yt=build("youtube","v3",credentials=creds,cache_discovery=False)
+          assert [x["id"] for x in yt.channels().list(mine=True,part="id").execute()["items"]]==[channel]
+          old=yt.videos().list(part="snippet,status",id="I-XOtMJz-Tk").execute()["items"][0]
+          assert old["snippet"]["channelId"]==channel and old["status"]["privacyStatus"]=="public"
+          snippet=dict(title=clip["title"]+" (Music Edition)",description=clip["description"],tags=clip["tags"],categoryId="20")
+          status=dict(privacyStatus="public",containsSyntheticMedia=True,selfDeclaredMadeForKids=old["status"].get("madeForKids",False))
+          new=yt.videos().insert(part="snippet,status",body=dict(snippet=snippet,status=status),media_body=MediaFileUpload("edition.mp4",mimetype="video/mp4"),notifySubscribers=False).execute(num_retries=0)
+          print("Music edition ID",new["id"],flush=True)
+          for delay in [0,10,20,30,45,60]:
+              time.sleep(delay)
+              items=yt.videos().list(part="snippet,status",id=new["id"]).execute()["items"]
+              if items and items[0]["snippet"]["channelId"]==channel and items[0]["status"]["privacyStatus"]=="public" and items[0]["status"]["uploadStatus"]=="processed":
+                  print("Verified public remaster",new["id"])
+                  break
+          else:
+              raise SystemExit("Processing unconfirmed. Do not retry upload.")
+          PY
