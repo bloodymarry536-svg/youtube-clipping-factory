@@ -24,30 +24,6 @@
     "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
   },
   {
-    "title": "The Phone That Called Itself",
-    "script": "In this fictional GTA mystery, a phone on my dashboard rang from my own number. My voice told me to get out before the black sedan reached the garage. I jumped out and watched the driverless sedan roll away without me. Then I saw my reflection in the storefront still holding the phone, telling me to get out.",
-    "date": "2026-12-20",
-    "id": "b2d159963c382cd058e4523e",
-    "status": "active",
-    "genre": "mystery",
-    "primary_emotion": "curiosity",
-    "beat_emotions": [
-      "curiosity",
-      "curiosity",
-      "curiosity",
-      "curiosity"
-    ],
-    "visual_requirements": [
-      "dashboard phone vibrates",
-      "black supercar abandoned garage",
-      "driverless sedan empty",
-      "storefront reflection"
-    ],
-    "supporting_emotions": [],
-    "writer_rulebook_version": "2026-12-18.1",
-    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
-  },
-  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",

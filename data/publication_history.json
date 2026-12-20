@@ -3764,6 +3764,8 @@
       "clip_key": "fiction:b2d159963c382cd058e4523e",
       "clip_sha256": "3a7e7f86721e591d66cdc882efc498e3ffea77a93e576d54191dab5cf0ab9cad",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-21T01:58:13.751901+05:30",
       "learning_features": {
         "genre": "mystery",
@@ -3957,11 +3959,12 @@
       "source_headline": "The Phone That Called Itself",
       "source_sha256": "b2d159963c382cd058e4523e93029f41b02395838b7bf8c6b704ff364f54df75",
       "source_url": "fiction://original/b2d159963c382cd058e4523e",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA mystery, a phone on my dashboard rang from my own number. My voice told me to get out before the black sedan reached the garage. I jumped out and watched the driverless sedan roll away without me. Then I saw my reflection in the storefront still holding the phone, telling me to get out.",
       "title": "GTA Fiction: The Phone That Called Itself",
-      "updated_at": "2026-12-20T20:28:13.751884+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-20T20:28:20.444976+00:00",
+      "upload_status": "uploaded",
+      "video_id": "f5hIbgy2Iho",
       "visibility": "public"
     }
   ],
