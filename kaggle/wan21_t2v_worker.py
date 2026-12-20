@@ -23,17 +23,27 @@ RESERVED_MINUTES = 90
 
 def load_requests(path):
     payload = json.loads(Path(path).read_text(encoding="utf-8"))
-    if payload.get("version") != 1 or not isinstance(payload.get("requests"), list):
+    if (not isinstance(payload, dict) or type(payload.get("version")) is not int
+            or payload["version"] != 1 or not isinstance(payload.get("requests"), list)):
         raise ValueError("Invalid Wan footage request manifest")
     result = []
+    names, requests = set(), set()
     for row in payload["requests"]:
+        if not isinstance(row, dict) or not all(
+            isinstance(row.get(key), str) for key in ("filename", "story_id", "prompt")
+        ):
+            raise ValueError("Invalid Wan footage request")
         name = row.get("filename", "")
         if (not re.fullmatch(r"[a-z0-9-]{1,180}\.mp4", name)
                 or not re.fullmatch(r"[a-f0-9]{24}", row.get("story_id", ""))
                 or type(row.get("beat")) is not int or not 1 <= row["beat"] <= 4
-                or not isinstance(row.get("prompt"), str) or not 1 <= len(row["prompt"]) <= 1500
-                or name in {item["filename"] for item in result}):
+                or not row["prompt"].strip() or len(row["prompt"]) > 1500):
             raise ValueError("Invalid or duplicate Wan footage request")
+        identity = (row["story_id"], row["beat"], " ".join(row["prompt"].split()))
+        if name in names or identity in requests:
+            raise ValueError("Invalid or duplicate Wan footage request")
+        requests.add(identity)
+        names.add(name)
         result.append(row)
     return result
 
