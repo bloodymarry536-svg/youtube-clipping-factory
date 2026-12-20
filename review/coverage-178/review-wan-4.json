@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "requests": [
+    {
+      "story_id": "01fd56dc20fe1aa51134e20c",
+      "beat": 3,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Continuity only: I chase the cruiser on foot and spot my ID card taped to his dashboard. Show this visible action: He brakes hard at a red light and slides the wallet out the window.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "01fd56dc20fe1aa51134e20c-beat-3-he-brakes-hard-at-a-red-light-and-slides-the-wallet-out-the-window.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    },
+    {
+      "story_id": "01fd56dc20fe1aa51134e20c",
+      "beat": 4,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Continuity only: He brakes hard at a red light and slides the wallet out the window. Show this visible action: The fine was fake, but the returned cash buys my lunch.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "01fd56dc20fe1aa51134e20c-beat-4-the-fine-was-fake-but-the-returned-cash-buys-my-lunch.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    }
+  ]
+}
