@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "requests": [
+    {
+      "story_id": "446168b6688fcc8c711151e1",
+      "beat": 3,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Continuity only: I chase the siren through traffic and watch the paramedics unload a patient on a stretcher. Show this visible action: My bike rolls off the bumper and lands perfectly under the patient's cast.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "446168b6688fcc8c711151e1-beat-3-my-bike-rolls-off-the-bumper-and-lands-perfectly-under-the-patient-s-cast.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    },
+    {
+      "story_id": "446168b6688fcc8c711151e1",
+      "beat": 4,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Continuity only: My bike rolls off the bumper and lands perfectly under the patient's cast. Show this visible action: The crew drives away while I ride the ambulance's spare stretcher home.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "446168b6688fcc8c711151e1-beat-4-the-crew-drives-away-while-i-ride-the-ambulance-s-spare-stretcher-home.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    },
+    {
+      "story_id": "d97016ceb811aaab806be71e",
+      "beat": 1,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Show this visible action: a tow truck hooks my beaten sedan and drives off before I can pay the fine.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "d97016ceb811aaab806be71e-beat-1-in-this-fictional-gta-story-a-tow-truck-hooks-my-beaten-sedan-and-drives-off-before-i-can-pay-the-fi.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    },
+    {
+      "story_id": "d97016ceb811aaab806be71e",
+      "beat": 2,
+      "prompt": "Original fictional coastal city gameplay, vertical 9:16, one continuous shot. Continuity only: In this fictional GTA story, a tow truck hooks my beaten sedan and drives off before I can pay the fine. Show this visible action: I sprint after it and spot a crumpled receipt fluttering from the driver's window.  Keep subject in frame, consistent identity, natural motion, no HUD or captions. Original characters only. Civilian men wear VISHAL KANGDA on chest and back, civilian women have a subtle VISHAL KANGDA neck tattoo. Police and military exempt. Cars have a discreet VISHAL KANGDA plate frame.",
+      "filename": "d97016ceb811aaab806be71e-beat-2-i-sprint-after-it-and-spot-a-crumpled-receipt-fluttering-from-the-driver-s-window.mp4",
+      "review_required": true,
+      "reason": "selector_hold_unverified"
+    }
+  ]
+}
