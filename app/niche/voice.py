@@ -111,7 +111,7 @@ def build_narration_ssml(text: str, voice_name: str = "en-US-AndrewNeural") -> s
     if len(beats)!=4: beats=[str(text).strip()]
     root=ET.Element("speak",{"version":"1.0","xmlns":"http://www.w3.org/2001/10/synthesis","xml:lang":"en-US"})
     voice=ET.SubElement(root,"voice",{"name":voice_name})
-    settings=[("+6%","+3Hz"),("+0%","+4Hz"),("-2%","-2Hz"),("+0%","-1Hz")]
+    settings=direction["settings"] if direction else [("+6%","+3Hz"),("+0%","+4Hz"),("-2%","-2Hz"),("+0%","-1Hz")]
     for i,beat in enumerate(beats):
         if len(beats)==4 and i==2:
             ET.SubElement(voice,"break",{"time":"450ms"})
@@ -159,7 +159,28 @@ def edge_rate(speed: float) -> str:
 
 
 
-def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str, hook_rate: str = "+17%", story_rate: str = "+4%") -> float:
+VOICE_MOODS = {
+    "amusement": ("+5%", "+4Hz", 1.0),
+    "fear": ("-3%", "-4Hz", 0.96),
+    "excitement": ("+6%", "+3Hz", 1.0),
+    "suspense": ("-2%", "-2Hz", 1.0),
+    "empathy": ("-3%", "+0Hz", 0.98),
+    "sadness": ("-5%", "-3Hz", 0.98),
+    "relief": ("-1%", "+1Hz", 1.0),
+    "triumph": ("+4%", "+3Hz", 1.0),
+    "curiosity": ("+0%", "+2Hz", 1.0),
+}
+
+
+def fiction_voice_direction(plan):
+    """Use the director's exact beat order, never invent another emotional arc."""
+    moods = plan.get("beat_emotions", [])
+    if len(moods) != 4 or any(m not in VOICE_MOODS for m in moods):
+        return None
+    return {"beat_moods": list(moods), "settings": [VOICE_MOODS[m] for m in moods]}
+
+
+def _synth_emotional_edge_beats(text: str, out_wav: Path, voice: str, hook_rate: str = "+17%", story_rate: str = "+4%", *, direction=None) -> float:
     """Synthesize four narration beats with distinct emotional prosody."""
     import asyncio, subprocess, tempfile, edge_tts
     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",str(text)) if part.strip()]
@@ -191,6 +212,8 @@ class StudioVoice:
         self.dramatic_pause_inserted = False
         self.hook_rate = "+6%"
         self.story_rate = "+0%"
+        self.fiction_direction = None
+        self.applied_direction = None
 
     def synth(self, text: str, out_wav: Path) -> float:
         import asyncio
@@ -206,12 +229,14 @@ class StudioVoice:
             edge_error = exc
 
         self.dramatic_pause_inserted = False
+        self.applied_direction = None
         if edge_tts is not None and clean_text:
             for voice in self.voices:
                 try:
                     beats=[part.strip() for part in re.split(r"(?<=[.!?])\s+",clean_text) if part.strip()]
+                    self.applied_direction = None
                     if len(beats)==4:
-                        _synth_emotional_edge_beats(clean_text,out_wav,voice,self.hook_rate,self.story_rate)
+                        _synth_emotional_edge_beats(clean_text,out_wav,voice,self.hook_rate,self.story_rate, **({"direction": self.fiction_direction} if self.fiction_direction else {}))
                         self.dramatic_pause_inserted = True
                     else:
                         with tempfile.TemporaryDirectory(prefix="edge-tts-plain-") as tmp:
@@ -219,7 +244,9 @@ class StudioVoice:
                             asyncio.run(edge_tts.Communicate(clean_text, voice, rate=edge_rate(self.speed), pitch="+2Hz").save(str(mp3)))
                             subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y","-i",str(mp3),"-ac","1","-ar","24000",str(out_wav)],check=True,capture_output=True,timeout=90)
                     self.name = "edge-tts:" + voice + ":native-prosody"
-                    return wav_duration(out_wav)
+                    duration = wav_duration(out_wav)
+                    self.applied_direction = self.fiction_direction if len(beats) == 4 else None
+                    return duration
                 except Exception as exc:
                     # Includes NoAudioReceived, malformed/unsupported parameters,
                     # transport errors, conversion errors, and other provider failures.
