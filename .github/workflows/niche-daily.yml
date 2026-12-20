@@ -131,10 +131,19 @@ jobs:
       - name: Install lightweight fiction reservation dependencies
         if: env.CONTENT_MODE == 'fiction_preview' || env.CONTENT_MODE == 'fiction_public'
         run: pip install --quiet Pillow 'httpx>=0.27,<1' 'google-auth[requests]>=2.35,<3'
+      - name: Restore shared free writer quota for blocked queues
+        if: env.CONTENT_MODE == 'fiction_public'
+        uses: actions/cache/restore@v4
+        with:
+          path: data/fiction_provider_quota.sqlite3
+          key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            fiction-quota-
       - name: Reserve oldest fiction script before video setup
         if: env.CONTENT_MODE == 'fiction_preview' || env.CONTENT_MODE == 'fiction_public'
         id: fiction_reserve
         env:
+          PROVIDER_QUOTA_LEDGER: data/fiction_provider_quota.sqlite3
           DRIVE_SERVICE_ACCOUNT_JSON: ${{ secrets.DRIVE_SERVICE_ACCOUNT_JSON }}
           SPOOKY_DRIVE_ROOT_ID: ${{ vars.SPOOKY_DRIVE_ROOT_ID }}
           CHECK_DRIVE: ${{ env.CONTENT_MODE == 'fiction_public' || github.event_name == 'schedule' || inputs.drive_footage }}
@@ -142,13 +151,17 @@ jobs:
           python - <<'PY'
           from datetime import datetime
           from zoneinfo import ZoneInfo
-          from app.niche.fiction import reserve_oldest
+          from app.niche.fiction_reserve import reserve_available
           from app.niche.fiction_retry import settle_bank
           print(settle_bank())
           import os
           from app.niche.story_direction import inventory
           footage = inventory() if os.environ["CHECK_DRIVE"] == "true" else None
-          if not reserve_oldest(datetime.now(ZoneInfo('Asia/Kolkata')).date(), footage=footage, gap_dir="out/niche/footage-review"):
+          from pathlib import Path
+          ledger = Path(os.environ["PROVIDER_QUOTA_LEDGER"])
+          allow_writer = os.environ["CONTENT_MODE"] == "fiction_public" and ledger.is_file() and ledger.stat().st_size > 0
+          if not reserve_available(datetime.now(ZoneInfo('Asia/Kolkata')).date(), footage,
+                                   gap_dir="out/niche/footage-review", allow_writer=allow_writer):
               raise SystemExit("No eligible fiction script; rendering stopped")
           PY
           git config user.name "github-actions[bot]"
@@ -158,6 +171,12 @@ jobs:
             git commit -m "Settle fiction queue and reserve oldest eligible script"
           fi
           git push origin HEAD:main
+      - name: Preserve shared writer quota after reserve attempts
+        if: always() && env.CONTENT_MODE == 'fiction_public' && steps.fiction_reserve.outcome != 'skipped' && hashFiles('data/fiction_provider_quota.sqlite3') != ''
+        uses: actions/cache/save@v4
+        with:
+          path: data/fiction_provider_quota.sqlite3
+          key: fiction-quota-${{ github.run_id }}-${{ github.run_attempt }}
       - name: Restore story, provider quota and deduplication state
         if: (env.CONTENT_MODE == 'news' || env.CONTENT_MODE == 'fiction_public')
         uses: actions/cache/restore@v4
