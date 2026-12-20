@@ -148,7 +148,7 @@ jobs:
           import os
           from app.niche.story_direction import inventory
           footage = inventory() if os.environ["CHECK_DRIVE"] == "true" else None
-          if not reserve_oldest(datetime.now(ZoneInfo('Asia/Kolkata')).date(), footage=footage):
+          if not reserve_oldest(datetime.now(ZoneInfo('Asia/Kolkata')).date(), footage=footage, gap_dir="out/niche/footage-review"):
               raise SystemExit("No eligible fiction script; rendering stopped")
           PY
           git config user.name "github-actions[bot]"

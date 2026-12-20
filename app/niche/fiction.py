@@ -275,7 +275,7 @@ DAILY_NEW_SCRIPTS = 5
 DAILY_FICTION_TARGET = 3
 
 
-def reserve_oldest(today, *, history_path=HISTORY_PATH, footage=None):
+def reserve_oldest(today, *, history_path=HISTORY_PATH, footage=None, gap_dir=None):
     """Resume the active story or reserve the oldest waiting entry, without an LLM call."""
     path = Path(history_path)
     rows = _load_history(path)
@@ -287,6 +287,7 @@ def reserve_oldest(today, *, history_path=HISTORY_PATH, footage=None):
         from .drive_fiction_preview import select_candidates
         from .story_direction import direction, visual_lines
         archive = published_rows(path)
+        gaps = []
         for entry in waiting:
             beats = validate_fiction(entry["script"])
             plan = direction(entry, beats)
@@ -298,11 +299,17 @@ def reserve_oldest(today, *, history_path=HISTORY_PATH, footage=None):
                     genre=plan["genre"], beat_emotions=plan["beat_emotions"], require_opener_match=True,
                     prior_sets=[g for r in rows + archive for g in [r.get("drive_ids", [])] + r.get("rejected_drive_sets", [])])
             except RuntimeError as exc:
+                match = re.match(r"No distinct eligible Drive candidate for beat ([1-4])\b", str(exc))
+                if match and gap_dir is not None and len(footage) >= 4:
+                    gaps.append((entry["id"], int(match.group(1))))
                 print("Footage hold", entry["id"], str(exc))
                 continue
             waiting = [entry]
             break
         else:
+            if gaps:
+                from .fiction_retry import write_hold_batches
+                write_hold_batches(gap_dir, history_path, gaps)
             return []
     row = active[0] if active else next(iter(waiting), None)
     if row is None:
