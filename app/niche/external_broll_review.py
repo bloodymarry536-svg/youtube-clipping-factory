@@ -213,3 +213,38 @@ def screen_candidates(beat, required, observations):
     matching = [name for name in ranked if terms.issubset(observations[name])]
     return {"keyword": next((n for n in ranked if words(n) & query), None),
             "review": matching, "status": "inspect sequence" if matching else "hold"}
+
+
+def storyboard_gaps(story, *, inventory_complete=False):
+    """Return review-only critical gaps and unresolved keys in narration order.
+
+    Indexing accepts expanded storyboards. This never authorizes a Wan job.
+    Estimates are for planning only. Searches require measured timing.
+    """
+    sid = story["id"]
+    if not isinstance(sid, str) or not fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}", sid):
+        raise ValueError("Invalid story ID")
+    beats = story["beats"]
+    if not isinstance(beats, list) or not beats:
+        raise ValueError("Missing storyboard")
+    gaps, pending = [], []
+    for index, beat in enumerate(beats, 1):
+        if type(beat["index"]) is not int or beat["index"] != index:
+            raise ValueError("Storyboard must have consecutive beat indices")
+        key = f"{sid}:{index}"
+        fields = ("subject", "action", "setting", "emotion", "camera", "continuity")
+        values = [beat.get(field) for field in fields]
+        if not all(isinstance(v, str) and v.strip() for v in values):
+            raise ValueError(f"Incomplete direction for {key}")
+        status = beat.get("status", "uncertain")
+        if type(beat["critical"]) is not bool or status not in ("covered", "missing", "uncertain"):
+            raise ValueError(f"Invalid coverage for {key}")
+        if not beat["critical"]:
+            continue
+        seconds = beat.get("seconds_measured")
+        timed = type(seconds) in (int, float) and 0 < seconds <= 165 and isfinite(seconds)
+        if status == "missing" and inventory_complete is True and timed:
+            gaps.append(Gap(key, *values, seconds))
+        elif status != "covered" or not timed or beat.get("playback_verified") is not True:
+            pending.append(key)
+    return gaps, pending
