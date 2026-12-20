@@ -44,6 +44,14 @@ def eligible(info):
             info["url"].startswith("https://upload.wikimedia.org/wikipedia/commons/"))
 
 
+def subject_matches(query, page, info):
+    description = info.get("extmetadata", {}).get("ImageDescription", {}).get("value", "")
+    text = (page["title"] + " " + description).lower().replace("_", " ")
+    if query.startswith("helicopter"):
+        return "helicopter" in text and not any(word in text for word in ("drone", "quadcopter", "unmanned"))
+    return all(word in text for word in query.split())
+
+
 def acquire(row, out):
     query = insert(row)
     params = dict(action="query", format="json", generator="search", gsrnamespace=6,
@@ -56,7 +64,7 @@ def acquire(row, out):
     attempts = 0
     for page in result.get("query", {}).get("pages", {}).values():
         info = page.get("imageinfo", [{}])[0]
-        if not eligible(info):
+        if not eligible(info) or not subject_matches(query, page, info):
             continue
         attempts += 1
         data = read(info["url"], info["size"])
