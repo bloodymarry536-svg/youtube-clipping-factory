@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-20T09:55:49.537214+00:00",
+      "updated_at": "2026-12-20T20:25:04.678833+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-20T09:55:49.538311+00:00",
+      "updated_at": "2026-12-20T20:25:04.679939+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-20T09:55:49.539201+00:00",
+      "updated_at": "2026-12-20T20:25:04.681185+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-20T09:55:49.540412+00:00",
+      "updated_at": "2026-12-20T20:25:04.682380+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -3758,6 +3758,210 @@
       "updated_at": "2026-12-20T09:58:09.972134+00:00",
       "upload_status": "uploaded",
       "video_id": "I-XOtMJz-Tk",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:b2d159963c382cd058e4523e",
+      "clip_sha256": "3a7e7f86721e591d66cdc882efc498e3ffea77a93e576d54191dab5cf0ab9cad",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-21T01:58:13.751901+05:30",
+      "learning_features": {
+        "genre": "mystery",
+        "music_track": "The Escalation.mp3",
+        "primary_emotion": "curiosity",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "mystery",
+          "a",
+          "phone",
+          "on",
+          "my",
+          "dashboard",
+          "rang",
+          "from",
+          "my",
+          "own",
+          "number",
+          "my",
+          "voice",
+          "told",
+          "me",
+          "to",
+          "get",
+          "out",
+          "before",
+          "the",
+          "black",
+          "sedan",
+          "reached",
+          "the",
+          "garage",
+          "i",
+          "jumped",
+          "out",
+          "and",
+          "watched",
+          "the",
+          "driverless",
+          "sedan",
+          "roll",
+          "away",
+          "without",
+          "me",
+          "then",
+          "i",
+          "saw",
+          "my",
+          "reflection",
+          "in",
+          "the",
+          "storefront",
+          "still",
+          "holding",
+          "the",
+          "phone",
+          "telling",
+          "me",
+          "to",
+          "get",
+          "out"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "mystery",
+            "a",
+            "phone",
+            "on",
+            "my",
+            "dashboard",
+            "rang",
+            "from",
+            "my",
+            "own",
+            "number"
+          ],
+          [
+            "my",
+            "voice",
+            "told",
+            "me",
+            "to",
+            "get",
+            "out",
+            "before",
+            "the",
+            "black",
+            "sedan",
+            "reached",
+            "the",
+            "garage"
+          ],
+          [
+            "i",
+            "jumped",
+            "out",
+            "and",
+            "watched",
+            "the",
+            "driverless",
+            "sedan",
+            "roll",
+            "away",
+            "without",
+            "me"
+          ],
+          [
+            "then",
+            "i",
+            "saw",
+            "my",
+            "reflection",
+            "in",
+            "the",
+            "storefront",
+            "still",
+            "holding",
+            "the",
+            "phone",
+            "telling",
+            "me",
+            "to",
+            "get",
+            "out"
+          ]
+        ],
+        "timeline_key": [
+          [
+            11556342685197451408,
+            "13052b140d34201930231c2f1e11372019382f262d2a282f291e2f526b7a6d92a636383b291a2971757c8a93992c1c31"
+          ],
+          [
+            11221035820622852628,
+            "13011b14041e0e01160b001124122c29222b2b262f35323534272d3b3f34495240454f3c57686e494241433b3d41393b"
+          ],
+          [
+            16439131226238087200,
+            "0c00111001190e001608000c1d0926220b292c1d36231f3032243438333e45525c424c4b3125382f283c3b5a672f4550"
+          ],
+          [
+            10348116170764251352,
+            "19041c28172c1f082417001b1c012329072c2d092c1d03252202282f10352e1f3f27163927172926102d3e344a5e6a70"
+          ],
+          [
+            10140085290173264112,
+            "1700123505173b05172100162301202a0c2d290f2e240a2a2a0227391932301f3a25183a280c323513302d0f3157606b"
+          ],
+          [
+            11282894637744845016,
+            "2f000d58080d4205122800102c041d3b0f1f3a0d202c062140122253211d461f21341226541c2b5c10213f2744545864"
+          ],
+          [
+            16384720622413741180,
+            "260c192c15201303260b001d30192532222a2716312612303d30305b4c443b293839253444413f38393b434f51261435"
+          ],
+          [
+            13149491015984410736,
+            "0d001a23101f1f0d210c001b21072c342426301d271f072d2a142e41333245303a2911333e364c39223d290b2d1e012e"
+          ],
+          [
+            10732222927080579296,
+            "0d0018150421301a2119051c23082d2c162e3828232a0d263217322f152f3a2a35321e3e19002c22062a24092d1f0430"
+          ],
+          [
+            16425739936644254872,
+            "0f0e332728441e3c550e566b180e373645612e80970d6e831e1e3b30516720677417274a2331432e3746274f501a183e"
+          ],
+          [
+            8283091113834894532,
+            "1e1a3b292f4b19576b094e651c1b3b3555701a718616587327364f203e5b1a4b5c1a093e2b46572a3045253b491c0337"
+          ],
+          [
+            8319128698340546276,
+            "241f3e2c334e1a5669074a631a17383a5c7719687c134d691f214320476417455a17043a232944293d51203b4c1c0236"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-20",
+      "source_headline": "The Phone That Called Itself",
+      "source_sha256": "b2d159963c382cd058e4523e93029f41b02395838b7bf8c6b704ff364f54df75",
+      "source_url": "fiction://original/b2d159963c382cd058e4523e",
+      "status": "pending",
+      "summary": "In this fictional GTA mystery, a phone on my dashboard rang from my own number. My voice told me to get out before the black sedan reached the garage. I jumped out and watched the driverless sedan roll away without me. Then I saw my reflection in the storefront still holding the phone, telling me to get out.",
+      "title": "GTA Fiction: The Phone That Called Itself",
+      "updated_at": "2026-12-20T20:28:13.751884+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
