@@ -16,10 +16,10 @@ class Maintenance(unittest.TestCase):
     def setUp(self):
         self.rows = {'a': video('a', 4), 'b': video('b', 2)}
         self.history = dict.fromkeys(self.rows, dict(clip_sha256='f' * 64))
-        self.plan = dict(delete=m.audit(self.rows, self.history)['proposals'])
+        self.plan = dict(private=m.audit(self.rows, self.history)['proposals'])
 
     def test_evidence(self):
-        self.assertEqual(self.plan['delete'][0]['drop'], 'b')
+        self.assertEqual(self.plan['private'][0]['drop'], 'b')
         self.assertFalse(m.audit(self.rows, {})['proposals'])
         self.rows['b'] = video('b', 4)
         self.assertFalse(m.audit(self.rows, self.history)['proposals'])
@@ -46,11 +46,18 @@ class Maintenance(unittest.TestCase):
                 m.apply(api, self.plan, self.rows, self.history, log)
             self.assertEqual(api.call_count, 1)
 
-    def test_delete(self):
-        api = Mock(side_effect=[dict(items=list(self.rows.values())), {}, dict(items=[self.rows['a']])])
+    def test_private(self):
+        api = Mock(side_effect=[dict(items=list(self.rows.values())), {}, dict(items=[video("b", 2, "private"), self.rows["a"]])])
         with tempfile.TemporaryFile('w+') as log:
             m.apply(api, self.plan, self.rows, self.history, log)
-        self.assertEqual(api.call_args_list[1].kwargs, dict(method='DELETE', id='b', etag='b'))
+        self.assertEqual(api.call_args_list[1].kwargs, dict(method='PUT', part='status', etag='b',
+                         body={'id': 'b', 'status': {'privacyStatus': 'private'}}))
+
+    def test_reject_old_plan(self):
+        api = Mock()
+        with tempfile.TemporaryFile('w+') as log, self.assertRaises(ValueError):
+            m.apply(api, {'delete': self.plan['private']}, self.rows, self.history, log)
+        api.assert_not_called()
 
     def test_edit(self):
         updated = video('a', 4)
