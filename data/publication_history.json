@@ -3543,6 +3543,8 @@
       "clip_key": "fiction:2f153d48f8a7300b988bc686",
       "clip_sha256": "8e331cbdc311770772bcd9c68e8491edd02f08ef4a4ccd78cd63afbfc7f7079a",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-20T15:28:03.933966+05:30",
       "learning_features": {
         "genre": "action",
@@ -3750,11 +3752,12 @@
       "source_headline": "The Fastest Detour in Vice City",
       "source_sha256": "2f153d48f8a7300b988bc686a0aa921ebacf75894e1df89d4366f3d483952466",
       "source_url": "fiction://original/2f153d48f8a7300b988bc686",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a motorcycle courier bet a red supercar convoy his entire tip he could beat them across Vice City. The red supercar convoy took the coastal boulevard, laughing as he headed uphill. Then a hurricane flooded the coastal road and trapped the sports cars. The motorcycle courier won on the hilltop highway because he had checked the tide instead of traffic.",
       "title": "GTA Fiction: The Fastest Detour in Vice City",
-      "updated_at": "2026-12-20T09:58:03.933949+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-20T09:58:09.972134+00:00",
+      "upload_status": "uploaded",
+      "video_id": "I-XOtMJz-Tk",
       "visibility": "public"
     }
   ],
