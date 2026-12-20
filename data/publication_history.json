@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-18T20:56:24.518456+00:00",
+      "updated_at": "2026-12-20T09:55:49.537214+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-18T20:56:24.519647+00:00",
+      "updated_at": "2026-12-20T09:55:49.538311+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-18T20:56:24.520832+00:00",
+      "updated_at": "2026-12-20T09:55:49.539201+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-18T20:56:24.522002+00:00",
+      "updated_at": "2026-12-20T09:55:49.540412+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -3537,6 +3537,224 @@
       "updated_at": "2026-12-18T20:59:41.907252+00:00",
       "upload_status": "uploaded",
       "video_id": "nxHkLIB9XjQ",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:2f153d48f8a7300b988bc686",
+      "clip_sha256": "8e331cbdc311770772bcd9c68e8491edd02f08ef4a4ccd78cd63afbfc7f7079a",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-20T15:28:03.933966+05:30",
+      "learning_features": {
+        "genre": "action",
+        "music_track": "Interloper.mp3",
+        "primary_emotion": "excitement",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "motorcycle",
+          "courier",
+          "bet",
+          "a",
+          "red",
+          "supercar",
+          "convoy",
+          "his",
+          "entire",
+          "tip",
+          "he",
+          "could",
+          "beat",
+          "them",
+          "across",
+          "vice",
+          "city",
+          "the",
+          "red",
+          "supercar",
+          "convoy",
+          "took",
+          "the",
+          "coastal",
+          "boulevard",
+          "laughing",
+          "as",
+          "he",
+          "headed",
+          "uphill",
+          "then",
+          "a",
+          "hurricane",
+          "flooded",
+          "the",
+          "coastal",
+          "road",
+          "and",
+          "trapped",
+          "the",
+          "sports",
+          "cars",
+          "the",
+          "motorcycle",
+          "courier",
+          "won",
+          "on",
+          "the",
+          "hilltop",
+          "highway",
+          "because",
+          "he",
+          "had",
+          "checked",
+          "the",
+          "tide",
+          "instead",
+          "of",
+          "traffic"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "motorcycle",
+            "courier",
+            "bet",
+            "a",
+            "red",
+            "supercar",
+            "convoy",
+            "his",
+            "entire",
+            "tip",
+            "he",
+            "could",
+            "beat",
+            "them",
+            "across",
+            "vice",
+            "city"
+          ],
+          [
+            "the",
+            "red",
+            "supercar",
+            "convoy",
+            "took",
+            "the",
+            "coastal",
+            "boulevard",
+            "laughing",
+            "as",
+            "he",
+            "headed",
+            "uphill"
+          ],
+          [
+            "then",
+            "a",
+            "hurricane",
+            "flooded",
+            "the",
+            "coastal",
+            "road",
+            "and",
+            "trapped",
+            "the",
+            "sports",
+            "cars"
+          ],
+          [
+            "the",
+            "motorcycle",
+            "courier",
+            "won",
+            "on",
+            "the",
+            "hilltop",
+            "highway",
+            "because",
+            "he",
+            "had",
+            "checked",
+            "the",
+            "tide",
+            "instead",
+            "of",
+            "traffic"
+          ]
+        ],
+        "timeline_key": [
+          [
+            1019542002968218048,
+            "463129767360858b7b868c7951362969553eaca286c8c8a44e2a284524295d423d9f916e553e2a3c222b402a2f87673c"
+          ],
+          [
+            5055157608669864417,
+            "4b3e326a63517f837268644f3f1e1b513b30a09477998452674534321826553e377e704f5b2b24301728331e2d362334"
+          ],
+          [
+            5044756221494674112,
+            "3f2923635c4a878a79888e79360f1a4a2e228f7f5ab1a77b503627351b295b3f3493774452412c32182b5f4539b0955e"
+          ],
+          [
+            109424259554184588,
+            "5151563d303d3d2a35715d5569483ca78362bc9c73c8a978785546b08b65b8986bb295674f20345823275a3f42785249"
+          ],
+          [
+            1370134050546880204,
+            "57535337283754434679675868473a886043bd9869c4a46e573d3c7456508465507e675661484c5c1b254b2d344f444a"
+          ],
+          [
+            1048437670957060545,
+            "311b284536415c55596f61575f393468453a916a4fb993656b4336705246775b537b635677574061383d45313d69504b"
+          ],
+          [
+            17361588510652954742,
+            "110c2f1512351307300c00281b10301e3a4c213e521921442c32433b4f5c638d934f7b884653527894916a8a89394b54"
+          ],
+          [
+            11425308903613201524,
+            "181c3918233f1117390b0c332735526991a3567e911e3d5942596e7ea5b389b3ba6796a56a9098485c69354056597f90"
+          ],
+          [
+            8436234741365138104,
+            "0f002a11062f140f330e042b212146446271486d762c3a4f4d6f79577781577a7d52757825193c25143d24163b1f1737"
+          ],
+          [
+            11438226747428357830,
+            "807f65574a396d6c5b6f735dc2c29eafa480796857746243b7a47287674b390e265b3421ac853e774b32340c21664625"
+          ],
+          [
+            4480148830736008902,
+            "807e6457493b6b69596e725cc0be98b1a883928667645132b49b627d5f423b152749211ebb93498c6137300922502a20"
+          ],
+          [
+            11501803808743542524,
+            "7f7f65757462717362666753beba93beb58f86775d563d26b79b6386634b390f2a56331bba934c653a31390c236c451c"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-20",
+      "source_headline": "The Fastest Detour in Vice City",
+      "source_sha256": "2f153d48f8a7300b988bc686a0aa921ebacf75894e1df89d4366f3d483952466",
+      "source_url": "fiction://original/2f153d48f8a7300b988bc686",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a motorcycle courier bet a red supercar convoy his entire tip he could beat them across Vice City. The red supercar convoy took the coastal boulevard, laughing as he headed uphill. Then a hurricane flooded the coastal road and trapped the sports cars. The motorcycle courier won on the hilltop highway because he had checked the tide instead of traffic.",
+      "title": "GTA Fiction: The Fastest Detour in Vice City",
+      "updated_at": "2026-12-20T09:58:03.933949+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
