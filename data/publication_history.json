@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-21T06:52:03.200425+00:00",
+      "updated_at": "2026-12-21T11:32:18.629530+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-21T06:52:03.201370+00:00",
+      "updated_at": "2026-12-21T11:32:18.630228+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-21T06:52:03.202288+00:00",
+      "updated_at": "2026-12-21T11:32:18.630962+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-21T06:52:03.203258+00:00",
+      "updated_at": "2026-12-21T11:32:18.631647+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -4176,6 +4176,222 @@
       "updated_at": "2026-12-21T06:54:56.608769+00:00",
       "upload_status": "uploaded",
       "video_id": "5NJCh8ZBl9k",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:14ff39792129826f2109ac74",
+      "clip_sha256": "341aea26bda33f8e6249f73effdce4987f8e3f6da13c801691c7dd36e24100fd",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-21T17:04:42.423446+05:30",
+      "learning_features": {
+        "genre": "action",
+        "music_track": "Five Armies.mp3",
+        "primary_emotion": "excitement",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "mechanic",
+          "finds",
+          "a",
+          "wrench",
+          "glowing",
+          "under",
+          "the",
+          "hood",
+          "he",
+          "tries",
+          "to",
+          "start",
+          "the",
+          "engine",
+          "but",
+          "it",
+          "backfires",
+          "and",
+          "dies",
+          "he",
+          "follows",
+          "the",
+          "glow",
+          "to",
+          "a",
+          "nearby",
+          "alley",
+          "where",
+          "a",
+          "rival",
+          "s",
+          "car",
+          "sits",
+          "running",
+          "on",
+          "three",
+          "wheels",
+          "the",
+          "glow",
+          "was",
+          "guiding",
+          "him",
+          "to",
+          "steal",
+          "the",
+          "rival",
+          "s",
+          "wheel",
+          "and",
+          "he",
+          "escapes",
+          "with",
+          "the",
+          "part",
+          "before",
+          "the",
+          "police",
+          "arrive"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "mechanic",
+            "finds",
+            "a",
+            "wrench",
+            "glowing",
+            "under",
+            "the",
+            "hood"
+          ],
+          [
+            "he",
+            "tries",
+            "to",
+            "start",
+            "the",
+            "engine",
+            "but",
+            "it",
+            "backfires",
+            "and",
+            "dies"
+          ],
+          [
+            "he",
+            "follows",
+            "the",
+            "glow",
+            "to",
+            "a",
+            "nearby",
+            "alley",
+            "where",
+            "a",
+            "rival",
+            "s",
+            "car",
+            "sits",
+            "running",
+            "on",
+            "three",
+            "wheels"
+          ],
+          [
+            "the",
+            "glow",
+            "was",
+            "guiding",
+            "him",
+            "to",
+            "steal",
+            "the",
+            "rival",
+            "s",
+            "wheel",
+            "and",
+            "he",
+            "escapes",
+            "with",
+            "the",
+            "part",
+            "before",
+            "the",
+            "police",
+            "arrive"
+          ]
+        ],
+        "timeline_key": [
+          [
+            8007747978797494809,
+            "1c081f19051f1a08211d0b22312a30240a261d0924352c35301d35361c352004231d04272e19342608262b0d2922082a"
+          ],
+          [
+            7324512045667398417,
+            "190b1d17081d180b1e1a101e2b332a1b1f1e0e2d162d402f32233825382e0b991a075b11270c311e032b21282e1c1e25"
+          ],
+          [
+            3522080932304296072,
+            "1a0415250f171e121d2723283c1e1a552c15241b1b1e1a2a2c0a2f2f30200f740f0b331921002f281f2d224b22193121"
+          ],
+          [
+            14547177501155715292,
+            "221a2827212d2215271e12241d142b312e423130411f122f20092f250b311f062f1300221f0c2e1f0a2c281e391c1028"
+          ],
+          [
+            2965943072069829318,
+            "2219271b102627212c180d1c1b0e2b221c2f32363c2e313c28122c2811302e1a352e21381e062a2e1730250e2833192b"
+          ],
+          [
+            2999696026011994240,
+            "160a1d1b0e231b0f291e152a1f142a292a332a3234313432240e2c271430342b3b383a472b112d2b10312c132d361a2f"
+          ],
+          [
+            16204141394425079950,
+            "1a0924190f2b19072318042236172b51413b2a192e1e0027815836715f3c2e253922032f2a1e2532452e3a583a2d2129"
+          ],
+          [
+            18010449994530224352,
+            "0d001615072c1408290c00111d0a27251f3a2117371e0f292e1c363a4644322a362b18341c00252f31382e2a3124002d"
+          ],
+          [
+            18219533074732212982,
+            "280525180a31160a2d0e00152b223723233c271d3921192c38363b333f433b3735282330251630374c4130322f200f28"
+          ],
+          [
+            17339919925639340730,
+            "471834201942191a461916474b353733394f1d3a4d17324b6551564f555844564e2e4d5c4236476e4d3b7c694e3c5963"
+          ],
+          [
+            5530968406210730236,
+            "1e1444181f46191c46171a4832294a2a3e5019344b173c51504e653c4b4e2f3a4926224825083a2d0d332c1137260c3e"
+          ],
+          [
+            7305376699498900598,
+            "171e47162047181d4618244932345222394c1a344b2344574c4c643a4a4e4f62682c28482b06383723404e6262300c38"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-21",
+      "source_headline": "Wrong-way wrench",
+      "source_sha256": "14ff39792129826f2109ac74fb1db5c78b02816f7f3636b6eb8995969e43b919",
+      "source_url": "fiction://original/14ff39792129826f2109ac74",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a mechanic finds a wrench glowing under the hood. He tries to start the engine but it backfires and dies. He follows the glow to a nearby alley where a rival's car sits running on three wheels. The glow was guiding him to steal the rival's wheel, and he escapes with the part before the police arrive.",
+      "title": "GTA Fiction: Wrong-way wrench",
+      "updated_at": "2026-12-21T11:34:42.423431+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
