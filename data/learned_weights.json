@@ -14,14 +14,14 @@
     },
     "EwVFiRrBZ3Y": {
       "eligible_for_learning": false,
-      "observed_on": "2026-12-20",
+      "observed_on": "2026-12-21",
       "sample": {
         "comments": 0.0,
         "likes": 0.0,
         "mode": "youtube_analytics",
-        "retention": 87.31,
+        "retention": 60.28,
         "subscribers": 0.0,
-        "views": 4.0
+        "views": 6.0
       }
     },
     "OTFQxwih69A": {
@@ -38,14 +38,14 @@
     },
     "XxOjnACUOrY": {
       "eligible_for_learning": false,
-      "observed_on": "2026-12-20",
+      "observed_on": "2026-12-21",
       "sample": {
         "comments": 0.0,
         "likes": 0.0,
         "mode": "youtube_analytics",
-        "retention": 44.27,
+        "retention": 41.8,
         "subscribers": 0.0,
-        "views": 4.0
+        "views": 5.0
       }
     },
     "jmobHbbDQhw": {
@@ -85,14 +85,14 @@
     },
     "wf0XsyQ4X1g": {
       "eligible_for_learning": false,
-      "observed_on": "2026-12-20",
+      "observed_on": "2026-12-21",
       "sample": {
         "comments": 0.0,
         "likes": 0.0,
         "mode": "youtube_analytics",
         "retention": 86.88,
         "subscribers": 0.0,
-        "views": 4.0
+        "views": 6.0
       }
     }
   },
@@ -134,6 +134,13 @@
       "music_track": "yevhenastafiev-heist-crime-robbery-638883.mp3",
       "pacing": "creator_punchy_hook",
       "topic_angle": "OFFICIAL_NEWS"
+    },
+    "SuJJKFg-IU0": {
+      "genre": "action",
+      "music_track": "Five Armies.mp3",
+      "primary_emotion": "excitement",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
     },
     "XxOjnACUOrY": {
       "genre": "comedy",
