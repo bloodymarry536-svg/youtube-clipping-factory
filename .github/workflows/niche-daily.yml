@@ -563,7 +563,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 5
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -592,4 +592,26 @@ jobs:
         with:
           name: commons-insert-review
           path: review/footage-review/commons
+          retention-days: 7
+      - name: Check today's free GPU attempt
+        id: ltx_cache
+        if: hashFiles('review/footage-review/review-wan-*.json') != ''
+        uses: actions/cache@v4
+        with:
+          path: review/footage-review/ltx-attempt
+          key: ltx-free-v1-${{ steps.batch.outputs.day }}
+      - name: Generate one silent vertical draft for a supported gap
+        if: steps.ltx_cache.outcome == 'success' && steps.ltx_cache.outputs.cache-hit != 'true'
+        timeout-minutes: 4
+        continue-on-error: true
+        run: |
+          command -v ffmpeg && command -v ffprobe || exit 0
+          python -m app.niche.free_video_review review/footage-review | tee -a "$GITHUB_STEP_SUMMARY"
+        shell: bash
+      - uses: actions/upload-artifact@v4
+        if: hashFiles('review/footage-review/ltx/review.json') != ''
+        continue-on-error: true
+        with:
+          name: free-video-review
+          path: review/footage-review/ltx
           retention-days: 7
