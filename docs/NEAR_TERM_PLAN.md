@@ -1,5 +1,5 @@
 # 2 — NEAR-TERM PLAN | Next upgrades
-Updated 2026-12-20. Important capabilities to build as soon as prerequisites permit. Not immediate release blockers or permission to replace working production. P0 execution lives in [master register](MASTER_TARGET_REGISTER.md); rules in [system rulebook](SYSTEM_RULEBOOK.md). Independent authorized offline preparation is allowed while blocked, but no generator activation until current stability and approval.
+Updated 2026-12-21. Important capabilities to build as soon as prerequisites permit. Not immediate release blockers or permission to replace working production. P0 execution lives in [master register](MASTER_TARGET_REGISTER.md); rules in [system rulebook](SYSTEM_RULEBOOK.md). Independent authorized offline preparation is allowed while blocked, but no generator activation until current stability and approval.
 
 | ID | Upgrade | Dependency / acceptance |
 |---|---|---|
@@ -8,6 +8,21 @@ Updated 2026-12-20. Important capabilities to build as soon as prerequisites per
 | N07 S11/S12 | Niche-wide discovery, creative payoff and source verification | Extend reliable sources, official news, records, comparisons, mechanics, discoveries, NPCs, GTA Online. Factual lanes require verified source facts and permitted visuals, separate approval after stability. No unverified GTA6 claim. |
 | N08 S14 | Resilient missing-resource handling | Bounded retries, safe fallback, fail-closed critical gaps; log missing optional SFX/GIF/music and maintain resource inventory. Preserve active/used history and current mandatory music contract. No new competing storage manager. |
 | N09 S12 | Selective upstream reuse | Audit pinned Wind Comic (MIT) hook/pacing/emotion/continuity; Toonflow (MIT) storyboard roles; ChangJi (Apache-2.0) measured gates. Small tested ports, preserve attribution, no entire stack. CosyVoice English emotional pilot only after weight/voice rights, accent, quality/cost benchmarks, preserve existing voice fallback. |
+| N11 | [₹0 generation options for missing shots](#n11--free-generation-options-for-missing-shots) | Compare candidates against the current LTX review workflow. Use the existing P0-03A gap list and V3-04–06 checks. |
+
+## N11 — Free generation options for missing shots
+
+**Research only · 21 December 2026.** [Becky the Ai Girl’s walkthrough](https://www.youtube.com/watch?v=7niEk8T-wWc) suggests five tools. Keep [LTX](../app/niche/free_video_review.py) and [subject screening](../app/niche/scene_review.py) as the baseline. Reuse the rainy garage and mechanic wheel drafts to compare framing and subject visibility before spending GPU time.
+
+| Priority | Candidate | What to verify |
+|---|---|---|
+| 1 | [TAAFT Video Generator](https://theresanaiforthat.com/@taaft/video-generator/) | The [reported allowance](https://trendatai.com/en/taaft-free-ai-video-generator-tutorial/) is up to 100 eight-second clips per day. Confirm the current quota, portrait output, reference support, watermarks, commercial rights and a permitted free automation interface directly with the provider. |
+| 2 | [Wan 2.2 on Hugging Face](https://huggingface.co/spaces/zerogpu-aoti/wan2-2-fp8da-aoti-faster) | Compare image-to-video against LTX for first-person camera stability and character, vehicle and prop continuity. Use only a reference cleared for external processing. Both draw on the [same ZeroGPU allowance](https://huggingface.co/docs/hub/spaces-api-endpoints). |
+| 3 | [Digen MiniMax H3](https://digen.ai/minimax) | The [free tier](https://resource.digen.ai/minimax-h3-next-generation-ai-video-creation/) lists 360p and five seconds. Verify whether the [automation interface](https://agent.digen.ai/en/docs/mcp) supports H3 at ₹0 and whether detail survives portrait export. Treat unlimited access as unverified. |
+| Backup | [Google Vids](https://vids.new/) | [Google’s promotion](https://blog.google/products-and-platforms/products/workspace/vids-25-videos-offer/) offers up to 25 free generations through 31 January 2027. Recheck the allowance after expiry. Free unattended access remains unverified. |
+| Reference images | [Perchance](https://perchance.org/ai-text-to-image-generator) | Evaluate stills for consistent framing. Verify reuse and processing rights before using a reference in another service. |
+
+**Decision rule.** Rank by usable, rights-cleared shots per day. For one confirmed gap, record native quality, latency, quota used, cost, provenance and whether the requested action and branding remain visible through the ending. Require a documented ₹0 path that stops on quota exhaustion without paid fallback. Keep candidates in review until the existing approval checks pass. No schedule, Drive intake or publishing changes.
 
 ## Promoted work (references only)
 N01 → P0-03/V3-03; N02 → V3-04–06 (P0-08 gate); N03 → V3-03/P0-06; N04 → V3-07/P0-05; N10 → P0-03A. All execution and status are in the master register.
