@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-20T20:25:04.678833+00:00",
+      "updated_at": "2026-12-21T06:52:03.200425+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-20T20:25:04.679939+00:00",
+      "updated_at": "2026-12-21T06:52:03.201370+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-20T20:25:04.681185+00:00",
+      "updated_at": "2026-12-21T06:52:03.202288+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-20T20:25:04.682380+00:00",
+      "updated_at": "2026-12-21T06:52:03.203258+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -3965,6 +3965,214 @@
       "updated_at": "2026-12-20T20:28:20.444976+00:00",
       "upload_status": "uploaded",
       "video_id": "f5hIbgy2Iho",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:ae9548e12e5122078f8c345e",
+      "clip_sha256": "9ae8a277b9c7f286fb44746804b563467c04f0b0a633dc97636a245e897cd1ae",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-21T12:24:50.049749+05:30",
+      "learning_features": {
+        "genre": "horror",
+        "music_track": "Darkest Child.mp3",
+        "primary_emotion": "fear",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "man",
+          "fleeing",
+          "a",
+          "shadow",
+          "creature",
+          "ducked",
+          "into",
+          "a",
+          "neon",
+          "alley",
+          "an",
+          "investigator",
+          "searched",
+          "the",
+          "abandoned",
+          "building",
+          "with",
+          "a",
+          "flashlight",
+          "and",
+          "heard",
+          "two",
+          "voices",
+          "arguing",
+          "the",
+          "creature",
+          "on",
+          "the",
+          "ceiling",
+          "said",
+          "the",
+          "roof",
+          "had",
+          "leaked",
+          "for",
+          "six",
+          "years",
+          "the",
+          "hooded",
+          "man",
+          "fled",
+          "down",
+          "the",
+          "rainy",
+          "alley",
+          "because",
+          "his",
+          "tenant",
+          "wanted",
+          "six",
+          "years",
+          "of",
+          "rent",
+          "back"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "man",
+            "fleeing",
+            "a",
+            "shadow",
+            "creature",
+            "ducked",
+            "into",
+            "a",
+            "neon",
+            "alley"
+          ],
+          [
+            "an",
+            "investigator",
+            "searched",
+            "the",
+            "abandoned",
+            "building",
+            "with",
+            "a",
+            "flashlight",
+            "and",
+            "heard",
+            "two",
+            "voices",
+            "arguing"
+          ],
+          [
+            "the",
+            "creature",
+            "on",
+            "the",
+            "ceiling",
+            "said",
+            "the",
+            "roof",
+            "had",
+            "leaked",
+            "for",
+            "six",
+            "years"
+          ],
+          [
+            "the",
+            "hooded",
+            "man",
+            "fled",
+            "down",
+            "the",
+            "rainy",
+            "alley",
+            "because",
+            "his",
+            "tenant",
+            "wanted",
+            "six",
+            "years",
+            "of",
+            "rent",
+            "back"
+          ]
+        ],
+        "timeline_key": [
+          [
+            11253992780561985841,
+            "2f1018181431140b301d07233e3537201939222946292c3a3a383d29173229193729253c36212e28162f200a2b230e36"
+          ],
+          [
+            16325707640761147584,
+            "0f001e19102f1d1f37190829201c33223c4d2127472511351e0c321a133f1e113b43405118002c1b00341f0e3d332746"
+          ],
+          [
+            17938314452094819518,
+            "176c741239560e073020162d1d636e2a59682d49593d3c3d27233c444f53394d52222b3e20002e45434d334049241531"
+          ],
+          [
+            8086274811175027392,
+            "321d17321f1e504a355750303d2a273922243425255b52321f01233a3732313729575131190121382f2d393f293d3724"
+          ],
+          [
+            2312643527875707360,
+            "2a0f16392824504d374b43253c251f2e11243222206154353114273b3a354042306e673d1e02283324313c3d2d4f4b2f"
+          ],
+          [
+            3924949070450368960,
+            "1700131d041b20051d1f02172c041f2e00243008242f0a203d121f512c393e1428371321371e265d4a3e48222c371420"
+          ],
+          [
+            10633727174897823985,
+            "18081c2e2a332f2d331b131e423c3f2f2d3a2e363a4652435861502f13313120365c6f54393b342e0a2932172c3d4537"
+          ],
+          [
+            1663956466361528817,
+            "1b0a1c4047423b423d1c131e3a2d3824163222193241443f51594c27072f2c13325768503940352607272a0e283d473a"
+          ],
+          [
+            7304962183939584710,
+            "29051f16031e13021d0d00142210261e02291e01281900222c392f3132342d283327142b2c392b344536415b4e291f2f"
+          ],
+          [
+            7524994270155547302,
+            "3b0f3c1d22481f334c39414f39303c3a3d54273b49343843444d4d30253e332f45313b4447505c4c495b5f6871385050"
+          ],
+          [
+            16588506711656326513,
+            "1f1f432b283e34243f220030292e432b273b311c3b2c0338323b4a2b223a31173a2b083b435b6629143c2d11372b093b"
+          ],
+          [
+            942204057555206768,
+            "23113e182b4719334f1a3151281b3d273b4b2645542a4754290e3c2d26432c293e272b4229093c2f0935271a39222c41"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-20",
+      "source_headline": "The Worst Landlord in Vice City",
+      "source_sha256": "ae9548e12e5122078f8c345ee6d3cb1fb11616e66e792dfbf14d4bbea2f159db",
+      "source_url": "fiction://original/ae9548e12e5122078f8c345e",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a man fleeing a shadow creature ducked into a neon alley. An investigator searched the abandoned building with a flashlight and heard two voices arguing. The creature on the ceiling said the roof had leaked for six years. The hooded man fled down the rainy alley because his tenant wanted six years of rent back.",
+      "title": "GTA Fiction: The Worst Landlord in Vice City",
+      "updated_at": "2026-12-21T06:54:50.049735+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
