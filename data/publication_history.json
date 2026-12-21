@@ -4182,6 +4182,8 @@
       "clip_key": "fiction:14ff39792129826f2109ac74",
       "clip_sha256": "341aea26bda33f8e6249f73effdce4987f8e3f6da13c801691c7dd36e24100fd",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-21T17:04:42.423446+05:30",
       "learning_features": {
         "genre": "action",
@@ -4387,11 +4389,12 @@
       "source_headline": "Wrong-way wrench",
       "source_sha256": "14ff39792129826f2109ac74fb1db5c78b02816f7f3636b6eb8995969e43b919",
       "source_url": "fiction://original/14ff39792129826f2109ac74",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a mechanic finds a wrench glowing under the hood. He tries to start the engine but it backfires and dies. He follows the glow to a nearby alley where a rival's car sits running on three wheels. The glow was guiding him to steal the rival's wheel, and he escapes with the part before the police arrive.",
       "title": "GTA Fiction: Wrong-way wrench",
-      "updated_at": "2026-12-21T11:34:42.423431+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-21T11:34:48.417333+00:00",
+      "upload_status": "uploaded",
+      "video_id": "SuJJKFg-IU0",
       "visibility": "public"
     }
   ],

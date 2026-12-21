@@ -1,5 +1,234 @@
 [
   {
+    "title": "Wrong-way wrench",
+    "script": "In this fictional GTA story, a mechanic finds a wrench glowing under the hood. He tries to start the engine but it backfires and dies. He follows the glow to a nearby alley where a rival's car sits running on three wheels. The glow was guiding him to steal the rival's wheel, and he escapes with the part before the police arrive.",
+    "date": "2026-12-18",
+    "id": "14ff39792129826f2109ac74",
+    "status": "used",
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "genre": "action",
+    "primary_emotion": "excitement",
+    "beat_emotions": [
+      "curiosity",
+      "excitement",
+      "excitement",
+      "excitement"
+    ],
+    "visual_requirements": [
+      "In this fictional GTA story, a mechanic finds a wrench glowing under the hood.",
+      "He tries to start the engine but it backfires and dies.",
+      "He follows the glow to a nearby alley where a rival's car sits running on three wheels.",
+      "The glow was guiding him to steal the rival's wheel, and he escapes with the part before the police arrive."
+    ],
+    "supporting_emotions": [
+      "curiosity"
+    ],
+    "clip_key": "86cd4da3253fd7ba0b18",
+    "clip_sha256": "341aea26bda33f8e6249f73effdce4987f8e3f6da13c801691c7dd36e24100fd",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "a",
+        "mechanic",
+        "finds",
+        "a",
+        "wrench",
+        "glowing",
+        "under",
+        "the",
+        "hood",
+        "he",
+        "tries",
+        "to",
+        "start",
+        "the",
+        "engine",
+        "but",
+        "it",
+        "backfires",
+        "and",
+        "dies",
+        "he",
+        "follows",
+        "the",
+        "glow",
+        "to",
+        "a",
+        "nearby",
+        "alley",
+        "where",
+        "a",
+        "rival",
+        "s",
+        "car",
+        "sits",
+        "running",
+        "on",
+        "three",
+        "wheels",
+        "the",
+        "glow",
+        "was",
+        "guiding",
+        "him",
+        "to",
+        "steal",
+        "the",
+        "rival",
+        "s",
+        "wheel",
+        "and",
+        "he",
+        "escapes",
+        "with",
+        "the",
+        "part",
+        "before",
+        "the",
+        "police",
+        "arrive"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "mechanic",
+          "finds",
+          "a",
+          "wrench",
+          "glowing",
+          "under",
+          "the",
+          "hood"
+        ],
+        [
+          "he",
+          "tries",
+          "to",
+          "start",
+          "the",
+          "engine",
+          "but",
+          "it",
+          "backfires",
+          "and",
+          "dies"
+        ],
+        [
+          "he",
+          "follows",
+          "the",
+          "glow",
+          "to",
+          "a",
+          "nearby",
+          "alley",
+          "where",
+          "a",
+          "rival",
+          "s",
+          "car",
+          "sits",
+          "running",
+          "on",
+          "three",
+          "wheels"
+        ],
+        [
+          "the",
+          "glow",
+          "was",
+          "guiding",
+          "him",
+          "to",
+          "steal",
+          "the",
+          "rival",
+          "s",
+          "wheel",
+          "and",
+          "he",
+          "escapes",
+          "with",
+          "the",
+          "part",
+          "before",
+          "the",
+          "police",
+          "arrive"
+        ]
+      ],
+      "timeline_key": [
+        [
+          8007747978797494809,
+          "1c081f19051f1a08211d0b22312a30240a261d0924352c35301d35361c352004231d04272e19342608262b0d2922082a"
+        ],
+        [
+          7324512045667398417,
+          "190b1d17081d180b1e1a101e2b332a1b1f1e0e2d162d402f32233825382e0b991a075b11270c311e032b21282e1c1e25"
+        ],
+        [
+          3522080932304296072,
+          "1a0415250f171e121d2723283c1e1a552c15241b1b1e1a2a2c0a2f2f30200f740f0b331921002f281f2d224b22193121"
+        ],
+        [
+          14547177501155715292,
+          "221a2827212d2215271e12241d142b312e423130411f122f20092f250b311f062f1300221f0c2e1f0a2c281e391c1028"
+        ],
+        [
+          2965943072069829318,
+          "2219271b102627212c180d1c1b0e2b221c2f32363c2e313c28122c2811302e1a352e21381e062a2e1730250e2833192b"
+        ],
+        [
+          2999696026011994240,
+          "160a1d1b0e231b0f291e152a1f142a292a332a3234313432240e2c271430342b3b383a472b112d2b10312c132d361a2f"
+        ],
+        [
+          16204141394425079950,
+          "1a0924190f2b19072318042236172b51413b2a192e1e0027815836715f3c2e253922032f2a1e2532452e3a583a2d2129"
+        ],
+        [
+          18010449994530224352,
+          "0d001615072c1408290c00111d0a27251f3a2117371e0f292e1c363a4644322a362b18341c00252f31382e2a3124002d"
+        ],
+        [
+          18219533074732212982,
+          "280525180a31160a2d0e00152b223723233c271d3921192c38363b333f433b3735282330251630374c4130322f200f28"
+        ],
+        [
+          17339919925639340730,
+          "471834201942191a461916474b353733394f1d3a4d17324b6551564f555844564e2e4d5c4236476e4d3b7c694e3c5963"
+        ],
+        [
+          5530968406210730236,
+          "1e1444181f46191c46171a4832294a2a3e5019344b173c51504e653c4b4e2f3a4926224825083a2d0d332c1137260c3e"
+        ],
+        [
+          7305376699498900598,
+          "171e47162047181d4618244932345222394c1a344b2344574c4c643a4a4e4f62682c28482b06383723404e6262300c38"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "12L6UoNNXRVOukM-itp_O3YbGBgoVSrj_",
+      "1NTXCu__qxkGLhqkiMXWlkgRXTAwXNlTn",
+      "1H7GpjrGDczxAuvvYJi9OEq8o9qdLASij",
+      "1CyvrQi4iBjF8gQELcxW_Yvdw6-7FixA9"
+    ],
+    "music_drive_id": "196TIgESd0cGzuaDJxCtGecS_qaJWU-qh",
+    "youtube_video_id": "SuJJKFg-IU0"
+  },
+  {
     "title": "The Worst Landlord in Vice City",
     "script": "In this fictional GTA story, a man fleeing a shadow creature ducked into a neon alley. An investigator searched the abandoned building with a flashlight and heard two voices arguing. The creature on the ceiling said the roof had leaked for six years. The hooded man fled down the rainy alley because his tenant wanted six years of rent back.",
     "date": "2026-12-20",
