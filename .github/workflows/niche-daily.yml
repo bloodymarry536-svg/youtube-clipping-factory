@@ -563,7 +563,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    timeout-minutes: 10
+    timeout-minutes: 16
     steps:
       - uses: actions/checkout@v4
         with:
@@ -593,21 +593,37 @@ jobs:
           name: commons-insert-review
           path: review/footage-review/commons
           retention-days: 7
-      - name: Check today's free GPU attempt
+      - name: Check today's free video batch
         id: ltx_cache
         if: hashFiles('review/footage-review/review-wan-*.json') != ''
         uses: actions/cache@v4
         with:
           path: review/footage-review/ltx-attempt
           key: ltx-free-v1-${{ steps.batch.outputs.day }}
-      - name: Generate one silent vertical draft for a supported gap
+      - name: Generate up to two distinct vertical drafts within the free quota
         if: steps.ltx_cache.outcome == 'success' && steps.ltx_cache.outputs.cache-hit != 'true'
-        timeout-minutes: 4
+        timeout-minutes: 6
         continue-on-error: true
         run: |
           command -v ffmpeg && command -v ffprobe || exit 0
-          python -m app.niche.free_video_review review/footage-review | tee -a "$GITHUB_STEP_SUMMARY"
+          python -m app.niche.free_video_review review/footage-review --pair | tee -a "$GITHUB_STEP_SUMMARY"
         shell: bash
+      - uses: actions/setup-python@v5
+        id: local_review
+        if: hashFiles('review/footage-review/ltx/review.json') != ''
+        continue-on-error: true
+        with:
+          python-version: '3.12'
+      - name: Check subject visibility and endings locally on CPU
+        if: steps.local_review.outcome == 'success'
+        timeout-minutes: 5
+        continue-on-error: true
+        shell: bash
+        run: |
+          python -m pip install --disable-pip-version-check --only-binary=:all: --no-deps \
+            --target "$RUNNER_TEMP/scene-python" numpy==2.3.5 onnxruntime==1.23.2 tokenizers==0.22.1
+          PYTHONPATH="$RUNNER_TEMP/scene-python" python -S -m app.niche.scene_review \
+            review/footage-review/ltx "$RUNNER_TEMP/scene-model" | tee -a "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         if: hashFiles('review/footage-review/ltx/review.json') != ''
         continue-on-error: true
