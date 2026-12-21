@@ -43,6 +43,13 @@ class FreeVideoTests(unittest.TestCase):
         self.assertIn("helicopter", video.direction(gap("A chopper rises.")))
         self.assertIn("landing circle", video.direction(gap("He finally parks.")))
 
+    def test_receipt_payoff_has_a_distinct_camera_angle(self):
+        chase = video.direction(gap("I spot a receipt hanging from the window."))
+        payoff = video.direction(gap("The paper lists a repair credit."))
+        self.assertIn("flutters", chase)
+        self.assertIn("unfolding", payoff)
+        self.assertNotEqual(chase, payoff)
+
     @patch.object(video, "submit")
     def test_no_unknown_or_unverified_requests(self, submit):
         batch(self.root, gap("Something else"), gap(beat=True), gap(beat=5), None,
