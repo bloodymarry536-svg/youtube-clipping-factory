@@ -59,5 +59,8 @@ class SharedReviewLedger:
     def reserve(self, *args, **kwargs):
         return self._transaction("reserve", *args, **kwargs)
 
+    def bind_first_use(self, *args, **kwargs):
+        return self._transaction("bind_first_use", *args, **kwargs)
+
     def settle(self, *args, **kwargs):
         return self._transaction("settle", *args, **kwargs)

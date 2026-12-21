@@ -87,18 +87,25 @@ class ReviewLedger:
                 or snapshot.observed_at.tzinfo is None or now.tzinfo is None
                 or not 0 <= (now - snapshot.observed_at).total_seconds() <= 60):
             raise Hold("unknown, stale or non-free quota")
-        # Synthetic/verified daily window evidence is required. A live source
-        # must authenticate these boundaries; the prototype never guesses them.
         start, end = snapshot.window_start, snapshot.window_end
-        if (not isinstance(start, datetime) or not isinstance(end, datetime)
-                or start.tzinfo is None or end.tzinfo is None
-                or end - start != timedelta(days=1)
-                or not start <= snapshot.observed_at <= now < end
-                or snapshot.period != snapshot_period(start)):
-            raise Hold("unverified or inconsistent reset window")
-        start_key, end_key, observed = (snapshot_period(t) for t in (start, end, snapshot.observed_at))
+        unstarted = (snapshot.period == "unstarted" and start is None and end is None
+                     and snapshot.free_seconds == FREE_ACCOUNT_CAP)
+        observed = snapshot_period(snapshot.observed_at)
+        if unstarted:
+            # HF starts a rolling 24-hour window only when GPU is first used.
+            # Reserve a single pending request without inventing a reset time.
+            period = "bootstrap:" + observed
+        else:
+            if (not isinstance(start, datetime) or not isinstance(end, datetime)
+                    or start.tzinfo is None or end.tzinfo is None
+                    or end - start != timedelta(days=1)
+                    or not start <= snapshot.observed_at <= now < end
+                    or snapshot.period != snapshot_period(start)):
+                raise Hold("unverified or inconsistent reset window")
+            period = snapshot.period
+            start_key, end_key = snapshot_period(start), snapshot_period(end)
         budget = PROVIDERS[shot.provider]
-        attempt = sha256(f"{snapshot.account}|{snapshot.period}|{key}".encode()).hexdigest()
+        attempt = sha256(f"{snapshot.account}|{period}|{key}".encode()).hexdigest()
         with sqlite3.connect(self.path, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
             owner = db.execute("SELECT account FROM owner WHERE id=1").fetchone()
@@ -108,6 +115,15 @@ class ReviewLedger:
                 raise Hold("unreconciled attempt")
             window = db.execute("SELECT start,end,observed,available FROM window WHERE id=1").fetchone()
             available = snapshot.free_seconds
+            if unstarted:
+                if window and snapshot.observed_at < datetime.fromisoformat(window[1]):
+                    raise Hold("unstarted quota contradicts active window")
+                if not window and db.execute("SELECT 1 FROM attempts").fetchone():
+                    raise Hold("legacy ledger requires reconciliation")
+                db.execute("INSERT OR IGNORE INTO owner VALUES(1,?)", (snapshot.account,))
+                db.execute("INSERT INTO attempts VALUES(?,?,?,?,?,NULL,'pending')",
+                           (attempt, period, key, shot.provider, budget))
+                return attempt
             if window:
                 old_start, old_end, old_observed, old_available = window
                 if snapshot.observed_at <= datetime.fromisoformat(old_observed):
@@ -135,6 +151,36 @@ class ReviewLedger:
                        (attempt, snapshot.period, key, shot.provider, budget))
         return attempt
 
+    def bind_first_use(self, attempt, snapshot, *, now=None):
+        """Bind a pending first-use reservation to a subsequently observed HF window.
+
+        Binding is not a receipt and leaves the attempt pending. A caller must
+        authenticate the observations and reconcile the terminal provider outcome.
+        """
+        now = now or datetime.now(timezone.utc)
+        if not isinstance(snapshot, Snapshot) or snapshot.free_only is not True:
+            raise Hold("unverified first-use evidence")
+        start, end, observed = snapshot.window_start, snapshot.window_end, snapshot.observed_at
+        if (not all(isinstance(t, datetime) and t.tzinfo is not None for t in (start,end,observed,now))
+                or end-start != timedelta(days=1) or snapshot.period != snapshot_period(start)
+                or not start <= observed <= now < end or not 0 <= (now-observed).total_seconds() <= 60
+                or type(snapshot.free_seconds) is not int or not 0 <= snapshot.free_seconds < FREE_ACCOUNT_CAP):
+            raise Hold("first-use window not established")
+        with sqlite3.connect(self.path, timeout=10) as db:
+            db.execute("BEGIN IMMEDIATE")
+            owner = db.execute("SELECT account FROM owner WHERE id=1").fetchone()
+            row = db.execute("SELECT period,reserved,outcome FROM attempts WHERE key=?", (attempt,)).fetchone()
+            if not owner or owner[0] != snapshot.account or not row or row[2] != "pending" or not row[0].startswith("bootstrap:"):
+                raise Hold("unknown first-use reservation")
+            initial = datetime.fromisoformat(row[0].removeprefix("bootstrap:"))
+            old = db.execute("SELECT end FROM window WHERE id=1").fetchone()
+            if start < initial or (old and start < datetime.fromisoformat(old[0])):
+                raise Hold("first-use reset precedes reservation")
+            available = min(snapshot.free_seconds, FREE_ACCOUNT_CAP-row[1])
+            db.execute("INSERT OR REPLACE INTO window VALUES(1,?,?,?,?)",
+                       (snapshot.period,snapshot_period(end),snapshot_period(observed),available))
+            db.execute("UPDATE attempts SET period=? WHERE key=?", (snapshot.period,attempt))
+
     def settle(self, attempt, *, charged_seconds, final_outcome, verified_receipt):
         """Only accept explicit final quota evidence. Uncertain outcomes stay pending.
 
@@ -152,8 +198,10 @@ class ReviewLedger:
                 raise Hold("unknown or settled receipt")
             if not db.execute("SELECT 1 FROM window WHERE start=?", (row[2],)).fetchone():
                 raise Hold("receipt window missing")
-            db.execute("UPDATE window SET available=MAX(0,MIN(?,available+?-?)) WHERE id=1",
-                       (FREE_ACCOUNT_CAP, row[1], charged_seconds))
+            # A later provider read may already include the deduction. Never
+            # increase the balance through a receipt; reserve conservatively.
+            db.execute("UPDATE window SET available=MAX(0,available-MAX(0,?-?)) WHERE id=1",
+                       (charged_seconds, row[1]))
             db.execute("UPDATE attempts SET charged=?,outcome=? WHERE key=?",
                        (charged_seconds, final_outcome, attempt))
 
