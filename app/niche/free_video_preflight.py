@@ -5,7 +5,7 @@ and use one durable transactional store across all workers. This module does
 not obtain or authenticate provider receipts. Never put tokens in the ledger.
 """
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from hashlib import sha256
 from pathlib import Path
 import json
@@ -30,6 +30,12 @@ class Snapshot:
     free_seconds: int
     observed_at: datetime
     free_only: bool
+    window_start: datetime | None = None
+    window_end: datetime | None = None
+
+
+def snapshot_period(start):
+    return start.astimezone(timezone.utc).isoformat()
 
 
 @dataclass(frozen=True)
@@ -58,6 +64,8 @@ class ReviewLedger:
         with sqlite3.connect(self.path) as db:
             db.executescript("""
                 CREATE TABLE IF NOT EXISTS owner (id INTEGER PRIMARY KEY CHECK(id=1), account TEXT NOT NULL);
+                CREATE TABLE IF NOT EXISTS window (id INTEGER PRIMARY KEY CHECK(id=1),
+                    start TEXT NOT NULL, end TEXT NOT NULL, observed TEXT NOT NULL, available INTEGER NOT NULL);
                 CREATE TABLE IF NOT EXISTS attempts (
                     key TEXT PRIMARY KEY, period TEXT NOT NULL, shot TEXT NOT NULL,
                     provider TEXT NOT NULL, reserved INTEGER NOT NULL,
@@ -79,6 +87,16 @@ class ReviewLedger:
                 or snapshot.observed_at.tzinfo is None or now.tzinfo is None
                 or not 0 <= (now - snapshot.observed_at).total_seconds() <= 60):
             raise Hold("unknown, stale or non-free quota")
+        # Synthetic/verified daily window evidence is required. A live source
+        # must authenticate these boundaries; the prototype never guesses them.
+        start, end = snapshot.window_start, snapshot.window_end
+        if (not isinstance(start, datetime) or not isinstance(end, datetime)
+                or start.tzinfo is None or end.tzinfo is None
+                or end - start != timedelta(days=1)
+                or not start <= snapshot.observed_at <= now < end
+                or snapshot.period != snapshot_period(start)):
+            raise Hold("unverified or inconsistent reset window")
+        start_key, end_key, observed = (snapshot_period(t) for t in (start, end, snapshot.observed_at))
         budget = PROVIDERS[shot.provider]
         attempt = sha256(f"{snapshot.account}|{snapshot.period}|{key}".encode()).hexdigest()
         with sqlite3.connect(self.path, timeout=10) as db:
@@ -88,15 +106,31 @@ class ReviewLedger:
                 raise Hold("account switching forbidden")
             if db.execute("SELECT 1 FROM attempts WHERE outcome='pending'").fetchone():
                 raise Hold("unreconciled attempt")
+            window = db.execute("SELECT start,end,observed,available FROM window WHERE id=1").fetchone()
+            available = snapshot.free_seconds
+            if window:
+                old_start, old_end, old_observed, old_available = window
+                if snapshot.observed_at <= datetime.fromisoformat(old_observed):
+                    raise Hold("replayed or out-of-order balance")
+                if start_key == old_start:
+                    if end_key != old_end:
+                        raise Hold("window relabeling")
+                    available = min(available, old_available)
+                elif start < datetime.fromisoformat(old_end):
+                    raise Hold("overlapping or rolled back reset")
+            elif db.execute("SELECT 1 FROM attempts").fetchone():
+                raise Hold("legacy ledger requires reconciliation")
             if db.execute("SELECT 1 FROM attempts WHERE period=? AND shot=?",
                           (snapshot.period, key)).fetchone():
                 raise Hold("duplicate shot")
             count, total = db.execute(
                 "SELECT COUNT(*), COALESCE(SUM(charged),0) FROM attempts WHERE period=?",
                 (snapshot.period,)).fetchone()
-            if count >= DAILY_ATTEMPTS or budget > min(snapshot.free_seconds, FREE_ACCOUNT_CAP - total):
+            if count >= DAILY_ATTEMPTS or budget > min(available, FREE_ACCOUNT_CAP - total):
                 raise Hold("daily limit or insufficient quota")
             db.execute("INSERT OR IGNORE INTO owner VALUES(1,?)", (snapshot.account,))
+            db.execute("INSERT OR REPLACE INTO window VALUES(1,?,?,?,?)",
+                       (start_key, end_key, observed, available - budget))
             db.execute("INSERT INTO attempts VALUES(?,?,?,?,?,NULL,'pending')",
                        (attempt, snapshot.period, key, shot.provider, budget))
         return attempt
@@ -113,9 +147,13 @@ class ReviewLedger:
             raise Hold("unverified outcome")
         with sqlite3.connect(self.path, timeout=10) as db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT outcome FROM attempts WHERE key=?", (attempt,)).fetchone()
+            row = db.execute("SELECT outcome,reserved,period FROM attempts WHERE key=?", (attempt,)).fetchone()
             if not row or row[0] != "pending":
                 raise Hold("unknown or settled receipt")
+            if not db.execute("SELECT 1 FROM window WHERE start=?", (row[2],)).fetchone():
+                raise Hold("receipt window missing")
+            db.execute("UPDATE window SET available=MAX(0,MIN(?,available+?-?)) WHERE id=1",
+                       (FREE_ACCOUNT_CAP, row[1], charged_seconds))
             db.execute("UPDATE attempts SET charged=?,outcome=? WHERE key=?",
                        (charged_seconds, final_outcome, attempt))
 

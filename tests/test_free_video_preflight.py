@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 import unittest
 
-from app.niche.free_video_preflight import Hold, ReviewLedger, Shot, Snapshot, wan_review_plan, verify_wan_native
+from app.niche.free_video_preflight import Hold, ReviewLedger, Shot, Snapshot, snapshot_period, wan_review_plan, verify_wan_native
 
 
 class Preflight(unittest.TestCase):
@@ -20,7 +20,9 @@ class Preflight(unittest.TestCase):
         self.shot = Shot("a"*24, 1, "wan")
 
     def snap(self, free=300, account="a"*64, period="p1", free_only=True, delta=0):
-        return Snapshot(account, period, free, self.now+timedelta(seconds=delta), free_only)
+        start = datetime(2026,12,22,tzinfo=timezone.utc) + timedelta(days=(period=="p2"))
+        return Snapshot(account, snapshot_period(start), free, self.now+timedelta(seconds=delta),
+                        free_only, start, start+timedelta(days=1))
 
     def reserve(self, shot=None, snapshot=None):
         return self.ledger.reserve(shot or self.shot, snapshot or self.snap(), now=self.now)
@@ -68,10 +70,12 @@ class Preflight(unittest.TestCase):
         for beat in (1, 2):
             key = self.reserve(Shot("a"*24, beat, "wan"))
             self.ledger.settle(key, charged_seconds=40, final_outcome="completed", verified_receipt=True)
+            self.now += timedelta(seconds=1)
             with self.assertRaises(Hold):
                 self.ledger.settle(key, charged_seconds=0, final_outcome="failed", verified_receipt=True)
         with self.assertRaises(Hold):
             self.reserve(Shot("a"*24, 3, "wan"))
+        self.now = datetime(2026,12,23,tzinfo=timezone.utc)
         self.assertTrue(self.reserve(Shot("a"*24, 3, "wan"), self.snap(period="p2")))
 
     @unittest.skipUnless(shutil.which("ffmpeg") and shutil.which("ffprobe"), "FFmpeg required")
