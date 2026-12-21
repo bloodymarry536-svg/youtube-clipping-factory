@@ -3971,6 +3971,8 @@
       "clip_key": "fiction:ae9548e12e5122078f8c345e",
       "clip_sha256": "9ae8a277b9c7f286fb44746804b563467c04f0b0a633dc97636a245e897cd1ae",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-21T12:24:50.049749+05:30",
       "learning_features": {
         "genre": "horror",
@@ -4168,11 +4170,12 @@
       "source_headline": "The Worst Landlord in Vice City",
       "source_sha256": "ae9548e12e5122078f8c345ee6d3cb1fb11616e66e792dfbf14d4bbea2f159db",
       "source_url": "fiction://original/ae9548e12e5122078f8c345e",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a man fleeing a shadow creature ducked into a neon alley. An investigator searched the abandoned building with a flashlight and heard two voices arguing. The creature on the ceiling said the roof had leaked for six years. The hooded man fled down the rainy alley because his tenant wanted six years of rent back.",
       "title": "GTA Fiction: The Worst Landlord in Vice City",
-      "updated_at": "2026-12-21T06:54:50.049735+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-21T06:54:56.608769+00:00",
+      "upload_status": "uploaded",
+      "video_id": "5NJCh8ZBl9k",
       "visibility": "public"
     }
   ],

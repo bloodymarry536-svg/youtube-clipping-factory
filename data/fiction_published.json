@@ -1,5 +1,224 @@
 [
   {
+    "title": "The Worst Landlord in Vice City",
+    "script": "In this fictional GTA story, a man fleeing a shadow creature ducked into a neon alley. An investigator searched the abandoned building with a flashlight and heard two voices arguing. The creature on the ceiling said the roof had leaked for six years. The hooded man fled down the rainy alley because his tenant wanted six years of rent back.",
+    "date": "2026-12-20",
+    "id": "ae9548e12e5122078f8c345e",
+    "status": "used",
+    "genre": "horror",
+    "primary_emotion": "fear",
+    "beat_emotions": [
+      "fear",
+      "fear",
+      "fear",
+      "fear"
+    ],
+    "visual_requirements": [
+      "man flees shadow creature",
+      "investigator flashlight abandoned building",
+      "ceiling creature flashlight",
+      "hooded man flees rainy alley"
+    ],
+    "supporting_emotions": [],
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "clip_key": "ca07c13a0393cfb38d51",
+    "clip_sha256": "9ae8a277b9c7f286fb44746804b563467c04f0b0a633dc97636a245e897cd1ae",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "a",
+        "man",
+        "fleeing",
+        "a",
+        "shadow",
+        "creature",
+        "ducked",
+        "into",
+        "a",
+        "neon",
+        "alley",
+        "an",
+        "investigator",
+        "searched",
+        "the",
+        "abandoned",
+        "building",
+        "with",
+        "a",
+        "flashlight",
+        "and",
+        "heard",
+        "two",
+        "voices",
+        "arguing",
+        "the",
+        "creature",
+        "on",
+        "the",
+        "ceiling",
+        "said",
+        "the",
+        "roof",
+        "had",
+        "leaked",
+        "for",
+        "six",
+        "years",
+        "the",
+        "hooded",
+        "man",
+        "fled",
+        "down",
+        "the",
+        "rainy",
+        "alley",
+        "because",
+        "his",
+        "tenant",
+        "wanted",
+        "six",
+        "years",
+        "of",
+        "rent",
+        "back"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "man",
+          "fleeing",
+          "a",
+          "shadow",
+          "creature",
+          "ducked",
+          "into",
+          "a",
+          "neon",
+          "alley"
+        ],
+        [
+          "an",
+          "investigator",
+          "searched",
+          "the",
+          "abandoned",
+          "building",
+          "with",
+          "a",
+          "flashlight",
+          "and",
+          "heard",
+          "two",
+          "voices",
+          "arguing"
+        ],
+        [
+          "the",
+          "creature",
+          "on",
+          "the",
+          "ceiling",
+          "said",
+          "the",
+          "roof",
+          "had",
+          "leaked",
+          "for",
+          "six",
+          "years"
+        ],
+        [
+          "the",
+          "hooded",
+          "man",
+          "fled",
+          "down",
+          "the",
+          "rainy",
+          "alley",
+          "because",
+          "his",
+          "tenant",
+          "wanted",
+          "six",
+          "years",
+          "of",
+          "rent",
+          "back"
+        ]
+      ],
+      "timeline_key": [
+        [
+          11253992780561985841,
+          "2f1018181431140b301d07233e3537201939222946292c3a3a383d29173229193729253c36212e28162f200a2b230e36"
+        ],
+        [
+          16325707640761147584,
+          "0f001e19102f1d1f37190829201c33223c4d2127472511351e0c321a133f1e113b43405118002c1b00341f0e3d332746"
+        ],
+        [
+          17938314452094819518,
+          "176c741239560e073020162d1d636e2a59682d49593d3c3d27233c444f53394d52222b3e20002e45434d334049241531"
+        ],
+        [
+          8086274811175027392,
+          "321d17321f1e504a355750303d2a273922243425255b52321f01233a3732313729575131190121382f2d393f293d3724"
+        ],
+        [
+          2312643527875707360,
+          "2a0f16392824504d374b43253c251f2e11243222206154353114273b3a354042306e673d1e02283324313c3d2d4f4b2f"
+        ],
+        [
+          3924949070450368960,
+          "1700131d041b20051d1f02172c041f2e00243008242f0a203d121f512c393e1428371321371e265d4a3e48222c371420"
+        ],
+        [
+          10633727174897823985,
+          "18081c2e2a332f2d331b131e423c3f2f2d3a2e363a4652435861502f13313120365c6f54393b342e0a2932172c3d4537"
+        ],
+        [
+          1663956466361528817,
+          "1b0a1c4047423b423d1c131e3a2d3824163222193241443f51594c27072f2c13325768503940352607272a0e283d473a"
+        ],
+        [
+          7304962183939584710,
+          "29051f16031e13021d0d00142210261e02291e01281900222c392f3132342d283327142b2c392b344536415b4e291f2f"
+        ],
+        [
+          7524994270155547302,
+          "3b0f3c1d22481f334c39414f39303c3a3d54273b49343843444d4d30253e332f45313b4447505c4c495b5f6871385050"
+        ],
+        [
+          16588506711656326513,
+          "1f1f432b283e34243f220030292e432b273b311c3b2c0338323b4a2b223a31173a2b083b435b6629143c2d11372b093b"
+        ],
+        [
+          942204057555206768,
+          "23113e182b4719334f1a3151281b3d273b4b2645542a4754290e3c2d26432c293e272b4229093c2f0935271a39222c41"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "1mf84h34OLIEBlK0NFsP0NIgyZDobNuug",
+      "1clDzYHsd8zKA02Evtm5hadrnaW1xtnlr",
+      "1ZQLIcTZl0fPWVTwXdtZJBlmTbuPZTgIU",
+      "11b0_ZeDf3YN65W_y4CN0SDYO1Ftdu_sb"
+    ],
+    "music_drive_id": "1yvHAltI_qHeGaPCDTE5-Bj4YkZxQRytr",
+    "youtube_video_id": "5NJCh8ZBl9k"
+  },
+  {
     "title": "The Phone That Called Itself",
     "script": "In this fictional GTA mystery, a phone on my dashboard rang from my own number. My voice told me to get out before the black sedan reached the garage. I jumped out and watched the driverless sedan roll away without me. Then I saw my reflection in the storefront still holding the phone, telling me to get out.",
     "date": "2026-12-20",
