@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-21T11:32:18.629530+00:00",
+      "updated_at": "2026-12-21T23:25:30.186925+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-21T11:32:18.630228+00:00",
+      "updated_at": "2026-12-21T23:25:30.187835+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-21T11:32:18.630962+00:00",
+      "updated_at": "2026-12-21T23:25:30.188697+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-21T11:32:18.631647+00:00",
+      "updated_at": "2026-12-21T23:25:30.189438+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -4395,6 +4395,214 @@
       "updated_at": "2026-12-21T11:34:48.417333+00:00",
       "upload_status": "uploaded",
       "video_id": "SuJJKFg-IU0",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:fe7eca7019c15a8076615a08",
+      "clip_sha256": "2c4751903429456b7b6348a6c6e571c287fc9549a90e83fe6db7edd374bc759b",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-22T04:58:18.615057+05:30",
+      "learning_features": {
+        "genre": "mystery",
+        "music_track": "Long Note Two.mp3",
+        "primary_emotion": "suspense",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "mystery",
+          "i",
+          "stole",
+          "a",
+          "red",
+          "supercar",
+          "and",
+          "the",
+          "cops",
+          "gave",
+          "me",
+          "an",
+          "escort",
+          "at",
+          "the",
+          "barricade",
+          "an",
+          "officer",
+          "screamed",
+          "at",
+          "me",
+          "to",
+          "run",
+          "before",
+          "the",
+          "streetlights",
+          "died",
+          "i",
+          "vaulted",
+          "an",
+          "alley",
+          "fence",
+          "as",
+          "something",
+          "behind",
+          "me",
+          "screamed",
+          "in",
+          "my",
+          "own",
+          "voice",
+          "my",
+          "reflection",
+          "hammered",
+          "on",
+          "a",
+          "shop",
+          "window",
+          "from",
+          "inside",
+          "yelling",
+          "officer",
+          "you",
+          "saved",
+          "my",
+          "shadow"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "mystery",
+            "i",
+            "stole",
+            "a",
+            "red",
+            "supercar",
+            "and",
+            "the",
+            "cops",
+            "gave",
+            "me",
+            "an",
+            "escort"
+          ],
+          [
+            "at",
+            "the",
+            "barricade",
+            "an",
+            "officer",
+            "screamed",
+            "at",
+            "me",
+            "to",
+            "run",
+            "before",
+            "the",
+            "streetlights",
+            "died"
+          ],
+          [
+            "i",
+            "vaulted",
+            "an",
+            "alley",
+            "fence",
+            "as",
+            "something",
+            "behind",
+            "me",
+            "screamed",
+            "in",
+            "my",
+            "own",
+            "voice"
+          ],
+          [
+            "my",
+            "reflection",
+            "hammered",
+            "on",
+            "a",
+            "shop",
+            "window",
+            "from",
+            "inside",
+            "yelling",
+            "officer",
+            "you",
+            "saved",
+            "my",
+            "shadow"
+          ]
+        ],
+        "timeline_key": [
+          [
+            8771074481563654308,
+            "16001a1502241200240e05202b1a2e2c2d36392d3a35515b48423a4f4a3c5e4a3f4d4e524c1c27853115701b0d4d0d1c"
+          ],
+          [
+            17641377343986524384,
+            "14001f1a082221112415051f271b303c3a3e3d3b352e2b2d45253356343a6c4c365b3c2256555b8a684d8e612b4c2019"
+          ],
+          [
+            4482932770529812624,
+            "0f001f1902242008221f061c321f2c3027363b38412f2b3652414a52393c4f434b474e5f56525454272c5316234a2831"
+          ],
+          [
+            10288686230341740740,
+            "1100231703251603281000272418392417372207321a0636423a453a3c3640414030404b352d363b35323d443a344845"
+          ],
+          [
+            17029128857903636816,
+            "13002116042b16052d14062a22132f2018391a1a3d221534474b493c3c4c281c3c2814372b14392c0f38290b34230a31"
+          ],
+          [
+            14173450473337577632,
+            "10002415032b17062c1301261e09321a153d221c3a2a21393a3c462b29422814343328482308312c09332f1839251d3c"
+          ],
+          [
+            11248898096668507896,
+            "284d643f3a552e12331204226197a43a738a23294624142b517f90617b98230e3825152d4872855471841d062a250e31"
+          ],
+          [
+            3474626146685216992,
+            "0f11361929473a203f180020212e48285c6e252e4931203232374a3b406329143f27122f281e413c3c5628163b1e0730"
+          ],
+          [
+            4079377868775519922,
+            "333e5a244b601a26440c0228608896616e80484c5f28324f618ca14951781b0d39282547425e7b5c93ad2e476b464a56"
+          ],
+          [
+            7220048153566779616,
+            "3b4654617b7d5e7d7c52706c6055714e676e4d65656172714b54573f5a5b65695f6c78715949423a46503441563e4251"
+          ],
+          [
+            2750155442396038328,
+            "354d5b617e7e4f706e5976715f5f753f5f65556365596a6a384d513e535663645a596b663d4a50344052364457454654"
+          ],
+          [
+            3110524737791443004,
+            "4153614d6b6b4867665e7a77546271415e645c646654666631494f3c4e5566645c55696338434f2f3e592f3754444553"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-21",
+      "source_headline": "What If the Cops Protected You From Yourself?",
+      "source_sha256": "fe7eca7019c15a8076615a082b97da8affbeef1c5c9ab072a794e1966f7d9cb8",
+      "source_url": "fiction://original/fe7eca7019c15a8076615a08",
+      "status": "pending",
+      "summary": "In this fictional GTA mystery, I stole a red supercar and the cops gave me an escort. At the barricade, an officer screamed at me to run before the streetlights died. I vaulted an alley fence as something behind me screamed in my own voice. My reflection hammered on a shop window from inside, yelling, 'Officer, you saved my shadow!'",
+      "title": "GTA Fiction: What If the Cops Protected You From Yourself?",
+      "updated_at": "2026-12-21T23:28:18.615041+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
