@@ -17,6 +17,7 @@ LICENSE = "https://huggingface.co/Lightricks/LTX-Video/blob/main/LTX-Video-Open-
 
 # Only these public, single-action directions leave the runner. No scripts,
 # Drive files, private reference frames, account tokens or user data are sent.
+STYLE = " Photorealistic, vertical, one uninterrupted shot. No captions, logos or HUD."
 SHOTS = (
     ("wheel|tire", "First person looking down between my forearms. My black gloves grip the rim of one upright car wheel in a wet brick alley. I pull the wheel up to my chest. My hands and the wheel remain visible in the lower half of my view until the end. Red and blue reflections sweep the wet ground."),
     ("wrench", "Mechanic's first person view over an open engine bay at night. One chrome wrench on the dark engine slowly begins to glow turquoise, casting green light across the nearby metal. Subtle breathing motion."),
@@ -55,7 +56,7 @@ def direction(row):
     action = action.partition(" Keep subject")[0].lower()
     for pattern, shot in SHOTS:
         if re.search(r"\b(?:" + pattern + r")\b", action):
-            return shot + " Photorealistic, vertical, one uninterrupted shot. No captions, logos or HUD."
+            return shot + STYLE
     return None
 
 
@@ -133,14 +134,14 @@ def generate(row, out):
         report = dict(story_id=row["story_id"], beat=row["beat"], filename=name, prompt=prompt,
                       source=SPACE, license_reference=LICENSE, seed=seed, seconds=seconds,
                       sha256=hashlib.sha256(data).hexdigest(), review_required=True,
-                      visual_match_verified=False, rights_approved=False, publishable=False)
+                      visual_match_verified=False, rights_approved=False, publishable=False,
+                      screening={"status": "hold_unchecked"})
         clip.replace(out/name)
         (out/"review.json").write_text(json.dumps(report, indent=2) + "\n")
     return report
 
 
-
-def stage(root, day=None):
+def stage(root, day=None, *, pair=False):
     """Rotate through supported gaps. Cache only a daily attempt marker, never an MP4."""
     day = day or datetime.now(timezone.utc).date()
     pending = {}
@@ -159,16 +160,30 @@ def stage(root, day=None):
         stamp.touch(exist_ok=False)
     except FileExistsError:
         return "already attempted today"
-    row = pending[sorted(pending)[day.toordinal() % len(pending)]]
+    keys = sorted(pending)
+    start = day.toordinal() % len(keys)
+    row = pending[keys[start]]
     out = root/"ltx"
-    try:
-        report = generate(row, out)
-    except (OSError, ValueError, KeyError, IndexError, TypeError, RuntimeError,
-            subprocess.SubprocessError) as exc:
-        # Never print external response text, URLs or user-supplied prompts.
-        return f"no usable free clip ({type(exc).__name__}), skipped without retry"
-    return f"staged {report['filename']} for review only"
+    selections = [(row, out)]
+    if pair:
+        # Offset by half a rotation so consecutive days cover different shots.
+        for i in range(len(keys)):
+            other = pending[keys[(start + len(keys)//2 + i) % len(keys)]]
+            if direction(other) != direction(row):
+                selections.append((other, out/"second"))
+                break
+    result = []
+    for selected, folder in selections:
+        try:
+            report = generate(selected, folder)
+        except (OSError, ValueError, KeyError, IndexError, TypeError, RuntimeError,
+                subprocess.SubprocessError) as exc:
+            # Never print response text or prompts. A failed first request ends the batch.
+            result.append(f"no usable free clip ({type(exc).__name__}), skipped without retry")
+            break
+        result.append(f"staged {report['filename']} for review only")
+    return " / ".join(result)
 
 
 if __name__ == "__main__":
-    print("Free video:", stage(Path(sys.argv[1])))
+    print("Free video:", stage(Path(sys.argv[1]), pair=sys.argv[2:] == ["--pair"]))
