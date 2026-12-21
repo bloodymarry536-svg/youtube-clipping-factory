@@ -1,0 +1,25 @@
+name: N11 read-only quota evidence
+on:
+  push:
+    branches: [n11-offline-quota-wan-preflight]
+permissions:
+  contents: read
+jobs:
+  quota:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Read explicit account quota if configured
+        env:
+          HF_QUOTA_READ_TOKEN: ${{ secrets.HF_QUOTA_READ_TOKEN }}
+        shell: bash
+        run: |
+          if [ -z "${HF_QUOTA_READ_TOKEN:-}" ]; then
+            echo "Quota probe skipped: HF_QUOTA_READ_TOKEN is not configured" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          python -m pip install --quiet "huggingface_hub==2.1.1"
+          python -m app.niche.hf_quota_evidence | tee -a "$GITHUB_STEP_SUMMARY"

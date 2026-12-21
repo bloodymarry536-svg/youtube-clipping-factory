@@ -34,7 +34,7 @@ def read_free_quota(token, *, api_factory=None, clock=None):
         api = api_factory(endpoint="https://huggingface.co", token=token)
         who = api.whoami(token=token)
         quota = api.get_zero_gpu_quota(token=token)
-    except Exception as exc:
+    except Exception:
         # HTTP exceptions can contain auth headers or user information.
         raise Hold("Hugging Face quota or identity read unavailable") from None
     finished = clock()
@@ -46,11 +46,14 @@ def read_free_quota(token, *, api_factory=None, clock=None):
             or not isinstance(who.get("id"),str) or not who["id"].strip()):
         raise Hold("personal free account unverified")
     try:
-        base, remaining, over = (_seconds(getattr(quota,k)) for k in ("base","remaining","overquota_used"))
+        base, remaining = (_seconds(getattr(quota,k)) for k in ("base","remaining"))
+        # The documented field may be None. Only the already-verified personal
+        # free tier with base=300 is eligible, and any positive paid use holds.
+        over = None if quota.overquota_used is None else _seconds(quota.overquota_used)
         reset = quota.resets_at
     except AttributeError:
         raise Hold("unsupported quota response") from None
-    if base != FREE_ACCOUNT_CAP or remaining > base or over != 0:
+    if base != FREE_ACCOUNT_CAP or remaining > base or over not in (None, 0):
         raise Hold("unexpected tier or paid quota")
     account = sha256(("huggingface:"+who["id"]).encode()).hexdigest()
     if reset is None:
@@ -64,3 +67,30 @@ def read_free_quota(token, *, api_factory=None, clock=None):
     if not start <= observed <= finished < reset:
         raise Hold("quota reset crossed during read")
     return Snapshot(account,snapshot_period(start),math.floor(remaining),observed,True,start,reset)
+
+
+def main():
+    """Optional CLI evidence only. Never print the token or account identifier."""
+    import os
+    import json
+    token = os.environ.get("HF_QUOTA_READ_TOKEN")
+    if not token:
+        print("Quota probe skipped: HF_QUOTA_READ_TOKEN is not configured")
+        return
+    try:
+        s = read_free_quota(token)
+    except Hold:
+        print("Quota probe held: account, permission, balance or reset unverified")
+        raise SystemExit(1) from None
+    print(json.dumps({
+        "status": "verified_free_quota_read",
+        "free_seconds": s.free_seconds,
+        "observed_at": s.observed_at.isoformat(),
+        "resets_at": s.window_end.isoformat() if s.window_end else None,
+        "window_started": s.window_start is not None,
+        "generation_calls": 0,
+    }))
+
+
+if __name__ == "__main__":
+    main()

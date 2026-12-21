@@ -29,11 +29,12 @@ class QuotaEvidenceTest(unittest.TestCase):
         self.assertEqual(s.window_end,NOW+timedelta(hours=2))
         self.factory.assert_called_once_with(endpoint="https://huggingface.co",token="synthetic-test-token")
         self.assertNotIn("synthetic",repr(s))
+        self.assertEqual(self.evidence(paid=None).free_seconds,300)
         with self.assertRaises(Hold):
             read_free_quota("",api_factory=self.factory)
 
     def test_paid_unknown_and_reset_boundary(self):
-        for vals in ({"base":2400},{"paid":1},{"paid":None},{"remaining":float("nan")},
+        for vals in ({"base":2400},{"paid":1},{"remaining":float("nan")},
                      {"remaining":200},{"reset":NOW},{"reset":NOW.replace(tzinfo=None)},
                      {"reset":NOW+timedelta(days=2)}):
             with self.subTest(vals=vals),self.assertRaises(Hold):
