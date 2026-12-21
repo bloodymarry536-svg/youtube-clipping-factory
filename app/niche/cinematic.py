@@ -719,7 +719,7 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                     "input_seconds": round(read_seconds, 3),
                     "source_duration_seconds": clip_duration,
                     "loop_enabled": not finale,
-                    **({"playback_speed": speed} if finale else {}),,
+                    **({"playback_speed": speed} if finale else {}),
                 })
             cmd += ["-ss",f"{seek_offset:.3f}", *([] if finale else ["-stream_loop","-1"]),
                     "-t",f"{read_seconds:.3f}","-i",str(asset)]
