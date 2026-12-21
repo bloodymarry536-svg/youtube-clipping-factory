@@ -457,6 +457,8 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                     item["story_direction"] = context
                     visual_beats = visual_lines(story_beats, context)
                 script=fiction_visual_script(card,story_beats,len(accepted),duration) if fiction_preview else build_script(card,len(accepted),duration,episode=episode,format_name=archetype)
+                # Retain the previous runtime budget as moving story footage.
+                script["story_tail_seconds"] = outro
                 script_path=base.with_suffix(".json")
                 script_path.write_text(json.dumps(script,indent=2),encoding="utf-8")
                 broll_dir=Path("assets/broll")
@@ -503,7 +505,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                        {"broll_paths": evergreen_assets} if selection_pass == "evergreen" else {}))
                 if publication or drive_preview:
                     item["rendered_shot_inputs"] = shot_report
-                _shots=split_scenes_into_visual_shots(script["scenes"],2.0)
+                _shots=shot_report or split_scenes_into_visual_shots(script["scenes"],2.0)
                 item["visual_mix"]={"fresh_flux_or_generated":0,"veo":len(_shots),"total":len(_shots),
                                      "fresh_percent":0.0,"veo_percent":100.0}
                 music_pool=sorted(Path("assets/music").glob("*.mp3"))
@@ -588,7 +590,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                         measured_bed["measured_music_gain"] = fiction_bed_gain(wav, music, duration)
                     item["music"]["mix_gain"] = measured_bed["measured_music_gain"]
                 rendered=render_clips(background,[{
-                    "start_seconds":0.0,"end_seconds":total_duration,"narration_end_seconds":duration,"cta_outro_seconds":outro,"cta_asset_path":str(CTA_ASSET),"layout":"cinematic_news",
+                    "start_seconds":0.0,"end_seconds":total_duration,"narration_end_seconds":duration,"story_tail_seconds":outro,"cta_outro_seconds":outro,"cta_asset_path":str(CTA_ASSET),"layout":"cinematic_news",
                     "headline":metadata["title"],"title":metadata["title"],
                     "fiction_disclosure":fiction_preview,
                     "description":metadata["description"],"tags":metadata["tags"],
@@ -606,7 +608,7 @@ def run(sources: Path, out_dir: Path, ledger_path: Path, today: date,
                 facts={"video_s":media["video_s"],"audio_s":media["audio_s"],"caption_s":duration,
                     "pixel_quality":item["pixel_quality"],
                     "script_quality":{"passed":True,"sentences":len(story_beats)},
-                    "voiceover_s":duration,"cta_outro_s":outro,"music_used":True,
+                    "voiceover_s":duration,"cta_outro_s":0,"story_tail_seconds":outro,"cta_position":"upper_left","music_used":True,
                     "music_source":"drive_catalogue" if item.get("drive_music", {}).get("status") == "used" else "owner_supplied" if custom_music else "fluidsynth_general_midi",
                     "visual_source":visual_source,"cinematic_visuals":True,
                     "renderer":"app.rendering.cinematic_news","highlighted_word_captions":True,

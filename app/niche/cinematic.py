@@ -668,6 +668,13 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             f"No valid rights-cleared video clips found in {Path(broll_dir)}."
         )
     shots=split_scenes_into_visual_shots(scenes,2.0)
+    tail = float(data.get("story_tail_seconds", 0))
+    if tail:
+        if not 0 < tail <= 8 or total + tail > 58.001:
+            raise CinematicRenderError("Invalid story ending duration")
+        total += tail
+        shots = [shot for shot in shots if shot["beat_index"] != 3]
+        shots.append({"beat_index": 3, "duration": durations[-1] + tail})
     if review_beat_paths is not None:
         if len(veo_clips) != 4:
             raise CinematicRenderError("Drive review has invalid footage; no local fallback.")
@@ -698,18 +705,26 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
             clip_duration=clip_durations[asset]
             max_offset=max(0.0,clip_duration-duration)
             seek_offset=(occurrence*duration) % max_offset if max_offset>0.001 else 0.0
+            finale = bool(tail and index == len(shots) - 1)
+            read_seconds = input_duration
+            speed = 1.0
+            if finale:
+                read_seconds = min(input_duration, clip_duration)
+                seek_offset = clip_duration - read_seconds
+                speed = read_seconds / input_duration
             if shot_report is not None:
                 executed_inputs.append({
                     "shot": index + 1, "beat": beat_index + 1, "asset_id": str(asset),
                     "source_start_seconds": round(seek_offset, 3),
-                    "input_seconds": round(input_duration, 3),
+                    "input_seconds": round(read_seconds, 3),
                     "source_duration_seconds": clip_duration,
-                    "loop_enabled": True,
+                    "loop_enabled": not finale,
+                    **({"playback_speed": speed} if finale else {}),
                 })
-            cmd += ["-ss",f"{seek_offset:.3f}","-stream_loop","-1",
-                    "-t",f"{input_duration:.3f}","-i",str(asset)]
+            cmd += ["-ss",f"{seek_offset:.3f}", *([] if finale else ["-stream_loop","-1"]),
+                    "-t",f"{read_seconds:.3f}","-i",str(asset)]
             base_filter=(f"[{index}:v]scale={width}:{height}:force_original_aspect_ratio=increase,"
-                         f"crop={width}:{height},setsar=1,fps={fps},"
+                         f"crop={width}:{height},setsar=1,settb=AVTB,setpts=(PTS-STARTPTS)/{speed:.9f},fps={fps},"
                          "colorbalance=rs=0.10:gs=-0.025:bs=0.12,"
                          "eq=saturation=1.30:contrast=1.08:brightness=0.02")
             accent="ff35c8" if beat_index%2==0 else "00eaff"
@@ -723,14 +738,16 @@ def render_cinematic(script_path: Path, output_path: Path, *, broll_dir: Path = 
                 f"{badge},"
                 f"drawbox=x=0:y=ih*0.16:w=iw*0.16:h=5:color=0x{accent}@0.75:t=fill,"
                 "noise=alls=6:allf=t+u,vignette=PI/5,"
-                "setpts=PTS-STARTPTS,format=yuv420p,settb=AVTB"
+                "setpts=PTS-STARTPTS,fps=60,format=yuv420p,settb=AVTB"
                 f"[v{index}]"
             )
+            if finale:
+                filters[-1] = base_filter + f",format=yuv420p,settb=AVTB[v{index}]"
             labels.append(f"[v{index}]")
             audio_label=f"[a{index}]"
             audio_duration=duration if index==0 else input_duration
-            if clip_has_audio.get(asset,False):
-                filters.append(f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atrim=duration={audio_duration:.3f},asetpts=PTS-STARTPTS{audio_label}")
+            if clip_has_audio.get(asset,False) and speed >= 0.5:
+                filters.append(f"[{index}:a]aresample=48000,aformat=sample_fmts=fltp:channel_layouts=stereo,atempo={speed:.9f},apad,atrim=duration={audio_duration:.3f},asetpts=PTS-STARTPTS{audio_label}")
             else:
                 filters.append(f"anullsrc=r=48000:cl=stereo,atrim=duration={audio_duration:.3f},asetpts=PTS-STARTPTS{audio_label}")
             audio_labels.append(audio_label)

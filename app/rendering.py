@@ -116,6 +116,15 @@ def _escape_ass(text: str) -> str:
 
 
 
+def story_cta_filter(duration: float) -> str:
+    """Keep the middle clear for captions and leave the ending unobstructed."""
+    start = duration * 0.52
+    stop = start + min(2.5, duration * 0.13)
+    return ("drawtext=font=DejaVu Sans Bold:text=SUBSCRIBE:fontsize=h*0.018:"
+            "fontcolor=white:box=1:boxcolor=0xc51d30@0.94:boxborderw=12:"
+            f"x=w*0.05:y=h*0.085:enable='between(t,{start:.3f},{stop:.3f})'")
+
+
 def build_cta_overlay_filtergraph(cta_input: int, narration_end: float, width: int, height: int,
                                   base_label: str = "[v]") -> str:
     """Chroma-key a green-screen CTA and reveal it only after narration/captions end."""
@@ -430,7 +439,8 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 cta_asset=Path(str(clip.get("cta_asset_path","assets/cta_greenscreen.mp4")))
                 cta_input=None
                 cta_audio_input=None
-                if tail>0:
+                story = layout == "cinematic_news" and bool(clip.get("story_tail_seconds"))
+                if tail>0 and not story:
                     cta_asset,cta_has_audio=_optional_cta_asset(cta_asset)
                     if cta_asset is not None:
                         command += ["-stream_loop","-1","-t",f"{tail:.3f}","-i",str(cta_asset)]
@@ -444,7 +454,9 @@ def render_clips(source_path: Path, clips: list[dict[str, Any]], output_dir: Pat
                 video_graph, video_label, _ = _build_video_filter(layout, settings.render_width,
                                                                     settings.render_height, clip,
                                                                     source_path, facecam, work)
-                if tail>0:
+                if story:
+                    video_graph = video_graph.rsplit("[v]", 1)[0] + "," + story_cta_filter(duration) + "[v]"
+                elif tail>0:
                     video_graph=video_graph.rsplit("[v]",1)[0]+f",tpad=stop_mode=clone:stop_duration={tail:.3f}[v]"
                 audio_graph, audio_label = _audio_graph(clip, source_has_audio, narration, music,
                                                          narration_input, music_input, cta_audio_input, narration_end, transition_input)
