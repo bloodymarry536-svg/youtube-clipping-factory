@@ -4401,6 +4401,8 @@
       "clip_key": "fiction:fe7eca7019c15a8076615a08",
       "clip_sha256": "2c4751903429456b7b6348a6c6e571c287fc9549a90e83fe6db7edd374bc759b",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-22T04:58:18.615057+05:30",
       "learning_features": {
         "genre": "mystery",
@@ -4598,11 +4600,12 @@
       "source_headline": "What If the Cops Protected You From Yourself?",
       "source_sha256": "fe7eca7019c15a8076615a082b97da8affbeef1c5c9ab072a794e1966f7d9cb8",
       "source_url": "fiction://original/fe7eca7019c15a8076615a08",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA mystery, I stole a red supercar and the cops gave me an escort. At the barricade, an officer screamed at me to run before the streetlights died. I vaulted an alley fence as something behind me screamed in my own voice. My reflection hammered on a shop window from inside, yelling, 'Officer, you saved my shadow!'",
       "title": "GTA Fiction: What If the Cops Protected You From Yourself?",
-      "updated_at": "2026-12-21T23:28:18.615041+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-21T23:28:24.905821+00:00",
+      "upload_status": "uploaded",
+      "video_id": "c5rIuGPkKjM",
       "visibility": "public"
     }
   ],

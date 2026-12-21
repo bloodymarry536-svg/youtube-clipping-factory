@@ -1202,31 +1202,5 @@
     "id": "11f3044ce526354b36a09359",
     "status": "superseded",
     "source": "owner_requested_manual_seed"
-  },
-  {
-    "title": "What If the Cops Protected You From Yourself?",
-    "script": "In this fictional GTA mystery, I stole a red supercar and the cops gave me an escort. At the barricade, an officer screamed at me to run before the streetlights died. I vaulted an alley fence as something behind me screamed in my own voice. My reflection hammered on a shop window from inside, yelling, 'Officer, you saved my shadow!'",
-    "date": "2026-12-22",
-    "id": "fe7eca7019c15a8076615a08",
-    "status": "active",
-    "source": "owner_requested_manual_seed",
-    "genre": "mystery",
-    "primary_emotion": "suspense",
-    "beat_emotions": [
-      "excitement",
-      "suspense",
-      "fear",
-      "fear"
-    ],
-    "visual_requirements": [
-      "red supercar police pursuit neon intersection",
-      "burning police car barricade neon night",
-      "man flees shadow creature neon alley vaults fence",
-      "man faces storefront reflection supernatural reveal"
-    ],
-    "supporting_emotions": [
-      "excitement",
-      "fear"
-    ]
   }
 ]
