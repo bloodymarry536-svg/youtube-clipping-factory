@@ -12,14 +12,15 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Read explicit account quota if configured
+      - name: Install pinned quota client
+        run: python -m pip install --quiet "huggingface_hub==2.1.1"
+      - name: Read explicit account quota
         env:
-          HF_QUOTA_READ_TOKEN: ${{ secrets.HF_QUOTA_READ_TOKEN }}
+          HF_QUOTA_READ_TOKEN: ${{ secrets.HF_TOKEN }}
         shell: bash
         run: |
           if [ -z "${HF_QUOTA_READ_TOKEN:-}" ]; then
-            echo "Quota probe skipped: HF_QUOTA_READ_TOKEN is not configured" >> "$GITHUB_STEP_SUMMARY"
-            exit 0
+            echo "Quota probe held: HF_TOKEN is not configured" >> "$GITHUB_STEP_SUMMARY"
+            exit 1
           fi
-          python -m pip install --quiet "huggingface_hub==2.1.1"
           python -m app.niche.hf_quota_evidence | tee -a "$GITHUB_STEP_SUMMARY"
