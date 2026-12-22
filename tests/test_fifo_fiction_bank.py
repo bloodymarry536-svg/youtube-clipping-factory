@@ -155,3 +155,69 @@ def test_writer_holds_if_rulebook_is_missing_or_malformed(tmp_path, monkeypatch,
     with pytest.raises(RuntimeError, match="new writing held"):
         generate_fiction_cards(TODAY, [], history_path=journal, provider=forbidden)
     assert journal.read_text() == "[]"
+
+
+def test_series_survive_publication_and_restart(tmp_path, monkeypatch):
+    from app.niche import fiction
+    monkeypatch.setattr(fiction, "DAILY_NEW_SCRIPTS", 1)
+    journal = tmp_path / "history.json"
+    prompts = []
+
+    def writer(prompt):
+        prompts.append(prompt)
+        return json.dumps(dict(title="The NPC Who Deleted a Garage", script=FIRST,
+                               genre="comedy", primary_emotion="amusement"))
+
+    assert refill_bank(TODAY, history_path=journal, provider=writer) == 1
+    first = json.loads(journal.read_text())
+    assert first[0]["series"] == "funny_npc" and first[0]["series_sequence"] == 1
+    assert "Editorial series for this draft: funny_npc" in prompts[0]
+    assert refill_bank(TODAY, history_path=journal, provider=writer) == 0
+    journal.rename(tmp_path / "fiction_published.json")
+    from datetime import timedelta
+    refill_bank(TODAY + timedelta(days=1), history_path=journal,
+                provider=lambda _: answer("The lost station", SECOND))
+    rows = json.loads(journal.read_text())
+    assert rows[0]["series"] == "open"
+    assert fiction.next_series(rows, first)[:2] == (3, "what_if")
+    assert fiction.next_series(first, rows + [{"series_sequence": 3}])[:2] == (4, "funny_npc")
+
+
+def test_series_miss_advances_cycle_without_false_credit(tmp_path, monkeypatch, capsys):
+    from app.niche import fiction
+    monkeypatch.setattr(fiction, "DAILY_NEW_SCRIPTS", 1)
+    journal = tmp_path / "history.json"
+    prompts = []
+    def writer(prompt):
+        prompts.append(prompt)
+        return answer("The lost station", SECOND)
+    refill_bank(TODAY, history_path=journal, provider=writer)
+    rows = json.loads(journal.read_text())
+    assert len(prompts) == 2 and "missed the requested series" in prompts[-1]
+    assert rows[0]["series"] == "standalone"
+    assert rows[0]["requested_series"] == "funny_npc"
+    assert fiction.next_series(rows, [])[:2] == (2, "open")
+    assert fiction.next_series(rows, [{"series_sequence": 3}])[:2] == (4, "funny_npc")
+    assert "missed" in capsys.readouterr().out
+
+
+def test_series_require_distinct_formats():
+    from app.niche.fiction import series_matches
+    plan = {"genre": "comedy", "primary_emotion": "amusement"}
+    assert series_matches("what_if", "What If Cars Could Lie?", plan)
+    assert not series_matches("what_if", "What If Cars Could Lie", plan)
+    assert not series_matches("funny_npc", "What If NPCs Could Lie?", plan)
+    assert not series_matches("funny_npc", "An NPC escapes", dict(plan, genre="crime"))
+    assert not series_matches("open", "The NPC's Last Tip", plan)
+
+def test_series_retains_valid_first_draft_when_retry_fails(tmp_path, monkeypatch):
+    from app.niche import fiction
+    monkeypatch.setattr(fiction, "DAILY_NEW_SCRIPTS", 1)
+    journal = tmp_path / "history.json"
+    answers = iter([answer("The lost station", SECOND), "invalid JSON"])
+    refill_bank(TODAY, history_path=journal, provider=lambda _: next(answers))
+    row = json.loads(journal.read_text())[0]
+    assert row["script"] == SECOND
+    assert row["series"] == "standalone"
+    assert row["requested_series"] == "funny_npc"
+    assert fiction.next_series([row], [])[:2] == (2, "open")
