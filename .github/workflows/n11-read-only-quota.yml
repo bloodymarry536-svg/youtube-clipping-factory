@@ -24,3 +24,8 @@ jobs:
             exit 1
           fi
           python -m app.niche.hf_quota_evidence | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Read Wan public metadata and authenticated API schema
+        env:
+          HF_QUOTA_READ_TOKEN: ${{ secrets.HF_TOKEN }}
+        shell: bash
+        run: python -m app.niche.wan_metadata_evidence | tee -a "$GITHUB_STEP_SUMMARY"
