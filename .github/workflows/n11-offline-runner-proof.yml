@@ -1,0 +1,39 @@
+name: N11 isolated runner proof
+on:
+  push:
+    branches: [n11-offline-quota-wan-preflight]
+permissions:
+  contents: read
+jobs:
+  seed:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: PYTHONPATH=. python tests/n11_runner_probe.py seed
+  worker:
+    needs: seed
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    strategy:
+      matrix:
+        number: [1, 2]
+    steps:
+      - uses: actions/checkout@v4
+      - run: PYTHONPATH=. python tests/n11_runner_probe.py worker ${{ matrix.number }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: worker-${{ matrix.number }}
+          path: n11-worker-${{ matrix.number }}.json
+  verify:
+    needs: worker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: worker-*
+          path: evidence
+      - run: PYTHONPATH=. python tests/n11_runner_probe.py verify
