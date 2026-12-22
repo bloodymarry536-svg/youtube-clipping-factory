@@ -1,4 +1,4 @@
-"""Original fictional mystery inventory. No external news, real-person gossip or claims."""
+"""Original fictional mystery inventory. Optional trend motifs, no factual game claims."""
 from __future__ import annotations
 
 import re
@@ -118,11 +118,12 @@ SERIES = (
     ("funny_npc", "Write comedy. Put NPC in the title. Give an ordinary bystander "
      "a specific job and an absurd but understandable decision that causes the punchline. "
      "Use genre comedy and primary_emotion amusement."),
-    ("open", "Choose a fresh standalone story outside the two recurring formats. "
+    ("open", "Choose a fresh standalone story outside the recurring formats. "
      "Vary action, mystery, horror or emotional drama. Avoid a What If title or NPC comedy."),
     ("what_if", "Begin the title with What If and end it with a question mark. "
      "Change one concrete rule of city life, show it in the first beat and pay it off "
      "through the player's choice. Keep the narration declarative."),
+    ("trend", "Hidden in Plain Sight. Write an original standalone city story."),
 )
 
 
@@ -145,7 +146,7 @@ def series_matches(name, title, plan):
     return name == "open" and not hypothetical and not (npc and plan["genre"] == "comedy")
 
 
-def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provider=None, rotate_series=False):
+def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provider=None, rotate_series=False, trend_loader=None):
     """Reserve a fresh script before rendering, so failed runs cannot recycle it."""
     from .provider_router import generate_with_failover
     history_path = Path(history_path)
@@ -203,10 +204,24 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
     )
     if rotate_series:
         sequence, series, brief = next_series(history, published_rows(history_path))
+        if series == "trend":
+            from . import trend_clues
+            signal = trend_clues.choose(trend_loader() if trend_loader else [], footage,
+                                        history[:8] + published_rows(history_path)[:8])
+            if signal:
+                brief += (f" Use the phrase '{signal['word']}' naturally in the plot. "
+                          f"Include the word '{signal['motif']}' in the second visual requirement "
+                          "as a subtle background detail only. Never name that detail in narration or title. "
+                          "Keep the payoff clear even if viewers miss the clue. No named franchises, "
+                          "celebrity likenesses, logos, iconic costumes or claims of a crossover.")
+            else:
+                brief = SERIES[1][1]
+                print("No eligible fresh clue. Using evergreen fiction for this slot.")
         prompt += f"\nEditorial series for this draft: {series}. {brief}"
     fallback = None
     for attempt in range(2):
         assignment = {}
+        picks = []
         try:
             raw = provider(prompt)
             if not isinstance(raw, str):
@@ -236,7 +251,13 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
                 if sum(bool(matches) for _, matches in picks) < 2:
                     raise ValueError("Insufficient filename match")
             if rotate_series:
-                if series_matches(series, title, plan):
+                if series == "trend" and not signal:
+                    assignment = {"series": "standalone", "requested_series": series,
+                                  "series_sequence": sequence, "trend_status": "no_eligible_signal"}
+                elif series == "trend" and trend_clues.matches(signal, title, script, plan, picks):
+                    assignment = {"series": series, "requested_series": series, "series_sequence": sequence,
+                                  "trend_clue": dict(signal, beat=2, visibility_verified=False)}
+                elif series_matches(series, title, plan):
                     assignment = {"series": series, "requested_series": series, "series_sequence": sequence}
                 elif attempt == 0:
                     fallback = (title, script, plan)
@@ -405,9 +426,17 @@ def refill_bank(today, footage=(), *, history_path=HISTORY_PATH, provider=None):
     waiting = sum(row.get("status") in ("waiting", "active") for row in rows)
     created = sum(row.get("date") == today.isoformat() for row in rows + published_rows(path))
     budget = max(0, min(BANK_CAPACITY - waiting, DAILY_NEW_SCRIPTS - created))
+    from functools import lru_cache
+
+    @lru_cache(maxsize=1)
+    def load_trends():
+        from .trend_clues import fetch
+        return fetch() if provider is None else []
+
     for _ in range(budget):
         try:
-            generate_fiction_cards(today, footage, history_path=path, provider=provider, rotate_series=True)
+            generate_fiction_cards(today, footage, history_path=path, provider=provider, rotate_series=True,
+                                   trend_loader=load_trends)
         except RuntimeError:
             print("::warning::Fiction refill stopped. Check writer availability and draft rejections.")
             raise

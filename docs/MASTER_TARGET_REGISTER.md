@@ -95,6 +95,12 @@ Update the relevant row with revision, test or artifact, result, blocker and nex
 - Verification: four local regression functions passed using a direct Python harness; [full CI and CLI smoke test](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/50953560006) passed on `a00148a812c3856d9af60be8657f0a457fed640a`. PR #189 merged at `efc964b052d2ee52c259d0e38664f6acb09b4460`; main readback verified. Scheduled production readback remains required. Track requested versus accepted versus published branches. Do not claim the selected title and genre signals prove the story's actual humor, hypothetical premise, or footage relevance. Existing FIFO can delay the actual release of a branch.
 - Next under P0-06/P0-09: join published story branch and video ID with real retention, engaged views and subscriber conversion where available; identify persistent misses, then evaluate flexible allocation and additional series with minimum sample sizes. Do not fabricate analytics or optimize blindly.
 
+#### Fourth branch — Hidden in Plain Sight
+
+The proposed fourth slot follows Funny NPC, open fiction and What If. Use one US Google Trends RSS lookup per relevant refill and only reviewed topic-to-clue mappings. Require a signal from the last 24 hours, a natural plot phrase and an unspoken second-beat visual detail matched by the planning selector. Store source, observation time and requested versus accepted format. Missing or repeated clues fall back to evergreen fiction. Never claim an official crossover. Existing FIFO can delay release.
+
+Verify the live feed on a scheduled refill, inspect selected and rendered frames for actual visibility, and measure whether viewers spot the detail. The current branch validates script and filename evidence only. No automatic compositing or character generation. Expand the curated topic list after review.
+
 ### N11 cross-verification — 22 December 2026 IST
 
 Audited [draft #188 at 4033282](https://github.com/bloodymarry536-svg/youtube-clipping-factory/pull/188/commits/403328227620e84693d857b1020a56ceedb139c4). **Keep live activation on hold.** All 54 existing targeted tests passed locally on files matched to Git blobs. [CI #1438](https://github.com/bloodymarry536-svg/youtube-clipping-factory/actions/runs/50933731703) passed 644 tests with one warning and two smoke tests. Independent counterexamples below remain outside those tests.
