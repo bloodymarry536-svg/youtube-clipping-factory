@@ -73,10 +73,30 @@ class QuotaEvidenceTest(unittest.TestCase):
                 ledger.reserve(Shot("a"*24,2,"wan"),snapshot,now=after)
             with self.assertRaises(Hold):
                 ledger.settle(attempt,charged_seconds=45,final_outcome="completed",verified_receipt=False)
-            ledger.settle(attempt,charged_seconds=45,final_outcome="completed",verified_receipt=True)
+            ledger.settle(attempt,charged_seconds=45,final_outcome="completed",verified_receipt=True,
+                          verified_post_charge_readback=True)
             later=after+timedelta(seconds=1)
             with self.assertRaises(Hold):
                 ledger.reserve(shot,self.evidence(255,reset,now=later),now=later)
             with self.assertRaises(Hold):
                 ledger.reserve(Shot("a"*24,2,"wan"),self.evidence(now=later),now=later)
             self.assertTrue(ledger.reserve(Shot("a"*24,2,"wan"),self.evidence(255,reset,now=later),now=later))
+
+    def test_bound_charge_is_counted_once_after_restart(self):
+        import sqlite3
+        with TemporaryDirectory() as directory:
+            path=Path(directory)/"quota.db"
+            ledger=ReviewLedger(path)
+            attempt=ledger.reserve(Shot("a"*24,1,"wan"),self.evidence(),now=NOW)
+            after=NOW+timedelta(seconds=3)
+            ledger.bind_first_use(attempt,self.evidence(255,NOW+timedelta(days=1),now=after),now=after)
+            ledger=ReviewLedger(path)
+            with self.assertRaises(Hold):
+                ledger.settle(attempt,charged_seconds=45,final_outcome="completed",verified_receipt=True)
+            ledger.settle(attempt,charged_seconds=45,final_outcome="completed",verified_receipt=True,
+                          verified_post_charge_readback=True)
+            with sqlite3.connect(path) as db:
+                self.assertEqual(db.execute("SELECT available FROM window").fetchone()[0],255)
+            with self.assertRaises(Hold):
+                ledger.settle(attempt,charged_seconds=45,final_outcome="completed",verified_receipt=True,
+                              verified_post_charge_readback=True)

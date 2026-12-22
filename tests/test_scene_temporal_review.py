@@ -92,3 +92,16 @@ class TemporalReviewTests(unittest.TestCase):
                 r = assess_temporal(**args)
                 self.assertEqual(r["status"],"hold")
                 self.assertFalse(r["publishable"])
+
+    def test_actual_span_boundary_and_timestamp_bounds(self):
+        for first,last,expected in ((0.019,2.481,"hold"),(0,2.499,"hold"),(0,2.5,"shortlist_for_full_playback")):
+            rows=[frame(i) for i in range(11)]
+            rows[0]["t"]=first
+            rows[-1]["t"]=last
+            result=self.assess(rows,duration=2.7)
+            self.assertEqual(result["status"],expected)
+        for bad in (-0.01,float("nan"),0.25):
+            rows=[frame(i) for i in range(11)]
+            rows[0]["t"]=bad
+            with self.assertRaises(ValueError):
+                self.assess(rows,duration=2.7)

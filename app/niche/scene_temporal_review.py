@@ -47,6 +47,8 @@ def assess_temporal(*, expected_sha256, observed_sha256, duration, samples,
     faults = []
     for i, row in enumerate(samples):
         if (not isinstance(row, dict) or not finite_number(row.get("t"))
+                or not 0 <= row["t"] < duration
+                or (i and row["t"] <= samples[i-1]["t"])
                 or abs(row["t"] - i/FPS) > 0.02
                 or type(row.get("action_witnessed")) is not bool
                 or row.get("ending") not in VALUES
@@ -71,7 +73,9 @@ def assess_temporal(*, expected_sha256, observed_sha256, duration, samples,
     end_start = len(samples)
     while end_start and good[end_start-1]:
         end_start -= 1
-    span = ((len(samples)-1-end_start)/FPS if end_start < len(samples) else 0.0)
+    if duration - samples[-1]["t"] > 1/FPS + 0.05:
+        raise ValueError("incomplete final sample coverage")
+    span = (samples[-1]["t"] - samples[end_start]["t"] if end_start < len(samples) else 0.0)
     end_pass = all(row["ending"] == "pass" for row in samples[-2:])
     witnessed_in_run = any(witnessed[end_start:])
     holds = []

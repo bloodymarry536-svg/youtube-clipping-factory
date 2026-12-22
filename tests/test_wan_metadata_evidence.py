@@ -14,7 +14,10 @@ def schema():
         "parameters": [{"parameter_name": n, "component": c} for n, c in zip(w.ARGS, w.COMPONENTS)],
         "returns": [{"component": "Video"}, {"component": "Slider"}]}}}, {
         "dependencies": [{"api_name": "generate_video", "id": 7, "inputs": list(range(9)),
-                          "outputs": [10, 11]}]}
+                          "outputs": [10, 7]}],
+        "components": [{"id":i,"type":c.lower(),"props":{"label":label}}
+                       for i,(c,label) in enumerate(zip(w.COMPONENTS,w.INPUT_LABELS))]
+                       + [{"id":10,"type":"video","props":{"label":"Generated Video"}}]}
 
 
 class WanMetadataTest(unittest.TestCase):
@@ -61,6 +64,8 @@ class WanMetadataTest(unittest.TestCase):
             return json.dumps(a if url.endswith("/info") else b).encode()
         r = w.collect("mock", fake)
         self.assertIn("schema",r)
+        self.assertNotIn("static_reviewed_480x832_gpu_seconds",r)
+        self.assertIn("space_source_unverified",r["holds"])
         self.assertFalse(r["submit_allowed"])
         self.assertEqual(r["generation_calls"], 0)
         self.assertEqual(r["reference_uploads"], 0)
@@ -77,3 +82,39 @@ class WanMetadataTest(unittest.TestCase):
         self.assertIn("live_schema_unverified",r["holds"])
         self.assertFalse(r["submit_allowed"])
         self.assertNotIn("mock-secret",json.dumps(r))
+
+    def test_estimate_requires_reviewed_revision_and_exact_bytes(self):
+        from unittest.mock import patch
+        from hashlib import sha256
+        raw = sample_source()
+        rev = "a"*40
+        with patch.object(w, "REVIEWED_SPACE_REVISION", rev), patch.object(w, "REVIEWED_SOURCE_SHA256", sha256(raw).hexdigest()):
+            self.assertEqual(w.bound_portrait_estimate(rev, raw), 40)
+            for changed in (b"def get_duration(*args): return 240\n"+raw,
+                            raw+b"\n# resize change", raw+b"\n# frame-count change",
+                            sample_source("xlarge")):
+                with self.assertRaises(ValueError):
+                    w.bound_portrait_estimate(rev, changed)
+            with self.assertRaises(ValueError):
+                w.bound_portrait_estimate("b"*40, raw)
+
+    def test_wiring_checks_component_identity_and_order(self):
+        a,b = schema()
+        labels = ("Input Image","Prompt","Inference Steps","Negative Prompt","Duration (seconds)",
+                  "Guidance Scale - high noise stage","Guidance Scale 2 - low noise stage","Seed","Randomize seed")
+        b["components"] = [{"id": i, "type": c.lower(), "props": {"label": label}}
+                           for i,(c,label) in enumerate(zip(w.COMPONENTS,labels))]
+        b["components"].append({"id":10,"type":"video","props":{"label":"Generated Video"}})
+        b["dependencies"][0]["outputs"] = [10,7]
+        self.assertTrue(w.schema_summary(a,b)["component_contract_matches"])
+        from copy import deepcopy
+        for field,ids in (("inputs",[0]*9),("outputs",[10,10]),
+                          ("inputs",[0,1,2,3,4,6,5,7,8]),("inputs",[0,1,2,3,4,5,6,7,99])):
+            bad=deepcopy(b)
+            bad["dependencies"][0][field]=ids
+            with self.assertRaises(ValueError):
+                w.schema_summary(a,bad)
+        bad=deepcopy(b)
+        bad["components"].append(bad["components"][0])
+        with self.assertRaises(ValueError):
+            w.schema_summary(a,bad)

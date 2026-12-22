@@ -4,6 +4,8 @@ import json
 import os
 from pathlib import Path
 import sqlite3
+import select
+import time
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -38,19 +40,41 @@ def seed():
             git("push","origin",f"{commit.decode()}:{ref(case)}")
 
 
+def reserve_child(number, case):
+    ledger = SharedReviewLedger(ROOT,ref(case))
+    snapshot = Snapshot("a"*64,snapshot_period(NOW),40,NOW,True,NOW,NOW+timedelta(days=1))
+    shot = Shot("b"*24,1 if case=="same" else number,"wan")
+    try:
+        reservation = ledger.reserve(shot,snapshot,now=NOW)
+    except Hold:
+        print(json.dumps({"fake_calls":0}),flush=True)
+    else:
+        # The durable write has succeeded. Pause here so the parent can
+        # actually terminate this process before it could settle or retry.
+        print(json.dumps({"fake_calls":1,"reservation":reservation}),flush=True)
+        time.sleep(120)
+
+
 def worker(number):
     results = {}
     for case in CASES:
-        ledger = SharedReviewLedger(ROOT,ref(case))
-        snapshot = Snapshot("a"*64,snapshot_period(NOW),40,NOW,True,NOW,NOW+timedelta(days=1))
-        shot = Shot("b"*24,1 if case=="same" else number,"wan")
-        try:
-            reservation = ledger.reserve(shot,snapshot,now=NOW)
-        except Hold:
-            results[case]={"fake_calls":0}
-        else:
-            # Simulated provider side effect exists solely in this evidence file.
-            results[case]={"fake_calls":1,"reservation":reservation}
+        with subprocess.Popen([sys.executable,__file__,"reserve",str(number),case],
+                              stdout=subprocess.PIPE,text=True) as child:
+            try:
+                if not select.select([child.stdout],[],[],90)[0]:
+                    raise RuntimeError("reservation child timed out")
+                result=json.loads(child.stdout.readline())
+                if result["fake_calls"]:
+                    child.kill()
+                    assert child.wait(timeout=10) == -9
+                    result["terminated_after_reservation"]=True
+                else:
+                    assert child.wait(timeout=10)==0
+                results[case]=result
+            finally:
+                if child.poll() is None:
+                    child.kill()
+                    child.wait(timeout=10)
     Path(f"n11-worker-{number}.json").write_text(json.dumps(results))
 
 
@@ -67,6 +91,7 @@ def verify():
                 rows=db.execute("SELECT key,outcome,reserved FROM attempts").fetchall()
             winner=next(r[case]["reservation"] for r in results if r[case]["fake_calls"])
             assert rows==[(winner,"pending",40)], (case,rows)
+            assert any(r[case].get("terminated_after_reservation") is True for r in results)
         # A fresh process must still hold after a synthetic reset.
         ledger=SharedReviewLedger(ROOT,ref(case))
         tomorrow=NOW+timedelta(days=1)
@@ -78,8 +103,8 @@ def verify():
             pass
         else:
             raise AssertionError("pending attempt resent after reset")
-        print(f"{case}: one fake call, one persisted pending reservation, restart held; {hashlib.sha256(raw).hexdigest()}")
+        print(f"{case}: one simulated call, winning child killed after reservation, pending state and restart hold verified; {hashlib.sha256(raw).hexdigest()}")
 
 
 if __name__=="__main__":
-    {"seed":seed,"worker":lambda:worker(int(sys.argv[2])),"verify":verify}[sys.argv[1]]()
+    {"seed":seed,"worker":lambda:worker(int(sys.argv[2])),"verify":verify,"reserve":lambda:reserve_child(int(sys.argv[2]),sys.argv[3])}[sys.argv[1]]()

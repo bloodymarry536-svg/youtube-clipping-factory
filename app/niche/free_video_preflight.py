@@ -66,6 +66,10 @@ class ReviewLedger:
                 CREATE TABLE IF NOT EXISTS owner (id INTEGER PRIMARY KEY CHECK(id=1), account TEXT NOT NULL);
                 CREATE TABLE IF NOT EXISTS window (id INTEGER PRIMARY KEY CHECK(id=1),
                     start TEXT NOT NULL, end TEXT NOT NULL, observed TEXT NOT NULL, available INTEGER NOT NULL);
+                CREATE TABLE IF NOT EXISTS first_use_readback (
+                    attempt TEXT PRIMARY KEY, period TEXT NOT NULL, observed TEXT NOT NULL,
+                    free_seconds INTEGER NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS attempts (
                     key TEXT PRIMARY KEY, period TEXT NOT NULL, shot TEXT NOT NULL,
                     provider TEXT NOT NULL, reserved INTEGER NOT NULL,
@@ -180,12 +184,17 @@ class ReviewLedger:
             db.execute("INSERT OR REPLACE INTO window VALUES(1,?,?,?,?)",
                        (snapshot.period,snapshot_period(end),snapshot_period(observed),available))
             db.execute("UPDATE attempts SET period=? WHERE key=?", (snapshot.period,attempt))
+            db.execute("INSERT INTO first_use_readback VALUES(?,?,?,?)",
+                       (attempt,snapshot.period,snapshot_period(observed),snapshot.free_seconds))
 
-    def settle(self, attempt, *, charged_seconds, final_outcome, verified_receipt):
+    def settle(self, attempt, *, charged_seconds, final_outcome, verified_receipt,
+               verified_post_charge_readback=False):
         """Only accept explicit final quota evidence. Uncertain outcomes stay pending.
 
         This mock boundary trusts its caller; a live implementation must verify
         receipt provenance and actual provider billing before calling it.
+        A first-use observation needs separate confirmation that the matched
+        terminal charge was already included in that observation.
         """
         if (verified_receipt is not True or type(charged_seconds) is not int
                 or not 0 <= charged_seconds <= FREE_ACCOUNT_CAP
@@ -198,10 +207,19 @@ class ReviewLedger:
                 raise Hold("unknown or settled receipt")
             if not db.execute("SELECT 1 FROM window WHERE start=?", (row[2],)).fetchone():
                 raise Hold("receipt window missing")
-            # A later provider read may already include the deduction. Never
-            # increase the balance through a receipt; reserve conservatively.
-            db.execute("UPDATE window SET available=MAX(0,available-MAX(0,?-?)) WHERE id=1",
-                       (charged_seconds, row[1]))
+            bound = db.execute("SELECT period,observed,free_seconds FROM first_use_readback WHERE attempt=?",
+                               (attempt,)).fetchone()
+            if bound:
+                window = db.execute("SELECT start,observed FROM window WHERE id=1").fetchone()
+                if (verified_post_charge_readback is not True or tuple(bound[:2]) != tuple(window)
+                        or bound[2] > FREE_ACCOUNT_CAP - charged_seconds):
+                    raise Hold("first-use charge attribution uncertain")
+                db.execute("UPDATE window SET available=? WHERE id=1", (bound[2],))
+            else:
+                if verified_post_charge_readback is not False:
+                    raise Hold("no matched first-use readback")
+                db.execute("UPDATE window SET available=MAX(0,available-MAX(0,?-?)) WHERE id=1",
+                           (charged_seconds, row[1]))
             db.execute("UPDATE attempts SET charged=?,outcome=? WHERE key=?",
                        (charged_seconds, final_outcome, attempt))
 

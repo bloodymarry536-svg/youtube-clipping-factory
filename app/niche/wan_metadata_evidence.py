@@ -20,6 +20,13 @@ ARGS = ("input_image", "prompt", "steps", "negative_prompt", "duration_seconds",
 COMPONENTS = ("Image", "Textbox", "Slider", "Textbox", "Slider", "Slider",
               "Slider", "Slider", "Checkbox")
 LIMIT = 4 * 1024 * 1024
+# Reviewed public source evidence from probe #4. A changed source needs review.
+REVIEWED_SPACE_REVISION = "1ff7432a88d7827eb787ef10c15cbc5c85c841a2"
+REVIEWED_SOURCE_SHA256 = "c2a68ee5f877ee9d206383a1b5da4a9e7e1c42f08fbd94fe0161c43101f868c1"
+INPUT_LABELS = ("Input Image", "Prompt", "Inference Steps", "Negative Prompt",
+                "Duration (seconds)", "Guidance Scale - high noise stage",
+                "Guidance Scale 2 - low noise stage", "Seed", "Randomize seed")
+OUTPUT_LABELS = ("Generated Video", "Seed")
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -125,6 +132,23 @@ def schema_summary(info, config):
             or dependencies[0]["id"] < 0 or len(dependencies[0].get("inputs", [])) != 9
             or len(dependencies[0].get("outputs", [])) != 2):
         raise ValueError("live schema or dependency contract mismatch")
+    mapping = dependencies[0]
+    definitions = {}
+    for c in config.get("components", []):
+        cid = c.get("id")
+        if type(cid) is not int or cid < 0 or cid in definitions:
+            raise ValueError("invalid or ambiguous component identity")
+        definitions[cid] = c
+    for ids, types, labels in ((mapping["inputs"], COMPONENTS, INPUT_LABELS),
+                               (mapping["outputs"], ("Video", "Slider"), OUTPUT_LABELS)):
+        if not isinstance(ids, list) or any(type(i) is not int or i < 0 for i in ids) or len(set(ids)) != len(ids):
+            raise ValueError("invalid or duplicate component wiring")
+        for cid, kind, label in zip(ids, types, labels):
+            c = definitions.get(cid, {})
+            if c.get("type") != kind.lower() or c.get("props", {}).get("label") != label:
+                raise ValueError("component role or type mismatch")
+    if mapping["outputs"][1] != mapping["inputs"][7]:
+        raise ValueError("seed output does not map to seed input")
     return {"endpoint": "/generate_video", "fn_index": dependencies[0]["id"],
             "argument_order_matches": True, "component_contract_matches": True,
             "schema_sha256": hashlib.sha256(json.dumps(e, sort_keys=True).encode()).hexdigest()}
@@ -139,6 +163,15 @@ def reviewed_portrait_estimate(multiplier):
     return math.ceil(estimate * multiplier)
 
 
+def bound_portrait_estimate(rev, raw):
+    if rev != REVIEWED_SPACE_REVISION or hashlib.sha256(raw).hexdigest() != REVIEWED_SOURCE_SHA256:
+        raise ValueError("unreviewed Space source")
+    summary = source_summary(raw)
+    if summary["gpu_size"] != "large":
+        raise ValueError("unreviewed GPU size")
+    return reviewed_portrait_estimate(summary["documented_quota_multiplier"])
+
+
 def collect(token, fetch=get):
     result = {"generation_calls": 0, "reference_uploads": 0, "submit_allowed": False,
               "models": [], "holds": []}
@@ -148,9 +181,9 @@ def collect(token, fetch=get):
             raise ValueError("Space revision unavailable")
         rev = data["sha"]
         result["space_revision"] = rev
-        result["source"] = source_summary(fetch(HUB + "/spaces/" + SPACE + "/raw/" + rev + "/app.py"))
-        result["static_reviewed_480x832_gpu_seconds"] = reviewed_portrait_estimate(
-            result["source"]["documented_quota_multiplier"])
+        raw = fetch(HUB + "/spaces/" + SPACE + "/raw/" + rev + "/app.py")
+        result["source"] = source_summary(raw)
+        result["static_reviewed_480x832_gpu_seconds"] = bound_portrait_estimate(rev, raw)
     except Exception:
         result["holds"].append("space_source_unverified")
     for model in MODELS:
