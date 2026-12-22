@@ -146,6 +146,28 @@ def series_matches(name, title, plan):
     return name == "open" and not hypothetical and not (npc and plan["genre"] == "comedy")
 
 
+def draft_feedback(exc):
+    """Only local, fixed diagnostics may enter logs or a provider retry."""
+    message = str(exc)
+    if isinstance(exc, json.JSONDecodeError) or isinstance(exc, (KeyError, TypeError, AttributeError)):
+        return "schema", "Return one valid JSON object with every required field and no commentary."
+    if message == "Invalid title length":
+        return "title", "Shorten or expand the title to 8-43 characters including punctuation."
+    if message == "Fiction must retain the 55-70 word contract.":
+        return "length", "Count the narration including disclosure and aim for 62 words in four sentences."
+    if message == "Fiction must be disclosed in the opening narration.":
+        return "disclosure", "Start the script exactly with 'In this fictional GTA story,' including the comma."
+    if message == "Repeated story":
+        return "duplicate", "Change the premise, setting, conflict, title and final reveal to avoid repeating a story."
+    if message == "Missing four-scene direction":
+        return "direction", "Use a valid genre, primary emotion, four allowed beat emotions and four concrete visual phrases."
+    if message.startswith(("No distinct eligible Drive candidate", "Insufficient filename match")):
+        return "footage", "Use four distinct filmable actions with available subjects, including a strong opener."
+    if message.startswith(("Fiction requires four", "script must contain")):
+        return "beats", "Write exactly four declarative sentences ending with periods. No questions in narration."
+    return "other", "Revise the premise and four concrete actions. Follow the required output schema."
+
+
 def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provider=None, rotate_series=False, trend_loader=None):
     """Reserve a fresh script before rendering, so failed runs cannot recycle it."""
     from .provider_router import generate_with_failover
@@ -273,8 +295,9 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
                     raise
                 break
             import logging
-            logging.getLogger(__name__).warning("Fiction draft rejected: %s", type(exc).__name__)
-            prompt += "\nRevise the premise, four beat emotions and visual requirements. Each beat needs a concrete available subject or action. Avoid generic location-only matches."
+            reason, guidance = draft_feedback(exc)
+            logging.getLogger(__name__).warning("Fiction draft rejected: %s (attempt %d)", reason, attempt + 1)
+            prompt += "\nCorrection for the rejected draft: " + guidance
             continue
         break
     else:
@@ -440,13 +463,14 @@ def refill_bank(today, footage=(), *, history_path=HISTORY_PATH, provider=None):
         from .trend_clues import fetch
         return fetch() if provider is None else []
 
-    for _ in range(budget):
+    for accepted in range(budget):
         try:
             generate_fiction_cards(today, footage, history_path=path, provider=provider, rotate_series=True,
                                    trend_loader=load_trends)
         except RuntimeError:
-            print("::warning::Fiction refill stopped. Check writer availability and draft rejections.")
+            print(f"::warning::Fiction refill stopped after {accepted}/{budget} accepted drafts. Check rejection codes.")
             raise
+    print(f"Fiction refill accepted {budget}/{budget} drafts. Waiting or active before refill: {waiting}.")
     if budget:
         print("Next fiction series due:", next_series(_load_history(path), published_rows(path))[1])
     return budget

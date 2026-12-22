@@ -57,7 +57,9 @@ def fetch():
                 if len(raw) + len(chunk) > LIMIT:
                     return []
                 raw.extend(chunk)
-        return candidates(bytes(raw), datetime.now(timezone.utc))
+        signals = candidates(bytes(raw), datetime.now(timezone.utc))
+        print(f"Trend feed returned {len(signals)} eligible signals before footage and repeat checks.")
+        return signals
     except (OSError, ValueError, ET.ParseError, LookupError, httpx.HTTPError):
         print("::warning::Trend feed unavailable. Using evergreen fiction.")
         return []

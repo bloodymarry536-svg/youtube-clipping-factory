@@ -221,3 +221,31 @@ def test_series_retains_valid_first_draft_when_retry_fails(tmp_path, monkeypatch
     assert row["series"] == "standalone"
     assert row["requested_series"] == "funny_npc"
     assert fiction.next_series([row], [])[:2] == (2, "open")
+
+
+def test_writer_retry_corrects_specific_failure_without_leaking_input(tmp_path):
+    from app.niche import fiction
+    prompts = []
+    def writer(prompt):
+        prompts.append(prompt)
+        if len(prompts) == 1:
+            return answer("Bad length", FIRST + " " + "privateword " * 30)
+        return answer("The invisible garage", FIRST)
+    journal = tmp_path / "history.json"
+    generate_fiction_cards(TODAY, [], history_path=journal, provider=writer)
+    assert len(prompts) == 2 and "aim for 62 words" in prompts[-1]
+    assert "privateword" not in prompts[-1]
+    assert "privateword" not in str(fiction.draft_feedback(ValueError("privateword")))
+    assert fiction.draft_feedback(ValueError("Repeated story"))[0] == "duplicate"
+
+
+def test_refill_reports_partial_success(tmp_path, monkeypatch, capsys):
+    from app.niche import fiction
+    monkeypatch.setattr(fiction, "DAILY_NEW_SCRIPTS", 2)
+    journal = tmp_path / "history.json"
+    drafts = iter([json.dumps(dict(title="The Invisible NPC Garage", script=FIRST,
+                                   genre="comedy", primary_emotion="amusement")), "bad", "bad"])
+    with pytest.raises(RuntimeError, match="No novel"):
+        refill_bank(TODAY, history_path=journal, provider=lambda _: next(drafts))
+    assert "1/2 accepted drafts" in capsys.readouterr().out
+    assert len(json.loads(journal.read_text())) == 1
