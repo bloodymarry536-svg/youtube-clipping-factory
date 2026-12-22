@@ -47,10 +47,18 @@ SHOTS = (
 
 
 def direction(row):
-    if (not isinstance(row, dict) or row.get("review_required") is not True or row.get("reason") != "selector_hold_unverified"
+    if (not isinstance(row, dict) or row.get("review_required") is not True
             or not isinstance(row.get("story_id"), str)
             or not re.fullmatch(r"[a-f0-9]{24}", row["story_id"])
             or type(row.get("beat")) is not int or row["beat"] not in range(1, 5)):
+        return None
+    if row.get("reason") == "trend_insert_unverified":
+        from .trend_clues import INSERTS
+        motif = row.get("motif")
+        if row["beat"] == 2 and isinstance(motif, str) and motif in INSERTS:
+            return INSERTS[motif] + STYLE
+        return None
+    if row.get("reason") != "selector_hold_unverified":
         return None
     action = str(row.get("prompt", "")).partition("Show this visible action: ")[2]
     action = action.partition(" Keep subject")[0].lower()

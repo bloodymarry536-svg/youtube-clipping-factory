@@ -180,7 +180,7 @@ def test_series_survive_publication_and_restart(tmp_path, monkeypatch):
     rows = json.loads(journal.read_text())
     assert rows[0]["series"] == "open"
     assert fiction.next_series(rows, first)[:2] == (3, "what_if")
-    assert fiction.next_series(first, rows + [{"series_sequence": 3}])[:2] == (4, "funny_npc")
+    assert fiction.next_series(first, rows + [{"series_sequence": 3}])[:2] == (4, "trend")
 
 
 def test_series_miss_advances_cycle_without_false_credit(tmp_path, monkeypatch, capsys):
@@ -197,7 +197,7 @@ def test_series_miss_advances_cycle_without_false_credit(tmp_path, monkeypatch, 
     assert rows[0]["series"] == "standalone"
     assert rows[0]["requested_series"] == "funny_npc"
     assert fiction.next_series(rows, [])[:2] == (2, "open")
-    assert fiction.next_series(rows, [{"series_sequence": 3}])[:2] == (4, "funny_npc")
+    assert fiction.next_series(rows, [{"series_sequence": 3}])[:2] == (4, "trend")
     assert "missed" in capsys.readouterr().out
 
 
