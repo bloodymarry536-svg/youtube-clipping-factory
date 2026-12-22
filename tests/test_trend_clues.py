@@ -65,3 +65,36 @@ def test_trend_bank_integration():
                 assert rows[0]["trend_clue"]["visibility_verified"] is False
             else:
                 assert "trend_clue" not in rows[0]
+
+
+def test_free_insert_only_fresh_and_fixed_prompt():
+    import hashlib
+    from datetime import timedelta
+    from app.niche import free_video_review as video
+    clue = dict(clues.candidates(RAW, NOW)[0], visibility_verified=False, beat=2)
+    row = dict(status="waiting", series="trend", script="private story", trend_clue=clue,
+               id=hashlib.sha256(b"private story").hexdigest()[:24])
+    with TemporaryDirectory() as d:
+        path = Path(d) / "review-wan-trend.json"
+        clues.stage_insert([row], d, NOW + timedelta(days=1))
+        assert not path.exists()
+        clues.stage_insert([row], d, NOW)
+        request = json.loads(path.read_text())["requests"][0]
+        assert "private" not in path.read_text()
+        assert "clock" in video.direction(request)
+        assert video.direction(dict(request, beat=3)) is None
+        assert video.direction(dict(request, motif="unknown")) is None
+        assert video.direction(dict(request, review_required=False)) is None
+        with patch.object(video, "generate", return_value={"filename": "sample.mp4"}) as mock:
+            assert "review only" in video.stage(Path(d), NOW.date(), pair=True)
+            assert "already attempted" in video.stage(Path(d), NOW.date(), pair=True)
+            assert mock.call_count == 1
+
+
+def test_missing_motif_can_use_optional_generated_insert():
+    signals = clues.candidates(RAW, NOW)
+    clue = clues.choose(signals, [dict(CLIPS[0], name="taxi_rooftop.mp4")], [])
+    assert clue["needs_insert"]
+    plan = {"visual_requirements": ["taxi", "rooftop lightning", "road", "car"]}
+    assert clues.matches(clue, "Last fare", "At midnight", plan, [({}, []), ({}, ["rooftop"])])
+    assert not clues.matches(clue, "Last fare", "At midnight", plan, [({}, []), ({}, [])])

@@ -211,7 +211,7 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
             if signal:
                 brief += (f" Use the phrase '{signal['word']}' naturally in the plot. "
                           f"Include the word '{signal['motif']}' in the second visual requirement "
-                          "as a subtle background detail only. Never name that detail in narration or title. "
+                          "alongside a filmable main subject as a subtle background detail only. Never name that detail in narration or title. "
                           "Keep the payoff clear even if viewers miss the clue. No named franchises, "
                           "celebrity likenesses, logos, iconic costumes or claims of a crossover.")
             else:
@@ -362,6 +362,13 @@ def reserve_oldest(today, *, history_path=HISTORY_PATH, footage=None, gap_dir=No
     if len(active) > 1:
         raise ValueError("Multiple active stories; refusing ambiguous reservation")
     waiting = [entry for entry in reversed(rows) if entry.get("status") == "waiting"]
+    if gap_dir is not None and footage is not None:
+        from datetime import datetime, timezone
+        from .trend_clues import stage_insert
+        try:
+            stage_insert(waiting, gap_dir, datetime.now(timezone.utc))
+        except (OSError, ValueError, TypeError, AttributeError, KeyError):
+            print("::warning::Optional trend insert skipped.")
     if footage is not None and not active:
         from .drive_fiction_preview import select_candidates
         from .story_direction import direction, visual_lines

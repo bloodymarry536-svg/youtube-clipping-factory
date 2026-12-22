@@ -97,9 +97,9 @@ Update the relevant row with revision, test or artifact, result, blocker and nex
 
 #### Fourth branch — Hidden in Plain Sight
 
-The proposed fourth slot follows Funny NPC, open fiction and What If. Use one US Google Trends RSS lookup per relevant refill and only reviewed topic-to-clue mappings. Require a signal from the last 24 hours, a natural plot phrase and an unspoken second-beat visual detail matched by the planning selector. Store source, observation time and requested versus accepted format. Missing or repeated clues fall back to evergreen fiction. Never claim an official crossover. Existing FIFO can delay release.
+The fourth slot follows Funny NPC, open fiction and What If. Use one US Google Trends RSS lookup per relevant refill and only reviewed topic-to-clue mappings. Require a signal from the last 24 hours, a natural plot phrase and an unspoken second-beat detail. Prefer matching footage metadata. If the motif is missing, require a matched main subject and flag the optional insert. Store source, observation time and requested versus accepted format. Missing signals or repeated clues fall back to evergreen fiction. Never claim an official crossover. Existing FIFO can delay release.
 
-Verify the live feed on a scheduled refill, inspect selected and rendered frames for actual visibility, and measure whether viewers spot the detail. The current branch validates script and filename evidence only. No automatic compositing or character generation. Expand the curated topic list after review.
+Verify the live feed on a scheduled refill, inspect selected and rendered frames for actual visibility, and measure whether viewers spot the detail. The branch validates script and filename evidence only. The owner approved free-only generation of background inserts for this branch on 22 December 2026. For a fresh waiting story with an unverified clue, queue one fixed original prompt candidate through the existing anonymous LTX review batch. The scheduled batch shares its existing daily attempt cache and can select up to two distinct shots in total. No paid fallback, automatic compositing, rights approval or direct publication of review media. Live feed, generation and insertion remain unverified. Expand the curated topic list after review.
 
 ### N11 cross-verification — 22 December 2026 IST
 

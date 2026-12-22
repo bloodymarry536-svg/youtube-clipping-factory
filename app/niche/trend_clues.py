@@ -70,7 +70,13 @@ def choose(signals, footage, recent):
         if entry.get("id") and usable(entry) and entry.get("capabilities", {}).get("canDownload") is not False:
             words.update(tokens(entry.get("name", "")))
     used = {r["trend_clue"]["motif"] for r in recent if r.get("trend_clue")}
-    return next((s for s in signals if s["motif"] in words and s["motif"] not in used), None)
+    available = [s for s in signals if s["motif"] not in used]
+    if not words or not available:
+        return None
+    for signal in available:
+        if signal["motif"] in words:
+            return signal
+    return dict(available[0], needs_insert=True)
 
 
 def matches(signal, title, script, plan, picks):
@@ -79,6 +85,44 @@ def matches(signal, title, script, plan, picks):
     motif = signal["motif"]
     return (bool(re.search(r"\b" + re.escape(signal["word"]) + r"\b", script, re.I))
             and motif in plan["visual_requirements"][1].lower().split()
-            and motif in picks[1][1]
+            and (motif in picks[1][1] or (signal.get("needs_insert") and picks[1][1]))
             and not re.search(r"\b" + motif + r"\b", title + " " + script, re.I)
             and not any(k in (title + " " + script).lower() for k in TOPICS))
+
+
+# Original background inserts. Never forward feed text, narration, or Drive media.
+INSERTS = {
+    "lightning": "From a pedestrian's eye level on a wet city street, an ordinary courier passes. Far behind him a fork of lightning briefly illuminates a rooftop clock with both hands pointing straight up.",
+    "supercar": "Sidewalk view of a parked red supercar. In the background two mechanics in plain overalls exchange a single tire in perfect synchronization.",
+    "crowd": "From a street food stall a crowd crosses a coastal boulevard. In the distance two passersby silently lift their arms in victory together.",
+    "building": "Street level view of a modern apartment building. A distant maintenance crane lowers a single cube into a stepped skyline of square balconies.",
+    "neon": "From a pedestrian's viewpoint a taxi passes down a dark boulevard. Six small pink neon lamps briefly illuminate one after another behind it.",
+    "shadow": "Sidewalk level view of a palm lined plaza. A round shadow drifts across a distant wall while a pedestrian walks past.",
+}
+
+
+def stage_insert(rows, directory, now):
+    """Queue at most one fresh optional background shot in the existing review batch."""
+    from pathlib import Path
+    import hashlib
+    import json
+    for row in rows:
+        clue = row.get("trend_clue") or {}
+        if (row.get("status") != "waiting" or row.get("series") != "trend"
+                or clue.get("visibility_verified") is not False or clue.get("beat") != 2
+                or clue.get("source") != FEED or clue.get("motif") not in INSERTS
+                or TOPICS.get(clue.get("topic")) != (clue.get("word"), clue.get("motif"))
+                or hashlib.sha256(row["script"].encode()).hexdigest()[:24] != row.get("id")):
+            continue
+        try:
+            age = now - datetime.fromisoformat(clue["started_at"])
+        except (KeyError, ValueError, TypeError):
+            continue
+        if not timedelta(0) <= age <= timedelta(hours=24):
+            continue
+        request = dict(story_id=row["id"], beat=2, review_required=True,
+                       reason="trend_insert_unverified", prompt="", motif=clue["motif"])
+        path = Path(directory) / "review-wan-trend.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(dict(version=1, requests=[request])), encoding="utf-8")
+        return
