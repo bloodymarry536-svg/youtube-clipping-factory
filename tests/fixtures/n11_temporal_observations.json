@@ -1,0 +1,331 @@
+[
+  {
+    "filename": "Rainy-Garage-POV.mp4",
+    "notes": "Illustrative windshield/wiper POV, not an original prompt reconstruction. Wipers move; no engine malfunction demonstrated; branding not verifiable.",
+    "evidence_type": "sampled_visual_observations",
+    "actual_prompt_verified": false,
+    "parameters": {
+      "expected_sha256": "bb7d6f17a95ec648aa9d96458e18043ba8fbadc0f7a3f3081484b3b965e7b45a",
+      "observed_sha256": "bb7d6f17a95ec648aa9d96458e18043ba8fbadc0f7a3f3081484b3b965e7b45a",
+      "duration": 2.966667,
+      "samples": [
+        {
+          "t": 0.0,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": true
+        },
+        {
+          "t": 0.25,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 0.5,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 0.75,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": true
+        },
+        {
+          "t": 1.0,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": true
+        },
+        {
+          "t": 1.25,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 1.5,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": true
+        },
+        {
+          "t": 1.75,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": true
+        },
+        {
+          "t": 2.0,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": true
+        },
+        {
+          "t": 2.25,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 2.5,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "pass",
+          "action_witnessed": true
+        },
+        {
+          "t": 2.75,
+          "subject": "pass",
+          "pov": "pass",
+          "action": "pass",
+          "anatomy": "not_applicable",
+          "branding": "unknown",
+          "ending": "pass",
+          "action_witnessed": true
+        }
+      ],
+      "anatomy_required": false,
+      "branding_required": true,
+      "technical_pass": false,
+      "subject_screen_status": "hold_unchecked"
+    },
+    "expected_holds": [
+      "hold_technical",
+      "hold_subject_unverified",
+      "hold_ending",
+      "hold_insufficient_ending_span",
+      "hold_action_unverified",
+      "hold_sample_defects"
+    ]
+  },
+  {
+    "filename": "Mechanic-Wheel-Test.mp4",
+    "notes": "Compare to review wheel-lift direction, not verified original prompt. External side-on camera; wheel lifts and exits upper frame; hands unclear; no visible branded payoff.",
+    "evidence_type": "sampled_visual_observations",
+    "actual_prompt_verified": false,
+    "parameters": {
+      "expected_sha256": "619182b6df05c877d1461028058e90499856f179961b6f8970b5192f0c3ed72c",
+      "observed_sha256": "619182b6df05c877d1461028058e90499856f179961b6f8970b5192f0c3ed72c",
+      "duration": 4.033333,
+      "samples": [
+        {
+          "t": 0.0,
+          "subject": "pass",
+          "pov": "fail",
+          "action": "unknown",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 0.25,
+          "subject": "pass",
+          "pov": "fail",
+          "action": "unknown",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 0.5,
+          "subject": "pass",
+          "pov": "fail",
+          "action": "unknown",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 0.75,
+          "subject": "pass",
+          "pov": "fail",
+          "action": "pass",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": true
+        },
+        {
+          "t": 1.0,
+          "subject": "pass",
+          "pov": "fail",
+          "action": "pass",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": true
+        },
+        {
+          "t": 1.25,
+          "subject": "unknown",
+          "pov": "fail",
+          "action": "pass",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": true
+        },
+        {
+          "t": 1.5,
+          "subject": "unknown",
+          "pov": "fail",
+          "action": "pass",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": true
+        },
+        {
+          "t": 1.75,
+          "subject": "unknown",
+          "pov": "fail",
+          "action": "fail",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 2.0,
+          "subject": "unknown",
+          "pov": "fail",
+          "action": "fail",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 2.25,
+          "subject": "unknown",
+          "pov": "fail",
+          "action": "fail",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 2.5,
+          "subject": "fail",
+          "pov": "fail",
+          "action": "fail",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 2.75,
+          "subject": "fail",
+          "pov": "fail",
+          "action": "fail",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 3.0,
+          "subject": "fail",
+          "pov": "fail",
+          "action": "fail",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 3.25,
+          "subject": "fail",
+          "pov": "fail",
+          "action": "fail",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "unknown",
+          "action_witnessed": false
+        },
+        {
+          "t": 3.5,
+          "subject": "fail",
+          "pov": "fail",
+          "action": "fail",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "fail",
+          "action_witnessed": false
+        },
+        {
+          "t": 3.75,
+          "subject": "fail",
+          "pov": "fail",
+          "action": "fail",
+          "anatomy": "unknown",
+          "branding": "unknown",
+          "ending": "fail",
+          "action_witnessed": false
+        }
+      ],
+      "anatomy_required": true,
+      "branding_required": true,
+      "technical_pass": true,
+      "subject_screen_status": "hold_unchecked"
+    },
+    "expected_holds": [
+      "hold_subject_unverified",
+      "hold_ending",
+      "hold_insufficient_ending_span",
+      "hold_action_unverified",
+      "hold_sample_defects"
+    ]
+  }
+]
