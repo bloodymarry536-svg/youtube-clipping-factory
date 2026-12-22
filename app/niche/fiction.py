@@ -113,7 +113,39 @@ def _load_history(path):
     return rows
 
 
-def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provider=None):
+# Only new bank drafts rotate. The existing FIFO and emergency reserve stay independent.
+SERIES = (
+    ("funny_npc", "Write comedy. Put NPC in the title. Give an ordinary bystander "
+     "a specific job and an absurd but understandable decision that causes the punchline. "
+     "Use genre comedy and primary_emotion amusement."),
+    ("open", "Choose a fresh standalone story outside the two recurring formats. "
+     "Vary action, mystery, horror or emotional drama. Avoid a What If title or NPC comedy."),
+    ("what_if", "Begin the title with What If and end it with a question mark. "
+     "Change one concrete rule of city life, show it in the first beat and pay it off "
+     "through the player's choice. Keep the narration declarative."),
+)
+
+
+def next_series(rows, archive):
+    """Sequence survives publication, same-day refills and reordered journals."""
+    last = max((n for row in rows + archive
+                if type(n := row.get("series_sequence")) is int and n > 0), default=0)
+    name, brief = SERIES[last % len(SERIES)]
+    return last + 1, name, brief
+
+
+def series_matches(name, title, plan):
+    hypothetical = bool(re.match(r"what if\s+\S", title, re.I))
+    npc = bool(re.search(r"\bNPCs?\b", title, re.I))
+    if name == "what_if":
+        return hypothetical and title.endswith("?")
+    if name == "funny_npc":
+        return (npc and not hypothetical and plan["genre"] == "comedy"
+                and plan["primary_emotion"] == "amusement")
+    return name == "open" and not hypothetical and not (npc and plan["genre"] == "comedy")
+
+
+def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provider=None, rotate_series=False):
     """Reserve a fresh script before rendering, so failed runs cannot recycle it."""
     from .provider_router import generate_with_failover
     history_path = Path(history_path)
@@ -169,7 +201,11 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
         "\nAvailable illustrative footage metadata (not verified visual descriptions): " +
         json.dumps(hints, ensure_ascii=True)
     )
-    for _ in range(2):
+    if rotate_series:
+        sequence, series, brief = next_series(history, published_rows(history_path))
+        prompt += f"\nEditorial series for this draft: {series}. {brief}"
+    for attempt in range(2):
+        assignment = {}
         try:
             raw = provider(prompt)
             if not isinstance(raw, str):
@@ -198,6 +234,16 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
                     prior_sets=[r.get("drive_ids", []) for r in published_rows(history_path)])
                 if sum(bool(matches) for _, matches in picks) < 2:
                     raise ValueError("Insufficient filename match")
+            if rotate_series:
+                if series_matches(series, title, plan):
+                    assignment = {"series": series, "series_sequence": sequence}
+                elif attempt == 0:
+                    prompt += "\nThe previous draft missed the requested series. " + brief
+                    continue
+                else:
+                    # Keep a valid standalone script without claiming the series was filled.
+                    print(f"::warning::Series {series} still due. Accepted standalone draft.")
+                    assignment = {"series": "standalone"}
         except (ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
             if isinstance(exc, RuntimeError) and str(exc).startswith("Free fiction writer"):
                 raise
@@ -207,7 +253,7 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
             continue
         slug = hashlib.sha256(script.encode()).hexdigest()[:24]
         history.insert(0, {"title": title, "script": script, "date": today.isoformat(), "id": slug, "status": "waiting",
-                           **plan, "writer_rulebook_version": writer_version, "writer_rulebook_sha256": writer_hash})
+                           **plan, **assignment, "writer_rulebook_version": writer_version, "writer_rulebook_sha256": writer_hash})
         history_path.parent.mkdir(parents=True, exist_ok=True)
         temp = history_path.with_suffix(".tmp")
         temp.write_text(json.dumps(history, indent=2) + "\n", encoding="utf-8")
@@ -348,5 +394,11 @@ def refill_bank(today, footage=(), *, history_path=HISTORY_PATH, provider=None):
     created = sum(row.get("date") == today.isoformat() for row in rows + published_rows(path))
     budget = max(0, min(BANK_CAPACITY - waiting, DAILY_NEW_SCRIPTS - created))
     for _ in range(budget):
-        generate_fiction_cards(today, footage, history_path=path, provider=provider)
+        try:
+            generate_fiction_cards(today, footage, history_path=path, provider=provider, rotate_series=True)
+        except RuntimeError:
+            print("::warning::Fiction refill stopped. Check writer availability and draft rejections.")
+            raise
+    if budget:
+        print("Next fiction series due:", next_series(_load_history(path), published_rows(path))[1])
     return budget
