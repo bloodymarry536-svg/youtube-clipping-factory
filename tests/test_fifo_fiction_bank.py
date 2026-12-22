@@ -183,7 +183,7 @@ def test_series_survive_publication_and_restart(tmp_path, monkeypatch):
     assert fiction.next_series(first, rows + [{"series_sequence": 3}])[:2] == (4, "funny_npc")
 
 
-def test_series_miss_does_not_consume_slot(tmp_path, monkeypatch, capsys):
+def test_series_miss_advances_cycle_without_false_credit(tmp_path, monkeypatch, capsys):
     from app.niche import fiction
     monkeypatch.setattr(fiction, "DAILY_NEW_SCRIPTS", 1)
     journal = tmp_path / "history.json"
@@ -195,8 +195,10 @@ def test_series_miss_does_not_consume_slot(tmp_path, monkeypatch, capsys):
     rows = json.loads(journal.read_text())
     assert len(prompts) == 2 and "missed the requested series" in prompts[-1]
     assert rows[0]["series"] == "standalone"
-    assert fiction.next_series(rows, [])[:2] == (1, "funny_npc")
-    assert "still due" in capsys.readouterr().out
+    assert rows[0]["requested_series"] == "funny_npc"
+    assert fiction.next_series(rows, [])[:2] == (2, "open")
+    assert fiction.next_series(rows, [{"series_sequence": 3}])[:2] == (4, "funny_npc")
+    assert "missed" in capsys.readouterr().out
 
 
 def test_series_require_distinct_formats():
@@ -207,3 +209,15 @@ def test_series_require_distinct_formats():
     assert not series_matches("funny_npc", "What If NPCs Could Lie?", plan)
     assert not series_matches("funny_npc", "An NPC escapes", dict(plan, genre="crime"))
     assert not series_matches("open", "The NPC's Last Tip", plan)
+
+def test_series_retains_valid_first_draft_when_retry_fails(tmp_path, monkeypatch):
+    from app.niche import fiction
+    monkeypatch.setattr(fiction, "DAILY_NEW_SCRIPTS", 1)
+    journal = tmp_path / "history.json"
+    answers = iter([answer("The lost station", SECOND), "invalid JSON"])
+    refill_bank(TODAY, history_path=journal, provider=lambda _: next(answers))
+    row = json.loads(journal.read_text())[0]
+    assert row["script"] == SECOND
+    assert row["series"] == "standalone"
+    assert row["requested_series"] == "funny_npc"
+    assert fiction.next_series([row], [])[:2] == (2, "open")

@@ -204,6 +204,7 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
     if rotate_series:
         sequence, series, brief = next_series(history, published_rows(history_path))
         prompt += f"\nEditorial series for this draft: {series}. {brief}"
+    fallback = None
     for attempt in range(2):
         assignment = {}
         try:
@@ -236,31 +237,42 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
                     raise ValueError("Insufficient filename match")
             if rotate_series:
                 if series_matches(series, title, plan):
-                    assignment = {"series": series, "series_sequence": sequence}
+                    assignment = {"series": series, "requested_series": series, "series_sequence": sequence}
                 elif attempt == 0:
+                    fallback = (title, script, plan)
                     prompt += "\nThe previous draft missed the requested series. " + brief
                     continue
                 else:
                     # Keep a valid standalone script without claiming the series was filled.
-                    print(f"::warning::Series {series} still due. Accepted standalone draft.")
-                    assignment = {"series": "standalone"}
+                    print(f"::warning::Series {series} missed. Will revisit next cycle.")
+                    assignment = {"series": "standalone", "requested_series": series, "series_sequence": sequence}
         except (ValueError, TypeError, KeyError, AttributeError, RuntimeError) as exc:
             if isinstance(exc, RuntimeError) and str(exc).startswith("Free fiction writer"):
-                raise
+                if fallback is None:
+                    raise
+                break
             import logging
             logging.getLogger(__name__).warning("Fiction draft rejected: %s", type(exc).__name__)
             prompt += "\nRevise the premise, four beat emotions and visual requirements. Each beat needs a concrete available subject or action. Avoid generic location-only matches."
             continue
-        slug = hashlib.sha256(script.encode()).hexdigest()[:24]
-        history.insert(0, {"title": title, "script": script, "date": today.isoformat(), "id": slug, "status": "waiting",
-                           **plan, **assignment, "writer_rulebook_version": writer_version, "writer_rulebook_sha256": writer_hash})
-        history_path.parent.mkdir(parents=True, exist_ok=True)
-        temp = history_path.with_suffix(".tmp")
-        temp.write_text(json.dumps(history, indent=2) + "\n", encoding="utf-8")
-        os.replace(temp, history_path)
-        return [Card(title, "fiction://original/" + slug, "Original AI fiction",
-                     today.isoformat(), "rumor", script, "CREATOR_STORY")]
-    raise RuntimeError("No novel footage-compatible fiction returned within two writer attempts")
+        break
+    else:
+        if fallback is None:
+            raise RuntimeError("No novel footage-compatible fiction returned within two writer attempts")
+        assignment = {}
+    if fallback is not None and not assignment:
+        title, script, plan = fallback
+        print(f"::warning::Series {series} missed. Retained validated standalone; will revisit next cycle.")
+        assignment = {"series": "standalone", "requested_series": series, "series_sequence": sequence}
+    slug = hashlib.sha256(script.encode()).hexdigest()[:24]
+    history.insert(0, {"title": title, "script": script, "date": today.isoformat(), "id": slug, "status": "waiting",
+                       **plan, **assignment, "writer_rulebook_version": writer_version, "writer_rulebook_sha256": writer_hash})
+    history_path.parent.mkdir(parents=True, exist_ok=True)
+    temp = history_path.with_suffix(".tmp")
+    temp.write_text(json.dumps(history, indent=2) + "\n", encoding="utf-8")
+    os.replace(temp, history_path)
+    return [Card(title, "fiction://original/" + slug, "Original AI fiction",
+                 today.isoformat(), "rumor", script, "CREATOR_STORY")]
 
 
 def remember_render(card, digest, evidence, media=(), *, history_path=HISTORY_PATH, music_drive_id=None):
