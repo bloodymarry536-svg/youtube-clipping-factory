@@ -1,5 +1,222 @@
 [
   {
+    "title": "The Mechanic Who Fixed Too Much",
+    "script": "In this fictional GTA story, a mechanic wrenches a dented sedan and spots a loose bolt on the bumper. He tightens it, then keeps tightening every bolt he sees until the car shakes apart. The driver watches the engine fall onto the pavement. The mechanic hands him the wrench and says the job is finally perfect.",
+    "date": "2026-12-23",
+    "id": "a7984bdcbf49c7bfa155925c",
+    "status": "used",
+    "genre": "comedy",
+    "primary_emotion": "amusement",
+    "beat_emotions": [
+      "curiosity",
+      "amusement",
+      "suspense",
+      "amusement"
+    ],
+    "visual_requirements": [
+      "mechanic wrenching sedan",
+      "loose bumper bolt",
+      "car shaking apart",
+      "engine falling onto pavement"
+    ],
+    "supporting_emotions": [
+      "curiosity",
+      "suspense"
+    ],
+    "series": "standalone",
+    "requested_series": "funny_npc",
+    "series_sequence": 1,
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "clip_key": "a87829d3287ade1d835b",
+    "clip_sha256": "371c0e7c7691eb4d6b7a2c5f571dd8aef9b35fa628b259e31489ba79be0dceca",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "a",
+        "mechanic",
+        "wrenches",
+        "a",
+        "dented",
+        "sedan",
+        "and",
+        "spots",
+        "a",
+        "loose",
+        "bolt",
+        "on",
+        "the",
+        "bumper",
+        "he",
+        "tightens",
+        "it",
+        "then",
+        "keeps",
+        "tightening",
+        "every",
+        "bolt",
+        "he",
+        "sees",
+        "until",
+        "the",
+        "car",
+        "shakes",
+        "apart",
+        "the",
+        "driver",
+        "watches",
+        "the",
+        "engine",
+        "fall",
+        "onto",
+        "the",
+        "pavement",
+        "the",
+        "mechanic",
+        "hands",
+        "him",
+        "the",
+        "wrench",
+        "and",
+        "says",
+        "the",
+        "job",
+        "is",
+        "finally",
+        "perfect"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "mechanic",
+          "wrenches",
+          "a",
+          "dented",
+          "sedan",
+          "and",
+          "spots",
+          "a",
+          "loose",
+          "bolt",
+          "on",
+          "the",
+          "bumper"
+        ],
+        [
+          "he",
+          "tightens",
+          "it",
+          "then",
+          "keeps",
+          "tightening",
+          "every",
+          "bolt",
+          "he",
+          "sees",
+          "until",
+          "the",
+          "car",
+          "shakes",
+          "apart"
+        ],
+        [
+          "the",
+          "driver",
+          "watches",
+          "the",
+          "engine",
+          "fall",
+          "onto",
+          "the",
+          "pavement"
+        ],
+        [
+          "the",
+          "mechanic",
+          "hands",
+          "him",
+          "the",
+          "wrench",
+          "and",
+          "says",
+          "the",
+          "job",
+          "is",
+          "finally",
+          "perfect"
+        ]
+      ],
+      "timeline_key": [
+        [
+          16168028703624822928,
+          "13052b140d33201a30231d2e1d11372019372d262d29282e291e2f516a7a6c92a635383a291a2970757b8a93992b1c30"
+        ],
+        [
+          15697473113578617105,
+          "11001912031a0d001311041e270d2725172929222c353335342a293b41354b554145503e3f444849403c464040403c3d"
+        ],
+        [
+          7256361954774331472,
+          "0b001210011a0e001608000e1d0928230b2c2d1e38211a2b33253439354044535d4549443024373435453b616c303d45"
+        ],
+        [
+          14757393914440767720,
+          "0f0729161b3d151b3d0e0b2f180f34324f69557a8f3c4b6625233d2e3d594369854d7794382f3f3940473a546530556f"
+        ],
+        [
+          11565458195274136280,
+          "100627140f32130a300d00281b0c2e1c25411c2945140c2f242037262c3d32545c2b4a60372d374c534a5c6e624e6b70"
+        ],
+        [
+          7559526043345875184,
+          "11021c140d2f130f330e052e271b311f26421e3a50170a312920372c2d3d1f3a49161f3f372a386b7d725e7b792a3d4f"
+        ],
+        [
+          17357084911025060070,
+          "120c2f1512351208300d00291b0f2f1e3b4d213f531922452c3143394f5c638d93507c8946525177949468898a394d53"
+        ],
+        [
+          11443325569730665716,
+          "1d2a4520364d1829450f1b3d2c3b567fa3af7ca1ac3c64775471818fb5c0a2cbd084b0ba7da4ab51697746586d618a96"
+        ],
+        [
+          10216965380690424562,
+          "2a092f180e351108300d032717133b18143f313d5c354e6024354e2f485d58808241636434364e362b472b2a42242b46"
+        ],
+        [
+          14583347727153286220,
+          "463e3e3c3e3c2c1e312c253b2e263b3e414e3d404a2a243f250a382a1137250a34190029240d35230b2f2e233c25152f"
+        ],
+        [
+          2968355439235884771,
+          "3c40412827363f4a4325172e241e352b2b383f4a4a3b47493016362a1036311b3b3323412407322d1434240c2b402235"
+        ],
+        [
+          2999713480759086466,
+          "281f302b1e3429263b3638482a2736323a3d34433e444f462e11362a1633372b414344553415362c10342c0f31401e38"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "1y9mNVqWyZonbYvlKw1htf0MFoxwhNurX",
+      "1mPU9gdNHTF60sjvP6YBVrO3DQFHH3bQ5",
+      "1maZtirSubEYi4M_ch9nZ09cPpuxilij4",
+      "1NTXCu__qxkGLhqkiMXWlkgRXTAwXNlTn"
+    ],
+    "music_drive_id": "138BFmwWwqmOlWD2JuxTc0E7aZzYIrRHV",
+    "youtube_video_id": "fEiA4cSV1fI"
+  },
+  {
     "title": "What If the Cops Protected You From Yourself?",
     "script": "In this fictional GTA mystery, I stole a red supercar and the cops gave me an escort. At the barricade, an officer screamed at me to run before the streetlights died. I vaulted an alley fence as something behind me screamed in my own voice. My reflection hammered on a shop window from inside, yelling, 'Officer, you saved my shadow!'",
     "date": "2026-12-22",

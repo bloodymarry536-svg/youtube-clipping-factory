@@ -4612,6 +4612,8 @@
       "clip_key": "fiction:a7984bdcbf49c7bfa155925c",
       "clip_sha256": "371c0e7c7691eb4d6b7a2c5f571dd8aef9b35fa628b259e31489ba79be0dceca",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-23T12:25:57.132377+05:30",
       "learning_features": {
         "genre": "comedy",
@@ -4801,11 +4803,12 @@
       "source_headline": "The Mechanic Who Fixed Too Much",
       "source_sha256": "a7984bdcbf49c7bfa155925cf914658061720aac4cedc80e72a6d8addb01505a",
       "source_url": "fiction://original/a7984bdcbf49c7bfa155925c",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a mechanic wrenches a dented sedan and spots a loose bolt on the bumper. He tightens it, then keeps tightening every bolt he sees until the car shakes apart. The driver watches the engine fall onto the pavement. The mechanic hands him the wrench and says the job is finally perfect.",
       "title": "GTA Fiction: The Mechanic Who Fixed Too Much",
-      "updated_at": "2026-12-23T06:55:57.132358+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-23T06:56:04.114561+00:00",
+      "upload_status": "uploaded",
+      "video_id": "fEiA4cSV1fI",
       "visibility": "public"
     }
   ],
