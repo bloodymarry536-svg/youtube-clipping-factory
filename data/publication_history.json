@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-21T23:25:30.186925+00:00",
+      "updated_at": "2026-12-23T06:53:30.521278+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-21T23:25:30.187835+00:00",
+      "updated_at": "2026-12-23T06:53:30.522015+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-21T23:25:30.188697+00:00",
+      "updated_at": "2026-12-23T06:53:30.522733+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-21T23:25:30.189438+00:00",
+      "updated_at": "2026-12-23T06:53:30.523464+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -4606,6 +4606,206 @@
       "updated_at": "2026-12-21T23:28:24.905821+00:00",
       "upload_status": "uploaded",
       "video_id": "c5rIuGPkKjM",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:a7984bdcbf49c7bfa155925c",
+      "clip_sha256": "371c0e7c7691eb4d6b7a2c5f571dd8aef9b35fa628b259e31489ba79be0dceca",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-23T12:25:57.132377+05:30",
+      "learning_features": {
+        "genre": "comedy",
+        "music_track": "Investigations.mp3",
+        "primary_emotion": "amusement",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "mechanic",
+          "wrenches",
+          "a",
+          "dented",
+          "sedan",
+          "and",
+          "spots",
+          "a",
+          "loose",
+          "bolt",
+          "on",
+          "the",
+          "bumper",
+          "he",
+          "tightens",
+          "it",
+          "then",
+          "keeps",
+          "tightening",
+          "every",
+          "bolt",
+          "he",
+          "sees",
+          "until",
+          "the",
+          "car",
+          "shakes",
+          "apart",
+          "the",
+          "driver",
+          "watches",
+          "the",
+          "engine",
+          "fall",
+          "onto",
+          "the",
+          "pavement",
+          "the",
+          "mechanic",
+          "hands",
+          "him",
+          "the",
+          "wrench",
+          "and",
+          "says",
+          "the",
+          "job",
+          "is",
+          "finally",
+          "perfect"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "mechanic",
+            "wrenches",
+            "a",
+            "dented",
+            "sedan",
+            "and",
+            "spots",
+            "a",
+            "loose",
+            "bolt",
+            "on",
+            "the",
+            "bumper"
+          ],
+          [
+            "he",
+            "tightens",
+            "it",
+            "then",
+            "keeps",
+            "tightening",
+            "every",
+            "bolt",
+            "he",
+            "sees",
+            "until",
+            "the",
+            "car",
+            "shakes",
+            "apart"
+          ],
+          [
+            "the",
+            "driver",
+            "watches",
+            "the",
+            "engine",
+            "fall",
+            "onto",
+            "the",
+            "pavement"
+          ],
+          [
+            "the",
+            "mechanic",
+            "hands",
+            "him",
+            "the",
+            "wrench",
+            "and",
+            "says",
+            "the",
+            "job",
+            "is",
+            "finally",
+            "perfect"
+          ]
+        ],
+        "timeline_key": [
+          [
+            16168028703624822928,
+            "13052b140d33201a30231d2e1d11372019372d262d29282e291e2f516a7a6c92a635383a291a2970757b8a93992b1c30"
+          ],
+          [
+            15697473113578617105,
+            "11001912031a0d001311041e270d2725172929222c353335342a293b41354b554145503e3f444849403c464040403c3d"
+          ],
+          [
+            7256361954774331472,
+            "0b001210011a0e001608000e1d0928230b2c2d1e38211a2b33253439354044535d4549443024373435453b616c303d45"
+          ],
+          [
+            14757393914440767720,
+            "0f0729161b3d151b3d0e0b2f180f34324f69557a8f3c4b6625233d2e3d594369854d7794382f3f3940473a546530556f"
+          ],
+          [
+            11565458195274136280,
+            "100627140f32130a300d00281b0c2e1c25411c2945140c2f242037262c3d32545c2b4a60372d374c534a5c6e624e6b70"
+          ],
+          [
+            7559526043345875184,
+            "11021c140d2f130f330e052e271b311f26421e3a50170a312920372c2d3d1f3a49161f3f372a386b7d725e7b792a3d4f"
+          ],
+          [
+            17357084911025060070,
+            "120c2f1512351208300d00291b0f2f1e3b4d213f531922452c3143394f5c638d93507c8946525177949468898a394d53"
+          ],
+          [
+            11443325569730665716,
+            "1d2a4520364d1829450f1b3d2c3b567fa3af7ca1ac3c64775471818fb5c0a2cbd084b0ba7da4ab51697746586d618a96"
+          ],
+          [
+            10216965380690424562,
+            "2a092f180e351108300d032717133b18143f313d5c354e6024354e2f485d58808241636434364e362b472b2a42242b46"
+          ],
+          [
+            14583347727153286220,
+            "463e3e3c3e3c2c1e312c253b2e263b3e414e3d404a2a243f250a382a1137250a34190029240d35230b2f2e233c25152f"
+          ],
+          [
+            2968355439235884771,
+            "3c40412827363f4a4325172e241e352b2b383f4a4a3b47493016362a1036311b3b3323412407322d1434240c2b402235"
+          ],
+          [
+            2999713480759086466,
+            "281f302b1e3429263b3638482a2736323a3d34433e444f462e11362a1633372b414344553415362c10342c0f31401e38"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-22",
+      "source_headline": "The Mechanic Who Fixed Too Much",
+      "source_sha256": "a7984bdcbf49c7bfa155925cf914658061720aac4cedc80e72a6d8addb01505a",
+      "source_url": "fiction://original/a7984bdcbf49c7bfa155925c",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a mechanic wrenches a dented sedan and spots a loose bolt on the bumper. He tightens it, then keeps tightening every bolt he sees until the car shakes apart. The driver watches the engine fall onto the pavement. The mechanic hands him the wrench and says the job is finally perfect.",
+      "title": "GTA Fiction: The Mechanic Who Fixed Too Much",
+      "updated_at": "2026-12-23T06:55:57.132358+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
