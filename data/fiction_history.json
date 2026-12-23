@@ -1,5 +1,35 @@
 [
   {
+    "title": "The Mechanic Who Fixed Too Much",
+    "script": "In this fictional GTA story, a mechanic wrenches a dented sedan and spots a loose bolt on the bumper. He tightens it, then keeps tightening every bolt he sees until the car shakes apart. The driver watches the engine fall onto the pavement. The mechanic hands him the wrench and says the job is finally perfect.",
+    "date": "2026-12-23",
+    "id": "a7984bdcbf49c7bfa155925c",
+    "status": "waiting",
+    "genre": "comedy",
+    "primary_emotion": "amusement",
+    "beat_emotions": [
+      "curiosity",
+      "amusement",
+      "suspense",
+      "amusement"
+    ],
+    "visual_requirements": [
+      "mechanic wrenching sedan",
+      "loose bumper bolt",
+      "car shaking apart",
+      "engine falling onto pavement"
+    ],
+    "supporting_emotions": [
+      "curiosity",
+      "suspense"
+    ],
+    "series": "standalone",
+    "requested_series": "funny_npc",
+    "series_sequence": 1,
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
+  },
+  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",
