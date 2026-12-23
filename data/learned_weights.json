@@ -24,6 +24,18 @@
         "views": 6.0
       }
     },
+    "I-XOtMJz-Tk": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-23",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 88.0,
+        "subscribers": 0.0,
+        "views": 1.0
+      }
+    },
     "OTFQxwih69A": {
       "eligible_for_learning": false,
       "observed_on": "2026-12-17",
@@ -46,6 +58,18 @@
         "retention": 41.8,
         "subscribers": 0.0,
         "views": 5.0
+      }
+    },
+    "f5hIbgy2Iho": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-23",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 70.43,
+        "subscribers": 0.0,
+        "views": 3.0
       }
     },
     "jmobHbbDQhw": {
@@ -97,7 +121,7 @@
     }
   },
   "last_analytics": {
-    "date": "2026-12-21",
+    "date": "2026-12-23",
     "mode": "youtube_analytics",
     "videos_scored": 0
   },
@@ -146,6 +170,13 @@
       "genre": "comedy",
       "music_track": "Investigations.mp3",
       "primary_emotion": "amusement",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
+    },
+    "c5rIuGPkKjM": {
+      "genre": "mystery",
+      "music_track": "Long Note Two.mp3",
+      "primary_emotion": "suspense",
       "topic_angle": "original_fiction",
       "voice": "kokoro:am_fenrir"
     },
