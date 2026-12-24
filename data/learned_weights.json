@@ -12,6 +12,18 @@
         "views": 6.0
       }
     },
+    "5NJCh8ZBl9k": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-24",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 103.32999999999998,
+        "subscribers": 0.0,
+        "views": 4.0
+      }
+    },
     "EwVFiRrBZ3Y": {
       "eligible_for_learning": false,
       "observed_on": "2026-12-21",
@@ -48,6 +60,18 @@
         "views": 3.0
       }
     },
+    "SuJJKFg-IU0": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-24",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 121.67000000000002,
+        "subscribers": 0.0,
+        "views": 4.0
+      }
+    },
     "XxOjnACUOrY": {
       "eligible_for_learning": false,
       "observed_on": "2026-12-21",
@@ -58,6 +82,18 @@
         "retention": 41.8,
         "subscribers": 0.0,
         "views": 5.0
+      }
+    },
+    "c5rIuGPkKjM": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-24",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 104.4,
+        "subscribers": 0.0,
+        "views": 2.0
       }
     },
     "f5hIbgy2Iho": {
@@ -121,7 +157,7 @@
     }
   },
   "last_analytics": {
-    "date": "2026-12-23",
+    "date": "2026-12-24",
     "mode": "youtube_analytics",
     "videos_scored": 0
   },
@@ -184,6 +220,13 @@
       "genre": "mystery",
       "music_track": "The Escalation.mp3",
       "primary_emotion": "curiosity",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
+    },
+    "fEiA4cSV1fI": {
+      "genre": "comedy",
+      "music_track": "Investigations.mp3",
+      "primary_emotion": "amusement",
       "topic_angle": "original_fiction",
       "voice": "kokoro:am_fenrir"
     },
