@@ -2,14 +2,14 @@
   "analytics_observations": {
     "3ypYTfEHiuA": {
       "eligible_for_learning": false,
-      "observed_on": "2026-12-20",
+      "observed_on": "2026-12-25",
       "sample": {
         "comments": 0.0,
         "likes": 0.0,
         "mode": "youtube_analytics",
         "retention": 93.19,
         "subscribers": 0.0,
-        "views": 6.0
+        "views": 7.0
       }
     },
     "5NJCh8ZBl9k": {
@@ -157,7 +157,7 @@
     }
   },
   "last_analytics": {
-    "date": "2026-12-24",
+    "date": "2026-12-25",
     "mode": "youtube_analytics",
     "videos_scored": 0
   },
