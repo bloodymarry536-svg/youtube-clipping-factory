@@ -1,5 +1,35 @@
 [
   {
+    "title": "The Mechanic's Perfect Wrench",
+    "script": "In this fictional GTA story, a rookie mechanic bets his toolbox that he can fix any car in the shop before closing. A rival rolls in a sedan with a locked hood and a smug grin. The rookie spots a tiny wrench-shaped keyhole hidden under the grille. He slides his lucky wrench into the keyhole, and the hood pops open to reveal a second engine, already running.",
+    "date": "2026-12-25",
+    "id": "d73283d233f8b694f4ef4744",
+    "status": "active",
+    "genre": "comedy",
+    "primary_emotion": "amusement",
+    "beat_emotions": [
+      "curiosity",
+      "suspense",
+      "excitement",
+      "triumph"
+    ],
+    "visual_requirements": [
+      "rookie mechanic gesturing at toolbox in garage",
+      "rival pushing sedan with locked hood into garage",
+      "close-up of wrench-shaped keyhole under grille",
+      "wrench turning keyhole and hood popping open"
+    ],
+    "supporting_emotions": [
+      "curiosity",
+      "suspense",
+      "excitement",
+      "triumph"
+    ],
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "source": "inventory_writer"
+  },
+  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",
