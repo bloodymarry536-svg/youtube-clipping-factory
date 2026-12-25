@@ -1,5 +1,246 @@
 [
   {
+    "title": "The Mechanic's Perfect Wrench",
+    "script": "In this fictional GTA story, a rookie mechanic bets his toolbox that he can fix any car in the shop before closing. A rival rolls in a sedan with a locked hood and a smug grin. The rookie spots a tiny wrench-shaped keyhole hidden under the grille. He slides his lucky wrench into the keyhole, and the hood pops open to reveal a second engine, already running.",
+    "date": "2026-12-25",
+    "id": "d73283d233f8b694f4ef4744",
+    "status": "used",
+    "genre": "comedy",
+    "primary_emotion": "amusement",
+    "beat_emotions": [
+      "curiosity",
+      "suspense",
+      "excitement",
+      "triumph"
+    ],
+    "visual_requirements": [
+      "rookie mechanic gesturing at toolbox in garage",
+      "rival pushing sedan with locked hood into garage",
+      "close-up of wrench-shaped keyhole under grille",
+      "wrench turning keyhole and hood popping open"
+    ],
+    "supporting_emotions": [
+      "curiosity",
+      "suspense",
+      "excitement",
+      "triumph"
+    ],
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "source": "inventory_writer",
+    "clip_key": "35e76b77cacbc1f913c1",
+    "clip_sha256": "fa00d05179014d39e64d47a720407715291bf1352f8bb9022da08058d775f351",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "a",
+        "rookie",
+        "mechanic",
+        "bets",
+        "his",
+        "toolbox",
+        "that",
+        "he",
+        "can",
+        "fix",
+        "any",
+        "car",
+        "in",
+        "the",
+        "shop",
+        "before",
+        "closing",
+        "a",
+        "rival",
+        "rolls",
+        "in",
+        "a",
+        "sedan",
+        "with",
+        "a",
+        "locked",
+        "hood",
+        "and",
+        "a",
+        "smug",
+        "grin",
+        "the",
+        "rookie",
+        "spots",
+        "a",
+        "tiny",
+        "wrench",
+        "shaped",
+        "keyhole",
+        "hidden",
+        "under",
+        "the",
+        "grille",
+        "he",
+        "slides",
+        "his",
+        "lucky",
+        "wrench",
+        "into",
+        "the",
+        "keyhole",
+        "and",
+        "the",
+        "hood",
+        "pops",
+        "open",
+        "to",
+        "reveal",
+        "a",
+        "second",
+        "engine",
+        "already",
+        "running"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "rookie",
+          "mechanic",
+          "bets",
+          "his",
+          "toolbox",
+          "that",
+          "he",
+          "can",
+          "fix",
+          "any",
+          "car",
+          "in",
+          "the",
+          "shop",
+          "before",
+          "closing"
+        ],
+        [
+          "a",
+          "rival",
+          "rolls",
+          "in",
+          "a",
+          "sedan",
+          "with",
+          "a",
+          "locked",
+          "hood",
+          "and",
+          "a",
+          "smug",
+          "grin"
+        ],
+        [
+          "the",
+          "rookie",
+          "spots",
+          "a",
+          "tiny",
+          "wrench",
+          "shaped",
+          "keyhole",
+          "hidden",
+          "under",
+          "the",
+          "grille"
+        ],
+        [
+          "he",
+          "slides",
+          "his",
+          "lucky",
+          "wrench",
+          "into",
+          "the",
+          "keyhole",
+          "and",
+          "the",
+          "hood",
+          "pops",
+          "open",
+          "to",
+          "reveal",
+          "a",
+          "second",
+          "engine",
+          "already",
+          "running"
+        ]
+      ],
+      "timeline_key": [
+        [
+          14691301485324586204,
+          "22192726212a1e12231c12231f162c3230423433422116311f092e2b1431240b2d140023200b2e2511292c1f33180d25"
+        ],
+        [
+          2966012925956965582,
+          "231a261e15272420292019211b0c29211a2d30333a31373d28132c28142f2b17333122391e06282f182f250d282c1228"
+        ],
+        [
+          2982844207494503564,
+          "1f1322261e2b1a0f26251e2920112b2622322d353632393428112e2a193d312a47343044230b2b270e34261033351930"
+        ],
+        [
+          17144472938724843584,
+          "1604221710341a1b371b112c2f1f31322e46222a3d23142f393f40291b37322b42272939455956463f535a646a2f4544"
+        ],
+        [
+          13165133260988873440,
+          "1502271d0b2b210f2a13001a241733261834270f3423002c2819342c20372f1236270032241b39290e342d103022002c"
+        ],
+        [
+          7265661694190338417,
+          "13042b141136161b3b121738231b39223042252e4222293f210c3b27234227213d23203c230138220635211a3b21243c"
+        ],
+        [
+          16207519094145591438,
+          "1b0d251b102b19072318062134152c4a3f3b29192e1e0026845b38725f3d2d213821012f2c20263445323651382b1e29"
+        ],
+        [
+          17938251663003939040,
+          "0d001615072b15082a0b00111d0a27241e3a2217371e10292f1d363a4542322c342c1a351c0024323334302e3024002d"
+        ],
+        [
+          17930181195674740454,
+          "2a072a190b31170b2d1001182d2e3c23203a2a1d38282934363a3e333a3f423c332b2d332d2738384d3d35312d22182b"
+        ],
+        [
+          4156946989767012750,
+          "1c01241902231b07231d09241c03221701221903231a042522082a210d2925152d260c3123062d222b2724222a291334"
+        ],
+        [
+          17935797464857612416,
+          "1b00251f032922082b23092c1c002521002d21032d23072d1b14241d45252559271b2123183423168c1d3c612221202b"
+        ],
+        [
+          16709148988685902208,
+          "170022150020170122150020220b2b30463b26513324132f20072a446b452e6634201c2b280e3133222c576435261d2b"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "1cAfym7m9V-rBBvEZ4gTEukds4V4xPkyt",
+      "11b0_ZeDf3YN65W_y4CN0SDYO1Ftdu_sb",
+      "1H7GpjrGDczxAuvvYJi9OEq8o9qdLASij",
+      "12L6UoNNXRVOukM-itp_O3YbGBgoVSrj_"
+    ],
+    "music_drive_id": "1SoSiz8ELQ8KA92gUMBdBZrZM_kPxV8ED",
+    "youtube_video_id": "799PKuZVJrU"
+  },
+  {
     "title": "The Mechanic Who Fixed Too Much",
     "script": "In this fictional GTA story, a mechanic wrenches a dented sedan and spots a loose bolt on the bumper. He tightens it, then keeps tightening every bolt he sees until the car shakes apart. The driver watches the engine fall onto the pavement. The mechanic hands him the wrench and says the job is finally perfect.",
     "date": "2026-12-23",

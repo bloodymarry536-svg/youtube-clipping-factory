@@ -4815,6 +4815,8 @@
       "clip_key": "fiction:d73283d233f8b694f4ef4744",
       "clip_sha256": "fa00d05179014d39e64d47a720407715291bf1352f8bb9022da08058d775f351",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-25T16:53:40.341893+05:30",
       "learning_features": {
         "genre": "comedy",
@@ -5028,11 +5030,12 @@
       "source_headline": "The Mechanic's Perfect Wrench",
       "source_sha256": "d73283d233f8b694f4ef4744ce12501c8976e462f1031d7438fe684322072674",
       "source_url": "fiction://original/d73283d233f8b694f4ef4744",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a rookie mechanic bets his toolbox that he can fix any car in the shop before closing. A rival rolls in a sedan with a locked hood and a smug grin. The rookie spots a tiny wrench-shaped keyhole hidden under the grille. He slides his lucky wrench into the keyhole, and the hood pops open to reveal a second engine, already running.",
       "title": "GTA Fiction: The Mechanic's Perfect Wrench",
-      "updated_at": "2026-12-25T11:23:40.341876+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-25T11:23:46.760587+00:00",
+      "upload_status": "uploaded",
+      "video_id": "799PKuZVJrU",
       "visibility": "public"
     }
   ],
