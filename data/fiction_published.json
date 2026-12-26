@@ -1,5 +1,223 @@
 [
   {
+    "title": "Wrong-way wager",
+    "script": "In this fictional GTA story, a driver bets a passenger he can reach the pier first. The passenger secretly reverses the odometer so the car counts distance backward. They speed forward but the dashboard clock ticks normally. The driver crashes into a lamppost, and the passenger collects the winnings while the car slowly rolls backward home.",
+    "date": "2026-12-26",
+    "id": "f224e670371e94d5d2ecb684",
+    "status": "used",
+    "genre": "comedy",
+    "primary_emotion": "amusement",
+    "beat_emotions": [
+      "amusement",
+      "curiosity",
+      "suspense",
+      "triumph"
+    ],
+    "visual_requirements": [
+      "driver accelerating sedan",
+      "passenger watching dashboard",
+      "crash into lamppost",
+      "car rolling backward"
+    ],
+    "supporting_emotions": [
+      "curiosity",
+      "suspense",
+      "triumph"
+    ],
+    "series": "open",
+    "requested_series": "open",
+    "series_sequence": 2,
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "clip_key": "a5dc568cd752c1d56ecf",
+    "clip_sha256": "7ffcc7f94c91e4e6acddcecb5a64c9f93895db33c793237016f467c9c193ff0f",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "a",
+        "driver",
+        "bets",
+        "a",
+        "passenger",
+        "he",
+        "can",
+        "reach",
+        "the",
+        "pier",
+        "first",
+        "the",
+        "passenger",
+        "secretly",
+        "reverses",
+        "the",
+        "odometer",
+        "so",
+        "the",
+        "car",
+        "counts",
+        "distance",
+        "backward",
+        "they",
+        "speed",
+        "forward",
+        "but",
+        "the",
+        "dashboard",
+        "clock",
+        "ticks",
+        "normally",
+        "the",
+        "driver",
+        "crashes",
+        "into",
+        "a",
+        "lamppost",
+        "and",
+        "the",
+        "passenger",
+        "collects",
+        "the",
+        "winnings",
+        "while",
+        "the",
+        "car",
+        "slowly",
+        "rolls",
+        "backward",
+        "home"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "driver",
+          "bets",
+          "a",
+          "passenger",
+          "he",
+          "can",
+          "reach",
+          "the",
+          "pier",
+          "first"
+        ],
+        [
+          "the",
+          "passenger",
+          "secretly",
+          "reverses",
+          "the",
+          "odometer",
+          "so",
+          "the",
+          "car",
+          "counts",
+          "distance",
+          "backward"
+        ],
+        [
+          "they",
+          "speed",
+          "forward",
+          "but",
+          "the",
+          "dashboard",
+          "clock",
+          "ticks",
+          "normally"
+        ],
+        [
+          "the",
+          "driver",
+          "crashes",
+          "into",
+          "a",
+          "lamppost",
+          "and",
+          "the",
+          "passenger",
+          "collects",
+          "the",
+          "winnings",
+          "while",
+          "the",
+          "car",
+          "slowly",
+          "rolls",
+          "backward",
+          "home"
+        ]
+      ],
+      "timeline_key": [
+        [
+          8621970616432705020,
+          "50564a6477765166634a5650606b5b6d7a6963655360644d4f524f5546395651484e5953645b593a1f304d43412a2339"
+        ],
+        [
+          17113166401577631036,
+          "5e685d4548521e1c2d454e4e676f5c573a2a260516463c418c8d7379542c4c1e0c4b3e44737f70524b45432a38291338"
+        ],
+        [
+          15910307965529873772,
+          "565d51687a795b706d4f564d5e6b5b747b68605d485d614a8a90797a694e81796a676f66a8aa919b8b697e684b4d454b"
+        ],
+        [
+          14757417421000730993,
+          "36181f6341236a4521411d1b6f4327c89335cb9b398c672e6a2310d17f1edd9c3b9951165d2820724e2f7b55327f3812"
+        ],
+        [
+          6927387818627199329,
+          "12042424071b2d0d1a1e041a2020374e22156b401f615443594c4677512cb67e3dd6c392291b3d2a21393c2a36512d31"
+        ],
+        [
+          11139901002760809708,
+          "211025400e14390814240a1e3326335227235e291a2e2f363c1824845a2a946329352733250a2f3c3541392a3c3a2e39"
+        ],
+        [
+          1627613877115613344,
+          "17022416082f15052f0e002b27112d211e391924422f1c42373c3c363b3d384e494e394831383f301a39351f3a45323f"
+        ],
+        [
+          9840814918011234008,
+          "1c11211f0d271e092714032a251b2f2e2c362d24322217322a1a3e2c1434341b383d35412305342e0e3335113440203f"
+        ],
+        [
+          15474617798799487606,
+          "24051b1301190e001809000f1b0a2122152a2519342106293928323741464b5c523c374326062e2e11323625382d1e3b"
+        ],
+        [
+          952428372623008522,
+          "1d00361b02331c02301f003121003b1f013a2002372203361f1a4221123f250639220338261c4022133623092d231339"
+        ],
+        [
+          13174419762085166332,
+          "2c4369356a84143a57131b492f4f7071a5bc47809a1d4260244b624b869d3b738a1d415850697351676a4958612d4858"
+        ],
+        [
+          14481580568052511768,
+          "1e093f1e0f432104422100421b18421a26471b1c441d0f411b26471f2d471d27431b18412017413134492c2642251a43"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "1rmlwnNyoEz2YrU1M9PzIzt-5C-sdeTm9",
+      "1G1NqigvCbGLyUicuGUnIBrTAqIcV9ZX7",
+      "1-ZQpIGhulkfnJTHUwxFgy4x4aAtLBFLb",
+      "19gljOvDY-_Rp2jdpuWUyDnsKHfeHh90k"
+    ],
+    "music_drive_id": "1SoSiz8ELQ8KA92gUMBdBZrZM_kPxV8ED",
+    "youtube_video_id": "pCG0vmi7akA"
+  },
+  {
     "title": "The Mechanic's Perfect Wrench",
     "script": "In this fictional GTA story, a rookie mechanic bets his toolbox that he can fix any car in the shop before closing. A rival rolls in a sedan with a locked hood and a smug grin. The rookie spots a tiny wrench-shaped keyhole hidden under the grille. He slides his lucky wrench into the keyhole, and the hood pops open to reveal a second engine, already running.",
     "date": "2026-12-25",

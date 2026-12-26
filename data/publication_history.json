@@ -5042,6 +5042,8 @@
       "clip_key": "fiction:f224e670371e94d5d2ecb684",
       "clip_sha256": "7ffcc7f94c91e4e6acddcecb5a64c9f93895db33c793237016f467c9c193ff0f",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-26T12:33:16.882340+05:30",
       "learning_features": {
         "genre": "comedy",
@@ -5231,11 +5233,12 @@
       "source_headline": "Wrong-way wager",
       "source_sha256": "f224e670371e94d5d2ecb684d7a8fc97b98a874bc5dbcdd90b8f6ac901ca65d2",
       "source_url": "fiction://original/f224e670371e94d5d2ecb684",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a driver bets a passenger he can reach the pier first. The passenger secretly reverses the odometer so the car counts distance backward. They speed forward but the dashboard clock ticks normally. The driver crashes into a lamppost, and the passenger collects the winnings while the car slowly rolls backward home.",
       "title": "GTA Fiction: Wrong-way wager",
-      "updated_at": "2026-12-26T07:03:16.882325+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-26T07:03:24.990721+00:00",
+      "upload_status": "uploaded",
+      "video_id": "pCG0vmi7akA",
       "visibility": "public"
     }
   ],

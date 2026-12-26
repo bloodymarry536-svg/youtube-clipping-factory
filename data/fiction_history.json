@@ -1,36 +1,5 @@
 [
   {
-    "title": "Wrong-way wager",
-    "script": "In this fictional GTA story, a driver bets a passenger he can reach the pier first. The passenger secretly reverses the odometer so the car counts distance backward. They speed forward but the dashboard clock ticks normally. The driver crashes into a lamppost, and the passenger collects the winnings while the car slowly rolls backward home.",
-    "date": "2026-12-26",
-    "id": "f224e670371e94d5d2ecb684",
-    "status": "active",
-    "genre": "comedy",
-    "primary_emotion": "amusement",
-    "beat_emotions": [
-      "amusement",
-      "curiosity",
-      "suspense",
-      "triumph"
-    ],
-    "visual_requirements": [
-      "driver accelerating sedan",
-      "passenger watching dashboard",
-      "crash into lamppost",
-      "car rolling backward"
-    ],
-    "supporting_emotions": [
-      "curiosity",
-      "suspense",
-      "triumph"
-    ],
-    "series": "open",
-    "requested_series": "open",
-    "series_sequence": 2,
-    "writer_rulebook_version": "2026-12-18.1",
-    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
-  },
-  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",
