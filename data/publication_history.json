@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-25T11:21:03.390751+00:00",
+      "updated_at": "2026-12-26T06:59:22.157918+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-25T11:21:03.391696+00:00",
+      "updated_at": "2026-12-26T06:59:22.158998+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-25T11:21:03.392467+00:00",
+      "updated_at": "2026-12-26T06:59:22.160167+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-25T11:21:03.393190+00:00",
+      "updated_at": "2026-12-26T06:59:22.161227+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -5036,6 +5036,206 @@
       "updated_at": "2026-12-25T11:23:46.760587+00:00",
       "upload_status": "uploaded",
       "video_id": "799PKuZVJrU",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:f224e670371e94d5d2ecb684",
+      "clip_sha256": "7ffcc7f94c91e4e6acddcecb5a64c9f93895db33c793237016f467c9c193ff0f",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-26T12:33:16.882340+05:30",
+      "learning_features": {
+        "genre": "comedy",
+        "music_track": "Sneaky Snitch.mp3",
+        "primary_emotion": "amusement",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "driver",
+          "bets",
+          "a",
+          "passenger",
+          "he",
+          "can",
+          "reach",
+          "the",
+          "pier",
+          "first",
+          "the",
+          "passenger",
+          "secretly",
+          "reverses",
+          "the",
+          "odometer",
+          "so",
+          "the",
+          "car",
+          "counts",
+          "distance",
+          "backward",
+          "they",
+          "speed",
+          "forward",
+          "but",
+          "the",
+          "dashboard",
+          "clock",
+          "ticks",
+          "normally",
+          "the",
+          "driver",
+          "crashes",
+          "into",
+          "a",
+          "lamppost",
+          "and",
+          "the",
+          "passenger",
+          "collects",
+          "the",
+          "winnings",
+          "while",
+          "the",
+          "car",
+          "slowly",
+          "rolls",
+          "backward",
+          "home"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "driver",
+            "bets",
+            "a",
+            "passenger",
+            "he",
+            "can",
+            "reach",
+            "the",
+            "pier",
+            "first"
+          ],
+          [
+            "the",
+            "passenger",
+            "secretly",
+            "reverses",
+            "the",
+            "odometer",
+            "so",
+            "the",
+            "car",
+            "counts",
+            "distance",
+            "backward"
+          ],
+          [
+            "they",
+            "speed",
+            "forward",
+            "but",
+            "the",
+            "dashboard",
+            "clock",
+            "ticks",
+            "normally"
+          ],
+          [
+            "the",
+            "driver",
+            "crashes",
+            "into",
+            "a",
+            "lamppost",
+            "and",
+            "the",
+            "passenger",
+            "collects",
+            "the",
+            "winnings",
+            "while",
+            "the",
+            "car",
+            "slowly",
+            "rolls",
+            "backward",
+            "home"
+          ]
+        ],
+        "timeline_key": [
+          [
+            8621970616432705020,
+            "50564a6477765166634a5650606b5b6d7a6963655360644d4f524f5546395651484e5953645b593a1f304d43412a2339"
+          ],
+          [
+            17113166401577631036,
+            "5e685d4548521e1c2d454e4e676f5c573a2a260516463c418c8d7379542c4c1e0c4b3e44737f70524b45432a38291338"
+          ],
+          [
+            15910307965529873772,
+            "565d51687a795b706d4f564d5e6b5b747b68605d485d614a8a90797a694e81796a676f66a8aa919b8b697e684b4d454b"
+          ],
+          [
+            14757417421000730993,
+            "36181f6341236a4521411d1b6f4327c89335cb9b398c672e6a2310d17f1edd9c3b9951165d2820724e2f7b55327f3812"
+          ],
+          [
+            6927387818627199329,
+            "12042424071b2d0d1a1e041a2020374e22156b401f615443594c4677512cb67e3dd6c392291b3d2a21393c2a36512d31"
+          ],
+          [
+            11139901002760809708,
+            "211025400e14390814240a1e3326335227235e291a2e2f363c1824845a2a946329352733250a2f3c3541392a3c3a2e39"
+          ],
+          [
+            1627613877115613344,
+            "17022416082f15052f0e002b27112d211e391924422f1c42373c3c363b3d384e494e394831383f301a39351f3a45323f"
+          ],
+          [
+            9840814918011234008,
+            "1c11211f0d271e092714032a251b2f2e2c362d24322217322a1a3e2c1434341b383d35412305342e0e3335113440203f"
+          ],
+          [
+            15474617798799487606,
+            "24051b1301190e001809000f1b0a2122152a2519342106293928323741464b5c523c374326062e2e11323625382d1e3b"
+          ],
+          [
+            952428372623008522,
+            "1d00361b02331c02301f003121003b1f013a2002372203361f1a4221123f250639220338261c4022133623092d231339"
+          ],
+          [
+            13174419762085166332,
+            "2c4369356a84143a57131b492f4f7071a5bc47809a1d4260244b624b869d3b738a1d415850697351676a4958612d4858"
+          ],
+          [
+            14481580568052511768,
+            "1e093f1e0f432104422100421b18421a26471b1c441d0f411b26471f2d471d27431b18412017413134492c2642251a43"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-25",
+      "source_headline": "Wrong-way wager",
+      "source_sha256": "f224e670371e94d5d2ecb684d7a8fc97b98a874bc5dbcdd90b8f6ac901ca65d2",
+      "source_url": "fiction://original/f224e670371e94d5d2ecb684",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a driver bets a passenger he can reach the pier first. The passenger secretly reverses the odometer so the car counts distance backward. They speed forward but the dashboard clock ticks normally. The driver crashes into a lamppost, and the passenger collects the winnings while the car slowly rolls backward home.",
+      "title": "GTA Fiction: Wrong-way wager",
+      "updated_at": "2026-12-26T07:03:16.882325+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
