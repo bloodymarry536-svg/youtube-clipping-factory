@@ -50,14 +50,14 @@
     },
     "OTFQxwih69A": {
       "eligible_for_learning": false,
-      "observed_on": "2026-12-17",
+      "observed_on": "2026-12-26",
       "sample": {
         "comments": 0.0,
         "likes": 0.0,
         "mode": "youtube_analytics",
-        "retention": 79.08,
+        "retention": 60.86,
         "subscribers": 0.0,
-        "views": 3.0
+        "views": 4.0
       }
     },
     "SuJJKFg-IU0": {
@@ -106,6 +106,18 @@
         "retention": 70.43,
         "subscribers": 0.0,
         "views": 3.0
+      }
+    },
+    "fEiA4cSV1fI": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-26",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 101.66999999999999,
+        "subscribers": 0.0,
+        "views": 2.0
       }
     },
     "jmobHbbDQhw": {
@@ -157,7 +169,7 @@
     }
   },
   "last_analytics": {
-    "date": "2026-12-25",
+    "date": "2026-12-26",
     "mode": "youtube_analytics",
     "videos_scored": 0
   },
@@ -172,6 +184,13 @@
       "genre": "horror",
       "music_track": "Darkest Child.mp3",
       "primary_emotion": "fear",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
+    },
+    "799PKuZVJrU": {
+      "genre": "comedy",
+      "music_track": "Sneaky Snitch.mp3",
+      "primary_emotion": "amusement",
       "topic_angle": "original_fiction",
       "voice": "kokoro:am_fenrir"
     },
