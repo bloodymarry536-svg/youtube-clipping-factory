@@ -5446,6 +5446,8 @@
       "clip_key": "fiction:9e26cae8ab3a09f8b9ef2ded",
       "clip_sha256": "803736eb1a6e607ca65e9d957b2a894cce3269268d3619983e53f85d57f0c281",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-28T02:49:03.559482+05:30",
       "learning_features": {
         "genre": "comedy",
@@ -5643,11 +5645,12 @@
       "source_headline": "NPC Valet Gets Paid Per Drift",
       "source_sha256": "9e26cae8ab3a09f8b9ef2ded83fdce1acd53a3b79af1bafe6c6fa642c4eddae3",
       "source_url": "fiction://original/9e26cae8ab3a09f8b9ef2ded",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a nightclub paid me ten bucks for every car drift outside. I kept drifting until the shocked nightclub crowd started counting each drift out loud. A police pursuit cut across the intersection, and I figured my shift was over. Then the cops put up a barricade and every getaway car had to drift around it.",
       "title": "GTA Fiction: NPC Valet Gets Paid Per Drift",
-      "updated_at": "2026-12-27T21:19:03.559455+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-27T21:19:10.643085+00:00",
+      "upload_status": "uploaded",
+      "video_id": "rmTndMcdm0U",
       "visibility": "public"
     }
   ],

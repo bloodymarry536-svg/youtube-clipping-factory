@@ -1,5 +1,228 @@
 [
   {
+    "title": "NPC Valet Gets Paid Per Drift",
+    "script": "In this fictional GTA story, a nightclub paid me ten bucks for every car drift outside. I kept drifting until the shocked nightclub crowd started counting each drift out loud. A police pursuit cut across the intersection, and I figured my shift was over. Then the cops put up a barricade and every getaway car had to drift around it.",
+    "date": "2026-12-28",
+    "id": "9e26cae8ab3a09f8b9ef2ded",
+    "status": "used",
+    "genre": "comedy",
+    "primary_emotion": "excitement",
+    "beat_emotions": [
+      "excitement",
+      "amusement",
+      "curiosity",
+      "triumph"
+    ],
+    "visual_requirements": [
+      "sports car drift nightclub crowd",
+      "sports car drift shocked crowd",
+      "red supercar police pursuit intersection",
+      "police barricade muscle car drift"
+    ],
+    "supporting_emotions": [
+      "amusement",
+      "curiosity",
+      "triumph"
+    ],
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "clip_key": "a3dbe4957cbaf488b0c9",
+    "clip_sha256": "803736eb1a6e607ca65e9d957b2a894cce3269268d3619983e53f85d57f0c281",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "a",
+        "nightclub",
+        "paid",
+        "me",
+        "ten",
+        "bucks",
+        "for",
+        "every",
+        "car",
+        "drift",
+        "outside",
+        "i",
+        "kept",
+        "drifting",
+        "until",
+        "the",
+        "shocked",
+        "nightclub",
+        "crowd",
+        "started",
+        "counting",
+        "each",
+        "drift",
+        "out",
+        "loud",
+        "a",
+        "police",
+        "pursuit",
+        "cut",
+        "across",
+        "the",
+        "intersection",
+        "and",
+        "i",
+        "figured",
+        "my",
+        "shift",
+        "was",
+        "over",
+        "then",
+        "the",
+        "cops",
+        "put",
+        "up",
+        "a",
+        "barricade",
+        "and",
+        "every",
+        "getaway",
+        "car",
+        "had",
+        "to",
+        "drift",
+        "around",
+        "it"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "nightclub",
+          "paid",
+          "me",
+          "ten",
+          "bucks",
+          "for",
+          "every",
+          "car",
+          "drift",
+          "outside"
+        ],
+        [
+          "i",
+          "kept",
+          "drifting",
+          "until",
+          "the",
+          "shocked",
+          "nightclub",
+          "crowd",
+          "started",
+          "counting",
+          "each",
+          "drift",
+          "out",
+          "loud"
+        ],
+        [
+          "a",
+          "police",
+          "pursuit",
+          "cut",
+          "across",
+          "the",
+          "intersection",
+          "and",
+          "i",
+          "figured",
+          "my",
+          "shift",
+          "was",
+          "over"
+        ],
+        [
+          "then",
+          "the",
+          "cops",
+          "put",
+          "up",
+          "a",
+          "barricade",
+          "and",
+          "every",
+          "getaway",
+          "car",
+          "had",
+          "to",
+          "drift",
+          "around",
+          "it"
+        ]
+      ],
+      "timeline_key": [
+        [
+          12709660440443615643,
+          "1d02221413300e04200a0014382f4f63647f332e46230c2944254c70425c584a4a4536412b0f3248383b3938492c2648"
+        ],
+        [
+          14910135839664127038,
+          "50355042284224112d1719352815512a164e3c2f53624b6a3714403c1c3f452b4a44254f3a162d3514312c123817053b"
+        ],
+        [
+          16206322231060524271,
+          "3422422618341c17330e001b1f0e443d2c546b54723b31484b2b497b5b6f674c5c5d5c68623b54c48f7fcca06b6d4b3a"
+        ],
+        [
+          1153650009216038952,
+          "0b001a14011e12011d0c0018273661311e482c1a3e251f303e316255326a4d40634e616422043625063c35254d73848b"
+        ],
+        [
+          7306359093516734592,
+          "0b001a1001210b0a310712391e0b312211382042612d537a4d555a3e3a4c404765462b534a5d6435475a574f6f41264c"
+        ],
+        [
+          15123637170849472672,
+          "0900190b072c0b143912031f19052f1c395a346387402758423e533e5e7563628d5029522d2b442d41514c5f723e234d"
+        ],
+        [
+          7623844939581613008,
+          "1403221903211604240e00202f2a2f342f342e31362b23344e463c4f3e39523c36573f334f2028711c11640f174e0d1e"
+        ],
+        [
+          17651510407714627808,
+          "1400201b0822221124140520291b313d3b42383b3c2d292d4324344e34415b514c593e2454535b765f4c936b2f4f2319"
+        ],
+        [
+          4473925571275072146,
+          "2704251d03251f08231e061e331f2c3027363c3840332a2f4d3f4d4b3941503f45544e57504e51522430511122492f39"
+        ],
+        [
+          11426340039885580942,
+          "3c074329043c2605392102452d2146292341280e3b1f0c4174617e3e41423d3c3f3b4b554b37483d383a3d3d3c3f5652"
+        ],
+        [
+          1725991307402488089,
+          "28023924063f220643230b432a213d24183e1c204325274144454a41454b2b314725113c3018412f0d342d0a31280138"
+        ],
+        [
+          5743106127579676937,
+          "28033a2305412309422712452b1b39221c411e2141302841484c4a41494f3731463f3b4f3b3050351436361434300f38"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "16ODJHr_Dqrx30lJa6KyMXvbF_-3BuWI7",
+      "1WPPdACmrPMYDF4S02k9XgZAfXPGsQxAk",
+      "1SjLgj8_31APDiAqSFbsR6yJxTnEdGi-Z",
+      "1Clh85WP3JQ4A6pJe505zlghdC1U6poBW"
+    ],
+    "music_drive_id": "138BFmwWwqmOlWD2JuxTc0E7aZzYIrRHV",
+    "youtube_video_id": "rmTndMcdm0U"
+  },
+  {
     "title": "The Caller in the Glass",
     "script": "In this fictional GTA mystery, my dashboard phone rang with a warning to stay away from a black sedan. I ran down an alley and the sedan blocked my exit. The sedan was driverless, so I asked the caller to wave. My storefront reflection waved back while both my hands were still gripping the phone.",
     "date": "2026-12-28",

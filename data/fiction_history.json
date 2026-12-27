@@ -28,34 +28,6 @@
     "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
   },
   {
-    "title": "NPC Valet Gets Paid Per Drift",
-    "script": "In this fictional GTA story, a nightclub paid me ten bucks for every car drift outside. I kept drifting until the shocked nightclub crowd started counting each drift out loud. A police pursuit cut across the intersection, and I figured my shift was over. Then the cops put up a barricade and every getaway car had to drift around it.",
-    "date": "2026-12-28",
-    "id": "9e26cae8ab3a09f8b9ef2ded",
-    "status": "active",
-    "genre": "comedy",
-    "primary_emotion": "excitement",
-    "beat_emotions": [
-      "excitement",
-      "amusement",
-      "curiosity",
-      "triumph"
-    ],
-    "visual_requirements": [
-      "sports car drift nightclub crowd",
-      "sports car drift shocked crowd",
-      "red supercar police pursuit intersection",
-      "police barricade muscle car drift"
-    ],
-    "supporting_emotions": [
-      "amusement",
-      "curiosity",
-      "triumph"
-    ],
-    "writer_rulebook_version": "2026-12-18.1",
-    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
-  },
-  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",
