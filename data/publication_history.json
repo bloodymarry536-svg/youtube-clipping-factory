@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-26T06:59:22.157918+00:00",
+      "updated_at": "2026-12-27T19:30:50.158608+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-26T06:59:22.158998+00:00",
+      "updated_at": "2026-12-27T19:30:50.159577+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-26T06:59:22.160167+00:00",
+      "updated_at": "2026-12-27T19:30:50.160443+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-26T06:59:22.161227+00:00",
+      "updated_at": "2026-12-27T19:30:50.161276+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -5239,6 +5239,204 @@
       "updated_at": "2026-12-26T07:03:24.990721+00:00",
       "upload_status": "uploaded",
       "video_id": "pCG0vmi7akA",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:bc39fe3d3716731b311d43cd",
+      "clip_sha256": "d303297ce534dc32c0c4a77a7d8513bcfe4ef58f3c620794ced6df002ab708ee",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-28T01:03:43.589365+05:30",
+      "learning_features": {
+        "genre": "mystery",
+        "music_track": "The Escalation.mp3",
+        "primary_emotion": "curiosity",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "mystery",
+          "my",
+          "dashboard",
+          "phone",
+          "rang",
+          "with",
+          "a",
+          "warning",
+          "to",
+          "stay",
+          "away",
+          "from",
+          "a",
+          "black",
+          "sedan",
+          "i",
+          "ran",
+          "down",
+          "an",
+          "alley",
+          "and",
+          "the",
+          "sedan",
+          "blocked",
+          "my",
+          "exit",
+          "the",
+          "sedan",
+          "was",
+          "driverless",
+          "so",
+          "i",
+          "asked",
+          "the",
+          "caller",
+          "to",
+          "wave",
+          "my",
+          "storefront",
+          "reflection",
+          "waved",
+          "back",
+          "while",
+          "both",
+          "my",
+          "hands",
+          "were",
+          "still",
+          "gripping",
+          "the",
+          "phone"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "mystery",
+            "my",
+            "dashboard",
+            "phone",
+            "rang",
+            "with",
+            "a",
+            "warning",
+            "to",
+            "stay",
+            "away",
+            "from",
+            "a",
+            "black",
+            "sedan"
+          ],
+          [
+            "i",
+            "ran",
+            "down",
+            "an",
+            "alley",
+            "and",
+            "the",
+            "sedan",
+            "blocked",
+            "my",
+            "exit"
+          ],
+          [
+            "the",
+            "sedan",
+            "was",
+            "driverless",
+            "so",
+            "i",
+            "asked",
+            "the",
+            "caller",
+            "to",
+            "wave"
+          ],
+          [
+            "my",
+            "storefront",
+            "reflection",
+            "waved",
+            "back",
+            "while",
+            "both",
+            "my",
+            "hands",
+            "were",
+            "still",
+            "gripping",
+            "the",
+            "phone"
+          ]
+        ],
+        "timeline_key": [
+          [
+            11556342616410865880,
+            "12052b140d33201930231c2f1d1138201a382f272e2a282f2a1e2f5068766b8ea136383b291a296e7175878d922b1c30"
+          ],
+          [
+            13526948923442739504,
+            "1702201a07231003171003152917292c292c2f2e323c3c3a362b2b3b3e344a5342444d3a4f5b634a403c443d3e463f3e"
+          ],
+          [
+            16457146724213059920,
+            "0f001512011b0e001608000d1d072626162c352d3f2c3341352c36353341404e5a3d4d502f22372e283f3f636f2a4755"
+          ],
+          [
+            17108444141697490944,
+            "150322170e341a1a371d162e2f2032322e46222c3e23152f393e42291b38332d44292c3a4453564239505b646c304645"
+          ],
+          [
+            16602153832808538736,
+            "12062c1c0c2c1f0f280e0017211d39261c352a143420002a2b3043261e3a2d17392606343b505a27143e291037240633"
+          ],
+          [
+            14817619759029338352,
+            "120221160c311415371010341f0d2f24293f1e3345202b412609342c1b3b2a2238241f3b2608362e0c32281a33201f3a"
+          ],
+          [
+            16386937237821783228,
+            "270c182c16201303250b001e3019253222292716302613303d30305a4d4736263b38253344413f3638423a4b56251435"
+          ],
+          [
+            10843648006770716784,
+            "0d001b230f20200d230c001d22072e352426321e2820062e2b1430413133442f3c2911353e354c38213e28092e1f0131"
+          ],
+          [
+            11867130033175847654,
+            "250521190522311b211a061c25082e2c172e3828232b0d2531163330152f3a2935321f3f1a002d23072b24092d1e0430"
+          ],
+          [
+            2752481721195305200,
+            "3c4753637d7e5b7a7854726c6359734b666c4d646460706f4b56573f595968695d6a766e59463e3a454d3542523f434f"
+          ],
+          [
+            2461925066244326584,
+            "374d5b607c7d4e6f6d5a77725c5e733f5e64566265586a6a374c503d535760635a576b653d4850333f55344359464854"
+          ],
+          [
+            3110520339728154684,
+            "4153624e6a6b4867665f7a77546271415e655d64665465663249503e505468645b56696439434f334056323951434554"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-27",
+      "source_headline": "The Caller in the Glass",
+      "source_sha256": "bc39fe3d3716731b311d43cda352d38fad38067d7f480cda8a6d2494838b7773",
+      "source_url": "fiction://original/bc39fe3d3716731b311d43cd",
+      "status": "pending",
+      "summary": "In this fictional GTA mystery, my dashboard phone rang with a warning to stay away from a black sedan. I ran down an alley and the sedan blocked my exit. The sedan was driverless, so I asked the caller to wave. My storefront reflection waved back while both my hands were still gripping the phone.",
+      "title": "GTA Fiction: The Caller in the Glass",
+      "updated_at": "2026-12-27T19:33:43.589348+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
