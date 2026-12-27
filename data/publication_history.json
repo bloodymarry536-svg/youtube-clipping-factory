@@ -5245,6 +5245,8 @@
       "clip_key": "fiction:bc39fe3d3716731b311d43cd",
       "clip_sha256": "d303297ce534dc32c0c4a77a7d8513bcfe4ef58f3c620794ced6df002ab708ee",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-28T01:03:43.589365+05:30",
       "learning_features": {
         "genre": "mystery",
@@ -5432,11 +5434,12 @@
       "source_headline": "The Caller in the Glass",
       "source_sha256": "bc39fe3d3716731b311d43cda352d38fad38067d7f480cda8a6d2494838b7773",
       "source_url": "fiction://original/bc39fe3d3716731b311d43cd",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA mystery, my dashboard phone rang with a warning to stay away from a black sedan. I ran down an alley and the sedan blocked my exit. The sedan was driverless, so I asked the caller to wave. My storefront reflection waved back while both my hands were still gripping the phone.",
       "title": "GTA Fiction: The Caller in the Glass",
-      "updated_at": "2026-12-27T19:33:43.589348+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-27T19:33:49.952242+00:00",
+      "upload_status": "uploaded",
+      "video_id": "YusZjDCnbhs",
       "visibility": "public"
     }
   ],

@@ -56,33 +56,6 @@
     "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
   },
   {
-    "title": "The Caller in the Glass",
-    "script": "In this fictional GTA mystery, my dashboard phone rang with a warning to stay away from a black sedan. I ran down an alley and the sedan blocked my exit. The sedan was driverless, so I asked the caller to wave. My storefront reflection waved back while both my hands were still gripping the phone.",
-    "date": "2026-12-28",
-    "id": "bc39fe3d3716731b311d43cd",
-    "status": "active",
-    "genre": "mystery",
-    "primary_emotion": "curiosity",
-    "beat_emotions": [
-      "curiosity",
-      "suspense",
-      "fear",
-      "suspense"
-    ],
-    "visual_requirements": [
-      "dashboard phone black sedan",
-      "rainy alley black sedan blocks escape",
-      "driverless sedan empty seat",
-      "storefront reflection phone"
-    ],
-    "supporting_emotions": [
-      "suspense",
-      "fear"
-    ],
-    "writer_rulebook_version": "2026-12-18.1",
-    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
-  },
-  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",

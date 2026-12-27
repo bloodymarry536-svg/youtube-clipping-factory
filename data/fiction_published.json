@@ -1,5 +1,217 @@
 [
   {
+    "title": "The Caller in the Glass",
+    "script": "In this fictional GTA mystery, my dashboard phone rang with a warning to stay away from a black sedan. I ran down an alley and the sedan blocked my exit. The sedan was driverless, so I asked the caller to wave. My storefront reflection waved back while both my hands were still gripping the phone.",
+    "date": "2026-12-28",
+    "id": "bc39fe3d3716731b311d43cd",
+    "status": "used",
+    "genre": "mystery",
+    "primary_emotion": "curiosity",
+    "beat_emotions": [
+      "curiosity",
+      "suspense",
+      "fear",
+      "suspense"
+    ],
+    "visual_requirements": [
+      "dashboard phone black sedan",
+      "rainy alley black sedan blocks escape",
+      "driverless sedan empty seat",
+      "storefront reflection phone"
+    ],
+    "supporting_emotions": [
+      "suspense",
+      "fear"
+    ],
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "clip_key": "4b892f826e4433c6e841",
+    "clip_sha256": "d303297ce534dc32c0c4a77a7d8513bcfe4ef58f3c620794ced6df002ab708ee",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "mystery",
+        "my",
+        "dashboard",
+        "phone",
+        "rang",
+        "with",
+        "a",
+        "warning",
+        "to",
+        "stay",
+        "away",
+        "from",
+        "a",
+        "black",
+        "sedan",
+        "i",
+        "ran",
+        "down",
+        "an",
+        "alley",
+        "and",
+        "the",
+        "sedan",
+        "blocked",
+        "my",
+        "exit",
+        "the",
+        "sedan",
+        "was",
+        "driverless",
+        "so",
+        "i",
+        "asked",
+        "the",
+        "caller",
+        "to",
+        "wave",
+        "my",
+        "storefront",
+        "reflection",
+        "waved",
+        "back",
+        "while",
+        "both",
+        "my",
+        "hands",
+        "were",
+        "still",
+        "gripping",
+        "the",
+        "phone"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "mystery",
+          "my",
+          "dashboard",
+          "phone",
+          "rang",
+          "with",
+          "a",
+          "warning",
+          "to",
+          "stay",
+          "away",
+          "from",
+          "a",
+          "black",
+          "sedan"
+        ],
+        [
+          "i",
+          "ran",
+          "down",
+          "an",
+          "alley",
+          "and",
+          "the",
+          "sedan",
+          "blocked",
+          "my",
+          "exit"
+        ],
+        [
+          "the",
+          "sedan",
+          "was",
+          "driverless",
+          "so",
+          "i",
+          "asked",
+          "the",
+          "caller",
+          "to",
+          "wave"
+        ],
+        [
+          "my",
+          "storefront",
+          "reflection",
+          "waved",
+          "back",
+          "while",
+          "both",
+          "my",
+          "hands",
+          "were",
+          "still",
+          "gripping",
+          "the",
+          "phone"
+        ]
+      ],
+      "timeline_key": [
+        [
+          11556342616410865880,
+          "12052b140d33201930231c2f1d1138201a382f272e2a282f2a1e2f5068766b8ea136383b291a296e7175878d922b1c30"
+        ],
+        [
+          13526948923442739504,
+          "1702201a07231003171003152917292c292c2f2e323c3c3a362b2b3b3e344a5342444d3a4f5b634a403c443d3e463f3e"
+        ],
+        [
+          16457146724213059920,
+          "0f001512011b0e001608000d1d072626162c352d3f2c3341352c36353341404e5a3d4d502f22372e283f3f636f2a4755"
+        ],
+        [
+          17108444141697490944,
+          "150322170e341a1a371d162e2f2032322e46222c3e23152f393e42291b38332d44292c3a4453564239505b646c304645"
+        ],
+        [
+          16602153832808538736,
+          "12062c1c0c2c1f0f280e0017211d39261c352a143420002a2b3043261e3a2d17392606343b505a27143e291037240633"
+        ],
+        [
+          14817619759029338352,
+          "120221160c311415371010341f0d2f24293f1e3345202b412609342c1b3b2a2238241f3b2608362e0c32281a33201f3a"
+        ],
+        [
+          16386937237821783228,
+          "270c182c16201303250b001e3019253222292716302613303d30305a4d4736263b38253344413f3638423a4b56251435"
+        ],
+        [
+          10843648006770716784,
+          "0d001b230f20200d230c001d22072e352426321e2820062e2b1430413133442f3c2911353e354c38213e28092e1f0131"
+        ],
+        [
+          11867130033175847654,
+          "250521190522311b211a061c25082e2c172e3828232b0d2531163330152f3a2935321f3f1a002d23072b24092d1e0430"
+        ],
+        [
+          2752481721195305200,
+          "3c4753637d7e5b7a7854726c6359734b666c4d646460706f4b56573f595968695d6a766e59463e3a454d3542523f434f"
+        ],
+        [
+          2461925066244326584,
+          "374d5b607c7d4e6f6d5a77725c5e733f5e64566265586a6a374c503d535760635a576b653d4850333f55344359464854"
+        ],
+        [
+          3110520339728154684,
+          "4153624e6a6b4867665f7a77546271415e655d64665465663249503e505468645b56696439434f334056323951434554"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "1y9mNVqWyZonbYvlKw1htf0MFoxwhNurX",
+      "11b0_ZeDf3YN65W_y4CN0SDYO1Ftdu_sb",
+      "1E1_JGE-B-Z7ftTxVWLZ2KKtrn7OQZbrn",
+      "186U3YC_xilQ8rfKrkRbDONICpqu4YuKR"
+    ],
+    "music_drive_id": "1pvr0Y8Om-P2z9_Lf_B-o9qXZi0KLJKy8",
+    "youtube_video_id": "YusZjDCnbhs"
+  },
+  {
     "title": "Wrong-way wager",
     "script": "In this fictional GTA story, a driver bets a passenger he can reach the pier first. The passenger secretly reverses the odometer so the car counts distance backward. They speed forward but the dashboard clock ticks normally. The driver crashes into a lamppost, and the passenger collects the winnings while the car slowly rolls backward home.",
     "date": "2026-12-26",
