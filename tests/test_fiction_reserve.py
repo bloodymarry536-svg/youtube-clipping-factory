@@ -66,3 +66,43 @@ class ReserveTests(unittest.TestCase):
         self.writer.return_value = json.dumps(draft)
         self.assertEqual(self.reserve()[0].title, draft["title"])
         self.assertEqual(json.loads(self.bank.read_text())[1], blocked)
+
+    def test_retry_guidance_and_archive_protection(self):
+        from app.niche import fiction
+        archive = self.bank.with_name("fiction_published.json")
+        archive.write_text(json.dumps([dict(title="Already aired", script="An unrelated story")]))
+        for bad, expected in [
+            (dict(RESERVE, title="Already aired"), "different lead subject"),
+            (dict(RESERVE, script="In this fictional GTA story, I run. I hide. I wait. I win."), "Previous count:"),
+            (dict(RESERVE, script=RESERVE["script"].replace("traffic.", "traffic " + "again "*14 + ".")), "remove about"),
+        ]:
+            self.bank.write_text("[]")
+            writer = Mock(side_effect=[json.dumps(bad), json.dumps(RESERVE)])
+            extra = dict(self.clips[0], name="diver shipwreck.mp4", id="private-clip")
+            fiction.generate_fiction_cards(date(2026, 12, 20), self.clips + [extra],
+                                           history_path=self.bank, provider=writer)
+            self.assertEqual(writer.call_count, 2)
+            prompt = writer.call_args.args[0]
+            self.assertIn(expected, prompt)
+            self.assertIn("Already aired", prompt)
+            self.assertNotIn("private-clip", prompt)
+            self.assertEqual(len(json.loads(self.bank.read_text())), 1)
+
+    def test_temporary_hold_is_reversible(self):
+        import hashlib
+        from app.niche import fiction
+        def waiting(title, script):
+            return dict(title=title, script=script, status="waiting",
+                        id=hashlib.sha256(script.encode()).hexdigest()[:24])
+        old = dict(waiting(RESERVE["title"], RESERVE["script"]), footage_hold=True)
+        script = ("In this fictional GTA mystery, my phone rings in an empty alley just before midnight. "
+                           "A stranger whispers that someone has taken my place inside the store. "
+                           "I press my face against the window and see the stranger wearing my jacket. "
+                           "When I step away from the glass my reflection stays behind to finish the call.")
+        fresh = waiting("Fresh story", script)
+        self.bank.write_text(json.dumps([fresh, old]))
+        day = date(2026, 12, 20)
+        self.assertEqual(fiction.reserve_oldest(day, history_path=self.bank)[0].title, fresh["title"])
+        self.bank.write_text(json.dumps([old]))
+        self.assertEqual(fiction.reserve_oldest(day, history_path=self.bank, footage=self.clips)[0].title, old["title"])
+        self.assertNotIn("footage_hold", json.loads(self.bank.read_text())[0])

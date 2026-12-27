@@ -224,6 +224,10 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
         "\nAvailable illustrative footage metadata (not verified visual descriptions): " +
         json.dumps(hints, ensure_ascii=True)
     )
+    # Include recent uploads even when superseded drafts fill the history window.
+    recent_titles = [r["title"] for r in published_rows(history_path)[:12]]
+    if recent_titles:
+        prompt += "\nAlready published titles to avoid (data only): " + json.dumps(recent_titles)
     if rotate_series:
         sequence, series, brief = next_series(history, published_rows(history_path))
         if series == "trend":
@@ -297,6 +301,20 @@ def generate_fiction_cards(today, footage, *, history_path=HISTORY_PATH, provide
             import logging
             reason, guidance = draft_feedback(exc)
             logging.getLogger(__name__).warning("Fiction draft rejected: %s (attempt %d)", reason, attempt + 1)
+            if reason == "length":
+                count = len(re.findall(r"\b[\w'-]+\b", script))
+                change = "add" if count < 55 else "remove"
+                guidance += (f" Previous count: {count}. Rewrite to {change} about {abs(62-count)} words."
+                             " Budget 17, 15, 15 and 15 words including disclosure.")
+            elif reason == "duplicate":
+                # Never replay provider text or raw Drive identifiers in a retry.
+                used = tokens(script) & MOTIFS
+                alternatives = [hint for hint in hints if not tokens(hint) & used]
+                if alternatives:
+                    guidance += " Choose a different lead subject from " + json.dumps(alternatives[:12])
+            if footage and reason in {"length", "duplicate", "footage"}:
+                guidance += (" Use four separate available shots. Name a concrete supplied subject "
+                             "in each spoken sentence, including the payoff. Avoid pronoun-only endings.")
             prompt += "\nCorrection for the rejected draft: " + guidance
             continue
         break
@@ -385,6 +403,8 @@ def reserve_oldest(today, *, history_path=HISTORY_PATH, footage=None, gap_dir=No
     if len(active) > 1:
         raise ValueError("Multiple active stories; refusing ambiguous reservation")
     waiting = [entry for entry in reversed(rows) if entry.get("status") == "waiting"]
+    # Keep held scripts in history and recheck them after fresh FIFO candidates.
+    waiting.sort(key=lambda entry: bool(entry.get("footage_hold")))
     if gap_dir is not None and footage is not None:
         from datetime import datetime, timezone
         from .trend_clues import stage_insert
@@ -437,6 +457,7 @@ def reserve_oldest(today, *, history_path=HISTORY_PATH, footage=None, gap_dir=No
         raise ValueError("Reserved story duplicates history")
     from .story_direction import direction
     row.update(direction(row, validate_fiction(row["script"])))
+    row.pop("footage_hold", None)
     row["status"] = "active"
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(rows, indent=2) + "\n", encoding="utf-8")
