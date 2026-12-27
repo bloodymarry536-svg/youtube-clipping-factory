@@ -169,7 +169,7 @@
     }
   },
   "last_analytics": {
-    "date": "2026-12-26",
+    "date": "2026-12-27",
     "mode": "youtube_analytics",
     "videos_scored": 0
   },
@@ -266,6 +266,13 @@
       "genre": "mystery",
       "music_track": "Distant Tension.mp3",
       "primary_emotion": "fear",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
+    },
+    "pCG0vmi7akA": {
+      "genre": "comedy",
+      "music_track": "Sneaky Snitch.mp3",
+      "primary_emotion": "amusement",
       "topic_angle": "original_fiction",
       "voice": "kokoro:am_fenrir"
     },
