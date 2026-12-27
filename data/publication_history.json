@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-27T19:30:50.158608+00:00",
+      "updated_at": "2026-12-27T21:15:32.399550+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-27T19:30:50.159577+00:00",
+      "updated_at": "2026-12-27T21:15:32.400600+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-27T19:30:50.160443+00:00",
+      "updated_at": "2026-12-27T21:15:32.401600+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-27T19:30:50.161276+00:00",
+      "updated_at": "2026-12-27T21:15:32.402584+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -5440,6 +5440,214 @@
       "updated_at": "2026-12-27T19:33:49.952242+00:00",
       "upload_status": "uploaded",
       "video_id": "YusZjDCnbhs",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:9e26cae8ab3a09f8b9ef2ded",
+      "clip_sha256": "803736eb1a6e607ca65e9d957b2a894cce3269268d3619983e53f85d57f0c281",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-28T02:49:03.559482+05:30",
+      "learning_features": {
+        "genre": "comedy",
+        "music_track": "Investigations.mp3",
+        "primary_emotion": "excitement",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "nightclub",
+          "paid",
+          "me",
+          "ten",
+          "bucks",
+          "for",
+          "every",
+          "car",
+          "drift",
+          "outside",
+          "i",
+          "kept",
+          "drifting",
+          "until",
+          "the",
+          "shocked",
+          "nightclub",
+          "crowd",
+          "started",
+          "counting",
+          "each",
+          "drift",
+          "out",
+          "loud",
+          "a",
+          "police",
+          "pursuit",
+          "cut",
+          "across",
+          "the",
+          "intersection",
+          "and",
+          "i",
+          "figured",
+          "my",
+          "shift",
+          "was",
+          "over",
+          "then",
+          "the",
+          "cops",
+          "put",
+          "up",
+          "a",
+          "barricade",
+          "and",
+          "every",
+          "getaway",
+          "car",
+          "had",
+          "to",
+          "drift",
+          "around",
+          "it"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "nightclub",
+            "paid",
+            "me",
+            "ten",
+            "bucks",
+            "for",
+            "every",
+            "car",
+            "drift",
+            "outside"
+          ],
+          [
+            "i",
+            "kept",
+            "drifting",
+            "until",
+            "the",
+            "shocked",
+            "nightclub",
+            "crowd",
+            "started",
+            "counting",
+            "each",
+            "drift",
+            "out",
+            "loud"
+          ],
+          [
+            "a",
+            "police",
+            "pursuit",
+            "cut",
+            "across",
+            "the",
+            "intersection",
+            "and",
+            "i",
+            "figured",
+            "my",
+            "shift",
+            "was",
+            "over"
+          ],
+          [
+            "then",
+            "the",
+            "cops",
+            "put",
+            "up",
+            "a",
+            "barricade",
+            "and",
+            "every",
+            "getaway",
+            "car",
+            "had",
+            "to",
+            "drift",
+            "around",
+            "it"
+          ]
+        ],
+        "timeline_key": [
+          [
+            12709660440443615643,
+            "1d02221413300e04200a0014382f4f63647f332e46230c2944254c70425c584a4a4536412b0f3248383b3938492c2648"
+          ],
+          [
+            14910135839664127038,
+            "50355042284224112d1719352815512a164e3c2f53624b6a3714403c1c3f452b4a44254f3a162d3514312c123817053b"
+          ],
+          [
+            16206322231060524271,
+            "3422422618341c17330e001b1f0e443d2c546b54723b31484b2b497b5b6f674c5c5d5c68623b54c48f7fcca06b6d4b3a"
+          ],
+          [
+            1153650009216038952,
+            "0b001a14011e12011d0c0018273661311e482c1a3e251f303e316255326a4d40634e616422043625063c35254d73848b"
+          ],
+          [
+            7306359093516734592,
+            "0b001a1001210b0a310712391e0b312211382042612d537a4d555a3e3a4c404765462b534a5d6435475a574f6f41264c"
+          ],
+          [
+            15123637170849472672,
+            "0900190b072c0b143912031f19052f1c395a346387402758423e533e5e7563628d5029522d2b442d41514c5f723e234d"
+          ],
+          [
+            7623844939581613008,
+            "1403221903211604240e00202f2a2f342f342e31362b23344e463c4f3e39523c36573f334f2028711c11640f174e0d1e"
+          ],
+          [
+            17651510407714627808,
+            "1400201b0822221124140520291b313d3b42383b3c2d292d4324344e34415b514c593e2454535b765f4c936b2f4f2319"
+          ],
+          [
+            4473925571275072146,
+            "2704251d03251f08231e061e331f2c3027363c3840332a2f4d3f4d4b3941503f45544e57504e51522430511122492f39"
+          ],
+          [
+            11426340039885580942,
+            "3c074329043c2605392102452d2146292341280e3b1f0c4174617e3e41423d3c3f3b4b554b37483d383a3d3d3c3f5652"
+          ],
+          [
+            1725991307402488089,
+            "28023924063f220643230b432a213d24183e1c204325274144454a41454b2b314725113c3018412f0d342d0a31280138"
+          ],
+          [
+            5743106127579676937,
+            "28033a2305412309422712452b1b39221c411e2141302841484c4a41494f3731463f3b4f3b3050351436361434300f38"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-27",
+      "source_headline": "NPC Valet Gets Paid Per Drift",
+      "source_sha256": "9e26cae8ab3a09f8b9ef2ded83fdce1acd53a3b79af1bafe6c6fa642c4eddae3",
+      "source_url": "fiction://original/9e26cae8ab3a09f8b9ef2ded",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a nightclub paid me ten bucks for every car drift outside. I kept drifting until the shocked nightclub crowd started counting each drift out loud. A police pursuit cut across the intersection, and I figured my shift was over. Then the cops put up a barricade and every getaway car had to drift around it.",
+      "title": "GTA Fiction: NPC Valet Gets Paid Per Drift",
+      "updated_at": "2026-12-27T21:19:03.559455+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
