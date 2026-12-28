@@ -1,33 +1,5 @@
 [
   {
-    "title": "Why I Let the Cops Catch Me",
-    "script": "In this fictional GTA story, a hurricane flooded the coastal road just as a broken distress call came through. I took a speedboat straight through the waves with the police behind me. I slowed down so their police helicopter could follow me out to sea. A diver was trapped in a shipwreck, and I needed their searchlight.",
-    "date": "2026-12-28",
-    "id": "5246983a887b132c464e19e1",
-    "status": "active",
-    "genre": "action",
-    "primary_emotion": "suspense",
-    "beat_emotions": [
-      "suspense",
-      "excitement",
-      "curiosity",
-      "relief"
-    ],
-    "visual_requirements": [
-      "hurricane flooded coastal road lightning",
-      "speedboat jumps waves police boats",
-      "helicopter speedboat pursuit",
-      "diver flashlight underwater shipwreck"
-    ],
-    "supporting_emotions": [
-      "excitement",
-      "curiosity",
-      "relief"
-    ],
-    "writer_rulebook_version": "2026-12-18.1",
-    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
-  },
-  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",
