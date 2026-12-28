@@ -169,7 +169,7 @@
     }
   },
   "last_analytics": {
-    "date": "2026-12-27",
+    "date": "2026-12-28",
     "mode": "youtube_analytics",
     "videos_scored": 0
   },
@@ -280,6 +280,13 @@
       "genre": "comedy",
       "music_track": "Sneaky Snitch.mp3",
       "primary_emotion": "amusement",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
+    },
+    "rmTndMcdm0U": {
+      "genre": "comedy",
+      "music_track": "Investigations.mp3",
+      "primary_emotion": "excitement",
       "topic_angle": "original_fiction",
       "voice": "kokoro:am_fenrir"
     },
