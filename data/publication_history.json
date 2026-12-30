@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-28T07:44:08.264866+00:00",
+      "updated_at": "2026-12-30T07:37:35.994504+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-28T07:44:08.265785+00:00",
+      "updated_at": "2026-12-30T07:37:35.995521+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-28T07:44:08.266520+00:00",
+      "updated_at": "2026-12-30T07:37:35.996562+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-28T07:44:08.267217+00:00",
+      "updated_at": "2026-12-30T07:37:35.997661+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -5856,6 +5856,234 @@
       "updated_at": "2026-12-28T07:46:39.553601+00:00",
       "upload_status": "uploaded",
       "video_id": "k9x7ymk3eUk",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:9340c2d4e3c8a8deaa28b59e",
+      "clip_sha256": "77dcae9316ed5142e76533562619ed39616a8a2dc782f27538432e6a4265ef1b",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-30T13:11:22.486076+05:30",
+      "learning_features": {
+        "genre": "comedy",
+        "music_track": "Sneaky Snitch.mp3",
+        "primary_emotion": "amusement",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "patrol",
+          "car",
+          "flashes",
+          "blue",
+          "lights",
+          "and",
+          "hands",
+          "me",
+          "a",
+          "stack",
+          "of",
+          "cash",
+          "for",
+          "hitting",
+          "ninety",
+          "on",
+          "the",
+          "freeway",
+          "i",
+          "floor",
+          "the",
+          "supercar",
+          "through",
+          "every",
+          "speed",
+          "trap",
+          "watching",
+          "my",
+          "wanted",
+          "level",
+          "drop",
+          "with",
+          "each",
+          "mile",
+          "per",
+          "hour",
+          "gained",
+          "the",
+          "radar",
+          "gun",
+          "beeps",
+          "happily",
+          "as",
+          "i",
+          "weave",
+          "past",
+          "a",
+          "stunned",
+          "traffic",
+          "jam",
+          "the",
+          "final",
+          "ticket",
+          "reads",
+          "thank",
+          "you",
+          "for",
+          "the",
+          "chase",
+          "and",
+          "funds",
+          "my",
+          "new",
+          "garage"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "patrol",
+            "car",
+            "flashes",
+            "blue",
+            "lights",
+            "and",
+            "hands",
+            "me",
+            "a",
+            "stack",
+            "of",
+            "cash",
+            "for",
+            "hitting",
+            "ninety",
+            "on",
+            "the",
+            "freeway"
+          ],
+          [
+            "i",
+            "floor",
+            "the",
+            "supercar",
+            "through",
+            "every",
+            "speed",
+            "trap",
+            "watching",
+            "my",
+            "wanted",
+            "level",
+            "drop",
+            "with",
+            "each",
+            "mile",
+            "per",
+            "hour",
+            "gained"
+          ],
+          [
+            "the",
+            "radar",
+            "gun",
+            "beeps",
+            "happily",
+            "as",
+            "i",
+            "weave",
+            "past",
+            "a",
+            "stunned",
+            "traffic",
+            "jam"
+          ],
+          [
+            "the",
+            "final",
+            "ticket",
+            "reads",
+            "thank",
+            "you",
+            "for",
+            "the",
+            "chase",
+            "and",
+            "funds",
+            "my",
+            "new",
+            "garage"
+          ]
+        ],
+        "timeline_key": [
+          [
+            8007730386611417881,
+            "1c091f1a051f1b08201d0c213229302409261d0924342b342f1c35361d352105231d03262d18332709262c0f29230729"
+          ],
+          [
+            7323386145760555793,
+            "190a1d16081d180b1e1a101e2a332a1b1e1e0e2f162d3f30302637273a2c0e9d1a065a12280e3222072a262b2c1b1d24"
+          ],
+          [
+            3663992262947815616,
+            "21061539121544241536101030151c593612502f0f461f0f351b2b5329203b0f183d1516230530311437261929211b27"
+          ],
+          [
+            4538229882518293700,
+            "1f36492833483336492d293c6f656e8c7d8267595977565a655c5c9a8a81866f5faf907e52534f593440581b2d5e0d1c"
+          ],
+          [
+            14471955451803324409,
+            "313a4e22223f1524430e21442c2b46240e3b20163f1f24434e494d443149341a42381a3c381e3d351b3c3f1e3c351038"
+          ],
+          [
+            7218792932569433292,
+            "332942241c3b221f3b1f203d7c5e6e735b6d8e7c85644d5c88646f816f738fa0987c7e7e785e636d625e646d6773808b"
+          ],
+          [
+            109424259554184588,
+            "5351573f313f3f2b36715e556a483da78262bc9b73c7a977785546b08b66b8986cb295685020355722275a3f42785249"
+          ],
+          [
+            1372388049383821004,
+            "5a5253382a375845477b685968453a875e43bd9669c2a36d593e3d7254508364517c665561484a5e1a254d2e354f4449"
+          ],
+          [
+            1049000655404434371,
+            "4724304737415e565a6f61575f363469453a8f684eb992656d44387151477658547b635776563f5e363f452e406c524b"
+          ],
+          [
+            15607818306778986097,
+            "473151241f42192d4721023769776c3a464d2b3e49341f453b3f413b414432213c4a3f40301a333d313e2e15363c1a2d"
+          ],
+          [
+            5292347539438158727,
+            "31253d2405312533482a23483c3e3e2f15331f0832331f42392932301c301e05291d002d2d0a363519342a112e210730"
+          ],
+          [
+            3186713894563297641,
+            "2e2c462b233c2e083326033c36474b25123821012d1f02312f2b3f2f0f342505291d002e2e1135361732270b26220132"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-29",
+      "source_headline": "What If Cops Paid You to Speed?",
+      "source_sha256": "9340c2d4e3c8a8deaa28b59e360de30a6bf49dd339fd0c179e96347aac8378d2",
+      "source_url": "fiction://original/9340c2d4e3c8a8deaa28b59e",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a patrol car flashes blue lights and hands me a stack of cash for hitting ninety on the freeway. I floor the supercar through every speed trap, watching my wanted level drop with each mile per hour gained. The radar gun beeps happily as I weave past a stunned traffic jam. The final ticket reads thank you for the chase and funds my new garage.",
+      "title": "GTA Fiction: What If Cops Paid You to Speed?",
+      "updated_at": "2026-12-30T07:41:22.486061+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
