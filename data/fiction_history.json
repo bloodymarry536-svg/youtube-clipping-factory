@@ -1,36 +1,5 @@
 [
   {
-    "title": "What If Cops Paid You to Speed?",
-    "script": "In this fictional GTA story, a patrol car flashes blue lights and hands me a stack of cash for hitting ninety on the freeway. I floor the supercar through every speed trap, watching my wanted level drop with each mile per hour gained. The radar gun beeps happily as I weave past a stunned traffic jam. The final ticket reads thank you for the chase and funds my new garage.",
-    "date": "2026-12-30",
-    "id": "9340c2d4e3c8a8deaa28b59e",
-    "status": "active",
-    "genre": "comedy",
-    "primary_emotion": "amusement",
-    "beat_emotions": [
-      "amusement",
-      "excitement",
-      "curiosity",
-      "triumph"
-    ],
-    "visual_requirements": [
-      "patrol car flashes lights and hands cash to driver",
-      "supercar speeds through speed trap with wanted level dropping",
-      "radar gun beeps while supercar weaves past traffic jam",
-      "ticket shows thank you message and garage purchase"
-    ],
-    "supporting_emotions": [
-      "excitement",
-      "curiosity",
-      "triumph"
-    ],
-    "series": "what_if",
-    "requested_series": "what_if",
-    "series_sequence": 3,
-    "writer_rulebook_version": "2026-12-18.1",
-    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
-  },
-  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",

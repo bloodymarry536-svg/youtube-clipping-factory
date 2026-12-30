@@ -5862,6 +5862,8 @@
       "clip_key": "fiction:9340c2d4e3c8a8deaa28b59e",
       "clip_sha256": "77dcae9316ed5142e76533562619ed39616a8a2dc782f27538432e6a4265ef1b",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-30T13:11:22.486076+05:30",
       "learning_features": {
         "genre": "comedy",
@@ -6079,11 +6081,12 @@
       "source_headline": "What If Cops Paid You to Speed?",
       "source_sha256": "9340c2d4e3c8a8deaa28b59e360de30a6bf49dd339fd0c179e96347aac8378d2",
       "source_url": "fiction://original/9340c2d4e3c8a8deaa28b59e",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a patrol car flashes blue lights and hands me a stack of cash for hitting ninety on the freeway. I floor the supercar through every speed trap, watching my wanted level drop with each mile per hour gained. The radar gun beeps happily as I weave past a stunned traffic jam. The final ticket reads thank you for the chase and funds my new garage.",
       "title": "GTA Fiction: What If Cops Paid You to Speed?",
-      "updated_at": "2026-12-30T07:41:22.486061+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-30T07:41:30.162183+00:00",
+      "upload_status": "uploaded",
+      "video_id": "57wsTKPYEBQ",
       "visibility": "public"
     }
   ],
