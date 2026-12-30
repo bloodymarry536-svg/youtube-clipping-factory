@@ -84,6 +84,18 @@
         "views": 5.0
       }
     },
+    "YusZjDCnbhs": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-30",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 95.22,
+        "subscribers": 0.0,
+        "views": 1.0
+      }
+    },
     "c5rIuGPkKjM": {
       "eligible_for_learning": false,
       "observed_on": "2026-12-24",
@@ -110,14 +122,14 @@
     },
     "fEiA4cSV1fI": {
       "eligible_for_learning": false,
-      "observed_on": "2026-12-26",
+      "observed_on": "2026-12-30",
       "sample": {
         "comments": 0.0,
         "likes": 0.0,
         "mode": "youtube_analytics",
         "retention": 101.66999999999999,
         "subscribers": 0.0,
-        "views": 2.0
+        "views": 3.0
       }
     },
     "jmobHbbDQhw": {
@@ -155,6 +167,18 @@
         "views": 1.0
       }
     },
+    "pCG0vmi7akA": {
+      "eligible_for_learning": false,
+      "observed_on": "2026-12-30",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 98.4,
+        "subscribers": 0.0,
+        "views": 1.0
+      }
+    },
     "wf0XsyQ4X1g": {
       "eligible_for_learning": false,
       "observed_on": "2026-12-21",
@@ -169,7 +193,7 @@
     }
   },
   "last_analytics": {
-    "date": "2026-12-28",
+    "date": "2026-12-30",
     "mode": "youtube_analytics",
     "videos_scored": 0
   },
@@ -261,6 +285,13 @@
       "music_track": "beatsbymickvie-hiphop-the-heist-295751.mp3",
       "pacing": "creator_punchy_hook",
       "topic_angle": "OFFICIAL_NEWS"
+    },
+    "k9x7ymk3eUk": {
+      "genre": "action",
+      "music_track": "Five Armies.mp3",
+      "primary_emotion": "suspense",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
     },
     "njPUNiJpeMw": {
       "genre": "action",
