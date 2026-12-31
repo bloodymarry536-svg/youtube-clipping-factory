@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-30T07:37:35.994504+00:00",
+      "updated_at": "2026-12-31T07:41:37.548947+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-30T07:37:35.995521+00:00",
+      "updated_at": "2026-12-31T07:41:37.550117+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-30T07:37:35.996562+00:00",
+      "updated_at": "2026-12-31T07:41:37.551335+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-30T07:37:35.997661+00:00",
+      "updated_at": "2026-12-31T07:41:37.552639+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -6087,6 +6087,206 @@
       "updated_at": "2026-12-30T07:41:30.162183+00:00",
       "upload_status": "uploaded",
       "video_id": "57wsTKPYEBQ",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:cb8e17d5f5ea2816762a3366",
+      "clip_sha256": "1123d0544cc65051ce0a15546d3d23e5ed40f0fbf5dc493fa5cb4e6b7939ea8c",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2026-12-31T13:14:57.106543+05:30",
+      "learning_features": {
+        "genre": "mystery",
+        "music_track": "Distant Tension.mp3",
+        "primary_emotion": "curiosity",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "stray",
+          "cat",
+          "darts",
+          "through",
+          "a",
+          "neon",
+          "alley",
+          "and",
+          "squeezes",
+          "under",
+          "a",
+          "rusted",
+          "fence",
+          "a",
+          "night",
+          "investigator",
+          "follows",
+          "the",
+          "creature",
+          "with",
+          "a",
+          "flashlight",
+          "beam",
+          "into",
+          "the",
+          "shadows",
+          "the",
+          "beam",
+          "catches",
+          "a",
+          "hidden",
+          "garage",
+          "door",
+          "swinging",
+          "open",
+          "behind",
+          "the",
+          "animal",
+          "the",
+          "cat",
+          "sits",
+          "atop",
+          "a",
+          "glowing",
+          "motorcycle",
+          "the",
+          "investigator",
+          "lost",
+          "years",
+          "ago"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "stray",
+            "cat",
+            "darts",
+            "through",
+            "a",
+            "neon",
+            "alley",
+            "and",
+            "squeezes",
+            "under",
+            "a",
+            "rusted",
+            "fence"
+          ],
+          [
+            "a",
+            "night",
+            "investigator",
+            "follows",
+            "the",
+            "creature",
+            "with",
+            "a",
+            "flashlight",
+            "beam",
+            "into",
+            "the",
+            "shadows"
+          ],
+          [
+            "the",
+            "beam",
+            "catches",
+            "a",
+            "hidden",
+            "garage",
+            "door",
+            "swinging",
+            "open",
+            "behind",
+            "the",
+            "animal"
+          ],
+          [
+            "the",
+            "cat",
+            "sits",
+            "atop",
+            "a",
+            "glowing",
+            "motorcycle",
+            "the",
+            "investigator",
+            "lost",
+            "years",
+            "ago"
+          ]
+        ],
+        "timeline_key": [
+          [
+            11290012566081697008,
+            "20425c3738543614350f0020598e9b3671892b233c392c3b527d8a424661290e313624384463754b5061240b2a280d2f"
+          ],
+          [
+            3475189409768340704,
+            "121d3f1d324c36203f1700211e314a28566b232844311f3232394e39355a28103822092d2f2d4b40435b27183e1f0831"
+          ],
+          [
+            6491970226968788214,
+            "4466734b6b763741511510314f758b3e38563e304e2a2c4b5e809a3f3e5f1b032c2e37523653724c65812b2d543b3e56"
+          ],
+          [
+            10633727174897823985,
+            "170a1c2f2b333030331c141d4140402e2b382d343a4753435963502d1131311f365d70553b3f352c092831152c3d4739"
+          ],
+          [
+            1375726073029947888,
+            "190b1c424945383e3b1d131d32243422143221163142473e4c534628082d2e1730576a50383b322a0b232e14263f4b39"
+          ],
+          [
+            16319066945752916915,
+            "13041811011b14061e0b00132726291f08271d032714001f3a4e383f4e3e2c293323042c3c4f37486047425e51260d32"
+          ],
+          [
+            14547159908969638108,
+            "24192827222d2317271f12261f122c312d42312f411f122f20092f280e3022082c130022200c2e25102a2c21361c1128"
+          ],
+          [
+            2891635878852086982,
+            "2116231e1327231a2b1a101f1d102b241f303138392d32382a152c230e322b183a362b3e23092a270f3420082d31162b"
+          ],
+          [
+            2963703926266301574,
+            "3214262415291b0e291f162921132b2825342c323532373426102d2d1a3c3630483836492b102c2c11342c12313a2238"
+          ],
+          [
+            6931102606265991873,
+            "4224244337237570457a73444d4133533f2b5348359f955c2b0d2f433733323628766e421f00293d2e303f432b4a472e"
+          ],
+          [
+            2312907410733752800,
+            "4e4322796e45b5af7aafa465726036372126423b279f945e4421353b3e383e402f8d835026042f3933343c3e2c5a5534"
+          ],
+          [
+            670017411321393648,
+            "3c1b233d2924402f25452f23422c2835142a361c2753332d3f202b494a3b50543e5e5435310e34453d36464333514b35"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-30",
+      "source_headline": "The Alley Cat's Neon Secret",
+      "source_sha256": "cb8e17d5f5ea2816762a3366f9ddd2f6a080de9c20d8675b3f1a62365ad281da",
+      "source_url": "fiction://original/cb8e17d5f5ea2816762a3366",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a stray cat darts through a neon alley and squeezes under a rusted fence. A night investigator follows the creature with a flashlight beam into the shadows. The beam catches a hidden garage door swinging open behind the animal. The cat sits atop a glowing motorcycle the investigator lost years ago.",
+      "title": "GTA Fiction: The Alley Cat's Neon Secret",
+      "updated_at": "2026-12-31T07:44:57.106525+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
