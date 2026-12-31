@@ -193,7 +193,7 @@
     }
   },
   "last_analytics": {
-    "date": "2026-12-30",
+    "date": "2026-12-31",
     "mode": "youtube_analytics",
     "videos_scored": 0
   },
@@ -203,6 +203,13 @@
       "music_track": "generated_fluidsynth",
       "pacing": "creator_punchy_hook",
       "topic_angle": "OFFICIAL_NEWS"
+    },
+    "57wsTKPYEBQ": {
+      "genre": "comedy",
+      "music_track": "Sneaky Snitch.mp3",
+      "primary_emotion": "amusement",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
     },
     "5NJCh8ZBl9k": {
       "genre": "horror",
