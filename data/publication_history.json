@@ -6093,6 +6093,8 @@
       "clip_key": "fiction:cb8e17d5f5ea2816762a3366",
       "clip_sha256": "1123d0544cc65051ce0a15546d3d23e5ed40f0fbf5dc493fa5cb4e6b7939ea8c",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2026-12-31T13:14:57.106543+05:30",
       "learning_features": {
         "genre": "mystery",
@@ -6282,11 +6284,12 @@
       "source_headline": "The Alley Cat's Neon Secret",
       "source_sha256": "cb8e17d5f5ea2816762a3366f9ddd2f6a080de9c20d8675b3f1a62365ad281da",
       "source_url": "fiction://original/cb8e17d5f5ea2816762a3366",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a stray cat darts through a neon alley and squeezes under a rusted fence. A night investigator follows the creature with a flashlight beam into the shadows. The beam catches a hidden garage door swinging open behind the animal. The cat sits atop a glowing motorcycle the investigator lost years ago.",
       "title": "GTA Fiction: The Alley Cat's Neon Secret",
-      "updated_at": "2026-12-31T07:44:57.106525+00:00",
-      "video_id": null,
+      "updated_at": "2026-12-31T07:45:04.554721+00:00",
+      "upload_status": "uploaded",
+      "video_id": "dvJ4HwXNWF0",
       "visibility": "public"
     }
   ],
