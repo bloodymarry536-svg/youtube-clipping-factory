@@ -12,6 +12,18 @@
         "views": 7.0
       }
     },
+    "57wsTKPYEBQ": {
+      "eligible_for_learning": false,
+      "observed_on": "2027-01-01",
+      "sample": {
+        "comments": 0.0,
+        "likes": 0.0,
+        "mode": "youtube_analytics",
+        "retention": 92.31,
+        "subscribers": 0.0,
+        "views": 1.0
+      }
+    },
     "5NJCh8ZBl9k": {
       "eligible_for_learning": false,
       "observed_on": "2026-12-24",
@@ -229,6 +241,13 @@
       "genre": "comedy",
       "music_track": "Sneaky Snitch.mp3",
       "primary_emotion": "amusement",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
+    },
+    "Hm_C0zpbPW8": {
+      "genre": "drama",
+      "music_track": "Cryptic Sorrow.mp3",
+      "primary_emotion": "relief",
       "topic_angle": "original_fiction",
       "voice": "kokoro:am_fenrir"
     },
