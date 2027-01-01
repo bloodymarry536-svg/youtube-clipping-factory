@@ -193,7 +193,7 @@
     }
   },
   "last_analytics": {
-    "date": "2026-12-31",
+    "date": "2027-01-01",
     "mode": "youtube_analytics",
     "videos_scored": 0
   },
@@ -270,6 +270,13 @@
       "genre": "mystery",
       "music_track": "Long Note Two.mp3",
       "primary_emotion": "suspense",
+      "topic_angle": "original_fiction",
+      "voice": "kokoro:am_fenrir"
+    },
+    "dvJ4HwXNWF0": {
+      "genre": "mystery",
+      "music_track": "Distant Tension.mp3",
+      "primary_emotion": "curiosity",
       "topic_angle": "original_fiction",
       "voice": "kokoro:am_fenrir"
     },
