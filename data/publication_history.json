@@ -6503,6 +6503,8 @@
       "clip_key": "fiction:09fc6f016f596da3da74d5e4",
       "clip_sha256": "5c1133348b97ed6dc9b0926198dc025b4207c1bb699eb66ceeb490fc7e1817a2",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2027-01-02T04:06:24.017057+05:30",
       "learning_features": {
         "genre": "mystery",
@@ -6704,11 +6706,12 @@
       "source_headline": "The Neon Alley Bet",
       "source_sha256": "09fc6f016f596da3da74d5e43e0ba0c870f73b4d1c246e861db21814f75f9454",
       "source_url": "fiction://original/09fc6f016f596da3da74d5e4",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a mechanic bets his wrench that the sedan won't start in the neon alley. The sedan's engine sputters as the rival's car revs nearby. The mechanic spots a loose wire under the hood and reconnects it, letting the sedan roar to life. The rival's car stalls as the mechanic's sedan speeds away.",
       "title": "GTA Fiction: The Neon Alley Bet",
-      "updated_at": "2027-01-01T22:36:24.017043+00:00",
-      "video_id": null,
+      "updated_at": "2027-01-01T22:36:30.785309+00:00",
+      "upload_status": "uploaded",
+      "video_id": "QOQvDFDhQHs",
       "visibility": "public"
     }
   ],

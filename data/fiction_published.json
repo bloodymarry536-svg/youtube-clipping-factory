@@ -1,5 +1,234 @@
 [
   {
+    "title": "The Neon Alley Bet",
+    "script": "In this fictional GTA story, a mechanic bets his wrench that the sedan won't start in the neon alley. The sedan's engine sputters as the rival's car revs nearby. The mechanic spots a loose wire under the hood and reconnects it, letting the sedan roar to life. The rival's car stalls as the mechanic's sedan speeds away.",
+    "date": "2027-01-02",
+    "id": "09fc6f016f596da3da74d5e4",
+    "status": "used",
+    "genre": "mystery",
+    "primary_emotion": "excitement",
+    "beat_emotions": [
+      "curiosity",
+      "suspense",
+      "triumph",
+      "amusement"
+    ],
+    "visual_requirements": [
+      "mechanic reconnecting wire under hood",
+      "sedan engine sputtering in neon alley",
+      "rival's car revving nearby",
+      "sedan speeding away after fix"
+    ],
+    "supporting_emotions": [
+      "curiosity",
+      "suspense",
+      "triumph",
+      "amusement"
+    ],
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "source": "inventory_writer",
+    "clip_key": "e0b563c78bd2e04f0ba3",
+    "clip_sha256": "5c1133348b97ed6dc9b0926198dc025b4207c1bb699eb66ceeb490fc7e1817a2",
+    "originality_evidence": {
+      "script_key": [
+        "in",
+        "this",
+        "fictional",
+        "gta",
+        "story",
+        "a",
+        "mechanic",
+        "bets",
+        "his",
+        "wrench",
+        "that",
+        "the",
+        "sedan",
+        "won",
+        "t",
+        "start",
+        "in",
+        "the",
+        "neon",
+        "alley",
+        "the",
+        "sedan",
+        "s",
+        "engine",
+        "sputters",
+        "as",
+        "the",
+        "rival",
+        "s",
+        "car",
+        "revs",
+        "nearby",
+        "the",
+        "mechanic",
+        "spots",
+        "a",
+        "loose",
+        "wire",
+        "under",
+        "the",
+        "hood",
+        "and",
+        "reconnects",
+        "it",
+        "letting",
+        "the",
+        "sedan",
+        "roar",
+        "to",
+        "life",
+        "the",
+        "rival",
+        "s",
+        "car",
+        "stalls",
+        "as",
+        "the",
+        "mechanic",
+        "s",
+        "sedan",
+        "speeds",
+        "away"
+      ],
+      "sentence_key": [
+        [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "mechanic",
+          "bets",
+          "his",
+          "wrench",
+          "that",
+          "the",
+          "sedan",
+          "won",
+          "t",
+          "start",
+          "in",
+          "the",
+          "neon",
+          "alley"
+        ],
+        [
+          "the",
+          "sedan",
+          "s",
+          "engine",
+          "sputters",
+          "as",
+          "the",
+          "rival",
+          "s",
+          "car",
+          "revs",
+          "nearby"
+        ],
+        [
+          "the",
+          "mechanic",
+          "spots",
+          "a",
+          "loose",
+          "wire",
+          "under",
+          "the",
+          "hood",
+          "and",
+          "reconnects",
+          "it",
+          "letting",
+          "the",
+          "sedan",
+          "roar",
+          "to",
+          "life"
+        ],
+        [
+          "the",
+          "rival",
+          "s",
+          "car",
+          "stalls",
+          "as",
+          "the",
+          "mechanic",
+          "s",
+          "sedan",
+          "speeds",
+          "away"
+        ]
+      ],
+      "timeline_key": [
+        [
+          8007747978797462297,
+          "1c091f1905201b08211d0b21322930240a271d0924342b33301d36371c362104231d03262e18342709272c0e2923072a"
+        ],
+        [
+          7324512045667398417,
+          "190a1d17071d170b1d190f1e2c332a1b1d1f0f2c162e402f30233726372e0c9719075a11290f311f042b22292d1c1e24"
+        ],
+        [
+          4098526789669261456,
+          "1d04142f13162c181b2724283f1e185b3213381c1b1f17292f102c38211f1a62100c2f1a2300322917301d4b22193022"
+        ],
+        [
+          3604789865151619937,
+          "1c09201603261f072c15042428212d27253b422f48304958383d32414b463a393e2a373c42332b4223314223312b3b3c"
+        ],
+        [
+          5163347167412494432,
+          "1601201c052a290f30141c36261d352f25404635492441503a403c383b403f343921233338303b2c112c401c2e351d38"
+        ],
+        [
+          10059860299949978246,
+          "1e0b221c07251f062a3c1034231a302723382d223f4c25423b40373831382e253c3f2b37342d393013302c0e2d2f1431"
+        ],
+        [
+          16204211763169257614,
+          "1b09241a0f2a19072318042134162c4e403b2a182e1d00267f573575603932273723032f2b1e24364529415b372e2128"
+        ],
+        [
+          17938392400492296416,
+          "0e001616072d14082b0b00121e0a28251f3b2117371e10292f1d363b4543332b352b19341b0024323236312d3023002c"
+        ],
+        [
+          18220663372685566710,
+          "290626190b32170a2d0e00152b233723233c281d3a221b2c38363c333e443d3936292531261932374d42313330211129"
+        ],
+        [
+          7378612091864513596,
+          "4514364325361e033b1b003a3a25303c31292b1b37280f3f413636584c473a2b3f4234394d4741393c463842542e2038"
+        ],
+        [
+          1600574919512486000,
+          "1e00373a1a33381b381c003b2a0e3b3f322b3a2c2a290f3a2f1a34403038442e41301a3c473e5a311540240336240139"
+        ],
+        [
+          445917007893807296,
+          "2100352606365537313617342f103c331f3441392637202c3720382f1332341a32321c411e003421042d20032e210135"
+        ]
+      ],
+      "closing_question_key": []
+    },
+    "drive_ids": [
+      "12L6UoNNXRVOukM-itp_O3YbGBgoVSrj_",
+      "13Nm1goGK_Wy_JfeQIG07zyH9KKGQwXRW",
+      "1H7GpjrGDczxAuvvYJi9OEq8o9qdLASij",
+      "1E1_JGE-B-Z7ftTxVWLZ2KKtrn7OQZbrn"
+    ],
+    "music_drive_id": "1PFXQypLJ3jTXWrLfNJMqdfq2E0BE8_id",
+    "youtube_video_id": "QOQvDFDhQHs"
+  },
+  {
     "title": "The Car That Paid Back",
     "script": "In this fictional GTA story, a driver finds his stolen sedan parked outside a garage with a wad of cash on the seat. He counts the money and sees a mechanic waving him over. He drives into the bay and watches the mechanic install a new engine. The car starts perfectly, and the cash covers every repair bill.",
     "date": "2027-01-01",
