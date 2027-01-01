@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2027-01-01T07:52:29.505202+00:00",
+      "updated_at": "2027-01-01T22:32:48.699263+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2027-01-01T07:52:29.506572+00:00",
+      "updated_at": "2027-01-01T22:32:48.700247+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2027-01-01T07:52:29.507772+00:00",
+      "updated_at": "2027-01-01T22:32:48.701246+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2027-01-01T07:52:29.508972+00:00",
+      "updated_at": "2027-01-01T22:32:48.702194+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -6497,6 +6497,218 @@
       "updated_at": "2027-01-01T07:55:50.727358+00:00",
       "upload_status": "uploaded",
       "video_id": "Hm_C0zpbPW8",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:09fc6f016f596da3da74d5e4",
+      "clip_sha256": "5c1133348b97ed6dc9b0926198dc025b4207c1bb699eb66ceeb490fc7e1817a2",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2027-01-02T04:06:24.017057+05:30",
+      "learning_features": {
+        "genre": "mystery",
+        "music_track": "Distant Tension.mp3",
+        "primary_emotion": "excitement",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "mechanic",
+          "bets",
+          "his",
+          "wrench",
+          "that",
+          "the",
+          "sedan",
+          "won",
+          "t",
+          "start",
+          "in",
+          "the",
+          "neon",
+          "alley",
+          "the",
+          "sedan",
+          "s",
+          "engine",
+          "sputters",
+          "as",
+          "the",
+          "rival",
+          "s",
+          "car",
+          "revs",
+          "nearby",
+          "the",
+          "mechanic",
+          "spots",
+          "a",
+          "loose",
+          "wire",
+          "under",
+          "the",
+          "hood",
+          "and",
+          "reconnects",
+          "it",
+          "letting",
+          "the",
+          "sedan",
+          "roar",
+          "to",
+          "life",
+          "the",
+          "rival",
+          "s",
+          "car",
+          "stalls",
+          "as",
+          "the",
+          "mechanic",
+          "s",
+          "sedan",
+          "speeds",
+          "away"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "mechanic",
+            "bets",
+            "his",
+            "wrench",
+            "that",
+            "the",
+            "sedan",
+            "won",
+            "t",
+            "start",
+            "in",
+            "the",
+            "neon",
+            "alley"
+          ],
+          [
+            "the",
+            "sedan",
+            "s",
+            "engine",
+            "sputters",
+            "as",
+            "the",
+            "rival",
+            "s",
+            "car",
+            "revs",
+            "nearby"
+          ],
+          [
+            "the",
+            "mechanic",
+            "spots",
+            "a",
+            "loose",
+            "wire",
+            "under",
+            "the",
+            "hood",
+            "and",
+            "reconnects",
+            "it",
+            "letting",
+            "the",
+            "sedan",
+            "roar",
+            "to",
+            "life"
+          ],
+          [
+            "the",
+            "rival",
+            "s",
+            "car",
+            "stalls",
+            "as",
+            "the",
+            "mechanic",
+            "s",
+            "sedan",
+            "speeds",
+            "away"
+          ]
+        ],
+        "timeline_key": [
+          [
+            8007747978797462297,
+            "1c091f1905201b08211d0b21322930240a271d0924342b33301d36371c362104231d03262e18342709272c0e2923072a"
+          ],
+          [
+            7324512045667398417,
+            "190a1d17071d170b1d190f1e2c332a1b1d1f0f2c162e402f30233726372e0c9719075a11290f311f042b22292d1c1e24"
+          ],
+          [
+            4098526789669261456,
+            "1d04142f13162c181b2724283f1e185b3213381c1b1f17292f102c38211f1a62100c2f1a2300322917301d4b22193022"
+          ],
+          [
+            3604789865151619937,
+            "1c09201603261f072c15042428212d27253b422f48304958383d32414b463a393e2a373c42332b4223314223312b3b3c"
+          ],
+          [
+            5163347167412494432,
+            "1601201c052a290f30141c36261d352f25404635492441503a403c383b403f343921233338303b2c112c401c2e351d38"
+          ],
+          [
+            10059860299949978246,
+            "1e0b221c07251f062a3c1034231a302723382d223f4c25423b40373831382e253c3f2b37342d393013302c0e2d2f1431"
+          ],
+          [
+            16204211763169257614,
+            "1b09241a0f2a19072318042134162c4e403b2a182e1d00267f573575603932273723032f2b1e24364529415b372e2128"
+          ],
+          [
+            17938392400492296416,
+            "0e001616072d14082b0b00121e0a28251f3b2117371e10292f1d363b4543332b352b19341b0024323236312d3023002c"
+          ],
+          [
+            18220663372685566710,
+            "290626190b32170a2d0e00152b233723233c281d3a221b2c38363c333e443d3936292531261932374d42313330211129"
+          ],
+          [
+            7378612091864513596,
+            "4514364325361e033b1b003a3a25303c31292b1b37280f3f413636584c473a2b3f4234394d4741393c463842542e2038"
+          ],
+          [
+            1600574919512486000,
+            "1e00373a1a33381b381c003b2a0e3b3f322b3a2c2a290f3a2f1a34403038442e41301a3c473e5a311540240336240139"
+          ],
+          [
+            445917007893807296,
+            "2100352606365537313617342f103c331f3441392637202c3720382f1332341a32321c411e003421042d20032e210135"
+          ]
+        ]
+      },
+      "quota_day": "2027-01-01",
+      "source_headline": "The Neon Alley Bet",
+      "source_sha256": "09fc6f016f596da3da74d5e43e0ba0c870f73b4d1c246e861db21814f75f9454",
+      "source_url": "fiction://original/09fc6f016f596da3da74d5e4",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a mechanic bets his wrench that the sedan won't start in the neon alley. The sedan's engine sputters as the rival's car revs nearby. The mechanic spots a loose wire under the hood and reconnects it, letting the sedan roar to life. The rival's car stalls as the mechanic's sedan speeds away.",
+      "title": "GTA Fiction: The Neon Alley Bet",
+      "updated_at": "2027-01-01T22:36:24.017043+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
