@@ -1,5 +1,35 @@
 [
   {
+    "title": "The Neon Alley Bet",
+    "script": "In this fictional GTA story, a mechanic bets his wrench that the sedan won't start in the neon alley. The sedan's engine sputters as the rival's car revs nearby. The mechanic spots a loose wire under the hood and reconnects it, letting the sedan roar to life. The rival's car stalls as the mechanic's sedan speeds away.",
+    "date": "2027-01-02",
+    "id": "09fc6f016f596da3da74d5e4",
+    "status": "active",
+    "genre": "mystery",
+    "primary_emotion": "excitement",
+    "beat_emotions": [
+      "curiosity",
+      "suspense",
+      "triumph",
+      "amusement"
+    ],
+    "visual_requirements": [
+      "mechanic reconnecting wire under hood",
+      "sedan engine sputtering in neon alley",
+      "rival's car revving nearby",
+      "sedan speeding away after fix"
+    ],
+    "supporting_emotions": [
+      "curiosity",
+      "suspense",
+      "triumph",
+      "amusement"
+    ],
+    "writer_rulebook_version": "2026-12-18.1",
+    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953",
+    "source": "inventory_writer"
+  },
+  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",
