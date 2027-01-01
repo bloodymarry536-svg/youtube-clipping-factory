@@ -6296,6 +6296,8 @@
       "clip_key": "fiction:9bf827456afb50016ec60efe",
       "clip_sha256": "7ec2f8b2bdbcd92d1b803693577d3a1e46abbe33557593ac9ac3cace3a613585",
       "content_lane": "fiction",
+      "error": null,
+      "error_kind": "confirmed_publication",
       "fiction_reserved_at": "2027-01-01T13:25:43.915644+05:30",
       "learning_features": {
         "genre": "drama",
@@ -6489,11 +6491,12 @@
       "source_headline": "The Car That Paid Back",
       "source_sha256": "9bf827456afb50016ec60efeacc7ff94bda5e6419e6251b46b3d0d7093e14db4",
       "source_url": "fiction://original/9bf827456afb50016ec60efe",
-      "status": "pending",
+      "status": "succeeded",
       "summary": "In this fictional GTA story, a driver finds his stolen sedan parked outside a garage with a wad of cash on the seat. He counts the money and sees a mechanic waving him over. He drives into the bay and watches the mechanic install a new engine. The car starts perfectly, and the cash covers every repair bill.",
       "title": "GTA Fiction: The Car That Paid Back",
-      "updated_at": "2027-01-01T07:55:43.915629+00:00",
-      "video_id": null,
+      "updated_at": "2027-01-01T07:55:50.727358+00:00",
+      "upload_status": "uploaded",
+      "video_id": "Hm_C0zpbPW8",
       "visibility": "public"
     }
   ],

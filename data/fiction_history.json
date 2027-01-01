@@ -1,37 +1,5 @@
 [
   {
-    "title": "The Car That Paid Back",
-    "script": "In this fictional GTA story, a driver finds his stolen sedan parked outside a garage with a wad of cash on the seat. He counts the money and sees a mechanic waving him over. He drives into the bay and watches the mechanic install a new engine. The car starts perfectly, and the cash covers every repair bill.",
-    "date": "2027-01-01",
-    "id": "9bf827456afb50016ec60efe",
-    "status": "active",
-    "genre": "drama",
-    "primary_emotion": "relief",
-    "beat_emotions": [
-      "curiosity",
-      "amusement",
-      "suspense",
-      "relief"
-    ],
-    "visual_requirements": [
-      "sedan parked outside garage",
-      "cash on car seat",
-      "mechanic waving driver over",
-      "new engine installed in car"
-    ],
-    "supporting_emotions": [
-      "curiosity",
-      "amusement",
-      "suspense"
-    ],
-    "series": "standalone",
-    "requested_series": "trend",
-    "series_sequence": 4,
-    "trend_status": "no_eligible_signal",
-    "writer_rulebook_version": "2026-12-18.1",
-    "writer_rulebook_sha256": "8def76ddab36c035f041354bbb4941d1b2f5307e48e4495ca03a734f0f410953"
-  },
-  {
     "title": "The Cop Who Returned My Wallet",
     "script": "In this fictional GTA story, a cop confiscates my wallet during a stop and drives off laughing. I chase the cruiser on foot and spot my ID card taped to his dashboard. He brakes hard at a red light and slides the wallet out the window. The fine was fake, but the returned cash buys my lunch.",
     "date": "2026-12-18",
