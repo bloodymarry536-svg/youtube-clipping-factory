@@ -127,7 +127,7 @@
       "story_id": "792b67e00f82d81e2012",
       "summary": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! YouTube",
       "title": "GTA 6 - SECRET WEAPONS & HIDDEN EASTER EGGS YOU MUST FIND! - YouTube",
-      "updated_at": "2026-12-31T07:41:37.548947+00:00",
+      "updated_at": "2027-01-01T07:52:29.505202+00:00",
       "uploads": [
         {
           "artifact_id": 15686798043,
@@ -158,7 +158,7 @@
       "story_id": "d46346af246c620bb091",
       "summary": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida MMO Culture",
       "title": "GTA 6 Secrets: Best Easter Eggs and Hidden Locations in Leonida - MMO Culture",
-      "updated_at": "2026-12-31T07:41:37.550117+00:00",
+      "updated_at": "2027-01-01T07:52:29.506572+00:00",
       "uploads": [
         {
           "artifact_id": 15672553014,
@@ -232,7 +232,7 @@
       "status": "uncertain",
       "summary": "The GTA 6 PC Release Date Is Still a Mystery, but Evidence Suggests a 2027 Launch IGN",
       "title": "GTA 6: The GTA 6 PC Release Date Is Still a\u2026 #Shorts",
-      "updated_at": "2026-12-31T07:41:37.551335+00:00",
+      "updated_at": "2027-01-01T07:52:29.507772+00:00",
       "video_id": "beJV2tgXZLs",
       "visibility": "public"
     },
@@ -248,7 +248,7 @@
       "status": "uncertain",
       "summary": "Some GTA 6 Fans Think Jason and Lucia Actors Are Dating in Real Life IMDb",
       "title": "GTA 6: Some GTA 6 Fans Think Jason and Lucia\u2026 #Shorts",
-      "updated_at": "2026-12-31T07:41:37.552639+00:00",
+      "updated_at": "2027-01-01T07:52:29.508972+00:00",
       "video_id": "F_BK_SEcMBk",
       "visibility": "public"
     },
@@ -6290,6 +6290,210 @@
       "updated_at": "2026-12-31T07:45:04.554721+00:00",
       "upload_status": "uploaded",
       "video_id": "dvJ4HwXNWF0",
+      "visibility": "public"
+    },
+    {
+      "clip_key": "fiction:9bf827456afb50016ec60efe",
+      "clip_sha256": "7ec2f8b2bdbcd92d1b803693577d3a1e46abbe33557593ac9ac3cace3a613585",
+      "content_lane": "fiction",
+      "fiction_reserved_at": "2027-01-01T13:25:43.915644+05:30",
+      "learning_features": {
+        "genre": "drama",
+        "music_track": "Cryptic Sorrow.mp3",
+        "primary_emotion": "relief",
+        "topic_angle": "original_fiction",
+        "voice": "kokoro:am_fenrir"
+      },
+      "originality_evidence": {
+        "closing_question_key": [],
+        "script_key": [
+          "in",
+          "this",
+          "fictional",
+          "gta",
+          "story",
+          "a",
+          "driver",
+          "finds",
+          "his",
+          "stolen",
+          "sedan",
+          "parked",
+          "outside",
+          "a",
+          "garage",
+          "with",
+          "a",
+          "wad",
+          "of",
+          "cash",
+          "on",
+          "the",
+          "seat",
+          "he",
+          "counts",
+          "the",
+          "money",
+          "and",
+          "sees",
+          "a",
+          "mechanic",
+          "waving",
+          "him",
+          "over",
+          "he",
+          "drives",
+          "into",
+          "the",
+          "bay",
+          "and",
+          "watches",
+          "the",
+          "mechanic",
+          "install",
+          "a",
+          "new",
+          "engine",
+          "the",
+          "car",
+          "starts",
+          "perfectly",
+          "and",
+          "the",
+          "cash",
+          "covers",
+          "every",
+          "repair",
+          "bill"
+        ],
+        "sentence_key": [
+          [
+            "in",
+            "this",
+            "fictional",
+            "gta",
+            "story",
+            "a",
+            "driver",
+            "finds",
+            "his",
+            "stolen",
+            "sedan",
+            "parked",
+            "outside",
+            "a",
+            "garage",
+            "with",
+            "a",
+            "wad",
+            "of",
+            "cash",
+            "on",
+            "the",
+            "seat"
+          ],
+          [
+            "he",
+            "counts",
+            "the",
+            "money",
+            "and",
+            "sees",
+            "a",
+            "mechanic",
+            "waving",
+            "him",
+            "over"
+          ],
+          [
+            "he",
+            "drives",
+            "into",
+            "the",
+            "bay",
+            "and",
+            "watches",
+            "the",
+            "mechanic",
+            "install",
+            "a",
+            "new",
+            "engine"
+          ],
+          [
+            "the",
+            "car",
+            "starts",
+            "perfectly",
+            "and",
+            "the",
+            "cash",
+            "covers",
+            "every",
+            "repair",
+            "bill"
+          ]
+        ],
+        "timeline_key": [
+          [
+            8621970616441093628,
+            "50574b6477765166644a554f606b5c6e7a6a64665461654e4f525055463b554f494f595469655f3a2134473c412b2239"
+          ],
+          [
+            7898924778030705724,
+            "5c6960657b7b4b5b5755675d6c77654b404525182d6b716484886d755130431a196463627b86726752443b182c472f47"
+          ],
+          [
+            17905305842892754300,
+            "5d695f657a7a586b694b524a6975667c8776696d5869705b848b737c70547c6c57646557a6a88eb1ad8a887454423333"
+          ],
+          [
+            16204141394425079950,
+            "1909241a0e2b19072317042133162c4f403b29182e1d002580573673603b30253822032e2b1e2634452d3e59392d2129"
+          ],
+          [
+            18010449994530222304,
+            "0c001515072b14092a0b00111c0a28251f3a2117361e10282d1c35394644312a352b19331b00242f32372d2c3123002c"
+          ],
+          [
+            18219533074732212448,
+            "10001e150a31170a2d0e00152a223723233c281d3a22192d39363c3540423e39342a24312516313b4e3f35342e21102a"
+          ],
+          [
+            16700987834667158740,
+            "8c7d4a847852786b4e6f604088663c8c6a497f60455639325a332f49202e604737513d374619302d042968554253443d"
+          ],
+          [
+            13926735276592606956,
+            "8a8053807858695f4c60573fa0824ba385598d6f50765c43613b2e562b3174593b624d383d132d2b042a523f395f5142"
+          ],
+          [
+            9719317699925064888,
+            "917c62827c655a51465d5b4c8e70498a6c539c8263957e5d6030246f4231ae915d8f76534018393d11323d232e403330"
+          ],
+          [
+            14583347727153286220,
+            "473e3f3d3e3c2c1e312c253b2e273c3e424e3e404b2b243f250a382a1138250a351a0029250d35220b2f2d223d25142f"
+          ],
+          [
+            2968355404876146403,
+            "3d40412828363f4a4324172e251e352b2b383f4a4a3b4749301636280f372f1a3c3323412407312b1235230a2d402235"
+          ],
+          [
+            2999695888573042050,
+            "281f302b1e342a253b3739482a2637323a3d34443e444f462d1136291534372c424346553414352b0f342c0f31401f39"
+          ]
+        ]
+      },
+      "quota_day": "2026-12-31",
+      "source_headline": "The Car That Paid Back",
+      "source_sha256": "9bf827456afb50016ec60efeacc7ff94bda5e6419e6251b46b3d0d7093e14db4",
+      "source_url": "fiction://original/9bf827456afb50016ec60efe",
+      "status": "pending",
+      "summary": "In this fictional GTA story, a driver finds his stolen sedan parked outside a garage with a wad of cash on the seat. He counts the money and sees a mechanic waving him over. He drives into the bay and watches the mechanic install a new engine. The car starts perfectly, and the cash covers every repair bill.",
+      "title": "GTA Fiction: The Car That Paid Back",
+      "updated_at": "2027-01-01T07:55:43.915629+00:00",
+      "video_id": null,
       "visibility": "public"
     }
   ],
